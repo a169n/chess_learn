@@ -7,14 +7,22 @@
  */
 .layout {
   --board-chrome: 0px;
+  /* The height of the window. On a phone that is the height with the browser's bars
+     showing (svh), so that the board does not change size when they slide away. */
+  --window: 100vh;
   /* The widest the board gets: 720px, and no taller than the window once the page is
      scrolled to it, so that all of it can be seen at once on a phone held sideways. */
-  --board-limit: min(720px, max(280px, calc(100vh - var(--board-chrome) - var(--space-4))));
-  --board-limit: min(720px, max(280px, calc(100svh - var(--board-chrome) - var(--space-4))));
+  --board-limit: min(720px, max(280px, calc(var(--window) - var(--board-chrome) - var(--space-4))));
   /* A board that reaches the edges of the screen has square corners. */
   --board-radius: 0px;
 
   width: 100%;
+}
+
+@supports (height: 100svh) {
+  .layout {
+    --window: 100svh;
+  }
 }
 
 /* The board with what stands round it. The column of the board takes the room it is given
@@ -82,11 +90,10 @@
     /* What the window leaves under the header, less the space round the layout and the bars. */
     --board-limit: min(
       720px,
-      max(280px, calc(100vh - var(--header-height) - 2 * var(--space-4) - var(--board-chrome)))
-    );
-    --board-limit: min(
-      720px,
-      max(280px, calc(100svh - var(--header-height) - 2 * var(--space-4) - var(--board-chrome)))
+      max(
+        280px,
+        calc(var(--window) - var(--header-height) - 2 * var(--space-4) - var(--board-chrome))
+      )
     );
     --board-radius: 4px;
 

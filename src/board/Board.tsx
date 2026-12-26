@@ -488,14 +488,13 @@ export function Board({
     },
     lightSquareStyle: { backgroundColor: theme.light },
     darkSquareStyle: { backgroundColor: theme.dark },
-    // The square a dragged piece is over.
-    dropSquareStyle: { boxShadow: 'inset 0 0 0 var(--drop-ring, 4px) rgb(255 255 255 / 0.7)' },
+    // The square a dragged piece is over comes to lie above its neighbours and switches
+    // on the ring that every square has ready (`.cell::after` in Board.module.css).
+    dropSquareStyle: { '--over': 'block', zIndex: 5 } as CSSProperties,
     // While a piece is dragged its own square is empty, as on chess.com. Under a finger
-    // the piece is drawn larger and higher, so that it can be seen (Board.module.css).
+    // the piece is drawn larger, and higher too (Board.module.css).
     draggingPieceGhostStyle: { opacity: 0 },
-    draggingPieceStyle: {
-      transform: 'translateY(var(--drag-lift, 0)) scale(var(--drag-scale, 1))',
-    },
+    draggingPieceStyle: { transform: 'scale(var(--drag-scale, 1))' },
     animationDurationInMs: duration,
     showAnimations: duration > 0 && !reducedMotion && !settling,
     allowDragging: movable !== 'none',

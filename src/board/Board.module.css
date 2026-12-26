@@ -11,19 +11,25 @@
   user-select: none;
   -webkit-touch-callout: none;
 
-  /* Used by the squares and by the dragged piece, which the library styles (Board.tsx). */
-  --drop-ring: max(3px, 0.6cqw);
+  /* How large the piece that is being dragged is drawn (Board.tsx), and how far up. */
   --drag-scale: 1;
-  --drag-lift: 0px;
+  --drag-lift: 0%;
 }
 
-/* Under a finger the dragged piece would be hidden: draw it larger and above the finger.
-   The square it will land on is the one with the ring. */
+/* A finger would hide the piece it drags: there the piece is drawn larger and above the
+   finger, with its foot at the fingertip. */
 @media (pointer: coarse) {
   .board {
     --drag-scale: 1.9;
     --drag-lift: -45%;
   }
+}
+
+/* The piece that is being dragged is the only one that is not on a square. The library
+   keeps the middle of that piece under the pointer, whatever its size, so the picture
+   inside it is what moves up. */
+.board [data-piece]:not([data-square] *) > * {
+  transform: translateY(var(--drag-lift));
 }
 
 /* A board that can be played on keeps every touch to itself: dragging a piece or tapping
@@ -57,6 +63,31 @@
 
 .pickable {
   cursor: grab;
+}
+
+/* The square a dragged piece is over shows a light ring along its edge. The library sets
+   --over on that square (Board.tsx); on every other square the ring is not drawn. */
+.cell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  display: var(--over, none);
+  box-shadow: inset 0 0 0 max(3px, 0.6cqw) rgb(255 255 255 / 0.7);
+  pointer-events: none;
+}
+
+/* Under a finger that ring cannot be seen. A round shadow, wider than the finger, shows
+   which square the piece will land on. */
+@media (pointer: coarse) {
+  .cell::before {
+    content: '';
+    position: absolute;
+    inset: -60%;
+    display: var(--over, none);
+    border-radius: 50%;
+    background: rgb(0 0 0 / 0.18);
+    pointer-events: none;
+  }
 }
 
 /* What lies on a square, from the bottom up: highlight, tone, check, coordinates, marker,

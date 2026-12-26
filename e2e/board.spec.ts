@@ -200,12 +200,21 @@ test.describe('dragging with the mouse', () => {
     await expect(page.getByTestId('board').locator('[data-piece]')).toHaveCount(33);
     await expect(pieceOn(page, 'g1')).toHaveCSS('opacity', '0');
     await expect(square(page, 'g1').locator('[data-selected]')).toHaveCount(1);
+    // The square under it, and no other, shows a ring.
+    const ring = (name: string) =>
+      square(page, name)
+        .locator('> div')
+        .evaluate((cell) => getComputedStyle(cell, '::after').display);
+    await expect.poll(() => ring('f3')).toBe('block');
+    expect(await ring('g1')).toBe('none');
+    expect(await ring('e4')).toBe('none');
     await page.mouse.up();
 
     await expect(page.getByTestId('fen')).toContainText('5N2');
     await expect(pieceOn(page, 'f3')).toHaveAttribute('data-piece', 'wN');
     await expect(pieceOn(page, 'f3')).toHaveCSS('opacity', '1');
     await expect(page.getByTestId('board').locator('[data-piece]')).toHaveCount(32);
+    expect(await ring('f3')).toBe('none');
     expect(problems).toEqual([]);
   });
 
@@ -274,8 +283,9 @@ test.describe('dragging with the mouse', () => {
     expect(await fenOf(page)).toBe(WHITE_PROMOTES);
 
     await picker.getByRole('button', { name: 'Queen' }).click();
-    await expect(page.getByTestId('fen')).toHaveText(/^Q7\//);
-    await expect(pieceOn(page, 'a8')).toHaveAttribute('data-piece', 'wQ');
+    // The queen stands there at once: the pawn does not linger for the length of a move.
+    expect(await pieceOn(page, 'a8').getAttribute('data-piece')).toBe('wQ');
+    expect(await fenOf(page)).toMatch(/^Q7\//);
   });
 
   test('right-drag draws an arrow', async ({ page }) => {
