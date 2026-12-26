@@ -1,0 +1,294 @@
+// What the learner has done: lesson progress, puzzle results, games and cached reviews.
+// It is kept in IndexedDB. Where IndexedDB is missing, blocked or failing, the same functions
+// work from memory: nothing here throws because of storage, and what the learner does stays
+// in view until the page is closed.
+import { openDB, type IDBPDatabase } from 'idb';
+
+export interface LessonProgress {
+  lessonId: string;
+  stepIndex: number;
+  completed: boolean;
+  mistakes: number;
+  updatedAt: number;
+}
+
+export interface PuzzleProfile {
+  rating: number;
+  solved: number;
+  failed: number;
+  streak: number;
+  bestStreak: number;
+}
+
+export interface PuzzleAttempt {
+  puzzleId: string;
+  solved: boolean;
+  ratingAfter: number;
+  at: number;
+}
+
+export interface StoredGame {
+  id: string;
+  pgn: string;
+  white: string;
+  black: string;
+  result: string;
+  source: 'play' | 'pgn' | 'lichess' | 'chesscom';
+  createdAt: number;
+  meta?: Record<string, unknown>;
+}
+
+export interface StoredReview {
+  key: string;
+  depth: number;
+  data: unknown;
+  createdAt: number;
+}
+
+export const DEFAULT_PUZZLE_PROFILE: PuzzleProfile = Object.freeze({
+  rating: 800,
+  solved: 0,
+  failed: 0,
+  streak: 0,
+  bestStreak: 0,
+});
+
+const DB_NAME = 'chess-learn';
+const DB_VERSION = 1;
+
+/** A row of each object store. */
+interface Rows {
+  lessons: LessonProgress;
+  puzzleProfile: PuzzleProfile;
+  puzzleAttempts: PuzzleAttempt;
+  games: StoredGame;
+  reviews: StoredReview;
+}
+
+type StoreName = keyof Rows;
+
+const PROFILE_KEY = 'profile';
+
+/** The key a row is stored under. The key is given with the row, not read from it by the store. */
+const KEY_OF: { [S in StoreName]: (row: Rows[S]) => string } = {
+  lessons: (row) => row.lessonId,
+  puzzleProfile: () => PROFILE_KEY, // the only row of its store
+  puzzleAttempts: (row) => row.puzzleId,
+  games: (row) => row.id,
+  reviews: (row) => row.key,
+};
+
+const STORE_NAMES = Object.keys(KEY_OF) as StoreName[];
+
+// --- The connection ---
+
+// The database is opened on first use and not when this module loads, so that importing it
+// is safe anywhere, also where there is no browser.
+let opening: Promise<IDBPDatabase | null> | undefined;
+
+/** The open database, or null where IndexedDB cannot be used. */
+function open(): Promise<IDBPDatabase | null> {
+  return (opening ??= connect());
+}
+
+async function connect(): Promise<IDBPDatabase | null> {
+  try {
+    const database: IDBPDatabase = await openDB(DB_NAME, DB_VERSION, {
+      upgrade(upgrading) {
+        // Version 1 is the first one: there is nothing older to carry over.
+        for (const name of STORE_NAMES) upgrading.createObjectStore(name);
+      },
+      blocking() {
+        // Another tab wants to upgrade or delete the database and waits for this connection.
+        // Let go of it. The next operation opens a new one, which fails when the database
+        // has become newer than this code; from then on this page works from memory.
+        database.close();
+      },
+    });
+    return database;
+  } catch {
+    // There is no IndexedDB, the browser refuses to open the database (a private window,
+    // blocked site data), or the database is newer than this code.
+    return null;
+  }
+}
+
+const FAILED = Symbol('failed');
+
+/**
+ * Runs `work` on the database and resolves with its result, or with FAILED when IndexedDB
+ * cannot do it. A failure can mean that the browser has dropped the connection, which
+ * happens to tabs left in the background, and then every later operation would fail too.
+ * So a failed operation is tried once more on a new connection.
+ */
+async function onDisk<T>(work: (database: IDBPDatabase) => Promise<T>): Promise<T | typeof FAILED> {
+  for (let attempt = 1; attempt <= 2; attempt += 1) {
+    const connection = open();
+    const database = await connection;
+    if (!database) break;
+    try {
+      return await work(database);
+    } catch {
+      // Several operations can fail on the same connection: only the first replaces it.
+      if (opening === connection) opening = undefined;
+      database.close();
+    }
+  }
+  return FAILED;
+}
+
+// --- Rows that are not on disk ---
+
+type RowsByKey = Record<StoreName, Map<string, unknown>>;
+
+function noRows(): RowsByKey {
+  return {
+    lessons: new Map(),
+    puzzleProfile: new Map(),
+    puzzleAttempts: new Map(),
+    games: new Map(),
+    reviews: new Map(),
+  };
+}
+
+const REMOVED = Symbol('removed');
+
+/**
+ * What IndexedDB did not take: the rows it failed to save, and REMOVED for the rows it
+ * failed to remove. They stand in front of what is on disk until the page is closed.
+ * Without a usable IndexedDB, every row is here.
+ */
+let unsaved = noRows();
+
+// --- Reading and writing rows ---
+//
+// Rows are copied on their way in and out, as IndexedDB does it, so a caller can never
+// change what is saved by changing an object it holds.
+
+async function read<S extends StoreName>(store: S, key: string): Promise<Rows[S] | undefined> {
+  const saved = await onDisk<unknown>((database) => database.get(store, key));
+  let row = saved === FAILED ? undefined : saved;
+  if (unsaved[store].has(key)) {
+    const newer = unsaved[store].get(key);
+    row = newer === REMOVED ? undefined : structuredClone(newer);
+  }
+  // Only `write` and `replaceAll` fill a store, so its rows have the type of that store.
+  return row as Rows[S] | undefined;
+}
+
+/** Every row of a store, ordered by key. */
+async function readAll<S extends StoreName>(store: S): Promise<Rows[S][]> {
+  // As in `read`: what comes out of a store has the type of that store's rows.
+  const saved = await onDisk<Rows[S][]>((database) => database.getAll(store));
+  const rows = new Map<string, Rows[S]>();
+  if (saved !== FAILED) {
+    for (const row of saved) rows.set(KEY_OF[store](row), row);
+  }
+  for (const [key, newer] of unsaved[store]) {
+    if (newer === REMOVED) rows.delete(key);
+    else rows.set(key, structuredClone(newer) as Rows[S]);
+  }
+  return [...rows].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([, row]) => row);
+}
+
+async function write<S extends StoreName>(store: S, row: Rows[S]): Promise<void> {
+  const key = KEY_OF[store](row);
+  // The copy is made first: a row that cannot be stored is refused at once.
+  const copy = structuredClone(row);
+  const saved = await onDisk((database) => database.put(store, copy, key));
+  if (saved === FAILED) unsaved[store].set(key, copy);
+  else unsaved[store].delete(key);
+}
+
+async function erase(store: StoreName, key: string): Promise<void> {
+  const erased = await onDisk((database) => database.delete(store, key));
+  if (erased === FAILED) unsaved[store].set(key, REMOVED);
+  else unsaved[store].delete(key);
+}
+
+/**
+ * Replaces everything that is saved with `next`, in one transaction: either all of it
+ * reaches the disk, or the disk stays as it was.
+ */
+async function replaceAll(next: RowsByKey): Promise<void> {
+  const replaced = await onDisk(async (database) => {
+    const transaction = database.transaction(STORE_NAMES, 'readwrite');
+    const requests: Promise<unknown>[] = [transaction.done];
+    try {
+      for (const name of STORE_NAMES) {
+        const store = transaction.objectStore(name);
+        requests.push(store.clear());
+        for (const [key, row] of next[name]) requests.push(store.put(row, key));
+      }
+    } catch (error) {
+      // A request was refused outright. Nothing of a half-made replacement may be saved.
+      transaction.abort();
+      requests.push(Promise.reject(error));
+    }
+    await Promise.all(requests);
+  });
+  if (replaced === FAILED) {
+    // The disk still holds the old rows, and they must not come back into view:
+    // IndexedDB is left alone for the rest of the page's life.
+    opening = Promise.resolve(null);
+    unsaved = next;
+  } else {
+    unsaved = noRows();
+  }
+}
+
+// --- The public interface ---
+
+export const db: {
+  lessons: {
+    get(id: string): Promise<LessonProgress | undefined>;
+    all(): Promise<LessonProgress[]>;
+    put(progress: LessonProgress): Promise<void>;
+  };
+  puzzles: {
+    profile(): Promise<PuzzleProfile>;
+    saveProfile(profile: PuzzleProfile): Promise<void>;
+    attempt(id: string): Promise<PuzzleAttempt | undefined>;
+    putAttempt(attempt: PuzzleAttempt): Promise<void>;
+    attemptedIds(): Promise<Set<string>>;
+  };
+  games: {
+    get(id: string): Promise<StoredGame | undefined>;
+    /** Newest first. */
+    list(): Promise<StoredGame[]>;
+    put(game: StoredGame): Promise<void>;
+    remove(id: string): Promise<void>;
+  };
+  reviews: {
+    get(key: string): Promise<StoredReview | undefined>;
+    put(review: StoredReview): Promise<void>;
+  };
+  /** Removes everything that is saved here. Settings are kept elsewhere. */
+  clear(): Promise<void>;
+} = {
+  lessons: {
+    get: (id) => read('lessons', id),
+    all: () => readAll('lessons'),
+    put: (progress) => write('lessons', progress),
+  },
+  puzzles: {
+    profile: async () =>
+      (await read('puzzleProfile', PROFILE_KEY)) ?? { ...DEFAULT_PUZZLE_PROFILE },
+    saveProfile: (profile) => write('puzzleProfile', profile),
+    attempt: (id) => read('puzzleAttempts', id),
+    putAttempt: (attempt) => write('puzzleAttempts', attempt),
+    attemptedIds: async () =>
+      new Set((await readAll('puzzleAttempts')).map((attempt) => attempt.puzzleId)),
+  },
+  games: {
+    get: (id) => read('games', id),
+    list: async () => (await readAll('games')).sort((a, b) => b.createdAt - a.createdAt),
+    put: (game) => write('games', game),
+    remove: (id) => erase('games', id),
+  },
+  reviews: {
+    get: (key) => read('reviews', key),
+    put: (review) => write('reviews', review),
+  },
+  clear: () => replaceAll(noRows()),
+};
