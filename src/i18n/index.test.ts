@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { LOCALES } from './config';
-import { getDict, plural } from './index';
+import { getDict, langStaticPaths, plural } from './index';
 
 describe('plural', () => {
   const moves = { one: 'ход', few: 'хода', many: 'ходов', other: 'хода' };
@@ -148,5 +148,14 @@ describe('dictionaries', () => {
     for (const [path, text] of strings(getDict('en').common)) {
       expect(text, path).not.toMatch(/[а-яё]/i);
     }
+  });
+});
+
+describe('langStaticPaths', () => {
+  test('gives one page per language, with the language as route parameter and as prop', () => {
+    expect(langStaticPaths()).toEqual([
+      { params: { lang: 'en' }, props: { lang: 'en' } },
+      { params: { lang: 'ru' }, props: { lang: 'ru' } },
+    ]);
   });
 });

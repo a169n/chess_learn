@@ -1,0 +1,36 @@
+---
+// The home page. For now a placeholder with a heading and one sentence:
+// the site-pages work writes the real page.
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { getDict, langStaticPaths } from '@/i18n';
+import type { Lang } from '@/i18n/config';
+
+export const getStaticPaths = langStaticPaths;
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = getDict(lang).home;
+---
+
+<BaseLayout lang={lang} title={t.metaTitle} description={t.description} path="">
+  <div class="container narrow hero">
+    <h1>{t.title}</h1>
+    <p class="lead">{t.lead}</p>
+  </div>
+</BaseLayout>
+
+<style>
+  .hero {
+    padding-block: clamp(var(--space-6), 12vh, 96px);
+    text-align: center;
+  }
+
+  .lead {
+    margin-top: var(--space-4);
+    color: var(--text-dim);
+    font-size: var(--fs-lg);
+  }
+</style>

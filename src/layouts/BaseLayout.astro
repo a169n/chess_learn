@@ -1,0 +1,129 @@
+---
+// The layout of every page of the site: the document head, the header, <main> and the footer.
+//
+//     <BaseLayout lang={lang} title={t.play.title} description={t.play.description} path="play">
+//       <PlayPage lang={lang} client:only="react" />
+//     </BaseLayout>
+//
+// <main> has no padding of its own, so that a board can reach the edges of a phone screen.
+// Pages of text or cards put their content in <div class="container"> (see global.css).
+import '@fontsource-variable/inter';
+import '@/styles/global.css';
+import cyrillicFont from '@fontsource-variable/inter/files/inter-cyrillic-wght-normal.woff2?url';
+import latinFont from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
+import Footer from '@/components/Footer.astro';
+import Header from '@/components/Header.astro';
+import { getDict } from '@/i18n';
+import { DEFAULT_LANG, LOCALES, type Lang } from '@/i18n/config';
+import { localePath, withBase } from '@/lib/paths';
+import { SITE } from '@/site.config';
+
+interface Props {
+  lang: Lang;
+  /** The page title. The site name is added after it, unless the title already contains it. */
+  title: string;
+  /** One or two sentences for search results and link previews. */
+  description: string;
+  /**
+   * The page path without the language: '' for the home page, 'learn/the-rook' for a lesson.
+   * It gives the language switch, the canonical link and the hreflang links their addresses,
+   * and tells the header which section to mark.
+   */
+  path: string;
+  /** Ask search engines to leave the page out (pages for developers). */
+  noindex?: boolean;
+}
+
+const { lang, title, description, path, noindex = false } = Astro.props;
+const t = getDict(lang).common;
+
+const fullTitle = title.includes(SITE.name) ? title : `${title} · ${SITE.name}`;
+
+/** Links in the head must be full addresses, with the host. */
+const absolute = (url: string) => new URL(url, Astro.site).href;
+const canonical = absolute(localePath(lang, path));
+
+const OG_LOCALES: Record<Lang, string> = { en: 'en_US', ru: 'ru_RU' };
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
+
+    <link rel="canonical" href={canonical} />
+    {LOCALES.map((locale) => (
+      <link rel="alternate" hreflang={locale} href={absolute(localePath(locale, path))} />
+    ))}
+    <link rel="alternate" hreflang="x-default" href={absolute(localePath(DEFAULT_LANG, path))} />
+
+    <!-- Every page has Latin and Cyrillic letters (the language switch is in the other
+         language): fetch both font files at once, so the text does not change font after it appears. -->
+    <link rel="preload" as="font" type="font/woff2" href={latinFont} crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href={cyrillicFont} crossorigin />
+
+    <link rel="icon" type="image/svg+xml" href={withBase('favicon.svg')} />
+    <meta name="color-scheme" content="dark" />
+    <!-- The colour of the header (--surface), for the browser's own bars on phones. -->
+    <meta name="theme-color" content="#33312d" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content={OG_LOCALES[lang]} />
+    {LOCALES.filter((locale) => locale !== lang).map((locale) => (
+      <meta property="og:locale:alternate" content={OG_LOCALES[locale]} />
+    ))}
+  </head>
+  <body>
+    <a class="skip-link" href="#main">
+      {t.header.skipToContent}
+    </a>
+    <Header lang={lang} path={path} />
+    <main id="main">
+      <slot />
+    </main>
+    <Footer lang={lang} />
+  </body>
+</html>
+
+<style>
+  /* The footer stays at the bottom of the window on a short page. */
+  body {
+    display: flex;
+    flex-direction: column;
+  }
+
+  main {
+    flex: 1 0 auto;
+    min-width: 0;
+  }
+
+  /* Hidden until the Tab key reaches it; then the first thing on the page. */
+  .skip-link {
+    position: absolute;
+    z-index: 10;
+    top: var(--space-2);
+    left: var(--space-2);
+    display: flex;
+    align-items: center;
+    min-height: var(--control-md);
+    padding: 0 var(--space-4);
+    border-radius: var(--radius);
+    background: var(--accent);
+    color: var(--accent-text);
+    font-weight: 600;
+    text-decoration: none;
+    transform: translateY(-200%);
+  }
+
+  .skip-link:focus {
+    transform: none;
+  }
+</style>
