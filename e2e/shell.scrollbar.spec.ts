@@ -18,7 +18,7 @@ test('opening a modal does not move the page sideways', async ({ page, isMobile 
   const scrollbar = await page.evaluate(
     () => window.innerWidth - document.documentElement.clientWidth,
   );
-  expect(scrollbar).toBeGreaterThan(0);
+  test.skip(scrollbar === 0, 'this browser draws its scrollbar over the page');
   /** Where the link at the right end of the header is, from left to right. */
   const across = async () => {
     const box = await settings.boundingBox();
