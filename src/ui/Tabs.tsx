@@ -17,6 +17,9 @@ export function Tabs({ tabs, active, onChange }: TabsProps) {
   const hasActive = tabs.some((tab) => tab.id === active);
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    // With Alt, Ctrl or Cmd held the key belongs to the browser: Alt+Left goes back a page.
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+
     const buttons = Array.from(
       event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
     );

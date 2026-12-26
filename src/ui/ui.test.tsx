@@ -314,6 +314,23 @@ describe('Tabs', () => {
     expect(screen.getByRole('tab', { name: 'Paste' })).toHaveFocus();
   });
 
+  test.each([
+    ['Alt+Left, the browser going back', { key: 'ArrowLeft', altKey: true }],
+    ['Cmd+Right', { key: 'ArrowRight', metaKey: true }],
+    ['Ctrl+Home', { key: 'Home', ctrlKey: true }],
+  ])('leaves a key pressed with Alt, Ctrl or Cmd to the browser (%s)', (_keys, key) => {
+    const onChange = vi.fn();
+    render(<Tabs tabs={tabs} active="lichess" onChange={onChange} />);
+    const tab = screen.getByRole('tab', { name: 'Lichess' });
+    tab.focus();
+
+    // fireEvent gives false when a handler has cancelled the key, as the tabs do with their own keys.
+    expect(fireEvent.keyDown(tab, key)).toBe(true);
+
+    expect(onChange).not.toHaveBeenCalled();
+    expect(tab).toHaveFocus();
+  });
+
   test('stays reachable by keyboard when no tab is active', async () => {
     render(<Tabs tabs={tabs} active="" onChange={() => {}} />);
 
