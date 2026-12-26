@@ -153,3 +153,28 @@ export const LESSON_ORDER: LessonOutline[] = [
     'advancedPawn',
   ),
 ];
+
+/**
+ * The lessons of the course among these, in the order they are taught. A lesson whose id
+ * the curriculum does not have is no part of the course and is left out. The list that
+ * is given stays as it was.
+ */
+export function inTeachingOrder<T extends { id: string }>(lessons: T[]): T[] {
+  const place = (lesson: T) => LESSON_ORDER.findIndex((each) => each.id === lesson.id);
+  return lessons.filter((lesson) => place(lesson) !== -1).sort((a, b) => place(a) - place(b));
+}
+
+/**
+ * The course map of these lessons: the units in order, each with its lessons in teaching
+ * order. A unit none of the lessons belongs to is left out.
+ */
+export function groupByUnit<T extends { id: string }>(
+  lessons: T[],
+): { unit: Unit; lessons: T[] }[] {
+  const unitOf = (lesson: T) => LESSON_ORDER.find((each) => each.id === lesson.id)?.unit;
+  const sorted = inTeachingOrder(lessons);
+  return UNITS.map((unit) => ({
+    unit,
+    lessons: sorted.filter((lesson) => unitOf(lesson) === unit.id),
+  })).filter((group) => group.lessons.length > 0);
+}

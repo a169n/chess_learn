@@ -5,7 +5,10 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import { isPuzzleTheme } from '@/chess';
-import { LESSON_ORDER, UNITS } from './curriculum';
+import { LESSON_ORDER, UNITS, groupByUnit, inTeachingOrder } from './curriculum';
+import { LESSONS, getLesson, lessonsByUnit, nextLesson } from './index';
+import type { Lesson } from './schema';
+import { repeatedBoards, validateLesson } from './validate';
 
 /** The units as the foundation plan lists them, each with its lessons in teaching order. */
 const UNIT_PLAN: [id: string, level: 0 | 1, en: string, ru: string, lessons: string[]][] = [
@@ -147,5 +150,117 @@ describe('the curriculum', () => {
     const themes = LESSON_ORDER.flatMap((lesson) => lesson.puzzleTheme ?? []);
     expect(themes).toHaveLength(18);
     for (const theme of themes) expect(isPuzzleTheme(theme), theme).toBe(true);
+  });
+});
+
+describe('lessons in teaching order', () => {
+  const ids = (lessons: { id: string }[]) => lessons.map((lesson) => lesson.id);
+  const some = (...names: string[]) => names.map((id) => ({ id }));
+
+  test('inTeachingOrder sorts lessons as the curriculum lists them', () => {
+    const sorted = inTeachingOrder(some('the-fork', 'notation', 'the-board', 'check', 'the-rook'));
+    expect(ids(sorted)).toEqual(['the-board', 'the-rook', 'check', 'notation', 'the-fork']);
+  });
+
+  test('lessons the curriculum does not have are left out', () => {
+    const sorted = inTeachingOrder(some('zebra', 'the-fork', 'apple', 'the-board'));
+    expect(ids(sorted)).toEqual(['the-board', 'the-fork']);
+  });
+
+  test('inTeachingOrder leaves the list it is given as it was', () => {
+    const given = some('the-fork', 'the-board');
+    inTeachingOrder(given);
+    expect(ids(given)).toEqual(['the-fork', 'the-board']);
+  });
+
+  test('groupByUnit gives the units in order, each with its lessons in order', () => {
+    const groups = groupByUnit(some('the-pin', 'check', 'the-rook', 'the-fork', 'the-board'));
+    expect(groups.map((group) => [group.unit.id, ids(group.lessons)])).toEqual([
+      ['board-and-pieces', ['the-board', 'the-rook']],
+      ['check-and-mate', ['check']],
+      ['tactics', ['the-fork', 'the-pin']],
+    ]);
+    expect(groups[0].unit).toBe(UNITS[0]);
+  });
+
+  test('groupByUnit leaves out units without lessons and lessons without a unit', () => {
+    expect(groupByUnit(some('zebra'))).toEqual([]);
+    expect(groupByUnit([])).toEqual([]);
+    const groups = groupByUnit(some('zebra', 'castling'));
+    expect(groups.map((group) => [group.unit.id, ids(group.lessons)])).toEqual([
+      ['special-moves', ['castling']],
+    ]);
+  });
+});
+
+describe('the lessons that are written', () => {
+  // Every file in ./data, by its path: './data/the-rook.ts'.
+  const files = import.meta.glob<{ lesson?: Lesson }>('./data/*.ts', { eager: true });
+  const names = Object.keys(files).map((path) => path.slice('./data/'.length, -'.ts'.length));
+
+  test('there is at least the model lesson', () => {
+    expect(names).toContain('the-rook');
+  });
+
+  test.each(Object.entries(files))('%s exports a lesson named after its file', (path, file) => {
+    expect(file.lesson?.id).toBe(path.slice('./data/'.length, -'.ts'.length));
+  });
+
+  test('LESSONS holds every one of them once, in teaching order', () => {
+    const order = LESSON_ORDER.map((lesson) => lesson.id);
+    const expected = names.filter((name) => order.includes(name));
+    expected.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+    expect(LESSONS.map((lesson) => lesson.id)).toEqual(expected);
+  });
+
+  test('ids are unique and every id is in the curriculum', () => {
+    const ids = LESSONS.map((lesson) => lesson.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const id of ids) {
+      expect(
+        LESSON_ORDER.map((lesson) => lesson.id),
+        id,
+      ).toContain(id);
+    }
+  });
+
+  test.each(LESSONS.map((lesson) => [lesson.id, lesson] as const))(
+    'lesson %s is valid',
+    (_id, lesson) => {
+      expect(validateLesson(lesson)).toEqual([]);
+    },
+  );
+
+  test('no board is shown in two lessons', () => {
+    expect(repeatedBoards(LESSONS)).toEqual([]);
+  });
+
+  test('getLesson finds a lesson by its id', () => {
+    expect(getLesson('the-rook')).toBe(files['./data/the-rook.ts'].lesson);
+    expect(getLesson('the-rook')?.title).toEqual({ en: 'The rook', ru: 'Ладья' });
+    for (const lesson of LESSONS) expect(getLesson(lesson.id)).toBe(lesson);
+    expect(getLesson('no-such-lesson')).toBeUndefined();
+    expect(getLesson('')).toBeUndefined();
+  });
+
+  test('nextLesson is the lesson that follows in LESSONS, and there is none after the last', () => {
+    LESSONS.forEach((lesson, index) => {
+      expect(nextLesson(lesson.id)).toBe(LESSONS[index + 1]);
+    });
+    expect(nextLesson('no-such-lesson')).toBeUndefined();
+  });
+
+  test('lessonsByUnit is the course map: every lesson once, under its unit', () => {
+    const map = lessonsByUnit();
+    expect(map.flatMap((group) => group.lessons)).toEqual(LESSONS);
+    for (const group of map) {
+      expect(group.lessons.length).toBeGreaterThan(0);
+      expect(UNITS).toContain(group.unit);
+      for (const lesson of group.lessons) {
+        expect(LESSON_ORDER.find((each) => each.id === lesson.id)?.unit).toBe(group.unit.id);
+      }
+    }
+    const rook = map.find((group) => group.lessons.some((lesson) => lesson.id === 'the-rook'));
+    expect(rook?.unit.id).toBe('board-and-pieces');
   });
 });

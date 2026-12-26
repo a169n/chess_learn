@@ -760,3 +760,38 @@ export function lessonNotes(lesson: Lesson): string[] {
   }
   return notes;
 }
+
+/** The boards that belong to nobody: the empty one and the one every game starts from. */
+const COMMON_BOARDS = [EMPTY_BOARD, 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR'];
+
+/**
+ * The boards that more than one of these lessons shows. The writing guide asks that no
+ * lesson repeats a position of another one, and two authors cannot see each other's
+ * lessons while they write: this is checked when the lessons come together. A board is
+ * its pieces, whoever is to move. Each problem names both lessons and their steps.
+ */
+export function repeatedBoards(lessons: Lesson[]): string[] {
+  const problems: string[] = [];
+  /** Where each board was shown first. */
+  const first = new Map<string, { id: unknown; step: number }>();
+  for (const lesson of lessons as unknown[]) {
+    if (!isFields(lesson) || !Array.isArray(lesson.steps)) continue;
+    const told = new Set<string>();
+    for (const [index, step] of (lesson.steps as unknown[]).entries()) {
+      const fen = isFields(step) && isFields(step.board) ? step.board.fen : undefined;
+      if (typeof fen !== 'string' || !isReadable(fen)) continue;
+      const board = placementOf(fen);
+      if (COMMON_BOARDS.includes(board)) continue;
+      const shown = first.get(board);
+      if (!shown) {
+        first.set(board, { id: lesson.id, step: index + 1 });
+      } else if (shown.id !== lesson.id && !told.has(board)) {
+        told.add(board);
+        problems.push(
+          `${String(shown.id)} (step ${shown.step}) and ${String(lesson.id)} (step ${index + 1}) show the same board: ${board}`,
+        );
+      }
+    }
+  }
+  return problems;
+}

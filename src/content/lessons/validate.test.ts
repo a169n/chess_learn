@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { Lesson, LessonBoard, Step, Text } from './schema';
-import { lessonNotes, minMovesToCollect, validateLesson } from './validate';
+import { lessonNotes, minMovesToCollect, repeatedBoards, validateLesson } from './validate';
 
 // A small lesson that is valid and has every kind of step. The tests change one thing
 // in a copy of it and expect exactly the problem that the change makes.
@@ -1041,5 +1041,79 @@ describe('lessonNotes', () => {
   test('says nothing, and does not fail, about what is not a lesson', () => {
     expect(lessonNotes(undefined as unknown as Lesson)).toEqual([]);
     expect(lessonNotes({ ...SAMPLE, steps: undefined } as unknown as Lesson)).toEqual([]);
+  });
+});
+
+describe('repeatedBoards', () => {
+  /** A lesson that shows these boards, one in each step. */
+  function showing(id: string, ...fens: string[]): Lesson {
+    return {
+      ...SAMPLE,
+      id,
+      steps: fens.map((fen) => ({
+        type: 'explain',
+        text: text('A board.', 'Доска.'),
+        board: { fen },
+      })),
+    };
+  }
+
+  test('finds nothing when every lesson has boards of its own', () => {
+    expect(repeatedBoards([SAMPLE])).toEqual([]);
+    expect(
+      repeatedBoards([
+        showing('the-rook', '8/8/8/8/3R4/8/8/8'),
+        showing('the-bishop', '8/8/8/8/3B4/8/8/8'),
+      ]),
+    ).toEqual([]);
+    expect(repeatedBoards([])).toEqual([]);
+  });
+
+  test('names the lessons and the steps that show the same board', () => {
+    expect(
+      repeatedBoards([
+        showing('the-rook', '8/8/8/8/8/8/8/R7', '8/8/8/8/3R4/8/8/8'),
+        showing('the-queen', '8/8/8/8/3Q4/8/8/8', '8/8/8/8/8/8/8/Q7', '8/8/8/8/3R4/8/8/8'),
+      ]),
+    ).toEqual(['the-rook (step 2) and the-queen (step 3) show the same board: 8/8/8/8/3R4/8/8/8']);
+  });
+
+  test('a board is the same whoever is to move and however much of the FEN is written', () => {
+    expect(
+      repeatedBoards([
+        showing('check', '6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1'),
+        showing('checkmate', '6k1/5ppp/8/8/8/8/5PPP/3R2K1 b - - 3 20'),
+        showing('mate-in-one', '6k1/5ppp/8/8/8/8/5PPP/3R2K1'),
+      ]),
+    ).toEqual([
+      expect.stringMatching(/^check \(step 1\) and checkmate \(step 1\)/),
+      expect.stringMatching(/^check \(step 1\) and mate-in-one \(step 1\)/),
+    ]);
+  });
+
+  test('a lesson may show a board of its own as often as it likes', () => {
+    expect(repeatedBoards([showing('the-rook', '8/8/8/8/3R4/8/8/8', '8/8/8/8/3R4/8/8/8')])).toEqual(
+      [],
+    );
+  });
+
+  test('the starting position and the empty board belong to every lesson', () => {
+    const start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+    expect(
+      repeatedBoards([
+        showing('the-board', start, '8/8/8/8/8/8/8/8'),
+        showing('control-the-centre', start, '8/8/8/8/8/8/8/8'),
+      ]),
+    ).toEqual([]);
+  });
+
+  test('reads lessons whose steps are missing or broken without failing', () => {
+    const broken = { ...SAMPLE, id: 'the-bishop', steps: undefined } as unknown as Lesson;
+    const odd = {
+      ...SAMPLE,
+      id: 'the-queen',
+      steps: [null, { type: 'explain' }, 7],
+    } as unknown as Lesson;
+    expect(repeatedBoards([SAMPLE, broken, odd, undefined as unknown as Lesson])).toEqual([]);
   });
 });
