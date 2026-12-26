@@ -1,0 +1,21 @@
+/* A piece is a square as wide as the box it is put in: a square of the board, or a box that
+   the caller sizes with a class of its own. :where() keeps these rules weaker than any such
+   class, whatever order the style sheets load in. */
+:where(.piece) {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  /* The picture is not something to select, to drag away or to save: presses on it are
+     meant for the square or the button it sits in. */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+  pointer-events: none;
+}
+
+/* The classic set is drawn as an SVG inside the box. */
+:where(.piece) > svg {
+  display: block;
+}
