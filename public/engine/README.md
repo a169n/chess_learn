@@ -10,9 +10,9 @@ This directory holds the chess engine that runs in the visitor's browser.
 - **Licence:** GPL-3.0 (GNU General Public License, version 3). The full text is in
   [`Copying.txt`](Copying.txt), copied from the same package.
 - **Source code:**
-  - <https://github.com/nmrugg/stockfish.js/tree/v19.0.2>, the exact version these files were built
-    from, with the engine source and the build script;
-  - <https://github.com/official-stockfish/Stockfish>, the Stockfish engine it is based on.
+  - <https://github.com/nmrugg/stockfish.js/tree/v19.0.2>: the source of this exact version, with
+    the engine code and the build script;
+  - <https://github.com/official-stockfish/Stockfish>: the Stockfish engine it is based on.
 
 ## Checksums
 

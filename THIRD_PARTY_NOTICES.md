@@ -16,8 +16,8 @@ ships the third-party works listed here, each under its own licence.
 - **Changes:** none. Both files are byte-for-byte copies of the published ones.
 - **Licence:** GPL-3.0 (GNU General Public License, version 3). The full text is in
   [`public/engine/Copying.txt`](public/engine/Copying.txt).
-- **Source code:** <https://github.com/nmrugg/stockfish.js/tree/v19.0.2> (the exact version these
-  files were built from) and <https://github.com/official-stockfish/Stockfish>.
+- **Source code:** <https://github.com/nmrugg/stockfish.js/tree/v19.0.2> (the source of this exact
+  version) and <https://github.com/official-stockfish/Stockfish>.
 
 | File                            | SHA-256                                                            |
 | ------------------------------- | ------------------------------------------------------------------ |
