@@ -33,7 +33,7 @@ describe('EngineDemo', () => {
           : ['bestmove (none)'],
       ),
     );
-    render(<EngineDemo />);
+    render(<EngineDemo lang="en" />);
     expect(screen.getByTestId('bestmove')).toBeEmptyDOMElement();
 
     await userEvent.click(screen.getByRole('button', { name: 'Analyse' }));
@@ -58,7 +58,7 @@ describe('EngineDemo', () => {
         fen === CHECKMATED ? ['info depth 0 score mate 0', 'bestmove (none)'] : ['bestmove e2e4'],
       ),
     );
-    render(<EngineDemo />);
+    render(<EngineDemo lang="en" />);
     await userEvent.click(screen.getByRole('button', { name: 'Analyse' }));
 
     // A position with no legal move has no best move, and the page says so.
@@ -71,7 +71,7 @@ describe('EngineDemo', () => {
     stub = stubEngineWorker(
       answerSearches((fen) => (fen === AFTER_E4 ? ['bestmove e7e5'] : ['bestmove e2e4'])),
     );
-    render(<EngineDemo />);
+    render(<EngineDemo lang="en" />);
     await userEvent.click(screen.getByRole('button', { name: 'Analyse' }));
     await waitFor(() => expect(screen.getByTestId('bestmove')).toHaveTextContent('e2e4'));
 
@@ -86,7 +86,7 @@ describe('EngineDemo', () => {
   test('an empty field means the start position', async () => {
     stub = stubEngineWorker();
     window.history.replaceState(null, '', `?fen=${encodeURIComponent(CHECKMATED)}`);
-    render(<EngineDemo />);
+    render(<EngineDemo lang="en" />);
     await userEvent.clear(screen.getByLabelText('Position (FEN)'));
     await userEvent.click(screen.getByRole('button', { name: 'Set position' }));
 
@@ -95,7 +95,7 @@ describe('EngineDemo', () => {
 
   test('stops its engine when the search is over', async () => {
     stub = stubEngineWorker(answerSearches(() => ['bestmove e2e4']));
-    render(<EngineDemo />);
+    render(<EngineDemo lang="en" />);
     await userEvent.click(screen.getByRole('button', { name: 'Analyse' }));
     await waitFor(() => expect(screen.getByTestId('bestmove')).toHaveTextContent('e2e4'));
 
@@ -104,7 +104,7 @@ describe('EngineDemo', () => {
 
   test('cannot be started twice at once', async () => {
     stub = stubEngineWorker(); // The search ends when the test prints its bestmove.
-    render(<EngineDemo />);
+    render(<EngineDemo lang="en" />);
     const button = screen.getByRole('button', { name: 'Analyse' });
     await userEvent.click(button);
 
@@ -118,7 +118,7 @@ describe('EngineDemo', () => {
 
   test('says why when the engine cannot be started, and can be tried again', async () => {
     stub = stubEngineWorker(() => []); // Not even `uci` is answered.
-    render(<EngineDemo />);
+    render(<EngineDemo lang="en" />);
     const button = screen.getByRole('button', { name: 'Analyse' });
     await userEvent.click(button);
     act(() => stub.engines[0].fail(new Error('the engine files did not load')));
@@ -146,7 +146,7 @@ describe('live analysis on the demo page', () => {
 
   test('is off until it is switched on, then shows what the engine finds', async () => {
     stub = stubEngineWorker(twoLines);
-    render(<EngineDemo />);
+    render(<EngineDemo lang="en" />);
     expect(screen.getByTestId('live-status')).toHaveTextContent('off');
     expect(shownLines()).toEqual([]);
     expect(stub.engines).toHaveLength(0);
@@ -165,7 +165,7 @@ describe('live analysis on the demo page', () => {
 
   test('follows the position', async () => {
     stub = stubEngineWorker(twoLines);
-    render(<EngineDemo />);
+    render(<EngineDemo lang="en" />);
     await userEvent.click(screen.getByRole('checkbox', { name: 'Live analysis' }));
     await waitFor(() => expect(shownLines()).toHaveLength(2));
 
@@ -179,7 +179,7 @@ describe('live analysis on the demo page', () => {
 
   test('stops the engine when it is switched off', async () => {
     stub = stubEngineWorker(twoLines);
-    render(<EngineDemo />);
+    render(<EngineDemo lang="en" />);
     const toggle = screen.getByRole('checkbox', { name: 'Live analysis' });
     await userEvent.click(toggle);
     await waitFor(() => expect(shownLines()).toHaveLength(2));

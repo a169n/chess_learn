@@ -1,25 +1,26 @@
 ---
 // A page for developers, in both languages, to see the engine work in the browser.
-// It stands on its own for now: the site layout takes it over later.
-import type { GetStaticPaths } from 'astro';
+// It is not linked from the site and asks search engines to leave it out.
 import { EngineDemo } from '@/features/dev/EngineDemo';
-import { DEFAULT_LANG, isLang, LOCALES } from '@/i18n/config';
-import { SITE } from '@/site.config';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { langStaticPaths } from '@/i18n';
+import type { Lang } from '@/i18n/config';
 
-export const getStaticPaths = (() =>
-  LOCALES.map((lang) => ({ params: { lang } }))) satisfies GetStaticPaths;
+export const getStaticPaths = langStaticPaths;
 
-const lang = isLang(Astro.params.lang) ? Astro.params.lang : DEFAULT_LANG;
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
 ---
 
-<html lang={lang}>
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex" />
-    <title>Engine demo · {SITE.name}</title>
-  </head>
-  <body>
-    <EngineDemo client:only="react" />
-  </body>
-</html>
+<BaseLayout
+  lang={lang}
+  title="Engine demo"
+  description="The chess engine at work in this browser, for developers."
+  path="dev/engine"
+  noindex
+>
+  <EngineDemo lang={lang} client:only="react" />
+</BaseLayout>

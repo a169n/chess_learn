@@ -112,6 +112,22 @@ test('the engine page exists in both languages and is kept out of search engines
   }
 });
 
+test('the engine page stands in the site layout, and the language switch keeps it with its position', async ({
+  page,
+}) => {
+  await page.goto(`./en/dev/engine/?fen=${encodeURIComponent(AFTER_E4)}`);
+  // The site's header and footer are around the page, and its one <main> is the layout's.
+  await expect(page.getByRole('banner')).toBeVisible();
+  await expect(page.getByRole('contentinfo')).toBeVisible();
+  await expect(page.getByRole('main')).toHaveCount(1);
+  await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toHaveText('Engine demo');
+
+  await page.getByRole('banner').getByRole('link', { name: 'Русский' }).click();
+  await expect(page).toHaveURL(/\/chess_learn\/ru\/dev\/engine\/\?fen=/);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
+  await expect(page.getByTestId('fen')).toHaveText(AFTER_E4);
+});
+
 test('nothing on the engine page is wider than the screen', async ({ page }) => {
   await page.goto('./en/dev/engine/');
   await page.getByRole('checkbox', { name: 'Live analysis' }).check();
