@@ -87,9 +87,14 @@ function isStepType(value: unknown): value is Step['type'] {
   return typeof value === 'string' && Object.hasOwn(STEP_FIELDS, value);
 }
 
-/** 'one move', 'two moves': a number with its word. */
+/** '1 move', '2 moves': a number with its word. */
 function count(n: number, word: string): string {
   return `${n} ${word}${n === 1 ? '' : 's'}`;
+}
+
+/** 'Rd8# gives', 'Rd8# and Re8# give': moves with the verb that follows them. */
+function movesThat(moves: string[], verb: string): string {
+  return `${moves.join(' and ')} ${moves.length === 1 ? `${verb}s` : verb}`;
 }
 
 /** The first field of a FEN: the board. */
@@ -263,7 +268,7 @@ function checkBoard(report: Report, board: unknown, rules: 'position' | 'any'): 
     if (isReadable(fen)) usable = fen;
     else {
       report.add(
-        'the board cannot be read: the first field of its fen describes eight ranks of eight squares',
+        `the board cannot be read: the first field of a fen describes eight ranks of eight squares, as in '8/8/8/8/3R4/8/8/8'`,
       );
     }
   } else {
@@ -313,12 +318,10 @@ function checkBoard(report: Report, board: unknown, rules: 'position' | 'any'): 
 function checkSide(report: Report, board: unknown, fen: string): void {
   const orientation = isFields(board) ? board.orientation : undefined;
   const turn = turnOf(fen);
-  if (turn === 'b' && orientation === undefined) {
+  if (turn === 'b' && (orientation === undefined || orientation === 'white')) {
     report.add(
       `Black is to move, so the learner plays Black: set orientation: 'black' on the board`,
     );
-  } else if (turn === 'b' && orientation === 'white') {
-    report.add(`Black is to move, so the learner plays Black: the orientation is 'black'`);
   } else if (turn === 'w' && orientation === 'black') {
     report.add(`White is to move, so the learner plays White: leave the orientation out`);
   }
@@ -391,7 +394,7 @@ function checkMove(report: Report, context: TextContext, step: Fields): void {
     report.add('anyMate is set, but no move gives checkmate in this position');
   } else if (anyMate !== true && mates.length > 0) {
     report.add(
-      `${mates.join(', ')} gives checkmate here: a step in which the learner can give checkmate sets anyMate: true`,
+      `${movesThat(mates, 'give')} checkmate here: a step in which the learner can give checkmate sets anyMate: true`,
     );
   }
 
@@ -454,11 +457,14 @@ function checkLine(report: Report, context: TextContext, step: Fields): void {
     // on the spot would be refused, and nobody can be told that checkmate is wrong.
     const others = moves.filter((each) => each.isCheckmate && each.san !== move.san);
     if (index % 2 === 0 && others.length > 0) {
-      const names = others.map((each) => each.san).join(', ');
+      const mates = movesThat(
+        others.map((each) => each.san),
+        'give',
+      );
       report.add(
         move.isCheckmate
-          ? `at move ${index + 1} ${names} gives checkmate as well, and a line takes one answer for each move: change the position`
-          : `at move ${index + 1} ${names} gives checkmate, but the line goes on with "${move.san}": change the position`,
+          ? `at move ${index + 1} ${mates} checkmate as well, and a line takes one answer for each move: change the position`
+          : `at move ${index + 1} ${mates} checkmate, but the line goes on with "${move.san}": change the position`,
       );
     }
     position = move.fen;

@@ -282,7 +282,7 @@ const capitalYou: Rule = (text, lang) => {
 
 /** Words the writing guide replaces, each with the word it asks for. */
 const REPLACED: [word: RegExp, better: string][] = [
-  [/(?<![а-яё])клет(?:к|ок)[а-яё]*/iu, 'поле'],
+  [/(?<![а-яё])клет(?:к|ок|оч)[а-яё]*/iu, 'поле'],
   [/(?<![а-яё])съе(?:сть|ст|м|шь|д[а-яё]*|л[а-яё]*)(?![а-яё])/iu, 'взять'],
   [/(?<![а-яё])сруб[а-яё]*/iu, 'взять'],
 ];

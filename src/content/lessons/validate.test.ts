@@ -586,6 +586,9 @@ describe('validateLesson', () => {
         expect.stringMatching(/^step 5: .*Black.*orientation: 'black'/),
       ]);
       expect(
+        validateLesson(withStep(MOVE, { ...step, board: { ...black, orientation: 'white' } })),
+      ).toEqual([expect.stringMatching(/^step 5: .*Black.*orientation: 'black'/)]);
+      expect(
         validateLesson(withStep(MOVE, { ...step, board: { ...black, orientation: 'black' } })),
       ).toEqual([]);
     });
@@ -647,8 +650,8 @@ describe('validateLesson', () => {
       // With a second rook on b7, both rooks mate on the last rank at the end.
       const step = { board: { fen: '7k/RR6/5K2/8/8/8/8/8 w - - 0 1' } };
       expect(validateLesson(withStep(LINE, step))).toEqual([
-        expect.stringMatching(/^step 6: .*move 1.*checkmate/),
-        expect.stringMatching(/^step 6: .*move 3.*Rb8#.*checkmate/),
+        expect.stringMatching(/^step 6: at move 1 Ra8# and Rb8# give checkmate, but .*"Kg6"/),
+        expect.stringMatching(/^step 6: at move 3 Rb8# gives checkmate as well/),
       ]);
     });
 

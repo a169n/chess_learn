@@ -231,6 +231,25 @@ describe('the lessons that are written', () => {
     },
   );
 
+  test('the model lesson has nine steps and uses five kinds of them', () => {
+    const rook = getLesson('the-rook')!;
+    expect(rook.steps).toHaveLength(9);
+    expect(new Set(rook.steps.map((step) => step.type))).toEqual(
+      new Set(['explain', 'collect', 'select', 'move', 'choice']),
+    );
+  });
+
+  test('a copy of the model lesson with a move that cannot be played is reported at its step', () => {
+    const rook = getLesson('the-rook')!;
+    const number = rook.steps.findIndex((step) => step.type === 'move') + 1;
+    const steps = rook.steps.map((step) =>
+      step.type === 'move' ? { ...step, accept: ['Qh9'] } : step,
+    );
+    expect(validateLesson({ ...rook, steps })).toEqual([
+      expect.stringMatching(new RegExp(`^step ${number}: "Qh9" .*not a legal move`)),
+    ]);
+  });
+
   test('no board is shown in two lessons', () => {
     expect(repeatedBoards(LESSONS)).toEqual([]);
   });
