@@ -49,6 +49,14 @@
   cursor: inherit !important;
 }
 
+/* A piece the Tab key has reached: a ring inside its square, where no neighbouring square
+   covers it, in a dark and a light colour so that it shows on every board. */
+.board [data-square] [role='button']:focus-visible {
+  outline: 3px solid #1a5fd0;
+  outline-offset: -3px;
+  box-shadow: inset 0 0 0 5px rgb(255 255 255 / 0.9);
+}
+
 .cell {
   position: relative;
   width: 100%;

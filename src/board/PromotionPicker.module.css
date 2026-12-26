@@ -21,6 +21,11 @@
     0 6px 20px rgb(0 0 0 / 0.5);
 }
 
+/* The picker takes the focus when it opens (PromotionPicker.tsx); it needs no ring for that. */
+.picker:focus {
+  outline: none;
+}
+
 .picker[data-edge='top'] {
   top: 0;
 }
@@ -52,9 +57,18 @@
 }
 
 .cancel > svg {
-  width: 44%;
-  height: 72%;
+  width: 22px;
+  max-width: 50%;
+  height: 22px;
+  max-height: 80%;
   stroke-width: 2.5;
+}
+
+/* Under a finger the way out is as tall as any touch target. */
+@media (pointer: coarse) {
+  .cancel {
+    min-height: 44px;
+  }
 }
 
 @media (hover: hover) {

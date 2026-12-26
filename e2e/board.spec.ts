@@ -458,11 +458,25 @@ test.describe('promotion', () => {
     expect(await fenOf(page)).toBe(WHITE_PROMOTES);
   });
 
+  test('the Tab key and Enter choose another piece', async ({ page }) => {
+    await openPage(page, withFen(WHITE_PROMOTES));
+
+    await clickMove(page, 'a7', 'a8');
+    await expect(page.getByRole('dialog')).toBeFocused();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('dialog').getByRole('button', { name: 'Rook' })).toBeFocused();
+    await page.keyboard.press('Enter');
+
+    await expect(page.getByTestId('fen')).toHaveText(/^R7\//);
+  });
+
   test('Enter promotes to a queen', async ({ page }) => {
     await openPage(page, withFen(WHITE_PROMOTES));
 
     await clickMove(page, 'a7', 'a8');
-    await expect(page.getByRole('dialog').getByRole('button', { name: 'Queen' })).toBeFocused();
+    await expect(page.getByRole('dialog')).toBeFocused();
     await page.keyboard.press('Enter');
 
     await expect(page.getByTestId('fen')).toHaveText(/^Q7\//);
@@ -714,6 +728,24 @@ test.describe('on a phone', () => {
 
     await expect.poll(() => scrollY(page)).toBeGreaterThan(50);
     expect(await fenOf(page)).toBe(START);
+  });
+
+  test('the promotion picker is large enough for a finger', async ({ page }) => {
+    await openPage(page, withFen(WHITE_PROMOTES));
+
+    await square(page, 'a7').tap();
+    await square(page, 'a8').tap();
+    const picker = page.getByRole('dialog', { name: 'Promote to' });
+    await expect(picker).toBeVisible();
+
+    for (const name of ['Queen', 'Knight', 'Rook', 'Bishop', 'Cancel']) {
+      const box = (await picker.getByRole('button', { name }).boundingBox())!;
+      expect(box.width, name).toBeGreaterThanOrEqual(44);
+      expect(box.height, name).toBeGreaterThanOrEqual(44);
+    }
+
+    await picker.getByRole('button', { name: 'Bishop' }).tap();
+    await expect(page.getByTestId('fen')).toHaveText(/^B7\//);
   });
 
   test('the board reaches from edge to edge, with the panel under it', async ({ page }) => {

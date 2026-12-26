@@ -118,7 +118,7 @@ describe('PromotionPicker', () => {
     expect(onPick).not.toHaveBeenCalled();
   });
 
-  test('puts the focus on the queen, so that Enter promotes to a queen', async () => {
+  test('takes the focus, so that Enter alone promotes to a queen', async () => {
     const onPick = vi.fn();
     renderInShell(
       <PromotionPicker
@@ -130,10 +130,34 @@ describe('PromotionPicker', () => {
       />,
     );
 
-    expect(screen.getByRole('button', { name: 'Queen' })).toHaveFocus();
+    expect(screen.getByRole('dialog')).toHaveFocus();
     await userEvent.keyboard('{Enter}');
 
+    expect(onPick).toHaveBeenCalledTimes(1);
     expect(onPick).toHaveBeenCalledWith('q');
+  });
+
+  test('the Tab key goes through the pieces, and Enter chooses the one it is on', async () => {
+    const onPick = vi.fn();
+    renderInShell(
+      <PromotionPicker
+        color="w"
+        square="a8"
+        orientation="white"
+        onPick={onPick}
+        onCancel={nothing}
+      />,
+    );
+
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'Queen' })).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: 'Knight' })).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+
+    // The knight, and not the queen as well.
+    expect(onPick).toHaveBeenCalledTimes(1);
+    expect(onPick).toHaveBeenCalledWith('n');
   });
 
   test('gives the focus back to where it was when it goes away', () => {
@@ -156,7 +180,7 @@ describe('PromotionPicker', () => {
         />
       </AppShell>,
     );
-    expect(screen.getByRole('button', { name: 'Queen' })).toHaveFocus();
+    expect(screen.getByRole('dialog')).toHaveFocus();
 
     rerender(
       <AppShell lang="en">

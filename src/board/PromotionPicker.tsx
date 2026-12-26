@@ -44,13 +44,15 @@ export function PromotionPicker({
 }: PromotionPickerProps) {
   const { t } = useI18n();
   const [settings] = useSettings();
-  const queen = useRef<HTMLButtonElement>(null);
+  const picker = useRef<HTMLDivElement>(null);
 
-  // The focus goes to the queen, so that Enter is enough for the usual choice, and back
-  // to where it was when the picker goes away.
+  // The focus goes to the picker, so that a screen reader says what it is and the keyboard
+  // reaches its buttons at once, and back to where it was when the picker goes away. It
+  // goes to the picker as a whole and not to the queen: a button that has the focus
+  // without having been clicked gets a ring, which would look like a choice already made.
   useEffect(() => {
     const before = document.activeElement;
-    queen.current?.focus({ preventScroll: true });
+    picker.current?.focus({ preventScroll: true });
     return () => {
       if (before instanceof HTMLElement && before.isConnected) {
         before.focus({ preventScroll: true });
@@ -82,17 +84,22 @@ export function PromotionPicker({
         onContextMenu={noMenu}
       />
       <div
+        ref={picker}
         role="dialog"
         aria-label={names.title}
+        tabIndex={-1}
         className={styles.picker}
         data-edge={upperHalf ? 'top' : 'bottom'}
         style={{ left: `${column * 12.5}%` }}
         onContextMenu={noMenu}
+        onKeyDown={(event) => {
+          // Enter on the picker itself is the usual choice; on a button it is that button's.
+          if (event.key === 'Enter' && event.target === event.currentTarget) onPick('q');
+        }}
       >
         {PROMOTION_PIECES.map((piece) => (
           <button
             key={piece}
-            ref={piece === 'q' ? queen : undefined}
             type="button"
             className={styles.option}
             aria-label={names[piece]}
