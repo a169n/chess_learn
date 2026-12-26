@@ -282,6 +282,7 @@ describe('the opening data that the site ships', () => {
 describe('loadOpeningBook', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
     vi.resetModules();
   });
 
@@ -301,6 +302,16 @@ describe('loadOpeningBook', () => {
     expect(spy).toHaveBeenCalledWith('/data/openings.json');
     expect(book.nameAt(AFTER_BB5)).toEqual({ eco: 'C60', name: 'Ruy Lopez' });
     expect(book.isBook(AFTER_A6)).toBe(false);
+  });
+
+  test('fetches the book from under the path the site is served from', async () => {
+    // On GitHub Pages the site, and with it the data folder, lives under /chess_learn/.
+    vi.stubEnv('BASE_URL', '/chess_learn/');
+    const { spy, openings } = await freshModule(
+      async () => new Response(JSON.stringify(smallBook())),
+    );
+    await openings.loadOpeningBook();
+    expect(spy).toHaveBeenCalledWith('/chess_learn/data/openings.json');
   });
 
   test('fetches only once, however often it is asked', async () => {
