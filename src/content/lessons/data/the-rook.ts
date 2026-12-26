@@ -131,7 +131,7 @@ The rook captures the same way it moves: in a straight line, with nothing in bet
     },
     {
       type: 'move',
-      board: { fen: '6k1/p4ppp/8/4n3/8/8/P4PPP/4R1K1 w - - 0 1' },
+      board: { fen: '1r6/5pkp/6p1/4n3/8/7P/5PP1/4R1K1 w - - 0 1' },
       prompt: {
         en: 'You play White. Capture the black knight.',
         ru: 'Вы играете белыми. Возьмите чёрного коня.',
