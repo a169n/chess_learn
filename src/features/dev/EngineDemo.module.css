@@ -1,0 +1,11 @@
+/* The page stands without the site's styles for now. These keep it inside a phone screen. */
+.page {
+  max-width: 44rem;
+  overflow-wrap: anywhere;
+}
+
+.field {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+}

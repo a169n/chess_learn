@@ -30,6 +30,9 @@ jobs:
       - name: Lint, type check, unit tests, build
         run: npm run verify
 
+      - name: Engine tests
+        run: npm run test:engine
+
       - name: Install the browser for end-to-end tests
         run: npx playwright install --with-deps chromium
 

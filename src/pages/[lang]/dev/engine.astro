@@ -1,0 +1,25 @@
+---
+// A page for developers, in both languages, to see the engine work in the browser.
+// It stands on its own for now: the site layout takes it over later.
+import type { GetStaticPaths } from 'astro';
+import { EngineDemo } from '@/features/dev/EngineDemo';
+import { DEFAULT_LANG, isLang, LOCALES } from '@/i18n/config';
+import { SITE } from '@/site.config';
+
+export const getStaticPaths = (() =>
+  LOCALES.map((lang) => ({ params: { lang } }))) satisfies GetStaticPaths;
+
+const lang = isLang(Astro.params.lang) ? Astro.params.lang : DEFAULT_LANG;
+---
+
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Engine demo · {SITE.name}</title>
+  </head>
+  <body>
+    <EngineDemo client:only="react" />
+  </body>
+</html>
