@@ -227,7 +227,8 @@ export function legalDests(fen: string): Map<Square, Square[]> {
   const turn = chess.turn();
   // The moves are asked for square by square, as SAN. chess.js can also list them as
   // objects with both squares, but it builds each object by generating every legal move
-  // again, which makes that some 25 times slower: too slow to run while a piece is dragged.
+  // again: in a middlegame that takes ten times as long, a few milliseconds on a computer
+  // and more on a phone, for something a board may ask for on every redraw.
   for (const from of SQUARES) {
     if (chess.get(from)?.color !== turn) continue;
     const squares: Square[] = [];
