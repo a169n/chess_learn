@@ -1,0 +1,25 @@
+# Third-party notices
+
+Chess Learn's own code is released under the MIT licence (see [LICENSE](LICENSE)). The site also
+ships the third-party works listed here, each under its own licence.
+
+## Chess engine: Stockfish
+
+- **What:** Stockfish 19, the "lite" single-threaded WebAssembly build of
+  [Stockfish.js](https://github.com/nmrugg/stockfish.js) (Chess.com, LLC), which is based on
+  [Stockfish](https://github.com/official-stockfish/Stockfish) by T. Romstad, M. Costalba,
+  J. Kiiski, G. Linscott and other contributors, with a neural network by Chris Bao (sscg13).
+- **Files:** `public/engine/stockfish-19-lite-single.js` and
+  `public/engine/stockfish-19-lite-single.wasm`.
+- **Origin:** the npm package [`stockfish`](https://www.npmjs.com/package/stockfish), version 19.0.2,
+  copied by `scripts/vendor-engine.mjs`.
+- **Changes:** none. Both files are byte-for-byte copies of the published ones.
+- **Licence:** GPL-3.0 (GNU General Public License, version 3). The full text is in
+  [`public/engine/Copying.txt`](public/engine/Copying.txt).
+- **Source code:** <https://github.com/nmrugg/stockfish.js/tree/v19.0.2> (the exact version these
+  files were built from) and <https://github.com/official-stockfish/Stockfish>.
+
+| File                            | SHA-256                                                            |
+| ------------------------------- | ------------------------------------------------------------------ |
+| `stockfish-19-lite-single.js`   | `2ecba87750dc4dbd47085c1975610980f0cedba87ebab2e47a91f43ba5c3404c` |
+| `stockfish-19-lite-single.wasm` | `ee4f115bdb2d32cadf96cada104a05b5ec257d7ad6f57582190b49bc71f096de` |
