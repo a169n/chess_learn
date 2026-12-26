@@ -117,7 +117,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe.each([
+describe.each<[where: string, setUp: () => void | Promise<void>]>([
   ['in IndexedDB', () => {}],
   ['in memory, when there is no indexedDB', removeIndexedDB],
   ['in memory, when the browser refuses access to indexedDB', refuseAccessToIndexedDB],
