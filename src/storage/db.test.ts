@@ -63,21 +63,36 @@ function refuse(method: Method): () => void {
 }
 
 /**
- * Makes every transaction that saves something fail the way a full disk does: the request
- * is taken, then the transaction is aborted and nothing of it is kept.
+ * Makes transactions that save something fail the way a full disk does: the request is
+ * taken, and when the transaction gets its turn it is aborted, so that nothing of it is kept.
+ * `only` narrows this to some rows. The returned function makes room on the disk again.
  */
-function fillDisk(): () => void {
+function fillDisk(only: (row: { stepIndex?: number }) => boolean = () => true): () => void {
   const put = IDBObjectStore.prototype.put;
   const spy = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (
     this: IDBObjectStore,
     ...args
   ) {
     const request = put.apply(this, args);
-    this.transaction.abort();
+    if (only(args[0])) request.addEventListener('success', () => this.transaction.abort());
     return request;
   });
   onTestFinished(() => spy.mockRestore());
   return () => spy.mockRestore();
+}
+
+/** Makes transactions that remove a row fail in the same way. */
+function failRemovals(): void {
+  const remove = IDBObjectStore.prototype.delete;
+  const spy = vi.spyOn(IDBObjectStore.prototype, 'delete').mockImplementation(function (
+    this: IDBObjectStore,
+    ...args
+  ) {
+    const request = remove.apply(this, args);
+    request.addEventListener('success', () => this.transaction.abort());
+    return request;
+  });
+  onTestFinished(() => spy.mockRestore());
 }
 
 // Ways for a browser to have no usable IndexedDB.
@@ -467,6 +482,74 @@ describe('when IndexedDB fails while the page is open', () => {
 
     const second = await loadPage();
     expect(await second.db.lessons.get('the-rook')).toEqual(lesson('the-rook', 6));
+  });
+
+  test('of two writes to one row that overlap, the page shows the later one: refused, then taken', async () => {
+    const first = await loadPage();
+    fillDisk((row) => row.stepIndex === 5);
+
+    await Promise.all([
+      first.db.lessons.put(lesson('the-rook', 5)),
+      first.db.lessons.put(lesson('the-rook', 6)),
+    ]);
+
+    expect(await first.db.lessons.get('the-rook')).toEqual(lesson('the-rook', 6));
+    expect(await first.db.lessons.all()).toEqual([lesson('the-rook', 6)]);
+    const second = await loadPage();
+    expect(await second.db.lessons.get('the-rook')).toEqual(lesson('the-rook', 6));
+  });
+
+  test('of two writes to one row that overlap, the page shows the later one: taken, then refused', async () => {
+    const { db } = await loadPage();
+    fillDisk((row) => row.stepIndex === 6);
+
+    await Promise.all([
+      db.lessons.put(lesson('the-rook', 5)),
+      db.lessons.put(lesson('the-rook', 6)),
+    ]);
+
+    expect(await db.lessons.get('the-rook')).toEqual(lesson('the-rook', 6));
+  });
+
+  test('a game saved again while its removal fails is there', async () => {
+    const { db } = await loadPage();
+    await db.games.put(game('a', 2000));
+    failRemovals();
+
+    await Promise.all([db.games.remove('a'), db.games.put(game('a', 5000))]);
+
+    expect(await db.games.get('a')).toEqual(game('a', 5000));
+    expect(await db.games.list()).toEqual([game('a', 5000)]);
+  });
+
+  test('a game removed while it is being saved is gone, though the removal fails', async () => {
+    const { db } = await loadPage();
+    refuse('delete');
+
+    await Promise.all([db.games.put(game('a', 2000)), db.games.remove('a')]);
+
+    expect(await db.games.get('a')).toBeUndefined();
+    expect(await db.games.list()).toEqual([]);
+  });
+
+  test('rows with the same key in two stores do not disturb each other', async () => {
+    const { db } = await loadPage();
+    fillDisk();
+
+    await Promise.all([db.lessons.put(lesson('same-key', 5)), db.games.put(game('same-key'))]);
+
+    expect(await db.lessons.get('same-key')).toEqual(lesson('same-key', 5));
+    expect(await db.games.get('same-key')).toEqual(game('same-key'));
+  });
+
+  test('a write that is still under way when clear is asked for does not come back', async () => {
+    const { db } = await loadPage();
+    fillDisk((row) => row.stepIndex === 5);
+
+    await Promise.all([db.lessons.put(lesson('the-rook', 5)), db.clear()]);
+
+    expect(await db.lessons.all()).toEqual([]);
+    expect(await db.lessons.get('the-rook')).toBeUndefined();
   });
 
   test('clear also removes what was kept in memory', async () => {

@@ -474,25 +474,42 @@ describe('without storage', () => {
   });
 });
 
-describe('when the disk fails in the middle of an import', () => {
-  /** Lets IndexedDB take every row of an import but the newer game. */
-  function refuseTheNewerGame(): () => void {
-    const put = IDBObjectStore.prototype.put;
-    const spy = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (
-      this: IDBObjectStore,
-      ...args
-    ) {
-      if (args[0].id === NEWER_GAME.id) throw new DOMException('Internal error.', 'UnknownError');
-      return put.apply(this, args);
-    });
-    onTestFinished(() => spy.mockRestore());
-    return () => spy.mockRestore();
-  }
+/**
+ * Lets IndexedDB take every row of an import but the newer game, which `fail` deals with.
+ * The returned function lets it take that game again.
+ */
+function failOnTheNewerGame(
+  fail: (request: IDBRequest, transaction: IDBTransaction) => void,
+): () => void {
+  const put = IDBObjectStore.prototype.put;
+  const spy = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (
+    this: IDBObjectStore,
+    ...args
+  ) {
+    const request = put.apply(this, args);
+    if (args[0].id === NEWER_GAME.id) fail(request, this.transaction);
+    return request;
+  });
+  onTestFinished(() => spy.mockRestore());
+  return () => spy.mockRestore();
+}
 
+describe.each<[how: string, fail: (request: IDBRequest, transaction: IDBTransaction) => void]>([
+  [
+    'refuses a row outright',
+    () => {
+      throw new DOMException('Internal error.', 'UnknownError');
+    },
+  ],
+  [
+    'runs out of room when the transaction gets its turn',
+    (request, transaction) => request.addEventListener('success', () => transaction.abort()),
+  ],
+])('when the disk %s in the middle of an import', (_how, fail) => {
   test('the page goes on with the imported data', async () => {
     const page = await loadPage();
     await saveEarlierData(page);
-    refuseTheNewerGame();
+    failOnTheNewerGame(fail);
 
     expect(await page.importBackup(backupFile())).toEqual({ ok: true });
 
@@ -504,7 +521,7 @@ describe('when the disk fails in the middle of an import', () => {
   test('the disk keeps all of the old data and none of the new', async () => {
     const first = await loadPage();
     await saveEarlierData(first);
-    const repair = refuseTheNewerGame();
+    const repair = failOnTheNewerGame(fail);
 
     await first.importBackup(backupFile());
     repair();

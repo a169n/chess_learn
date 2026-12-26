@@ -191,17 +191,40 @@ async function readAll<S extends StoreName>(store: S): Promise<Rows[S][]> {
   return [...rows].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([, row]) => row);
 }
 
+let changes = 0;
+const lastChangeTo = new Map<string, number>();
+
+/**
+ * Notes that a change to a row begins, and returns the question to ask when it has ended:
+ * is it still the last change that was asked for? Changes to one row can overlap and end in
+ * any order, some on disk and some not. The one asked for last decides what the page shows.
+ */
+function beginChange(store: StoreName, key: string): () => boolean {
+  const row = `${store}/${key}`;
+  const mine = (changes += 1);
+  lastChangeTo.set(row, mine);
+  return () => {
+    if (lastChangeTo.get(row) !== mine) return false;
+    lastChangeTo.delete(row);
+    return true;
+  };
+}
+
 async function write<S extends StoreName>(store: S, row: Rows[S]): Promise<void> {
   const key = KEY_OF[store](row);
   // The copy is made first: a row that cannot be stored is refused at once.
   const copy = structuredClone(row);
+  const isLastChange = beginChange(store, key);
   const saved = await onDisk((database) => database.put(store, copy, key));
+  if (!isLastChange()) return;
   if (saved === FAILED) unsaved[store].set(key, copy);
   else unsaved[store].delete(key);
 }
 
 async function erase(store: StoreName, key: string): Promise<void> {
+  const isLastChange = beginChange(store, key);
   const erased = await onDisk((database) => database.delete(store, key));
+  if (!isLastChange()) return;
   if (erased === FAILED) unsaved[store].set(key, REMOVED);
   else unsaved[store].delete(key);
 }
@@ -211,6 +234,8 @@ async function erase(store: StoreName, key: string): Promise<void> {
  * reaches the disk, or the disk stays as it was.
  */
 async function replaceAll(next: RowsByKey): Promise<void> {
+  // Changes to single rows that are still under way were asked for earlier: they lose.
+  lastChangeTo.clear();
   const replaced = await onDisk(async (database) => {
     const transaction = database.transaction(STORE_NAMES, 'readwrite');
     const requests: Promise<unknown>[] = [transaction.done];
