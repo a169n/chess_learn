@@ -131,16 +131,18 @@ function note(stage: Stage, at: number, pitch: number, length: number, level: nu
 
 /** A piece put down on the board. */
 function knock(stage: Stage, at: number, level = 1) {
-  click(stage, at, 1900, 0.035, 0.3 * level);
-  thump(stage, at, 190, 95, 0.09, 0.5 * level);
+  click(stage, at, 1900, 0.035, 0.45 * level);
+  thump(stage, at, 190, 95, 0.11, 0.75 * level);
 }
 
+// The levels are set so that the loudest sound, a capture, stays just below the loudest a
+// sample can be when the volume setting is at its top.
 const SOUNDS: Record<SoundKind, (stage: Stage, at: number) => void> = {
   move: (stage, at) => knock(stage, at),
   // A harder knock with a snap in it, and the taken piece leaving the board.
   capture: (stage, at) => {
     knock(stage, at, 1.15);
-    click(stage, at, 3400, 0.05, 0.22);
+    click(stage, at, 3400, 0.05, 0.33);
     knock(stage, at + 0.07, 0.5);
   },
   // The king and the rook, one after the other.
@@ -151,25 +153,25 @@ const SOUNDS: Record<SoundKind, (stage: Stage, at: number) => void> = {
   // A knock with a short high ring.
   check: (stage, at) => {
     knock(stage, at);
-    note(stage, at + 0.02, 880, 0.2, 0.2);
-    note(stage, at + 0.02, 1320, 0.14, 0.08);
+    note(stage, at + 0.02, 880, 0.22, 0.3);
+    note(stage, at + 0.02, 1320, 0.16, 0.12);
   },
   // A knock and two notes going up.
   promote: (stage, at) => {
     knock(stage, at);
-    note(stage, at + 0.03, 659.25, 0.16, 0.18);
-    note(stage, at + 0.14, 987.77, 0.3, 0.18);
+    note(stage, at + 0.03, 659.25, 0.18, 0.27);
+    note(stage, at + 0.14, 987.77, 0.32, 0.27);
   },
   // Three notes going down and ringing out.
   end: (stage, at) => {
-    note(stage, at, 523.25, 0.45, 0.2);
-    note(stage, at + 0.16, 392, 0.45, 0.2);
-    note(stage, at + 0.32, 261.63, 0.9, 0.24);
+    note(stage, at, 523.25, 0.45, 0.34);
+    note(stage, at + 0.16, 392, 0.45, 0.34);
+    note(stage, at + 0.32, 261.63, 0.9, 0.4);
   },
   // Two dull low knocks: "no".
   illegal: (stage, at) => {
-    thump(stage, at, 150, 110, 0.09, 0.45);
-    thump(stage, at + 0.12, 130, 90, 0.12, 0.45);
+    thump(stage, at, 150, 110, 0.1, 0.6);
+    thump(stage, at + 0.12, 130, 90, 0.13, 0.6);
   },
 };
 
