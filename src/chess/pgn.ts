@@ -230,7 +230,10 @@ export function readGame(pgn: string): GameRecord | null {
 export interface ParsedGame {
   /** The tags as the PGN gives them. */
   headers: Record<string, string>;
-  /** The position the game starts from: the FEN tag when there is one. */
+  /**
+   * The position the game starts from: that of the FEN tag when there is one. It is
+   * written as `normalizeFen` writes it, not as the tag has it; `headers` keeps the tag.
+   */
   startFen: string;
   /** The main line. */
   moves: MoveResult[];
