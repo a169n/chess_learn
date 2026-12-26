@@ -435,6 +435,7 @@ describe('Latin and Russian letters that look alike', () => {
     expect(ru('Пойдите пешкой на е4.')).toEqual([expect.stringMatching(/«е4»/)]);
     expect(ru('Слон стоит на с1, а ладья на а1.')).toEqual([expect.stringMatching(/«с1»/)]);
     expect(ru('Сыграйте Фе4.')).toEqual([expect.stringMatching(/«е4»/)]);
+    expect(ru('Король уходит: Кре1.')).toEqual([expect.stringMatching(/«е1»/)]);
     expect(ru('Поле Е4.')).toEqual([expect.stringMatching(/«Е4»/)]);
   });
 

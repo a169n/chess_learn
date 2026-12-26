@@ -377,9 +377,11 @@ const yo: Rule = (text, lang) => {
   return null;
 };
 
-// A Russian letter and a rank where a square is meant: «е4» typed with the Russian «е».
-// A piece letter before a rank and a file, as in «Л1e2», is a move.
-const RUSSIAN_SQUARE = /(?<![а-яё])[а-яёА-ЯЁ][1-8](?![0-9A-Za-zа-яёА-ЯЁ])/u;
+// A Russian letter and a rank where a square is meant: «е4» typed with the Russian «е»,
+// alone or after a piece letter («Фе4», «Кре1»). A piece letter before a rank and a
+// file, as in «Л1e2», is a move.
+const RUSSIAN_SQUARE =
+  /(?:(?<![а-яё])|(?<=(?<![А-Яа-яЁё])Кр))[а-яёА-ЯЁ][1-8](?![0-9A-Za-zа-яёА-ЯЁ])/u;
 
 const russianSquare: Rule = (text, lang) => {
   const found = lang === 'ru' ? RUSSIAN_SQUARE.exec(text)?.[0] : null;
