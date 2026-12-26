@@ -19,6 +19,10 @@ export interface ModalProps {
  * A dialog over the page. While it is open the page behind it does not scroll and the
  * Tab key stays inside it. The focus moves into the dialog when it opens (to an element
  * with `autoFocus`, if there is one) and back to where it was when it closes.
+ *
+ * A dialog may open another one on top of itself, or close as the next one opens (a
+ * question, then its result). The page stays still until the last of them has closed, and
+ * the focus then goes back to the page, to where it was before the first one opened.
  */
 export function Modal({ open, ...rest }: ModalProps) {
   return open ? <Dialog {...rest} /> : null;
