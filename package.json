@@ -22,6 +22,7 @@
     "test": "vitest run",
     "test:engine": "vitest run --config vitest.engine.config.ts",
     "test:e2e": "playwright test",
+    "lessons:check": "vitest run --config vitest.lessons.config.ts",
     "verify": "npm run lint && npm run check && npm run test && npm run build"
   },
   "dependencies": {
