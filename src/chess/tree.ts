@@ -43,7 +43,8 @@ export class GameTree {
   /**
    * A tree with only its root. A legal position is stored with all six FEN fields, as
    * chess.js writes it; any other text (a drill without kings) is stored as it is given,
-   * and no move can be played there.
+   * and no move can be played there. Such a root must not be sent to the engine (see
+   * `validateFen`); every other position in a tree may.
    */
   static fromFen(fen: string = START_FEN): GameTree {
     return new GameTree(normalizeFen(fen) ?? (typeof fen === 'string' ? fen.trim() : ''));

@@ -9,6 +9,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import { START_FEN, applyMove, isPromotion, legalDests, normalizeFen, validateFen } from './rules';
+import { GameTree } from './tree';
 
 const ENGINE = fileURLToPath(
   new URL('../../public/engine/stockfish-19-lite-single.js', import.meta.url),
@@ -185,6 +186,28 @@ describe('the vendored engine', () => {
     expect(askEngine(written)).toEqual({
       shown: written,
       moves: written.map((fen) => movesOf(fen)),
+      refusal: null,
+    });
+  });
+
+  test('reads the positions of a game tree as the tree holds them, whatever text it began with', () => {
+    // Both games begin with text that must not reach the engine as it is: a byte order
+    // mark, no-break spaces, and castling letters for kings that have castled.
+    const pasted = GameTree.fromFen(
+      '\ufeffr1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1\u00a0b\u00a0KQkq\u00a0-\u00a04\u00a06',
+    );
+    let node = pasted.get(pasted.rootId);
+    for (const move of ['d6', 'Bg5', 'h6']) node = pasted.addMove(node.id, move)!;
+    const fromFile = GameTree.fromPgn(
+      '[FEN "6k1/5ppp/8/8/8/8/5PPP/R5K1\u00a0w\u00a0KQ\u00a0-\u00a00\u00a01"]\n\n1. Ra8# 1-0',
+    );
+    const held = [pasted, fromFile].flatMap((tree) =>
+      [tree.get(tree.rootId), ...tree.mainline()].map(({ fen }) => fen),
+    );
+    expect(held).toHaveLength(6);
+    expect(askEngine(held)).toEqual({
+      shown: held,
+      moves: held.map((fen) => movesOf(fen)),
       refusal: null,
     });
   });
