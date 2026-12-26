@@ -196,7 +196,7 @@ Dark, warm grey, green accent; its own identity, not a copy.
 --font: 'Inter Variable', system-ui, sans-serif;  base 16px, line-height 1.5
 ```
 
-Layout: board on the left (as large as fits, up to 640 px), panel on the right (360 to 420 px) from 900 px wide; below that, board on top at full width and the panel underneath. Touch targets at least 44 px.
+Layout: board on the left (as large as fits the viewport without scrolling, up to 720 px), panel on the right (380 px) from 900 px wide; below that, board on top at full width and the panel underneath. Touch targets at least 44 px.
 
 ## 9. Data
 
