@@ -11,7 +11,7 @@ import type { Color, MoveInput, MoveResult, PieceSymbol, Square } from './types'
 
 export const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
-interface Piece {
+export interface Piece {
   type: PieceSymbol;
   color: Color;
 }
@@ -31,7 +31,7 @@ export function fenFields(fen: string): string[] {
  * The 64 squares of a placement field, from a8 along each rank down to h1.
  * null when the field does not describe eight ranks of eight squares.
  */
-function readPlacement(placement: string): (Piece | null)[] | null {
+export function readPlacement(placement: string): (Piece | null)[] | null {
   const ranks = placement.split('/');
   if (ranks.length !== 8) return null;
   const board: (Piece | null)[] = [];
