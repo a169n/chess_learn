@@ -150,6 +150,14 @@ export function loadChess(fen: string): Chess | null {
 }
 
 /**
+ * The FEN of a legal position with all six fields, as chess.js writes it: the en passant
+ * square only when a pawn can really capture there. null when the position is not legal.
+ */
+export function normalizeFen(fen: string): string | null {
+  return loadChess(fen)?.fen() ?? null;
+}
+
+/**
  * Says whether the FEN is a legal chess position. Positions that only show a board
  * (a drill without kings) are not: `error` says in plain English what is wrong.
  */
