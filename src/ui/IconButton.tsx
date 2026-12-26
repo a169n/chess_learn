@@ -10,7 +10,7 @@ export interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>
 
 /**
  * A square button that shows only an icon: `<IconButton label="Flip board"><Repeat /></IconButton>`.
- * For a toggle, pass `aria-pressed`.
+ * The icon is drawn 20px wide. For a toggle, pass `aria-pressed`.
  */
 export function IconButton({
   label,

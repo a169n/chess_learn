@@ -7,7 +7,7 @@ interface Look {
   variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
   /** Default `md`. On phones every size is at least 44px high. */
   size?: 'sm' | 'md' | 'lg';
-  /** An icon shown before the label, for example `<Lightbulb />` from lucide-react. */
+  /** An icon before the label, for example `<Lightbulb />` from lucide-react. It is sized to the text. */
   icon?: ReactNode;
   fullWidth?: boolean;
 }
