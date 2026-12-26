@@ -4,7 +4,11 @@ import { defineConfig, devices } from '@playwright/test';
 // the way GitHub Pages serves the site. Test URLs are relative to it: page.goto('./en/').
 const BASE_PATH = '/chess_learn/';
 
-// Git worktrees that run their tests at the same time each need their own port.
+// 4321 is also Astro's own default port. A dev server left running on it makes the run stop at
+// once with "Port 4321 is already in use" (strictPort in astro.config.mjs): stop it, with
+// `npx astro dev stop` if it runs in the background, or set E2E_PORT to a free port.
+// Git worktrees that run their tests at the same time each need their own E2E_PORT. Without
+// it, one run finds the other's server, reuses it and tests the other checkout's build.
 const port = Number(process.env.E2E_PORT) || 4321;
 const baseURL = `http://localhost:${port}${BASE_PATH}`;
 
