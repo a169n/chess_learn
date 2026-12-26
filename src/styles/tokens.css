@@ -48,7 +48,8 @@
   --fs-md: 1rem;
   --fs-lg: 1.125rem;
 
-  /* Height of the header bar, and the widest a page of text or cards gets. */
+  /* Height of the header bar (from 900px wide; on phones it has a second row of 45px),
+     and the widest a page of text or cards gets. */
   --header-height: 56px;
   --page-width: 1120px;
 
