@@ -122,7 +122,7 @@ const FAILED = Symbol('failed');
  * So a failed operation is tried once more on a new connection, unless `isStillWanted` says
  * no: a change that a later one has overtaken must not land on top of it.
  */
-async function onDisk<T>(
+async function tryOnDisk<T>(
   work: (database: IDBPDatabase) => Promise<T>,
   isStillWanted: () => boolean = () => true,
 ): Promise<T | typeof FAILED> {
@@ -140,6 +140,21 @@ async function onDisk<T>(
     }
   }
   return FAILED;
+}
+
+/** Settles when no replacement of everything that is saved is under way: see `replaceAll`. */
+let replacing: Promise<void> = Promise.resolve();
+
+/**
+ * Runs `work` as `tryOnDisk` does, once no replacement is under way. Every read and every
+ * change to one row goes this way, and so finds what a replacement has left.
+ */
+async function onDisk<T>(
+  work: (database: IDBPDatabase) => Promise<T>,
+  isStillWanted?: () => boolean,
+): Promise<T | typeof FAILED> {
+  await replacing;
+  return tryOnDisk(work, isStillWanted);
 }
 
 // --- Rows that are not on disk ---
@@ -231,34 +246,47 @@ async function erase(store: StoreName, key: string): Promise<void> {
 /**
  * Replaces everything that is saved with `next`, in one transaction: either all of it
  * reaches the disk, or the disk stays as it was.
+ *
+ * Nothing overlaps with a replacement. Changes to single rows that are still under way lose
+ * to it, and what is asked for after it waits until it has ended (see `onDisk`). So a second
+ * try of the replacement cannot land on top of a later change, and a later change that the
+ * disk does not take cannot be dropped with the rows that the replacement drops.
  */
-async function replaceAll(next: RowsByKey): Promise<void> {
+function replaceAll(next: RowsByKey): Promise<void> {
   // Changes to single rows that are still under way were asked for earlier: they lose.
   lastChangeTo.clear();
-  const replaced = await onDisk(async (database) => {
-    const transaction = database.transaction(STORE_NAMES, 'readwrite');
-    const requests: Promise<unknown>[] = [transaction.done];
-    try {
-      for (const name of STORE_NAMES) {
-        const store = transaction.objectStore(name);
-        requests.push(store.clear());
-        for (const [key, row] of next[name]) requests.push(store.put(row, key));
+  // A replacement that is still under way ends first. The step through `replacing` is taken
+  // also when there is none: a change asked for just before this replacement takes the
+  // same step in `onDisk`, and so stays ahead of it on its way to the disk.
+  const replaced = replacing.then(async () => {
+    const taken = await tryOnDisk(async (database) => {
+      const transaction = database.transaction(STORE_NAMES, 'readwrite');
+      const requests: Promise<unknown>[] = [transaction.done];
+      try {
+        for (const name of STORE_NAMES) {
+          const store = transaction.objectStore(name);
+          requests.push(store.clear());
+          for (const [key, row] of next[name]) requests.push(store.put(row, key));
+        }
+      } catch (error) {
+        // A request was refused outright. Nothing of a half-made replacement may be saved.
+        transaction.abort();
+        requests.push(Promise.reject(error));
       }
-    } catch (error) {
-      // A request was refused outright. Nothing of a half-made replacement may be saved.
-      transaction.abort();
-      requests.push(Promise.reject(error));
+      await Promise.all(requests);
+    });
+    if (taken === FAILED) {
+      // The disk still holds the old rows, and they must not come back into view:
+      // IndexedDB is left alone for the rest of the page's life.
+      opening = Promise.resolve(null);
+      unsaved = next;
+    } else {
+      unsaved = noRows();
     }
-    await Promise.all(requests);
   });
-  if (replaced === FAILED) {
-    // The disk still holds the old rows, and they must not come back into view:
-    // IndexedDB is left alone for the rest of the page's life.
-    opening = Promise.resolve(null);
-    unsaved = next;
-  } else {
-    unsaved = noRows();
-  }
+  // Whatever waits behind this replacement goes on once it has ended, however it ended.
+  replacing = replaced.catch(() => {});
+  return replaced;
 }
 
 function byKey<S extends StoreName>(store: S, rows: Rows[S][]): Map<string, unknown> {
@@ -291,7 +319,10 @@ export const db: {
     get(key: string): Promise<StoredReview | undefined>;
     put(review: StoredReview): Promise<void>;
   };
-  /** Removes everything that is saved here. Settings are kept elsewhere. */
+  /**
+   * Removes everything that is saved here. Settings are kept elsewhere. What is asked for
+   * while this is under way is done after it.
+   */
   clear(): Promise<void>;
 } = {
   lessons: {

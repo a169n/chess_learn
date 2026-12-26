@@ -95,6 +95,25 @@ function failRemovals(stillFailing: () => boolean = () => true): void {
   onTestFinished(() => spy.mockRestore());
 }
 
+/** Makes transactions that empty a store fail in the same way, as long as `stillFailing` says so. */
+function failClears(stillFailing: () => boolean = () => true): void {
+  const clear = IDBObjectStore.prototype.clear;
+  const spy = vi.spyOn(IDBObjectStore.prototype, 'clear').mockImplementation(function (
+    this: IDBObjectStore,
+  ) {
+    const request = clear.apply(this);
+    if (stillFailing()) request.addEventListener('success', () => this.transaction.abort());
+    return request;
+  });
+  onTestFinished(() => spy.mockRestore());
+}
+
+/** For `stillFailing`: the first request fails, which fails the first try, and no later one. */
+function once(): () => boolean {
+  let requests = 0;
+  return () => (requests += 1) === 1;
+}
+
 // Ways for a browser to have no usable IndexedDB.
 function removeIndexedDB(): void {
   vi.stubGlobal('indexedDB', undefined);
@@ -327,6 +346,20 @@ describe.each<[where: string, setUp: () => void | Promise<void>]>([
     expect(await db.lessons.all()).toEqual([lesson('the-fork', 1)]);
   });
 
+  test('of changes that overlap with clear, the ones asked for after it stay', async () => {
+    const { db } = await loadPage();
+    await db.games.put(game('g1'));
+
+    await Promise.all([
+      db.lessons.put(lesson('the-rook', 3)),
+      db.clear(),
+      db.lessons.put(lesson('the-fork', 1)),
+    ]);
+
+    expect(await db.lessons.all()).toEqual([lesson('the-fork', 1)]);
+    expect(await db.games.list()).toEqual([]);
+  });
+
   test('what is saved is a copy: changing the object afterwards changes nothing', async () => {
     const { db } = await loadPage();
     const mine = { ...game('g1'), meta: { tags: ['first'] } };
@@ -404,6 +437,21 @@ describe('IndexedDB', () => {
     const third = await loadPage();
     expect(await third.db.games.list()).toEqual([]);
     expect(await third.db.lessons.all()).toEqual([]);
+  });
+
+  test('changes that overlap with clear reach the disk in the order they were asked for', async () => {
+    const first = await loadPage();
+    await first.db.games.put(game('g1'));
+
+    await Promise.all([
+      first.db.lessons.put(lesson('the-rook', 3)),
+      first.db.clear(),
+      first.db.lessons.put(lesson('the-fork', 1)),
+    ]);
+
+    const second = await loadPage();
+    expect(await second.db.lessons.all()).toEqual([lesson('the-fork', 1)]);
+    expect(await second.db.games.list()).toEqual([]);
   });
 
   test('the database is chess-learn, version 1, with one store for each kind of data', async () => {
@@ -543,8 +591,7 @@ describe('when IndexedDB fails while the page is open', () => {
   test('a refused removal is not tried again once the game is being saved again', async () => {
     const first = await loadPage();
     await first.db.games.put(game('a', 2000));
-    let removals = 0;
-    failRemovals(() => (removals += 1) === 1);
+    failRemovals(once());
 
     await Promise.all([first.db.games.remove('a'), first.db.games.put(game('a', 5000))]);
 
@@ -617,6 +664,59 @@ describe('when IndexedDB fails while the page is open', () => {
     expect(await db.lessons.all()).toEqual([]);
     expect(await db.games.get('g1')).toBeUndefined();
   });
+
+  test('a game saved while clear is under way is there, though clear fails at first', async () => {
+    const first = await loadPage();
+    await first.db.games.put(game('old', 1000));
+    // The second try of clear is taken. It must not land on top of the game that was saved
+    // after clear was asked for.
+    failClears(once());
+
+    await Promise.all([first.db.clear(), first.db.games.put(game('new', 2000))]);
+
+    expect(await first.db.games.list()).toEqual([game('new', 2000)]);
+    const second = await loadPage();
+    expect(await second.db.games.list()).toEqual([game('new', 2000)]);
+  });
+
+  test('a game saved while clear is under way is there, though clear fails for good', async () => {
+    const { db } = await loadPage();
+    await db.games.put(game('old', 1000));
+    failClears();
+
+    await Promise.all([db.clear(), db.games.put(game('new', 2000))]);
+
+    expect(await db.games.get('new')).toEqual(game('new', 2000));
+    expect(await db.games.list()).toEqual([game('new', 2000)]);
+  });
+
+  test('a game saved while clear is under way is there, though the save fails', async () => {
+    const { db } = await loadPage();
+    await db.games.put(game('old', 1000));
+    refuse('put');
+
+    await Promise.all([db.clear(), db.games.put(game('new', 2000))]);
+
+    expect(await db.games.get('new')).toEqual(game('new', 2000));
+    expect(await db.games.list()).toEqual([game('new', 2000)]);
+  });
+
+  test.each<[when: string, stillFailing: () => () => boolean]>([
+    ['at first', once],
+    ['for good', () => () => true],
+  ])(
+    'what is read while clear is under way is what clear leaves, though clear fails %s',
+    async (_when, stillFailing) => {
+      const { db } = await loadPage();
+      await db.games.put(game('old', 1000));
+      failClears(stillFailing());
+
+      const [, got, listed] = await Promise.all([db.clear(), db.games.get('old'), db.games.list()]);
+
+      expect(got).toBeUndefined();
+      expect(listed).toEqual([]);
+    },
+  );
 
   test('what was kept in memory is a copy, like what is on disk', async () => {
     const { db } = await loadPage();

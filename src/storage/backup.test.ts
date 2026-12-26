@@ -474,6 +474,15 @@ describe('without storage', () => {
   });
 });
 
+/** What the learner saves while a backup is being imported: the next step of a lesson in it. */
+const LATER_STEP = {
+  lessonId: 'the-fork',
+  stepIndex: 3,
+  completed: false,
+  mistakes: 1,
+  updatedAt: 1_766_770_000_000,
+};
+
 /**
  * Lets IndexedDB take every row of an import but the newer game, which `fail` deals with.
  * The returned function lets it take that game again.
@@ -532,5 +541,83 @@ describe.each<[how: string, fail: (request: IDBRequest, transaction: IDBTransact
     expect(await second.db.puzzles.attemptedIds()).toEqual(new Set(['0zzzz']));
     expect(await second.db.games.list()).toEqual([EARLIER_GAME]);
     expect(await second.db.reviews.get(REVIEW.key)).toEqual(REVIEW);
+  });
+
+  test('a lesson step saved while the import is under way is kept', async () => {
+    const page = await loadPage();
+    await saveEarlierData(page);
+    failOnTheNewerGame(fail);
+
+    const [result] = await Promise.all([
+      page.importBackup(backupFile()),
+      page.db.lessons.put(LATER_STEP),
+    ]);
+
+    expect(result).toEqual({ ok: true });
+    expect(await page.db.lessons.all()).toEqual([LATER_STEP, LESSONS[1]]);
+  });
+});
+
+describe('when the disk fails at first and takes the second try', () => {
+  /** The first try of an import runs out of room. Its second try must not undo a later change. */
+  function failTheFirstTryOfAnImport(): void {
+    let tries = 0;
+    failOnTheNewerGame((request, transaction) => {
+      if ((tries += 1) === 1) request.addEventListener('success', () => transaction.abort());
+    });
+  }
+
+  test('a lesson step saved while an import is under way is kept', async () => {
+    const first = await loadPage();
+    await saveEarlierData(first);
+    failTheFirstTryOfAnImport();
+
+    const [result] = await Promise.all([
+      first.importBackup(backupFile()),
+      first.db.lessons.put(LATER_STEP),
+    ]);
+
+    expect(result).toEqual({ ok: true });
+    expect(await first.db.lessons.all()).toEqual([LATER_STEP, LESSONS[1]]);
+    const second = await loadPage();
+    expect(await second.db.lessons.all()).toEqual([LATER_STEP, LESSONS[1]]);
+  });
+
+  test('a game of the backup that is removed while the import is under way is gone', async () => {
+    const first = await loadPage();
+    await saveEarlierData(first);
+    failTheFirstTryOfAnImport();
+
+    const [result] = await Promise.all([
+      first.importBackup(backupFile()),
+      first.db.games.remove(OLDER_GAME.id),
+    ]);
+
+    expect(result).toEqual({ ok: true });
+    expect(await first.db.games.list()).toEqual([NEWER_GAME]);
+    const second = await loadPage();
+    expect(await second.db.games.list()).toEqual([NEWER_GAME]);
+  });
+
+  test('an import asked for while clear is under way is not undone by it', async () => {
+    const first = await loadPage();
+    await saveEarlierData(first);
+    // The second try of clear must not come after the import.
+    const clear = IDBObjectStore.prototype.clear;
+    let clears = 0;
+    const spy = vi.spyOn(IDBObjectStore.prototype, 'clear').mockImplementation(function (
+      this: IDBObjectStore,
+    ) {
+      const request = clear.apply(this);
+      if ((clears += 1) === 1) request.addEventListener('success', () => this.transaction.abort());
+      return request;
+    });
+    onTestFinished(() => spy.mockRestore());
+
+    const [, result] = await Promise.all([first.db.clear(), first.importBackup(backupFile())]);
+
+    expect(result).toEqual({ ok: true });
+    await expectEverythingSaved(first);
+    await expectEverythingSaved(await loadPage());
   });
 });
