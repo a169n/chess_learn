@@ -32,9 +32,10 @@ export interface AnalysisResult {
    */
   lines: InfoLine[];
   /**
-   * The move the engine chose, or null when the position has no legal move. With a time or
-   * node limit it can differ from the first line: the engine may have found it at a depth
-   * it did not finish.
+   * The move the engine chose, or null when the position has no legal move. It is not always
+   * the first move of the first line: with a time or node limit the engine may have found it
+   * at a depth it did not finish, and an engine whose strength is limited (`Skill Level`,
+   * `UCI_LimitStrength`) plays weaker moves than the one it thinks best.
    */
   bestmove: string | null;
   /** The depth the lines were found at; 0 when there are none. */

@@ -1,4 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { stubEngineWorker, type EngineWorkerStub, type FakeScript } from './testing';
 import { useAnalysis } from './useAnalysis';
@@ -313,6 +314,25 @@ describe('the engine of the page', () => {
     await advance();
 
     expect(stub.engines[0].terminated).toBe(true);
+  });
+});
+
+describe('under React’s strict mode', () => {
+  // In development, strict mode mounts every component, unmounts it and mounts it again.
+  test('ends up with one running engine, and none when the component is gone', async () => {
+    engines((command) => (command === 'stop' ? ['bestmove e2e4'] : undefined));
+    const { result, unmount } = renderHook(() => useAnalysis(START, { enabled: true }), {
+      wrapper: StrictMode,
+    });
+    await advance();
+    await print('info depth 1 multipv 1 score cp 20 pv e2e4');
+
+    expect(stub.engines.filter((engine) => !engine.terminated)).toHaveLength(1);
+    expect(result.current).toMatchObject({ status: 'running', depth: 1 });
+
+    unmount();
+    await advance();
+    expect(stub.engines.filter((engine) => !engine.terminated)).toHaveLength(0);
   });
 });
 
