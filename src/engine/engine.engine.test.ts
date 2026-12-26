@@ -1,6 +1,6 @@
 // Runs the vendored engine itself, in Node: `npm run test:engine`.
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { Engine } from './engine';
+import { Engine, type AnalysisResult } from './engine';
 import { EnginePool } from './pool';
 import { createNodeTransport } from './testing';
 import type { InfoLine } from './uci';
@@ -24,6 +24,14 @@ async function until(done: () => boolean): Promise<void> {
     if (Date.now() > deadline) throw new Error('timed out waiting for the engine');
     await sleep(5);
   }
+}
+
+/** The best move `search` answers with, or 'no answer' when it has given none in five seconds. */
+function answerOf(search: Promise<AnalysisResult>): Promise<string | null> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => resolve('no answer'), 5_000);
+    search.then((result) => resolve(result.bestmove), reject).finally(() => clearTimeout(timer));
+  });
 }
 
 describe('the vendored engine', () => {
@@ -186,6 +194,103 @@ describe('the vendored engine', () => {
   });
 });
 
+describe('what waits for a search to end', () => {
+  // `Engine` begins what was waiting in answer to the `bestmove` line of the search before.
+  // In Node that line comes from inside the engine's own print call, and there the engine
+  // cannot take a command. What the command prints at once arrives glued to the line being
+  // printed. And the engine still counts itself as searching: it puts a `go` aside for
+  // later but carries out a `stop` behind it at once, which then stops nothing, so that
+  // the search runs to its full depth and every later search waits for it.
+
+  test('a search aborted as soon as it has been sent, behind an aborted one, is stopped', async () => {
+    const first = new AbortController();
+    const second = new AbortController();
+    const transport = createNodeTransport();
+    const engine = await Engine.create({
+      transport: {
+        ...transport,
+        send(command) {
+          transport.send(command);
+          // The second search has been sent: a moment later its caller gives up.
+          if (command === 'go depth 50') setImmediate(() => second.abort());
+        },
+      },
+    });
+    try {
+      const one = engine.analyse(RUY_LOPEZ, { depth: 60, signal: first.signal });
+      // A depth the engine cannot reach: a search that is not stopped does not end.
+      const two = engine.analyse(START, { depth: 50, signal: second.signal });
+      await sleep(60);
+      first.abort();
+      await expect(one).rejects.toMatchObject({ name: 'AbortError' });
+      await expect(two).rejects.toMatchObject({ name: 'AbortError' });
+
+      expect(await answerOf(engine.analyse(WHITE_MATES_IN_ONE, { depth: 6 }))).toBe('a1a8');
+    } finally {
+      engine.terminate();
+    }
+  });
+
+  test('a search aborted as soon as the one before it has answered is stopped', async () => {
+    const engine = await Engine.create({ transport: createNodeTransport() });
+    try {
+      const controller = new AbortController();
+      // Limited by time, so that it ends while the engine is running and not at once.
+      const first = engine.analyse(START, { movetime: 120 });
+      const second = engine.analyse(RUY_LOPEZ, { depth: 60, signal: controller.signal });
+      await first;
+      // Nothing else has run since the first search's best move was read: the second
+      // search has been sent in answer to it, and the engine has not begun it yet.
+      controller.abort();
+      await expect(second).rejects.toMatchObject({ name: 'AbortError' });
+
+      expect(await answerOf(engine.analyse(BLACK_MATES_IN_ONE, { depth: 6 }))).toBe('a8a1');
+    } finally {
+      engine.terminate();
+    }
+  });
+
+  test('a position that is not legal chess is refused with the engine’s reason', async () => {
+    const engine = await Engine.create({ transport: createNodeTransport() });
+    try {
+      const controller = new AbortController();
+      const long = engine.analyse(RUY_LOPEZ, { depth: 60, signal: controller.signal });
+      const refused = engine.analyse(NO_KINGS, { depth: 5 });
+      await sleep(60);
+      controller.abort();
+      await expect(long).rejects.toMatchObject({ name: 'AbortError' });
+
+      await expect(refused).rejects.toThrow('Incorrect number of kings');
+      // That engine is finished, as it is after any position it has refused.
+      await expect(engine.analyse(START, { depth: 2 })).rejects.toThrow(
+        'Incorrect number of kings',
+      );
+    } finally {
+      engine.terminate();
+    }
+  });
+
+  test('a new game begins, and the search behind it gets its answer', async () => {
+    const engine = await Engine.create({ transport: createNodeTransport() });
+    try {
+      // Limited by time again: the new game is asked for while the engine is running.
+      const search = engine.analyse(START, { movetime: 120 });
+      let cleared = false;
+      engine.newGame().then(
+        () => (cleared = true),
+        () => undefined, // The engine was stopped first: the test has failed by then.
+      );
+      const next = engine.analyse(WHITE_MATES_IN_ONE, { depth: 6 });
+      await search;
+
+      expect(await answerOf(next)).toBe('a1a8');
+      expect(cleared).toBe(true);
+    } finally {
+      engine.terminate();
+    }
+  });
+});
+
 describe('a pool of real engines', () => {
   test('gives every position its own answer, in the order of the positions', async () => {
     const pool = new EnginePool(2, () => Engine.create({ transport: createNodeTransport() }));
@@ -309,5 +414,57 @@ describe('createNodeTransport', () => {
     transport.send('isready');
     await sleep(100);
     expect(lines.length).toBe(before);
+  });
+
+  test('a command sent while the engine is not printing reaches it before send returns', async () => {
+    const transport = createNodeTransport();
+    const lines: string[] = [];
+    transport.onLine((line) => lines.push(line));
+    transport.send('isready');
+    await until(() => lines.includes('readyok'));
+
+    // Only what is sent from inside the line listener is held back.
+    lines.length = 0;
+    transport.send('isready');
+    expect(lines).toEqual(['readyok']);
+    transport.terminate();
+  });
+
+  test('terminate drops the commands that were waiting for the engine to finish printing', async () => {
+    const transport = createNodeTransport();
+    const lines: string[] = [];
+    transport.onLine((line) => {
+      lines.push(line);
+      if (line === 'readyok') {
+        // Sent while the engine is printing: held back until it has finished.
+        transport.send(`position fen ${START}`);
+        transport.send('go depth 12');
+        transport.terminate();
+      }
+    });
+    transport.send('isready');
+    await until(() => lines.includes('readyok'));
+    await sleep(200);
+
+    // No search was started: the engine has printed nothing since.
+    expect(lines.at(-1)).toBe('readyok');
+  });
+
+  test('tells onError when a command it had held back makes the engine exit', async () => {
+    const transport = createNodeTransport();
+    const errors: Error[] = [];
+    transport.onError?.((error) => errors.push(error));
+    transport.onLine((line) => {
+      // Sent while the engine is printing: the engine gets it when it has finished, and
+      // by then nobody is waiting for `send` to return or to throw.
+      if (line === 'readyok') transport.send(`position fen ${NO_KINGS}`);
+    });
+    transport.send('isready');
+    await until(() => errors.length > 0);
+
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toBeInstanceOf(Error);
+    expect(errors[0].message).toContain('exit(1)');
+    transport.terminate();
   });
 });

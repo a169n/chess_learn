@@ -1,5 +1,6 @@
 // Engines for tests. Nothing here is part of the site: import it from test files only.
 import { createRequire } from 'node:module';
+import { toError } from './engine';
 import type { EngineTransport } from './transport';
 
 /**
@@ -213,6 +214,12 @@ interface NodeEngine {
  * The engine searches on the calling thread, in short slices: a `go` command can print lines
  * before it returns, and timers and promises run between the slices. It prints why it refuses
  * an illegal position and then throws out of `send`; `Engine` turns that into a rejection.
+ *
+ * A command sent from inside the line listener waits until the engine has left the call it
+ * is printing from, which may be the rest of a slice, as a command on its way to a worker
+ * does: a `stop` sent from `onInfo` ends the search when the slice that is running is over.
+ * If the engine throws at such a command, `send` has returned long before, and the
+ * `onError` listener is told instead.
  */
 export function createNodeTransport(): EngineTransport {
   const require = createRequire(import.meta.url);
@@ -240,13 +247,52 @@ export function createNodeTransport(): EngineTransport {
   }
 
   let lineListener: ((line: string) => void) | null = null;
+  let errorListener: ((error: Error) => void) | null = null;
   let terminated = false;
-  engine.listener = (line) => lineListener?.(line);
+
+  // `send` does not pass a command on while the engine is printing a line: the engine
+  // cannot take one there. What the command prints at once arrives glued to the line that
+  // is being printed, so an `isready` sent in answer to `bestmove` was never seen to be
+  // answered. And while it prints `bestmove` the engine still counts itself as searching:
+  // it puts a `go` aside until the search is over but carries out a `stop` at once, so a
+  // search sent in answer to `bestmove`, as `Engine` sends the next one, and aborted
+  // straight away was never stopped. What is sent while the engine prints is held back
+  // and handed over, in the order it was sent, in a microtask: by then the engine has
+  // returned from the call it was printing in.
+  /** How many of the engine's print calls are under way. */
+  let printing = 0;
+  /** The commands that are held back, oldest first. */
+  const held: string[] = [];
+  /** Whether the hand-over of the held commands has been asked for and has not begun. */
+  let handOverDue = false;
+
+  engine.listener = (line) => {
+    printing += 1;
+    try {
+      lineListener?.(line);
+    } finally {
+      printing -= 1;
+    }
+  };
+
+  const handOver = (): void => {
+    handOverDue = false;
+    for (let command = held.shift(); command !== undefined; command = held.shift()) {
+      try {
+        engine.processCommand(command);
+      } catch (thrown) {
+        // Whoever sent the command is no longer waiting for it to return, or to throw.
+        errorListener?.(toError(thrown));
+      }
+    }
+  };
 
   const terminate = (): void => {
     if (terminated) return;
     terminated = true;
-    // The engine cannot be unloaded. Ending a running search is what frees this thread.
+    held.length = 0; // What was waiting for the engine is not given to it any more.
+    // The engine cannot be unloaded. Ending a running search is what frees this thread, so
+    // `stop`, which prints nothing by itself, goes to it at once.
     try {
       engine.processCommand('stop');
     } catch {
@@ -258,11 +304,24 @@ export function createNodeTransport(): EngineTransport {
     send(command) {
       if (terminated) return;
       // `quit` makes the script end the whole Node process.
-      if (command.trim() === 'quit') terminate();
-      else engine.processCommand(command);
+      if (command.trim() === 'quit') {
+        terminate();
+      } else if (printing > 0 || held.length > 0) {
+        // Also behind commands that are waiting already, so that none overtakes another.
+        held.push(command);
+        if (!handOverDue) {
+          handOverDue = true;
+          queueMicrotask(handOver);
+        }
+      } else {
+        engine.processCommand(command);
+      }
     },
     onLine(listener) {
       lineListener = listener;
+    },
+    onError(listener) {
+      errorListener = listener;
     },
     terminate,
   };

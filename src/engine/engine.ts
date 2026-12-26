@@ -96,7 +96,8 @@ export function isAbortError(error: unknown): boolean {
   );
 }
 
-function toError(thrown: unknown): Error {
+/** What the engine threw, as an `Error`: when its program exits, it throws a plain object. */
+export function toError(thrown: unknown): Error {
   if (thrown instanceof Error) return thrown;
   const message =
     typeof thrown === 'object' && thrown !== null && 'message' in thrown ? thrown.message : thrown;
