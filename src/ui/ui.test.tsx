@@ -8,6 +8,7 @@ import {
   Button,
   Card,
   IconButton,
+  LinkButton,
   Modal,
   ProgressBar,
   Select,
@@ -84,6 +85,58 @@ describe('Button', () => {
     const button = screen.getByTestId('b');
     expect(button).toHaveAttribute('aria-pressed', 'true');
     expect(button).toHaveClass('mine');
+  });
+});
+
+describe('LinkButton', () => {
+  test('is a link that goes to its address', () => {
+    render(<LinkButton href="/en/review/?game=7">Review this game</LinkButton>);
+
+    expect(screen.getByRole('link', { name: 'Review this game' })).toHaveAttribute(
+      'href',
+      '/en/review/?game=7',
+    );
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  test('keeps the icon out of its accessible name', () => {
+    render(
+      <LinkButton href="/en/learn/" icon={<span>★</span>}>
+        Start
+      </LinkButton>,
+    );
+
+    expect(screen.getByRole('link', { name: 'Start' })).toHaveTextContent('★');
+  });
+
+  test('looks like the button of the same variant and size', () => {
+    render(
+      <>
+        <LinkButton href="/en/learn/" variant="primary" size="lg" fullWidth>
+          Start
+        </LinkButton>
+        <Button variant="primary" size="lg" fullWidth>
+          Start
+        </Button>
+        <Button>Other</Button>
+      </>,
+    );
+
+    const link = screen.getByRole('link', { name: 'Start' });
+    expect(link.className).toBe(screen.getByRole('button', { name: 'Start' }).className);
+    expect(link.className).not.toBe(screen.getByRole('button', { name: 'Other' }).className);
+  });
+
+  test('passes other attributes to the link element', () => {
+    render(
+      <LinkButton href="https://example.org/" rel="noopener" className="mine">
+        Source
+      </LinkButton>,
+    );
+
+    const link = screen.getByRole('link', { name: 'Source' });
+    expect(link).toHaveAttribute('rel', 'noopener');
+    expect(link).toHaveClass('mine');
   });
 });
 

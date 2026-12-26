@@ -118,13 +118,15 @@ li {
   text-wrap: pretty;
 }
 
-a {
+/* Links in text. :where() keeps these rules weaker than any class, so that a link styled
+   by a component (a navigation link, a link that looks like a button) keeps its own colours. */
+:where(a) {
   color: var(--accent);
   text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
 }
 
-a:hover {
+:where(a:hover) {
   color: var(--accent-hover);
 }
 
@@ -162,8 +164,8 @@ textarea {
   width: 100%;
   min-height: var(--control-md);
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
   background: var(--bg);
   color: var(--text);
   transition: border-color var(--transition);
@@ -180,11 +182,12 @@ input[type='search']:hover,
 input[type='url']:hover,
 input[type='number']:hover,
 textarea:hover {
-  border-color: var(--border-strong);
+  border-color: var(--text-dim);
 }
 
+/* A little brighter than --text-faint, which is too faint for small text on --bg. */
 ::placeholder {
-  color: var(--text-faint);
+  color: color-mix(in srgb, var(--text-faint) 55%, var(--text-dim));
   opacity: 1;
 }
 

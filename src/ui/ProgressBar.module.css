@@ -13,7 +13,7 @@
 .track {
   height: 8px;
   border-radius: 4px;
-  background: var(--border);
+  background: var(--border-strong);
   overflow: hidden;
 }
 

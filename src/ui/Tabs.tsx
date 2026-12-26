@@ -50,7 +50,11 @@ export function Tabs({ tabs, active, onChange }: TabsProps) {
             aria-selected={selected}
             tabIndex={reachable ? 0 : -1}
             className={cx(styles.tab, selected && styles.active)}
-            onClick={() => onChange(tab.id)}
+            onClick={(event) => {
+              // A row too narrow for its tabs scrolls sideways: show the chosen tab whole.
+              event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+              onChange(tab.id);
+            }}
           >
             {tab.label}
           </button>
