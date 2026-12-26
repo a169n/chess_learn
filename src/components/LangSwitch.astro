@@ -69,9 +69,11 @@ const others = LOCALES.filter((other) => other !== lang);
       color var(--transition);
   }
 
-  .lang-switch:hover {
-    background: var(--hover-overlay);
-    color: var(--text);
+  @media (hover: hover) {
+    .lang-switch:hover {
+      background: var(--hover-overlay);
+      color: var(--text);
+    }
   }
 
   .lang-switch:active {

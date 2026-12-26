@@ -119,12 +119,14 @@ function current(target: string): 'page' | 'true' | undefined {
     transition: background-color var(--transition);
   }
 
-  .section:hover {
-    color: var(--text);
-  }
+  @media (hover: hover) {
+    .section:hover {
+      color: var(--text);
+    }
 
-  .section:hover::before {
-    background: var(--hover-overlay);
+    .section:hover::before {
+      background: var(--hover-overlay);
+    }
   }
 
   .section:active::before {
@@ -184,9 +186,11 @@ function current(target: string): 'page' | 'true' | undefined {
       color var(--transition);
   }
 
-  .settings:hover {
-    background: var(--hover-overlay);
-    color: var(--text);
+  @media (hover: hover) {
+    .settings:hover {
+      background: var(--hover-overlay);
+      color: var(--text);
+    }
   }
 
   .settings:active {

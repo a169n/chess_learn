@@ -575,6 +575,25 @@ test.describe('UI kit in a browser', () => {
     });
   });
 
+  test('a button lights up under the mouse, and does not stay lit after a tap', async ({
+    page,
+    isMobile,
+  }) => {
+    const button = page.getByTestId('demo-secondary');
+    const background = () => button.evaluate((el) => getComputedStyle(el).backgroundColor);
+    const atRest = await background();
+
+    if (isMobile) {
+      // On a touch screen a hover style would stay on after the tap and look like a pressed button.
+      await button.tap();
+      await page.waitForTimeout(300);
+      expect(await background()).toBe(atRest);
+    } else {
+      await button.hover();
+      await expect.poll(background).not.toBe(atRest);
+    }
+  });
+
   test('a modal takes the focus, keeps the Tab key and gives the focus back', async ({ page }) => {
     const opener = page.getByTestId('demo-open-modal');
     await opener.click();

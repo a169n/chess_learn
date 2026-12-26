@@ -63,9 +63,11 @@ const t = getDict(lang).common;
     transition: color var(--transition);
   }
 
-  .links a:hover {
-    color: var(--text);
-    text-decoration: underline;
+  @media (hover: hover) {
+    .links a:hover {
+      color: var(--text);
+      text-decoration: underline;
+    }
   }
 
   .links :global(svg) {

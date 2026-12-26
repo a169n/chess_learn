@@ -40,9 +40,11 @@
   transition: background-color var(--transition);
 }
 
-.tab:hover {
-  background: var(--hover-overlay);
-  color: var(--text);
+@media (hover: hover) {
+  .tab:hover {
+    background: var(--hover-overlay);
+    color: var(--text);
+  }
 }
 
 .tab:active {

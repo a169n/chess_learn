@@ -39,9 +39,11 @@
     border-color var(--transition);
 }
 
-.select:hover:not(:disabled) {
-  border-color: var(--border-strong);
-  background: var(--surface-hover);
+@media (hover: hover) {
+  .select:hover:not(:disabled) {
+    border-color: var(--border-strong);
+    background: var(--surface-hover);
+  }
 }
 
 .select:active:not(:disabled) {

@@ -131,8 +131,10 @@ li {
   text-underline-offset: 0.2em;
 }
 
-:where(a:hover) {
-  color: var(--accent-hover);
+@media (hover: hover) {
+  :where(a:hover) {
+    color: var(--accent-hover);
+  }
 }
 
 b,
@@ -183,15 +185,17 @@ textarea {
   resize: vertical;
 }
 
-:where(
-  input:not([type]),
-  input[type='text'],
-  input[type='search'],
-  input[type='url'],
-  input[type='number'],
-  textarea
-):hover {
-  border-color: var(--text-dim);
+@media (hover: hover) {
+  :where(
+    input:not([type]),
+    input[type='text'],
+    input[type='search'],
+    input[type='url'],
+    input[type='number'],
+    textarea
+  ):hover {
+    border-color: var(--text-dim);
+  }
 }
 
 /* A little brighter than --text-faint, which is too faint for small text on --bg. */

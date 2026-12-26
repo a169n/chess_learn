@@ -19,9 +19,11 @@
   height: 20px;
 }
 
-.iconButton:hover:not(:disabled) {
-  background: var(--hover-overlay);
-  color: var(--text);
+@media (hover: hover) {
+  .iconButton:hover:not(:disabled) {
+    background: var(--hover-overlay);
+    color: var(--text);
+  }
 }
 
 .iconButton:active:not(:disabled) {
@@ -39,6 +41,8 @@
   color: var(--accent-hover);
 }
 
-.iconButton[aria-pressed='true']:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--accent) 26%, transparent);
+@media (hover: hover) {
+  .iconButton[aria-pressed='true']:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--accent) 26%, transparent);
+  }
 }
