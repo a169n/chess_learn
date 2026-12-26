@@ -88,11 +88,11 @@ const CASTLING_SQUARES: Record<string, { king: Square; rook: Square; color: Colo
  * is not one.
  *
  * Everything the engine refuses is refused here. That matters: the engine's program ends
- * for good when it is sent a position it refuses (see `Position::set` in the source of the
- * vendored Stockfish; `position fen 8/8/8/8/3R4/8/8/8 w - - 0 1` is enough to show it).
- * Tidied away is what the engine drops quietly: castling rights and an en passant square
- * that the pieces do not allow. chess.js would keep both and invent moves from them: a
- * king that "castles" from d4 without a rook, an en passant capture of a knight.
+ * for good when it is sent a position it refuses (`Position::set` in the source of the
+ * vendored Stockfish; rules.engine.test.ts tries it). Tidied away is what the engine
+ * drops quietly: castling rights and an en passant square that the pieces do not allow.
+ * chess.js would keep both and invent moves from them: a king that "castles" from d4
+ * without a rook, an en passant capture of a knight.
  */
 function readPosition(fen: string): string[] | string {
   const written = writtenFields(fen).length;
