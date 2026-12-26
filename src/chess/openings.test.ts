@@ -1,6 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { OpeningBook, epdOf, hashEpd, type OpeningsData } from './openings';
-import { START_FEN } from './rules';
+import { START_FEN, applyMove } from './rules';
 
 // 1. e4 e5 2. Nf3 Nc6 3. Bb5 a6, position by position.
 const AFTER_E4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
@@ -129,6 +132,136 @@ describe('OpeningBook', () => {
       expect(book.lastNamed([])).toBeNull();
       expect(book.lastNamed([MIDDLEGAME, AFTER_A6])).toBeNull();
     });
+  });
+});
+
+describe('scripts/build-openings.mjs', () => {
+  const HEADER = 'eco\tname\tpgn\n';
+  const load = () => import('../../scripts/build-openings.mjs');
+
+  test('names the last position of every line and collects all positions', async () => {
+    const { buildOpenings } = await load();
+    const data: OpeningsData = buildOpenings([
+      `${HEADER}B00\tKing's Pawn Game\t1. e4\n`,
+      `${HEADER}C60\tRuy Lopez\t1. e4 e5 2. Nf3 Nc6 3. Bb5\n`,
+    ]);
+    expect(data.names).toEqual({
+      'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq -': ['B00', "King's Pawn Game"],
+      'r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq -': ['C60', 'Ruy Lopez'],
+    });
+    // The starting position and the five positions of the longer line, each once.
+    expect(data.book).toHaveLength(6);
+    expect(data.book).toEqual([...data.book].sort((a, b) => a - b));
+  });
+
+  test('writes data that the opening book reads', async () => {
+    const { buildOpenings } = await load();
+    const book = new OpeningBook(
+      buildOpenings([`${HEADER}C60\tRuy Lopez\t1. e4 e5 2. Nf3 Nc6 3. Bb5\n`]),
+    );
+    expect(book.nameAt(AFTER_BB5)).toEqual({ eco: 'C60', name: 'Ruy Lopez' });
+    for (const fen of [START_FEN, AFTER_E4, AFTER_E5, AFTER_NF3, AFTER_NC6, AFTER_BB5]) {
+      expect(book.isBook(fen)).toBe(true);
+    }
+    expect(book.isBook(AFTER_A6)).toBe(false);
+    expect(book.nameAt(AFTER_NC6)).toBeNull();
+  });
+
+  test('names an en passant square only when a pawn can take there', async () => {
+    const { buildOpenings } = await load();
+    const data: OpeningsData = buildOpenings([
+      `${HEADER}B00\tNo capture\t1. e4\nC00\tCapture\t1. e4 e6 2. e5 d5\n`,
+    ]);
+    expect(Object.keys(data.names)).toEqual([
+      'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq -',
+      'rnbqkbnr/ppp2ppp/4p3/3pP3/8/8/PPPP1PPP/RNBQKBNR w KQkq d6',
+    ]);
+  });
+
+  test('stops at a line it cannot play through, naming it', async () => {
+    const { buildOpenings } = await load();
+    expect(() => buildOpenings([`${HEADER}B00\tBroken Line\t1. e4 e5 2. Ke3\n`])).toThrow(
+      /Broken Line/,
+    );
+  });
+
+  test('stops at a table that is not laid out as expected', async () => {
+    const { buildOpenings } = await load();
+    expect(() => buildOpenings(['name\teco\tpgn\nRuy Lopez\tC60\t1. e4\n'])).toThrow();
+    expect(() => buildOpenings([`${HEADER}C60\tRuy Lopez\n`])).toThrow(/Ruy Lopez/);
+  });
+});
+
+describe('the opening data that the site ships', () => {
+  const file = join(dirname(fileURLToPath(import.meta.url)), '../../public/data/openings.json');
+  const text = readFileSync(file, 'utf8');
+  const data = JSON.parse(text) as OpeningsData;
+  const book = new OpeningBook(data);
+
+  /** The positions after each of the moves, played from the starting position. */
+  function positionsOf(moves: string[]): string[] {
+    let fen = START_FEN;
+    return moves.map((move) => (fen = applyMove(fen, move)!.fen));
+  }
+
+  test('names well-known openings', () => {
+    expect(book.nameAt(AFTER_BB5)?.name.startsWith('Ruy Lopez')).toBe(true);
+    expect(book.nameAt(AFTER_BB5)?.eco).toBe('C60');
+    const [sicilian] = positionsOf(['e4', 'c5']).slice(-1);
+    expect(book.nameAt(sicilian)).toEqual({ eco: 'B20', name: 'Sicilian Defense' });
+    const [queensGambit] = positionsOf(['d4', 'd5', 'c4']).slice(-1);
+    expect(book.nameAt(queensGambit)).toEqual({ eco: 'D06', name: "Queen's Gambit" });
+  });
+
+  test('knows the positions of opening theory, from the first move on', () => {
+    expect(book.isBook(START_FEN)).toBe(true);
+    expect(book.isBook(AFTER_E4)).toBe(true);
+    expect(book.isBook('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1')).toBe(true);
+    expect(book.isBook(AFTER_NC6)).toBe(true);
+  });
+
+  test('does not know a position from the middle of a game', () => {
+    expect(book.isBook(MIDDLEGAME)).toBe(false);
+    expect(book.nameAt(MIDDLEGAME)).toBeNull();
+  });
+
+  test('finds the opening of a game that then leaves theory', () => {
+    // An Italian Game in which both kings step forward on move four.
+    const game = positionsOf(['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5', 'Ke2', 'Ke7']);
+    expect(book.isBook(game[5])).toBe(true);
+    expect(book.isBook(game[6])).toBe(false);
+    const opening = book.lastNamed(game);
+    expect(opening).toMatchObject({ eco: 'C50', ply: 6 });
+    expect(opening?.name.startsWith('Italian Game')).toBe(true);
+  });
+
+  test('lists every opening with an ECO code and a name under its position', () => {
+    const entries = Object.entries(data.names);
+    expect(entries.length).toBeGreaterThan(3000);
+    for (const [epd, value] of entries) {
+      expect(epd).toMatch(/^[1-8pnbrqkPNBRQK/]+ [wb] (-|[KQkq]{1,4}) (-|[a-h][36])$/);
+      expect(value).toHaveLength(2);
+      expect(value[0]).toMatch(/^[A-E]\d\d$/);
+      expect(value[1].trim()).not.toBe('');
+    }
+  });
+
+  test('holds the book as rising numbers, each once', () => {
+    expect(data.book.length).toBeGreaterThanOrEqual(Object.keys(data.names).length);
+    expect(data.book.every((hash) => Number.isInteger(hash) && hash >= 0 && hash < 2 ** 32)).toBe(
+      true,
+    );
+    expect(data.book.every((hash, index) => index === 0 || hash > data.book[index - 1])).toBe(true);
+  });
+
+  test('has every named position in the book, hashed as this module hashes', () => {
+    const hashes = new Set(data.book);
+    const missing = Object.keys(data.names).filter((epd) => !hashes.has(hashEpd(epd)));
+    expect(missing).toEqual([]);
+  });
+
+  test('stays small enough to fetch on a phone', () => {
+    expect(Buffer.byteLength(text)).toBeLessThan(700_000);
   });
 });
 
