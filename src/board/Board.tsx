@@ -1,0 +1,550 @@
+// The chessboard. It shows a position and reports the moves a learner makes on it; the
+// screen that owns it plays the move and passes the new position back. It looks and
+// behaves as section 6 of the design document says: flat squares in the colours of the
+// board-theme setting, coordinates inside the squares, yellow on the last move and under
+// the selected piece, a dot on each square that piece can go to and a ring round each
+// piece it can take, a red glow under a king in check, click-to-move and drag, marks and
+// arrows with the right mouse button, and a picker for the piece a pawn becomes.
+//
+// Underneath is react-chessboard 5, which brings the squares, the pieces, dragging, the
+// animation of a move and the arrows. Everything else on a square is drawn here, in
+// `squareRenderer`. The promotion picker is ours as well: the library has none.
+//
+// A board never starts the engine and never decides what a move leads to.
+import { BookOpen } from 'lucide-react';
+import {
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
+import {
+  Chessboard,
+  defaultArrowOptions,
+  type Arrow,
+  type ChessboardOptions,
+  type PositionDataType,
+} from 'react-chessboard';
+import {
+  isPromotion,
+  LABELS,
+  legalDests,
+  pieceAt,
+  positionStatus,
+  validateFen,
+  type Color,
+  type Label,
+  type PieceSymbol,
+  type Square,
+} from '@/chess';
+import { useI18n } from '@/i18n/react';
+import { cx } from '@/lib/cx';
+import { ANIMATION_MS, useSettings } from '@/storage';
+import styles from './Board.module.css';
+import { boardPieces, type PieceCode } from './pieces';
+import { PromotionPicker, type PromotionPiece } from './PromotionPicker';
+import { playSound } from './sounds';
+import {
+  ARROW_COLORS,
+  BOARD_THEMES,
+  DRAWING_OPACITY,
+  drawingTone,
+  TONE_COLORS,
+  type ArrowTone,
+  type DrawingTone,
+  type SquareTone,
+} from './themes';
+
+export type { ArrowTone, SquareTone } from './themes';
+
+/** A move as the board reports it. `promotion` is there when a pawn reaches the last rank. */
+export interface BoardMove {
+  from: Square;
+  to: Square;
+  promotion?: PieceSymbol;
+}
+
+/** An arrow from one square to another; orange (`hint`) unless a tone is given. */
+export interface BoardArrow {
+  from: Square;
+  to: Square;
+  tone?: ArrowTone;
+}
+
+export interface BoardProps {
+  /**
+   * The position: a FEN, or its first field alone. It need not be a legal position: a
+   * drill with one rook and no kings is shown like any other board.
+   */
+  fen: string;
+  /** The side at the bottom. Default `white`. */
+  orientation?: 'white' | 'black';
+  /** Whose pieces the learner may move. Default `none`: the board is only shown. */
+  movable?: 'none' | 'white' | 'black' | 'both';
+  /**
+   * Where each piece may go, in place of the legal moves of `fen`. Only the pieces on its
+   * key squares can then be picked up. This is how a board that is not a legal position
+   * is moved; without it such a board stands still.
+   */
+  dests?: Map<Square, Square[]>;
+  /**
+   * Called once a move is chosen, with the piece for a promotion. The owner plays the move
+   * and passes the new `fen`; it returns false to refuse the move, and the piece goes back.
+   */
+  onMove?: (move: BoardMove) => boolean | void;
+  /** The move that led to the position: its two squares are marked. */
+  lastMove?: { from: Square; to: Square } | null;
+  arrows?: BoardArrow[];
+  /** Squares to colour: a hint, a target, a right or a wrong answer. */
+  squareTones?: Partial<Record<Square, SquareTone>>;
+  /** Review labels, each drawn as a badge in the top right corner of its square. */
+  badges?: Partial<Record<Square, Label>>;
+  /** Anything else to draw on a square, under the piece: a star to collect, a number. */
+  markers?: Partial<Record<Square, ReactNode>>;
+  /** Called for every click or tap on a square, whether or not a piece can be moved. */
+  onSquareClick?: (square: Square) => void;
+  /** Whether the learner can mark squares and draw arrows with the right mouse button. Default true. */
+  userDrawing?: boolean;
+}
+
+const NO_MOVES: ReadonlyMap<Square, Square[]> = new Map();
+const NO_MARKS: { placement: string; squares: Partial<Record<Square, DrawingTone>> } = {
+  placement: '',
+  squares: {},
+};
+
+/** The 64 squares, from a8 along each rank down to h1. */
+const SQUARES: Square[] = [8, 7, 6, 5, 4, 3, 2, 1].flatMap((rank) =>
+  [...'abcdefgh'].map((file) => `${file}${rank}`),
+);
+
+/**
+ * The pieces of a board in the form the board library takes. The chess core reads the
+ * placement, so text that describes no board gives an empty one instead of an error.
+ */
+function readPieces(placement: string): PositionDataType {
+  const pieces: PositionDataType = {};
+  for (const square of SQUARES) {
+    const piece = pieceAt(placement, square);
+    if (piece) pieces[square] = { pieceType: `${piece.color}${piece.type.toUpperCase()}` };
+  }
+  return pieces;
+}
+
+// The arrows: section 6 gives the orange and the opacity; the rest is tuned by eye to sit
+// near what chess.com draws (an arrow that starts at the edge of its piece, not under it).
+const ARROW_OPTIONS: NonNullable<ChessboardOptions['arrowOptions']> = {
+  ...defaultArrowOptions,
+  colors: {
+    default: ARROW_COLORS.hint,
+    shift: ARROW_COLORS.best,
+    ctrl: ARROW_COLORS.threat,
+    alt: ARROW_COLORS.info,
+    // The Cmd or Windows key is no colour of ours: the default.
+    meta: ARROW_COLORS.hint,
+  },
+  color: ARROW_COLORS.hint,
+  secondaryColor: ARROW_COLORS.best,
+  tertiaryColor: ARROW_COLORS.threat,
+  opacity: DRAWING_OPACITY,
+  activeOpacity: 0.6,
+  arrowWidthDenominator: 5.5,
+  arrowStartOffset: 0.3,
+};
+
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
+
+function watchReducedMotion(onChange: () => void): () => void {
+  const query = window.matchMedia?.(REDUCED_MOTION);
+  query?.addEventListener('change', onChange);
+  return () => query?.removeEventListener('change', onChange);
+}
+
+/** True for a visitor whose system asks for less motion: then nothing slides. */
+function useReducedMotion(): boolean {
+  return useSyncExternalStore(
+    watchReducedMotion,
+    () => window.matchMedia?.(REDUCED_MOTION).matches ?? false,
+    () => false,
+  );
+}
+
+/**
+ * A stand-in for the label badge of the board kit: a disc in the label's colour with its
+ * glyph. It is decoration here; the label is named where the move is listed.
+ */
+function CornerBadge({ label }: { label: Label }) {
+  const { glyph, color } = LABELS[label];
+  return (
+    <span
+      className={styles.badge}
+      data-badge={label}
+      style={{ background: color }}
+      aria-hidden="true"
+    >
+      {glyph === 'book' ? <BookOpen /> : glyph}
+    </span>
+  );
+}
+
+export function Board({
+  fen,
+  orientation = 'white',
+  movable = 'none',
+  dests,
+  onMove,
+  lastMove = null,
+  arrows,
+  squareTones,
+  badges,
+  markers,
+  onSquareClick,
+  userDrawing = true,
+}: BoardProps) {
+  const { t } = useI18n();
+  const [settings] = useSettings();
+  const reducedMotion = useReducedMotion();
+  // The library finds its squares by id, with a CSS selector: letters and digits only.
+  const id = `board${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+
+  const [placement] = fen.trim().split(/\s+/);
+  const pieces = useMemo(() => readPieces(placement), [placement]);
+
+  // What the rules of chess say. For a board that is not a legal position: nothing.
+  const rules = useMemo(() => {
+    const status = positionStatus(fen);
+    return { legal: validateFen(fen).ok, turn: status.turn, checkSquare: status.checkSquare };
+  }, [fen]);
+  const legalMoves = useMemo(
+    () => (dests || movable === 'none' ? NO_MOVES : legalDests(fen)),
+    [dests, movable, fen],
+  );
+  const moves: ReadonlyMap<Square, Square[]> = dests ?? legalMoves;
+
+  // What the learner has done so far. Each is kept with the position it belongs to and is
+  // forgotten, without an effect, as soon as another position is shown.
+  const [selection, setSelection] = useState<{ fen: string; square: Square } | null>(null);
+  const [promotion, setPromotion] = useState<{ fen: string; from: Square; to: Square } | null>(
+    null,
+  );
+  const [marks, setMarks] = useState(NO_MARKS);
+  // True for the one redraw in which a promotion is played: see `choose`.
+  const [settling, setSettling] = useState(false);
+
+  // The press that is going on: on which square, and whether it picked the piece up.
+  const pressed = useRef<{ square: Square; fresh: boolean } | null>(null);
+  const rightPressed = useRef<Square | null>(null);
+
+  const colorOn = (square: Square): Color | null => {
+    const piece = pieces[square];
+    return piece ? (piece.pieceType[0] as Color) : null;
+  };
+
+  /** Whether the learner may pick up the piece on this square. */
+  const canPick = (square: Square): boolean => {
+    const color = colorOn(square);
+    if (!color || movable === 'none') return false;
+    if (movable !== 'both' && movable !== (color === 'w' ? 'white' : 'black')) return false;
+    if (dests) return dests.has(square);
+    return rules.legal && color === rules.turn;
+  };
+
+  const pending = promotion && promotion.fen === fen ? promotion : null;
+  const selected =
+    selection && selection.fen === fen && !pending && canPick(selection.square)
+      ? selection.square
+      : null;
+  const shownMarks =
+    userDrawing && marks.placement === placement ? marks.squares : NO_MARKS.squares;
+  const canGo = (from: Square, to: Square): boolean => moves.get(from)?.includes(to) ?? false;
+
+  // While the picker is open the pawn stands on the square it is promoting on.
+  const position = useMemo(() => {
+    if (!pending) return pieces;
+    const shown = { ...pieces };
+    shown[pending.to] = shown[pending.from];
+    delete shown[pending.from];
+    return shown;
+  }, [pieces, pending]);
+
+  const pieceSet = useMemo(
+    () =>
+      boardPieces(settings.pieceSet, (piece: PieceCode, square?: Square) =>
+        square ? t.board.pieceOn(t.board.pieces[piece], square) : t.board.pieces[piece],
+      ),
+    [settings.pieceSet, t],
+  );
+
+  const shownArrows = useMemo(() => {
+    const seen = new Set<string>();
+    const list: Arrow[] = [];
+    for (const arrow of arrows ?? []) {
+      // The library tells arrows apart by their squares: the first of two wins.
+      const key = `${arrow.from}${arrow.to}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      list.push({
+        startSquare: arrow.from,
+        endSquare: arrow.to,
+        color: ARROW_COLORS[arrow.tone ?? 'hint'],
+      });
+    }
+    return list;
+  }, [arrows]);
+
+  /** Tells the owner. True when the owner takes the move. */
+  function report(move: BoardMove): boolean {
+    setSelection(null);
+    return onMove ? onMove(move) !== false : false;
+  }
+
+  /** Plays a move the piece may make, or first asks what the pawn becomes. */
+  function tryMove(from: Square, to: Square): boolean {
+    if (!isPromotion(fen, from, to)) return report({ from, to });
+    if (settings.autoQueen) return report({ from, to, promotion: 'q' });
+    setSelection(null);
+    setPromotion({ fen, from, to });
+    return true;
+  }
+
+  function choose(piece: PromotionPiece): void {
+    if (!pending) return;
+    setPromotion(null);
+    // The pawn already stands on its square, so the new piece appears there at once.
+    // Left to itself the library would wait the length of a move before it swapped them.
+    setSettling(true);
+    window.setTimeout(() => setSettling(false), 0);
+    report({ from: pending.from, to: pending.to, promotion: piece });
+  }
+
+  /**
+   * The start of a press on a square with the left mouse button, or of a drag: it picks
+   * the piece up at once, as on chess.com, and remembers whether it was already held.
+   */
+  function press(square: Square): void {
+    pressed.current = null;
+    if (pending || !canPick(square)) return;
+    if (selected === square) {
+      pressed.current = { square, fresh: false };
+      return;
+    }
+    // A press on a square the held piece can go to is the second half of a move.
+    if (selected !== null && canGo(selected, square)) return;
+    setSelection({ fen, square });
+    pressed.current = { square, fresh: true };
+  }
+
+  /** A click or a tap. A tap comes with no press before it. */
+  function handleClick(square: Square): void {
+    onSquareClick?.(square);
+    const began = pressed.current;
+    pressed.current = null;
+    if (pending) return;
+    if (selected === square) {
+      // The press that picked the piece up does not put it down again.
+      if (!(began?.square === square && began.fresh)) setSelection(null);
+    } else if (selected !== null && canGo(selected, square)) {
+      tryMove(selected, square);
+    } else if (canPick(square)) {
+      setSelection({ fen, square });
+    } else {
+      setSelection(null);
+    }
+  }
+
+  /** The end of a drag. True when the piece stays where it was dropped. */
+  function handleDrop(from: Square, to: Square | null): boolean {
+    const began = pressed.current;
+    pressed.current = null;
+    // Let go outside the board: the piece goes back and stays in hand.
+    if (to === null) return false;
+    if (to === from) {
+      // A press that slipped a little is a drag for the library and a click for the
+      // learner: it puts down a piece that was already held.
+      if (!(began?.square === from && began.fresh)) setSelection(null);
+      return false;
+    }
+    if (canGo(from, to)) return tryMove(from, to);
+    playSound('illegal');
+    return false;
+  }
+
+  function handleMouseDown(square: Square, event: MouseEvent): void {
+    if (event.button === 2) {
+      rightPressed.current = square;
+    } else if (event.button === 0) {
+      // A left click clears what was drawn; the library clears its arrows the same way.
+      setMarks(NO_MARKS);
+      press(square);
+    }
+  }
+
+  /** The right button let go on the square it was pressed on marks that square. */
+  function handleMouseUp(square: Square, event: MouseEvent): void {
+    if (event.button !== 2) return;
+    const from = rightPressed.current;
+    rightPressed.current = null;
+    if (!userDrawing || from !== square) return;
+    const tone = drawingTone(event);
+    setMarks((current) => {
+      const squares = current.placement === placement ? { ...current.squares } : {};
+      if (squares[square] === tone) delete squares[square];
+      else squares[square] = tone;
+      return { placement, squares };
+    });
+  }
+
+  const theme = BOARD_THEMES[settings.boardTheme];
+  const duration = ANIMATION_MS[settings.animation];
+  const leftFile = orientation === 'white' ? 'a' : 'h';
+  const bottomRank = orientation === 'white' ? '1' : '8';
+
+  /** Everything on a square except the square itself: `children` is its piece, if any. */
+  function renderSquare(square: Square, children: ReactNode) {
+    const file = square[0];
+    const rank = square[1];
+    const light = (square.charCodeAt(0) - 97 + Number(rank)) % 2 === 0;
+    const isSelected = square === selected;
+    const isLastMove = lastMove != null && (square === lastMove.from || square === lastMove.to);
+    const isCheck = square === rules.checkSquare;
+    const isTarget = selected !== null && canGo(selected, square);
+    const tone = squareTones?.[square];
+    const mark = shownMarks[square];
+    const marker = markers?.[square];
+    const badge = badges?.[square];
+    const showRank = settings.showCoordinates && file === leftFile;
+    const showFile = settings.showCoordinates && rank === bottomRank;
+
+    return (
+      <div
+        className={cx(styles.cell, isTarget ? styles.target : canPick(square) && styles.pickable)}
+        data-selected={isSelected ? '' : undefined}
+        data-last-move={isLastMove ? '' : undefined}
+        data-check={isCheck ? '' : undefined}
+      >
+        {(isSelected || isLastMove) && <span className={styles.highlight} />}
+        {tone && (
+          <span
+            className={styles.tone}
+            data-tone={tone}
+            style={{ background: TONE_COLORS[tone] }}
+          />
+        )}
+        {mark && (
+          <span
+            className={styles.tone}
+            data-mark={mark}
+            style={{ background: ARROW_COLORS[mark] }}
+          />
+        )}
+        {isCheck && <span className={styles.check} />}
+        {(showRank || showFile) && (
+          <span
+            className={cx(styles.coords, light ? styles.onLight : styles.onDark)}
+            aria-hidden="true"
+          >
+            {showRank && (
+              <span className={styles.rank} data-coord="rank">
+                {rank}
+              </span>
+            )}
+            {showFile && (
+              <span className={styles.file} data-coord="file">
+                {file}
+              </span>
+            )}
+          </span>
+        )}
+        {marker != null && <span className={styles.marker}>{marker}</span>}
+        {isTarget &&
+          settings.showLegalMoves &&
+          (colorOn(square) ? (
+            <span className={styles.ring} data-hint="capture" />
+          ) : (
+            <span className={styles.dot} data-hint="move" />
+          ))}
+        <div className={styles.piece}>{children}</div>
+        {badge && <CornerBadge label={badge} />}
+      </div>
+    );
+  }
+
+  const options: ChessboardOptions = {
+    id,
+    position,
+    boardOrientation: orientation,
+    pieces: pieceSet,
+    // The coordinates are drawn in `renderSquare`, where they scale with the board.
+    showNotation: false,
+    boardStyle: {
+      // Keeps the library's stacking order (a sliding piece above the squares, the arrows
+      // above the pieces) inside the board, away from the rest of the page.
+      isolation: 'isolate',
+      borderRadius: 'var(--board-radius, 4px)',
+    },
+    lightSquareStyle: { backgroundColor: theme.light },
+    darkSquareStyle: { backgroundColor: theme.dark },
+    // The square a dragged piece is over.
+    dropSquareStyle: { boxShadow: 'inset 0 0 0 var(--drop-ring, 4px) rgb(255 255 255 / 0.7)' },
+    // While a piece is dragged its own square is empty, as on chess.com. Under a finger
+    // the piece is drawn larger and higher, so that it can be seen (Board.module.css).
+    draggingPieceGhostStyle: { opacity: 0 },
+    draggingPieceStyle: {
+      transform: 'translateY(var(--drag-lift, 0)) scale(var(--drag-scale, 1))',
+    },
+    animationDurationInMs: duration,
+    showAnimations: duration > 0 && !reducedMotion && !settling,
+    allowDragging: movable !== 'none',
+    canDragPiece: ({ square }) => square !== null && !pending && canPick(square),
+    // A slip of the hand during a click is not yet a drag.
+    dragActivationDistance: 3,
+    allowDragOffBoard: true,
+    // Dragging a piece to the edge of the window must not scroll the page.
+    allowAutoScroll: false,
+    arrows: shownArrows,
+    arrowOptions: ARROW_OPTIONS,
+    allowDrawingArrows: userDrawing,
+    clearArrowsOnClick: true,
+    clearArrowsOnPositionChange: true,
+    onSquareClick: ({ square }) => handleClick(square),
+    onSquareMouseDown: ({ square }, event) => handleMouseDown(square, event),
+    onSquareMouseUp: ({ square }, event) => handleMouseUp(square, event),
+    onPieceDrag: ({ square }) => {
+      // A drag by mouse starts with a press that is already known; a drag by touch does not.
+      if (square !== null && pressed.current?.square !== square) press(square);
+    },
+    onPieceDrop: ({ sourceSquare, targetSquare }) => handleDrop(sourceSquare, targetSquare),
+    squareRenderer: ({ square, children }) => renderSquare(square, children),
+  };
+
+  const interactive = movable !== 'none' || onSquareClick !== undefined;
+  const colors = { '--board-light': theme.light, '--board-dark': theme.dark } as CSSProperties;
+
+  return (
+    <div
+      className={cx(
+        styles.board,
+        interactive ? styles.interactive : styles.still,
+        onSquareClick && styles.clickable,
+      )}
+      style={colors}
+      role="group"
+      aria-label={t.board.name}
+    >
+      <Chessboard options={options} />
+      {pending && (
+        <PromotionPicker
+          color={colorOn(pending.from) ?? 'w'}
+          square={pending.to}
+          orientation={orientation}
+          onPick={choose}
+          onCancel={() => setPromotion(null)}
+        />
+      )}
+    </div>
+  );
+}

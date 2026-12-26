@@ -1,0 +1,185 @@
+/*
+ * The board is a square as wide as the box it is put in. It is a size container, so
+ * everything on it is measured in hundredths of its width (cqw) and grows and shrinks
+ * with it: one square is 12.5cqw wide.
+ */
+.board {
+  position: relative;
+  width: 100%;
+  container-type: inline-size;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+
+  /* Used by the squares and by the dragged piece, which the library styles (Board.tsx). */
+  --drop-ring: max(3px, 0.6cqw);
+  --drag-scale: 1;
+  --drag-lift: 0px;
+}
+
+/* Under a finger the dragged piece would be hidden: draw it larger and above the finger.
+   The square it will land on is the one with the ring. */
+@media (pointer: coarse) {
+  .board {
+    --drag-scale: 1.9;
+    --drag-lift: -45%;
+  }
+}
+
+/* A board that can be played on keeps every touch to itself: dragging a piece or tapping
+   twice on a square neither scrolls nor zooms the page. */
+.interactive {
+  touch-action: none;
+}
+
+/* A board that is only shown lets the page scroll under the finger, also from a piece.
+   The library gives each piece `touch-action: none` and a pointer cursor of its own. */
+.still [data-piece] {
+  touch-action: auto !important;
+}
+
+/* The cursor says what a press will do; the square decides, not the piece on it. */
+.board [data-square] [data-piece] {
+  cursor: inherit !important;
+}
+
+.cell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  cursor: default;
+}
+
+.clickable .cell,
+.target {
+  cursor: pointer;
+}
+
+.pickable {
+  cursor: grab;
+}
+
+/* What lies on a square, from the bottom up: highlight, tone, check, coordinates, marker,
+   move hint, the piece, badge. Every layer but the piece lets a press through to the square. */
+.highlight,
+.tone,
+.check,
+.coords,
+.marker,
+.dot,
+.ring {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* The last move and the selected piece. */
+.highlight {
+  background: rgba(255, 255, 0, 0.5);
+}
+
+/* A square coloured by the owner of the board, or marked by the learner. */
+.tone {
+  opacity: 0.8;
+}
+
+/* A king in check. */
+.check {
+  background: radial-gradient(
+    circle at center,
+    rgb(255 0 0 / 0.95) 0%,
+    rgb(232 0 0 / 0.9) 25%,
+    rgb(190 0 0 / 0.45) 60%,
+    rgb(170 0 0 / 0) 88%
+  );
+}
+
+/* Coordinates: the rank at the top left, the file at the bottom right, in the colour of
+   the squares of the other kind. They are small and close to the corner, where the foot
+   of a piece on the square does not reach them. */
+.coords {
+  font-size: 11px;
+  font-size: max(10px, 2.3cqw);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.onLight {
+  color: var(--board-dark);
+}
+
+.onDark {
+  color: var(--board-light);
+}
+
+.rank,
+.file {
+  position: absolute;
+}
+
+.rank {
+  top: 3%;
+  left: 4%;
+}
+
+.file {
+  right: 3.5%;
+  bottom: 3%;
+}
+
+/* Whatever the owner puts on the square, in its middle. */
+.marker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* A square the selected piece can go to: a dot a third of the square wide. */
+.dot {
+  inset: calc(100% / 3);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.14);
+}
+
+/* A piece it can take: a ring round the piece. */
+.ring {
+  border: 5px solid rgba(0, 0, 0, 0.14);
+  border-width: 1.06cqw;
+  border-radius: 50%;
+}
+
+/* The piece is above every layer before it, and it alone takes presses. */
+.piece {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+/* A review label in the top right corner of the square, above the piece and above a
+   piece that slides past (the library lifts a sliding piece to z-index 10). */
+.badge {
+  position: absolute;
+  z-index: 12;
+  top: 3%;
+  right: 3%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38%;
+  height: 38%;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.45);
+  color: #fff;
+  font-size: 11px;
+  font-size: 2.7cqw;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  pointer-events: none;
+}
+
+.badge > svg {
+  width: 62%;
+  height: 62%;
+  stroke-width: 2.5;
+}

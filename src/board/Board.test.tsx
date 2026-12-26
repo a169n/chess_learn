@@ -1,0 +1,983 @@
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { START_FEN, type Square } from '@/chess';
+import { getDict } from '@/i18n';
+import { DEFAULT_SETTINGS, updateSettings } from '@/storage';
+import { AppShell } from '@/ui';
+import { Board, type BoardProps } from './Board';
+
+const AFTER_E4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
+/** After 1. e4 d5: the pawn on e4 can go to e5 or take on d5. */
+const AFTER_E4_D5 = 'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2';
+/** After 1. e4 e5 2. Qh5 Nc6 3. Qxf7+: Black is in check. */
+const BLACK_IN_CHECK = 'r1bqkbnr/pppp1Qpp/2n5/4p3/4P3/8/PPPP1PPP/RNB1KBNR b KQkq - 0 3';
+const WHITE_PROMOTES = '8/P7/8/8/8/8/8/k6K w - - 0 1';
+const BLACK_PROMOTES = '7k/8/8/8/8/8/p7/7K b - - 0 1';
+/** A drill, not a position: one rook and no kings. */
+const LONE_ROOK = '8/8/8/8/3R4/8/8/8';
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  updateSettings(DEFAULT_SETTINGS);
+  localStorage.clear();
+});
+
+function renderBoard(props: Partial<BoardProps> = {}, lang: 'en' | 'ru' = 'en') {
+  const first: BoardProps = { fen: START_FEN, ...props };
+  const view = render(
+    <AppShell lang={lang}>
+      <Board {...first} />
+    </AppShell>,
+  );
+  return {
+    ...view,
+    /** Draws the board again with some props changed, as its owner does after a move. */
+    update(next: Partial<BoardProps>) {
+      view.rerender(
+        <AppShell lang={lang}>
+          <Board {...first} {...next} />
+        </AppShell>,
+      );
+    },
+  };
+}
+
+function square(name: Square): HTMLElement {
+  const element = document.querySelector<HTMLElement>(`[data-square="${name}"]`);
+  if (!element) throw new Error(`no square ${name}`);
+  return element;
+}
+
+/** The piece drawn on a square, as the board library names it ('wR'), or null. */
+function pieceOn(name: Square): string | null {
+  return square(name).querySelector('[data-piece]')?.getAttribute('data-piece') ?? null;
+}
+
+/** The squares that hold something matching the selector, in alphabetical order. */
+function squaresWith(selector: string): Square[] {
+  return Array.from(document.querySelectorAll<HTMLElement>('[data-square]'))
+    .filter((element) => element.querySelector(selector))
+    .map((element) => element.dataset.square!)
+    .sort();
+}
+
+const selectedSquares = () => squaresWith('[data-selected]');
+const dots = () => squaresWith('[data-hint="move"]');
+const rings = () => squaresWith('[data-hint="capture"]');
+
+/** A click as a mouse makes it: on the piece when the square has one. */
+function click(name: Square) {
+  return userEvent.click(square(name).querySelector('[data-piece]') ?? square(name));
+}
+
+/** A tap as a finger makes it: no mouse events at all. */
+function tap(name: Square) {
+  fireEvent.touchStart(square(name));
+  fireEvent.touchEnd(square(name), { changedTouches: [{ clientX: 0, clientY: 0 }] });
+}
+
+function rightClick(name: Square, keys: MouseEventInit = {}) {
+  fireEvent.mouseDown(square(name), { button: 2, buttons: 2, ...keys });
+  fireEvent.mouseUp(square(name), { button: 2, ...keys });
+  fireEvent.contextMenu(square(name));
+}
+
+describe('Board: what it shows', () => {
+  test('renders a rook on d4 for a board that is not a legal position', () => {
+    renderBoard({ fen: LONE_ROOK });
+
+    expect(pieceOn('d4')).toBe('wR');
+    expect(document.querySelectorAll('[data-piece]')).toHaveLength(1);
+    expect(document.querySelectorAll('[data-square]')).toHaveLength(64);
+  });
+
+  test('shows the 32 pieces of the start position on their squares', () => {
+    renderBoard();
+
+    expect(document.querySelectorAll('[data-piece]')).toHaveLength(32);
+    expect(pieceOn('e1')).toBe('wK');
+    expect(pieceOn('d8')).toBe('bQ');
+    expect(pieceOn('a2')).toBe('wP');
+    expect(pieceOn('g8')).toBe('bN');
+    expect(pieceOn('e4')).toBeNull();
+  });
+
+  test('reads the pieces from the first field, whatever follows it', () => {
+    renderBoard({ fen: '8/8/8/8/3R4/8/8/8 b - - 12 40' });
+
+    expect(pieceOn('d4')).toBe('wR');
+    expect(document.querySelectorAll('[data-piece]')).toHaveLength(1);
+  });
+
+  test.each(['', 'not a position', '8/8/8/8/3X4/8/8/8', '9/8/8/8/8/8/8/8'])(
+    'shows an empty board for text that describes no board: "%s"',
+    (fen) => {
+      renderBoard({ fen });
+
+      expect(document.querySelectorAll('[data-square]')).toHaveLength(64);
+      expect(document.querySelectorAll('[data-piece]')).toHaveLength(0);
+      expect(screen.queryByRole('alert')).toBeNull();
+    },
+  );
+
+  test('has White at the bottom unless it is turned round', () => {
+    const { update } = renderBoard();
+    const order = () =>
+      Array.from(document.querySelectorAll<HTMLElement>('[data-square]')).map(
+        (element) => element.dataset.square,
+      );
+
+    expect(order()[0]).toBe('a8');
+    expect(order()[63]).toBe('h1');
+
+    update({ orientation: 'black' });
+    expect(order()[0]).toBe('h1');
+    expect(order()[63]).toBe('a8');
+  });
+
+  test('names itself and every piece with its square for screen readers', () => {
+    renderBoard({ fen: LONE_ROOK });
+
+    const board = screen.getByRole('group', { name: 'Chessboard' });
+    expect(within(board).getByRole('img', { name: 'White rook, d4' })).toBeInTheDocument();
+  });
+
+  test('names them in Russian on a Russian page', () => {
+    renderBoard({ fen: '8/8/8/8/3r4/8/8/8' }, 'ru');
+    const t = getDict('ru').board;
+
+    const board = screen.getByRole('group', { name: t.name });
+    expect(t.name).toMatch(/[а-яё]/i);
+    expect(within(board).getByRole('img', { name: 'Чёрная ладья, d4' })).toBeInTheDocument();
+  });
+});
+
+describe('Board: the settings', () => {
+  // Section 6 of the design: the light and the dark square of each board theme.
+  test.each([
+    ['green', '#ebecd0', '#779556'],
+    ['brown', '#f0d9b5', '#b58863'],
+    ['blue', '#dee3e6', '#8ca2ad'],
+    ['grey', '#e6e6e6', '#a0a0a0'],
+  ] as const)('the %s theme has squares of %s and %s', (boardTheme, light, dark) => {
+    updateSettings({ boardTheme });
+    renderBoard();
+
+    // a1 is a dark square, h1 a light one.
+    expect(square('a1').style.backgroundColor.toLowerCase()).toBe(dark);
+    expect(square('h8').style.backgroundColor.toLowerCase()).toBe(dark);
+    expect(square('h1').style.backgroundColor.toLowerCase()).toBe(light);
+    expect(square('a8').style.backgroundColor.toLowerCase()).toBe(light);
+  });
+
+  test('the theme changes at once when the setting does', () => {
+    renderBoard();
+    expect(square('a1').style.backgroundColor.toLowerCase()).toBe('#779556');
+
+    act(() => updateSettings({ boardTheme: 'blue' }));
+
+    expect(square('a1').style.backgroundColor.toLowerCase()).toBe('#8ca2ad');
+  });
+
+  test('draws the Kaneo pieces unless the classic set is chosen', () => {
+    renderBoard({ fen: LONE_ROOK });
+    expect(square('d4').querySelector('img')).toHaveAttribute('src', '/pieces/kaneo/wR.svg');
+
+    act(() => updateSettings({ pieceSet: 'classic' }));
+
+    expect(square('d4').querySelector('img')).toBeNull();
+    expect(square('d4').querySelector('[data-piece] svg')).not.toBeNull();
+    expect(pieceOn('d4')).toBe('wR');
+  });
+
+  test('writes the coordinates inside the board: ranks at the left, files at the bottom', () => {
+    renderBoard();
+    const coords = (kind: string) =>
+      Array.from(document.querySelectorAll<HTMLElement>(`[data-coord="${kind}"]`)).map(
+        (element) => [
+          element.closest<HTMLElement>('[data-square]')!.dataset.square,
+          element.textContent,
+        ],
+      );
+
+    expect(coords('rank')).toEqual([
+      ['a8', '8'],
+      ['a7', '7'],
+      ['a6', '6'],
+      ['a5', '5'],
+      ['a4', '4'],
+      ['a3', '3'],
+      ['a2', '2'],
+      ['a1', '1'],
+    ]);
+    expect(coords('file')).toEqual([
+      ['a1', 'a'],
+      ['b1', 'b'],
+      ['c1', 'c'],
+      ['d1', 'd'],
+      ['e1', 'e'],
+      ['f1', 'f'],
+      ['g1', 'g'],
+      ['h1', 'h'],
+    ]);
+  });
+
+  test('keeps the coordinates at the left and at the bottom when the board is turned round', () => {
+    renderBoard({ orientation: 'black' });
+    const squaresOf = (kind: string) =>
+      Array.from(document.querySelectorAll<HTMLElement>(`[data-coord="${kind}"]`)).map(
+        (element) => element.closest<HTMLElement>('[data-square]')!.dataset.square,
+      );
+
+    // Seen from Black's side the h-file is at the left and the eighth rank at the bottom.
+    expect(squaresOf('rank')).toEqual(['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'h7', 'h8']);
+    expect(squaresOf('file')).toEqual(['h8', 'g8', 'f8', 'e8', 'd8', 'c8', 'b8', 'a8']);
+  });
+
+  test('hides the coordinates from screen readers, and all of them when the setting is off', () => {
+    renderBoard();
+    for (const coord of document.querySelectorAll('[data-coord]')) {
+      expect(coord.closest('[aria-hidden="true"]')).not.toBeNull();
+    }
+
+    act(() => updateSettings({ showCoordinates: false }));
+
+    expect(document.querySelectorAll('[data-coord]')).toHaveLength(0);
+  });
+
+  test('moves a piece across the board in the time the animation setting gives', () => {
+    vi.useFakeTimers();
+    updateSettings({ animation: 'fast' }); // 120 ms
+    const { update } = renderBoard();
+
+    update({ fen: AFTER_E4 });
+    expect(pieceOn('e2')).toBe('wP');
+
+    act(() => void vi.advanceTimersByTime(119));
+    expect(pieceOn('e2')).toBe('wP');
+    expect(pieceOn('e4')).toBeNull();
+
+    act(() => void vi.advanceTimersByTime(1));
+    expect(pieceOn('e2')).toBeNull();
+    expect(pieceOn('e4')).toBe('wP');
+  });
+
+  test('takes 200 ms for a move unless the setting says otherwise', () => {
+    vi.useFakeTimers();
+    const { update } = renderBoard();
+
+    update({ fen: AFTER_E4 });
+    act(() => void vi.advanceTimersByTime(199));
+    expect(pieceOn('e4')).toBeNull();
+
+    act(() => void vi.advanceTimersByTime(1));
+    expect(pieceOn('e4')).toBe('wP');
+  });
+
+  test('puts a piece on its new square at once when animation is switched off', () => {
+    updateSettings({ animation: 'off' });
+    const { update } = renderBoard();
+
+    update({ fen: AFTER_E4 });
+
+    expect(pieceOn('e2')).toBeNull();
+    expect(pieceOn('e4')).toBe('wP');
+  });
+
+  test('does not animate for a visitor who asked for reduced motion', () => {
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query: string) =>
+        ({
+          matches: query === '(prefers-reduced-motion: reduce)',
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    );
+    const { update } = renderBoard();
+
+    update({ fen: AFTER_E4 });
+
+    expect(pieceOn('e4')).toBe('wP');
+  });
+});
+
+describe('Board: moving by clicks', () => {
+  test('a click on a piece selects it and shows where it can go', async () => {
+    renderBoard({ movable: 'both' });
+
+    await click('e2');
+
+    expect(selectedSquares()).toEqual(['e2']);
+    expect(dots()).toEqual(['e3', 'e4']);
+    expect(rings()).toEqual([]);
+  });
+
+  test('a click on one of those squares reports the move, once', async () => {
+    const onMove = vi.fn();
+    renderBoard({ movable: 'both', onMove });
+
+    await click('e2');
+    expect(onMove).not.toHaveBeenCalled();
+    await click('e4');
+
+    expect(onMove).toHaveBeenCalledTimes(1);
+    expect(onMove).toHaveBeenCalledWith({ from: 'e2', to: 'e4' });
+    expect(selectedSquares()).toEqual([]);
+    expect(dots()).toEqual([]);
+  });
+
+  test('the board does not move the piece itself: its owner passes the new position', async () => {
+    const onMove = vi.fn();
+    updateSettings({ animation: 'off' });
+    const { update } = renderBoard({ movable: 'both', onMove });
+
+    await click('g1');
+    await click('f3');
+    expect(pieceOn('g1')).toBe('wN');
+    expect(pieceOn('f3')).toBeNull();
+
+    update({ fen: 'rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R b KQkq - 1 1' });
+    expect(pieceOn('f3')).toBe('wN');
+  });
+
+  test('marks a piece that can be taken with a ring instead of a dot', async () => {
+    renderBoard({ fen: AFTER_E4_D5, movable: 'both' });
+
+    await click('e4');
+
+    expect(dots()).toEqual(['e5']);
+    expect(rings()).toEqual(['d5']);
+  });
+
+  test('a click on a square the piece cannot go to reports nothing and lets go of it', async () => {
+    const onMove = vi.fn();
+    renderBoard({ movable: 'both', onMove });
+
+    await click('e2');
+    await click('e5');
+
+    expect(onMove).not.toHaveBeenCalled();
+    expect(selectedSquares()).toEqual([]);
+  });
+
+  test('a click on another piece of the same side selects that one instead', async () => {
+    const onMove = vi.fn();
+    renderBoard({ movable: 'both', onMove });
+
+    await click('e2');
+    await click('g1');
+
+    expect(selectedSquares()).toEqual(['g1']);
+    expect(dots()).toEqual(['f3', 'h3']);
+    expect(onMove).not.toHaveBeenCalled();
+  });
+
+  test('a second click on the selected piece lets go of it', async () => {
+    renderBoard({ movable: 'both' });
+
+    await click('e2');
+    await click('e2');
+    expect(selectedSquares()).toEqual([]);
+    expect(dots()).toEqual([]);
+
+    await click('e2');
+    expect(selectedSquares()).toEqual(['e2']);
+  });
+
+  test('a piece that has no move can be picked up, and shows nowhere to go', async () => {
+    renderBoard({ movable: 'both' });
+
+    await click('a1');
+
+    expect(selectedSquares()).toEqual(['a1']);
+    expect(dots()).toEqual([]);
+    expect(rings()).toEqual([]);
+  });
+
+  test('only the side to move can be picked up', async () => {
+    renderBoard({ movable: 'both' });
+
+    await click('e7');
+
+    expect(selectedSquares()).toEqual([]);
+  });
+
+  test('nothing can be picked up unless the board is movable', async () => {
+    const onMove = vi.fn();
+    renderBoard({ onMove });
+
+    await click('e2');
+    await click('e4');
+
+    expect(selectedSquares()).toEqual([]);
+    expect(onMove).not.toHaveBeenCalled();
+  });
+
+  test('a board movable for one side leaves the other side alone', async () => {
+    const onMove = vi.fn();
+    const { update } = renderBoard({ fen: AFTER_E4, movable: 'white', onMove });
+
+    // Black is to move, and Black is not ours to move.
+    await click('e7');
+    expect(selectedSquares()).toEqual([]);
+    // White is ours, but it is not White's turn.
+    await click('d2');
+    expect(selectedSquares()).toEqual([]);
+
+    update({ movable: 'black' });
+    await click('e7');
+    expect(selectedSquares()).toEqual(['e7']);
+    await click('e5');
+    expect(onMove).toHaveBeenCalledWith({ from: 'e7', to: 'e5' });
+  });
+
+  test('the dots can be switched off in the settings; the moves stay', async () => {
+    const onMove = vi.fn();
+    updateSettings({ showLegalMoves: false });
+    renderBoard({ fen: AFTER_E4_D5, movable: 'both', onMove });
+
+    await click('e4');
+    expect(selectedSquares()).toEqual(['e4']);
+    expect(dots()).toEqual([]);
+    expect(rings()).toEqual([]);
+
+    await click('d5');
+    expect(onMove).toHaveBeenCalledWith({ from: 'e4', to: 'd5' });
+  });
+
+  test('lets go of the piece when the position changes', async () => {
+    const { update } = renderBoard({ movable: 'both' });
+    await click('e2');
+    expect(selectedSquares()).toEqual(['e2']);
+
+    update({ fen: AFTER_E4 });
+
+    expect(selectedSquares()).toEqual([]);
+    expect(dots()).toEqual([]);
+  });
+
+  test('works without an onMove: the click is simply not reported', async () => {
+    renderBoard({ movable: 'both' });
+
+    await click('e2');
+    await click('e4');
+
+    expect(selectedSquares()).toEqual([]);
+    expect(pieceOn('e2')).toBe('wP');
+  });
+
+  test('a tap selects and a second tap moves, with no mouse at all', () => {
+    const onMove = vi.fn();
+    renderBoard({ movable: 'both', onMove });
+
+    tap('e2');
+    expect(selectedSquares()).toEqual(['e2']);
+    expect(dots()).toEqual(['e3', 'e4']);
+
+    tap('e4');
+    expect(onMove).toHaveBeenCalledTimes(1);
+    expect(onMove).toHaveBeenCalledWith({ from: 'e2', to: 'e4' });
+  });
+
+  test('a tap on the selected piece lets go of it', () => {
+    renderBoard({ movable: 'both' });
+
+    tap('e2');
+    tap('e2');
+
+    expect(selectedSquares()).toEqual([]);
+  });
+
+  test('reports every click on a square, movable or not', async () => {
+    const onSquareClick = vi.fn();
+    renderBoard({ onSquareClick });
+
+    await click('e2');
+    await click('d5');
+
+    expect(onSquareClick.mock.calls).toEqual([['e2'], ['d5']]);
+  });
+});
+
+describe('Board: moves given by its owner', () => {
+  const rookMoves = new Map<Square, Square[]>([['d4', ['d8', 'a4', 'd1']]]);
+
+  test('a board without kings moves by the destinations it is given', async () => {
+    const onMove = vi.fn();
+    renderBoard({ fen: LONE_ROOK, movable: 'both', dests: rookMoves, onMove });
+
+    await click('d4');
+    expect(selectedSquares()).toEqual(['d4']);
+    expect(dots()).toEqual(['a4', 'd1', 'd8']);
+
+    await click('d8');
+    expect(onMove).toHaveBeenCalledTimes(1);
+    expect(onMove).toHaveBeenCalledWith({ from: 'd4', to: 'd8' });
+  });
+
+  test('without them a board that is not a legal position cannot be moved', async () => {
+    renderBoard({ fen: LONE_ROOK, movable: 'both' });
+
+    await click('d4');
+
+    expect(selectedSquares()).toEqual([]);
+  });
+
+  test('they replace the rules of chess: only their pieces move, and only as given', async () => {
+    const onMove = vi.fn();
+    // The knight may go to e4 and nowhere else; the pawns are not mentioned.
+    const dests = new Map<Square, Square[]>([['g1', ['e4']]]);
+    renderBoard({ movable: 'both', dests, onMove });
+
+    await click('e2');
+    expect(selectedSquares()).toEqual([]);
+
+    await click('g1');
+    expect(dots()).toEqual(['e4']);
+    await click('f3');
+    expect(onMove).not.toHaveBeenCalled();
+
+    await click('g1');
+    await click('e4');
+    expect(onMove).toHaveBeenCalledWith({ from: 'g1', to: 'e4' });
+  });
+
+  test('a destination with a piece of the other side on it gets a ring', async () => {
+    const dests = new Map<Square, Square[]>([['d4', ['d5', 'd3']]]);
+    renderBoard({ fen: '8/8/8/3p4/3R4/8/8/8', movable: 'both', dests });
+
+    await click('d4');
+
+    expect(rings()).toEqual(['d5']);
+    expect(dots()).toEqual(['d3']);
+  });
+
+  test('the colour that may move still decides who can be picked up', async () => {
+    const dests = new Map<Square, Square[]>([
+      ['d4', ['d8']],
+      ['d5', ['d6']],
+    ]);
+    renderBoard({ fen: '8/8/8/3p4/3R4/8/8/8', movable: 'white', dests });
+
+    await click('d5');
+    expect(selectedSquares()).toEqual([]);
+
+    await click('d4');
+    expect(selectedSquares()).toEqual(['d4']);
+  });
+});
+
+describe('Board: promotion', () => {
+  test('asks what the pawn becomes before it reports the move', async () => {
+    const onMove = vi.fn();
+    renderBoard({ fen: WHITE_PROMOTES, movable: 'both', onMove });
+
+    await click('a7');
+    await click('a8');
+
+    expect(onMove).not.toHaveBeenCalled();
+    const picker = screen.getByRole('dialog', { name: 'Promote to' });
+    expect(
+      within(picker).getByRole('button', { name: 'Queen' }).querySelector('img'),
+    ).toHaveAttribute('src', '/pieces/kaneo/wQ.svg');
+
+    await userEvent.click(within(picker).getByRole('button', { name: 'Knight' }));
+
+    expect(onMove).toHaveBeenCalledTimes(1);
+    expect(onMove).toHaveBeenCalledWith({ from: 'a7', to: 'a8', promotion: 'n' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  test('shows the pawn on the last rank while the picker is open', async () => {
+    updateSettings({ animation: 'off' });
+    renderBoard({ fen: WHITE_PROMOTES, movable: 'both' });
+
+    await click('a7');
+    await click('a8');
+
+    expect(pieceOn('a8')).toBe('wP');
+    expect(pieceOn('a7')).toBeNull();
+  });
+
+  test('cancelling reports nothing and puts the pawn back', async () => {
+    const onMove = vi.fn();
+    updateSettings({ animation: 'off' });
+    renderBoard({ fen: WHITE_PROMOTES, movable: 'both', onMove });
+
+    await click('a7');
+    await click('a8');
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(onMove).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(pieceOn('a7')).toBe('wP');
+    expect(pieceOn('a8')).toBeNull();
+
+    // The pawn can be moved again afterwards.
+    await click('a7');
+    await click('a8');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  test('a pawn that takes on the last rank covers the piece it takes until the choice is made', async () => {
+    const onMove = vi.fn();
+    updateSettings({ animation: 'off' });
+    renderBoard({ fen: '1n6/P7/8/8/8/8/8/2k4K w - - 0 1', movable: 'both', onMove });
+
+    await click('a7');
+    await click('b8');
+    expect(pieceOn('b8')).toBe('wP');
+
+    await userEvent.keyboard('{Escape}');
+    expect(pieceOn('b8')).toBe('bN');
+    expect(pieceOn('a7')).toBe('wP');
+    expect(onMove).not.toHaveBeenCalled();
+  });
+
+  test('offers Black the black pieces, hanging from the edge the pawn reaches', async () => {
+    const onMove = vi.fn();
+    renderBoard({ fen: BLACK_PROMOTES, movable: 'both', onMove });
+
+    await click('a2');
+    await click('a1');
+
+    const picker = screen.getByRole('dialog');
+    expect(picker).toHaveAttribute('data-edge', 'bottom');
+    expect(
+      within(picker).getByRole('button', { name: 'Rook' }).querySelector('img'),
+    ).toHaveAttribute('src', '/pieces/kaneo/bR.svg');
+
+    await userEvent.click(within(picker).getByRole('button', { name: 'Rook' }));
+    expect(onMove).toHaveBeenCalledWith({ from: 'a2', to: 'a1', promotion: 'r' });
+  });
+
+  test('puts the picker where the promotion square is when the board is turned round', async () => {
+    renderBoard({ fen: WHITE_PROMOTES, movable: 'both', orientation: 'black' });
+
+    await click('a7');
+    await click('a8');
+
+    // Seen from Black's side a8 is the bottom right corner.
+    const picker = screen.getByRole('dialog');
+    expect(picker).toHaveAttribute('data-edge', 'bottom');
+    expect(picker.style.left).toBe('87.5%');
+  });
+
+  test('promotes to a queen without asking when that is switched on in the settings', async () => {
+    const onMove = vi.fn();
+    updateSettings({ autoQueen: true });
+    renderBoard({ fen: WHITE_PROMOTES, movable: 'both', onMove });
+
+    await click('a7');
+    await click('a8');
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(onMove).toHaveBeenCalledTimes(1);
+    expect(onMove).toHaveBeenCalledWith({ from: 'a7', to: 'a8', promotion: 'q' });
+  });
+
+  test('asks in a drill without kings as well', async () => {
+    const onMove = vi.fn();
+    const dests = new Map<Square, Square[]>([['c7', ['c8']]]);
+    renderBoard({ fen: '8/2P5/8/8/8/8/8/8', movable: 'both', dests, onMove });
+
+    await click('c7');
+    await click('c8');
+    await userEvent.click(screen.getByRole('button', { name: 'Bishop' }));
+
+    expect(onMove).toHaveBeenCalledWith({ from: 'c7', to: 'c8', promotion: 'b' });
+  });
+
+  test('a pawn move that is no promotion carries no piece', async () => {
+    const onMove = vi.fn();
+    renderBoard({ fen: '8/8/P7/8/8/8/8/k6K w - - 0 1', movable: 'both', onMove });
+
+    await click('a6');
+    await click('a7');
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(onMove).toHaveBeenCalledWith({ from: 'a6', to: 'a7' });
+  });
+
+  test('forgets a picker that was open when the position changes under it', async () => {
+    const onMove = vi.fn();
+    const { update } = renderBoard({ fen: WHITE_PROMOTES, movable: 'both', onMove });
+    await click('a7');
+    await click('a8');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    update({ fen: START_FEN });
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(onMove).not.toHaveBeenCalled();
+  });
+});
+
+describe('Board: what its owner can show on it', () => {
+  test('marks the two squares of the last move', () => {
+    const { update } = renderBoard({ fen: AFTER_E4, lastMove: { from: 'e2', to: 'e4' } });
+
+    expect(squaresWith('[data-last-move]')).toEqual(['e2', 'e4']);
+
+    update({ lastMove: null });
+    expect(squaresWith('[data-last-move]')).toEqual([]);
+  });
+
+  test('marks the king of the side to move when it is in check', () => {
+    const { update } = renderBoard({ fen: BLACK_IN_CHECK });
+
+    expect(squaresWith('[data-check]')).toEqual(['e8']);
+
+    update({ fen: START_FEN });
+    expect(squaresWith('[data-check]')).toEqual([]);
+  });
+
+  test('shows no check on a board that is not a legal position', () => {
+    // A rook faces a king, but with one king only this is a drill, not a position.
+    renderBoard({ fen: '4k3/8/8/8/8/8/8/4R3 b - - 0 1' });
+
+    expect(squaresWith('[data-check]')).toEqual([]);
+  });
+
+  test('colours the squares it is told to', () => {
+    renderBoard({
+      squareTones: { e4: 'hint', d5: 'target', a1: 'correct', h8: 'wrong' },
+    });
+
+    const tone = (name: Square) =>
+      square(name).querySelector('[data-tone]')?.getAttribute('data-tone') ?? null;
+    expect(squaresWith('[data-tone]')).toEqual(['a1', 'd5', 'e4', 'h8']);
+    expect(tone('e4')).toBe('hint');
+    expect(tone('d5')).toBe('target');
+    expect(tone('a1')).toBe('correct');
+    expect(tone('h8')).toBe('wrong');
+  });
+
+  test('puts a label badge on a square', () => {
+    renderBoard({ fen: AFTER_E4, badges: { e4: 'blunder' } });
+
+    expect(squaresWith('[data-badge]')).toEqual(['e4']);
+    expect(square('e4').querySelector('[data-badge]')).toHaveAttribute('data-badge', 'blunder');
+    // The piece is still there, under the badge.
+    expect(pieceOn('e4')).toBe('wP');
+  });
+
+  test('puts anything its owner likes on a square', () => {
+    renderBoard({ fen: LONE_ROOK, markers: { d8: <span data-testid="star">★</span> } });
+
+    expect(within(square('d8')).getByTestId('star')).toHaveTextContent('★');
+    expect(document.querySelectorAll('[data-testid="star"]')).toHaveLength(1);
+  });
+
+  /** The arrows on the board: the colour and the opacity of each. */
+  function drawnArrows(): { color: string | null; opacity: string | null }[] {
+    return Array.from(document.querySelectorAll('svg path[marker-end]')).map((path) => ({
+      color: path.getAttribute('stroke'),
+      opacity: path.getAttribute('opacity'),
+    }));
+  }
+
+  test('draws its arrows in the colour of their tone, orange by default', () => {
+    renderBoard({
+      arrows: [
+        { from: 'e2', to: 'e4' },
+        { from: 'g1', to: 'f3', tone: 'best' },
+        { from: 'd8', to: 'h4', tone: 'threat' },
+        { from: 'b8', to: 'c6', tone: 'info' },
+        { from: 'a2', to: 'a4', tone: 'played' },
+        { from: 'h2', to: 'h4', tone: 'hint' },
+      ],
+    });
+
+    const arrows = drawnArrows();
+    expect(arrows).toHaveLength(6);
+    // The design gives the orange; every arrow is drawn at 0.8.
+    expect(arrows[0].color).toBe('rgb(255, 170, 0)');
+    expect(arrows[5].color).toBe('rgb(255, 170, 0)');
+    expect(arrows.every((arrow) => arrow.opacity === '0.8')).toBe(true);
+    // Five tones, five colours.
+    expect(new Set(arrows.map((arrow) => arrow.color)).size).toBe(5);
+  });
+
+  test('draws an arrow that is given twice only once', () => {
+    renderBoard({
+      arrows: [
+        { from: 'e2', to: 'e4', tone: 'best' },
+        { from: 'e2', to: 'e4', tone: 'hint' },
+      ],
+    });
+
+    expect(drawnArrows()).toHaveLength(1);
+  });
+});
+
+describe('Board: marks and arrows drawn by the learner', () => {
+  const mark = (name: Square) =>
+    square(name).querySelector('[data-mark]')?.getAttribute('data-mark') ?? null;
+  const marked = () => squaresWith('[data-mark]');
+  const arrowColours = () =>
+    Array.from(document.querySelectorAll('svg path[marker-end]')).map((path) =>
+      path.getAttribute('stroke'),
+    );
+
+  test('a right click marks a square and a second one clears it', () => {
+    renderBoard();
+
+    rightClick('e4');
+    expect(marked()).toEqual(['e4']);
+
+    rightClick('d5');
+    expect(marked()).toEqual(['d5', 'e4']);
+
+    rightClick('e4');
+    expect(marked()).toEqual(['d5']);
+  });
+
+  test('Shift, Ctrl and Alt give the mark another colour', () => {
+    renderBoard();
+
+    rightClick('a1');
+    rightClick('b1', { shiftKey: true });
+    rightClick('c1', { ctrlKey: true });
+    rightClick('d1', { altKey: true });
+
+    expect([mark('a1'), mark('b1'), mark('c1'), mark('d1')]).toEqual([
+      'hint',
+      'best',
+      'threat',
+      'info',
+    ]);
+  });
+
+  test('a right click in another colour changes the mark instead of clearing it', () => {
+    renderBoard();
+
+    rightClick('e4');
+    rightClick('e4', { shiftKey: true });
+
+    expect(mark('e4')).toBe('best');
+  });
+
+  test('a left click anywhere on the board clears the marks', async () => {
+    renderBoard();
+    rightClick('e4');
+    rightClick('d5');
+
+    await click('h8');
+
+    expect(marked()).toEqual([]);
+  });
+
+  test('the marks go when the position changes', () => {
+    const { update } = renderBoard();
+    rightClick('e4');
+
+    update({ fen: AFTER_E4 });
+
+    expect(marked()).toEqual([]);
+  });
+
+  test('pressing on one square and letting go on another draws an arrow and marks nothing', () => {
+    renderBoard();
+
+    fireEvent.mouseDown(square('e2'), { button: 2, buttons: 2 });
+    fireEvent.mouseOver(square('e4'), { buttons: 2 });
+    fireEvent.mouseUp(square('e4'), { button: 2 });
+
+    expect(marked()).toEqual([]);
+    expect(arrowColours()).toEqual(['rgb(255, 170, 0)']);
+  });
+
+  test('the arrow takes its colour from the keys held down, as a mark does', () => {
+    renderBoard();
+    const drag = (from: Square, to: Square, keys: MouseEventInit) => {
+      fireEvent.mouseDown(square(from), { button: 2, buttons: 2, ...keys });
+      fireEvent.mouseOver(square(to), { buttons: 2, ...keys });
+      fireEvent.mouseUp(square(to), { button: 2, ...keys });
+    };
+
+    drag('a2', 'a4', {});
+    drag('b2', 'b4', { shiftKey: true });
+    drag('c2', 'c4', { ctrlKey: true });
+    drag('d2', 'd4', { altKey: true });
+
+    const colours = arrowColours();
+    expect(colours).toHaveLength(4);
+    expect(colours[0]).toBe('rgb(255, 170, 0)');
+    expect(new Set(colours).size).toBe(4);
+  });
+
+  test('a mark and an arrow of the same keys have the same colour', () => {
+    renderBoard({
+      arrows: [
+        { from: 'a2', to: 'a4', tone: 'hint' },
+        { from: 'b2', to: 'b4', tone: 'best' },
+        { from: 'c2', to: 'c4', tone: 'threat' },
+        { from: 'd2', to: 'd4', tone: 'info' },
+      ],
+    });
+    const given = arrowColours();
+    fireEvent.mouseDown(square('h2'), { button: 2, buttons: 2, shiftKey: true });
+    fireEvent.mouseOver(square('h4'), { buttons: 2, shiftKey: true });
+    fireEvent.mouseUp(square('h4'), { button: 2, shiftKey: true });
+
+    // Shift draws in the colour of the "best" tone.
+    expect(arrowColours().at(-1)).toBe(given[1]);
+  });
+
+  test('nothing can be drawn when drawing is switched off', () => {
+    renderBoard({ userDrawing: false });
+
+    rightClick('e4');
+    fireEvent.mouseDown(square('e2'), { button: 2, buttons: 2 });
+    fireEvent.mouseOver(square('e4'), { buttons: 2 });
+    fireEvent.mouseUp(square('e4'), { button: 2 });
+
+    expect(marked()).toEqual([]);
+    expect(arrowColours()).toEqual([]);
+  });
+
+  test('a right click does not pick up a piece', () => {
+    renderBoard({ movable: 'both' });
+
+    rightClick('e2');
+
+    expect(selectedSquares()).toEqual([]);
+    expect(marked()).toEqual(['e2']);
+  });
+});
+
+describe('Board: several on one page', () => {
+  test('two boards keep their squares and their pieces apart', async () => {
+    const onMoveFirst = vi.fn();
+    const onMoveSecond = vi.fn();
+    render(
+      <AppShell lang="en">
+        <div data-testid="first">
+          <Board fen={START_FEN} movable="both" onMove={onMoveFirst} />
+        </div>
+        <div data-testid="second">
+          <Board
+            fen={LONE_ROOK}
+            movable="both"
+            dests={new Map([['d4', ['d8']]])}
+            onMove={onMoveSecond}
+          />
+        </div>
+      </AppShell>,
+    );
+    const second = screen.getByTestId('second');
+
+    const ids = Array.from(document.querySelectorAll('[data-square]')).map((element) => element.id);
+    expect(new Set(ids).size).toBe(128);
+
+    await userEvent.click(second.querySelector('[data-square="d4"] [data-piece]')!);
+    await userEvent.click(second.querySelector('[data-square="d8"]')!);
+
+    expect(onMoveSecond).toHaveBeenCalledWith({ from: 'd4', to: 'd8' });
+    expect(onMoveFirst).not.toHaveBeenCalled();
+  });
+});
