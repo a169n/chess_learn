@@ -425,7 +425,7 @@ describe('when IndexedDB fails while the page is open', () => {
     const first = await loadPage();
     await first.db.lessons.put(lesson('the-rook', 2));
     await first.db.lessons.put(lesson('castling', 4));
-    const emptyDisk = fillDisk();
+    const makeRoom = fillDisk();
 
     await expect(first.db.lessons.put(lesson('the-rook', 5))).resolves.toBeUndefined();
     await first.db.lessons.put(lesson('the-fork', 1));
@@ -448,7 +448,7 @@ describe('when IndexedDB fails while the page is open', () => {
     expect((await first.db.puzzles.profile()).rating).toBe(812);
 
     // The disk has what it had.
-    emptyDisk();
+    makeRoom();
     const second = await loadPage();
     expect(await second.db.lessons.all()).toEqual([lesson('castling', 4), lesson('the-rook', 2)]);
     expect(await second.db.puzzles.profile()).toEqual(DEFAULT_PROFILE);
@@ -457,9 +457,9 @@ describe('when IndexedDB fails while the page is open', () => {
   test('once the disk takes writes again, they are saved and replace what was kept', async () => {
     const first = await loadPage();
     await first.db.lessons.put(lesson('the-rook', 2));
-    const emptyDisk = fillDisk();
+    const makeRoom = fillDisk();
     await first.db.lessons.put(lesson('the-rook', 5));
-    emptyDisk();
+    makeRoom();
 
     await first.db.lessons.put(lesson('the-rook', 6));
     expect(await first.db.lessons.get('the-rook')).toEqual(lesson('the-rook', 6));
@@ -471,10 +471,10 @@ describe('when IndexedDB fails while the page is open', () => {
 
   test('clear also removes what was kept in memory', async () => {
     const { db } = await loadPage();
-    const emptyDisk = fillDisk();
+    const makeRoom = fillDisk();
     await db.lessons.put(lesson('the-rook', 5));
     await db.games.put(game('g1'));
-    emptyDisk();
+    makeRoom();
 
     await db.clear();
 
