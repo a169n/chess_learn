@@ -858,6 +858,16 @@ describe('ProgressBar', () => {
     expect(screen.getByText('Analysing position 20 of 80')).toBeVisible();
   });
 
+  test('takes its name from aria-label when it shows no label', () => {
+    render(<ProgressBar value={0.5} aria-label="Lesson progress" />);
+
+    expect(screen.getByRole('progressbar', { name: 'Lesson progress' })).toHaveAttribute(
+      'aria-valuenow',
+      '50',
+    );
+    expect(screen.queryByText('Lesson progress')).not.toBeInTheDocument();
+  });
+
   test.each([
     [-0.5, '0'],
     [0, '0'],

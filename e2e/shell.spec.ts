@@ -576,6 +576,26 @@ test.describe('UI kit in a browser', () => {
     });
   });
 
+  test('every control has an accessible name', async ({ page }) => {
+    const demo = page.getByTestId('ui-demo');
+    const roles = [
+      'button',
+      'link',
+      'tab',
+      'switch',
+      'combobox',
+      'slider',
+      'textbox',
+      'progressbar',
+    ] as const;
+
+    for (const role of roles) {
+      // The page shows controls of this kind, and none of them is nameless.
+      expect(await demo.getByRole(role).count(), role).toBeGreaterThan(0);
+      await expect(demo.getByRole(role, { name: /^$/ }), `${role} without a name`).toHaveCount(0);
+    }
+  });
+
   test('a button lights up under the mouse, and does not stay lit after a tap', async ({
     page,
     isMobile,

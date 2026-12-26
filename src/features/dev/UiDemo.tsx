@@ -198,7 +198,7 @@ function Demo() {
         <Card title="ProgressBar, Spinner">
           <div className={styles.stack}>
             <ProgressBar value={volume / 100} label={`${nav.analysis}: ${volume} / 100`} />
-            <ProgressBar value={1} />
+            <ProgressBar value={1} aria-label={nav.learn} />
             <div className={styles.row}>
               <Spinner />
               <Spinner size={32} />
