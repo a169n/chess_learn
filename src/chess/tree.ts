@@ -23,7 +23,7 @@ export interface TreeNode {
   fen: string;
   /** The move that led here; null for the root. */
   move: MoveResult | null;
-  /** A note on this position, as PGN writes it in braces after the move. */
+  /** A note on this position: what PGN writes in braces after the move. */
   comment?: string;
 }
 
@@ -172,8 +172,8 @@ export class GameTree {
   /**
    * Whether the game can be claimed as a draw at this node: 'threefold' when its position
    * has come up for the third time on the way from the root, 'fifty-move' after fifty
-   * moves by each side without a capture or a pawn move. Checkmate and stalemate are not
-   * looked at here: ask `positionStatus` first.
+   * moves by each side without a capture or a pawn move. The other ways a game ends
+   * (checkmate, stalemate, too little material) are in `positionStatus`.
    */
   drawByRule(id: string): 'threefold' | 'fifty-move' | null {
     const node = this.nodes.get(id);

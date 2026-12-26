@@ -1,6 +1,9 @@
 // Reading games in PGN. The text is cut into tokens here, because real files hold things
 // that the parser of chess.js stops at (a byte order mark, quotes inside a tag, two comments
 // in a row); the moves themselves are read and played by chess.js.
+//
+// '@/chess' offers `splitPgn` and `parseGame`. `readGame` also keeps the comments, for the
+// game tree in tree.ts.
 import { loadChess, normalizeFen, START_FEN, toMoveResult } from './rules';
 import type { MoveResult } from './types';
 
