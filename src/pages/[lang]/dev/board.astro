@@ -1,0 +1,26 @@
+---
+// A page for developers, in both languages: the board kit at work. It is not linked from
+// the site and asks search engines to leave it out.
+import { BoardDemo } from '@/features/dev/BoardDemo';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { langStaticPaths } from '@/i18n';
+import type { Lang } from '@/i18n/config';
+
+export const getStaticPaths = langStaticPaths;
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+---
+
+<BaseLayout
+  lang={lang}
+  title="Board demo"
+  description="The chessboard of the site with everything it can do, for developers."
+  path="dev/board"
+  noindex
+>
+  <BoardDemo lang={lang} client:only="react" />
+</BaseLayout>
