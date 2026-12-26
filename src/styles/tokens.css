@@ -1,0 +1,90 @@
+/*
+ * Design tokens: section 8 of the design document.
+ * Dark, warm grey, green accent. The values in this first block are the ones written
+ * there, unchanged. Change them in the design document first.
+ */
+:root {
+  --bg: #2b2926;
+  --surface: #33312d;
+  --surface-2: #3d3a36;
+  --border: #4a4742;
+
+  --text: #f2f0ec;
+  --text-dim: #b8b4ad;
+  --text-faint: #8a867f;
+
+  --accent: #86b44f;
+  --accent-hover: #97c460;
+  --accent-text: #1c2410;
+
+  --danger: #d64541;
+  --warn: #e8923a;
+  --info: #4f8fd0;
+  --ok: #7fb347;
+
+  --radius: 8px;
+  --radius-sm: 5px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  --font: 'Inter Variable', system-ui, sans-serif;
+}
+
+/*
+ * Helpers built on the tokens above, so that every screen uses the same sizes.
+ * They add no colour of their own apart from black for shadows and the modal backdrop.
+ */
+:root {
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+
+  /* Text sizes. The base is 16px with a line height of 1.5 (see global.css). */
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.875rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.125rem;
+
+  /* Height of the header bar, and the widest a page of text or cards gets. */
+  --header-height: 56px;
+  --page-width: 1120px;
+
+  /* Heights of buttons and other controls. On phones every one is a 44px touch target. */
+  --control-sm: 32px;
+  --control-md: 40px;
+  --control-lg: 48px;
+
+  /* Hover and pressed backgrounds of a control that is filled with --surface-2. */
+  --surface-hover: color-mix(in srgb, var(--surface-2) 88%, var(--text));
+  --surface-active: color-mix(in srgb, var(--surface-2) 80%, var(--text));
+
+  /* The same for a control without a background of its own, whatever it sits on. */
+  --hover-overlay: color-mix(in srgb, var(--text) 9%, transparent);
+  --active-overlay: color-mix(in srgb, var(--text) 15%, transparent);
+
+  /* A border that stands out more than --border, for controls and their hover state. */
+  --border-strong: color-mix(in srgb, var(--border) 70%, var(--text));
+
+  /* --danger as a background for light text: darkened until the text is easy to read. */
+  --danger-fill: color-mix(in srgb, var(--danger) 80%, #000);
+  --danger-fill-hover: color-mix(in srgb, var(--danger) 90%, #000);
+
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 32px rgb(0 0 0 / 0.4);
+  --scrim: rgb(0 0 0 / 0.6);
+
+  --transition: 120ms ease-out;
+
+  --z-modal: 100;
+  --z-toast: 110;
+}
+
+/* Touch screens and narrow windows: no control is smaller than a 44px touch target. */
+@media (pointer: coarse), (max-width: 899px) {
+  :root {
+    --control-sm: 44px;
+    --control-md: 44px;
+  }
+}
