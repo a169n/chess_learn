@@ -24,8 +24,14 @@ export function Modal({ open, ...rest }: ModalProps) {
   return open ? <Dialog {...rest} /> : null;
 }
 
+interface OpenDialog {
+  element: HTMLElement;
+  /** Where the focus goes when the dialog closes: to the first of these still on the page. */
+  returnFocusTo: HTMLElement[];
+}
+
 /** The dialogs that are open, the newest last. Only that one reacts to the keyboard. */
-const openDialogs: HTMLElement[] = [];
+const openDialogs: OpenDialog[] = [];
 
 const FOCUSABLE = [
   'a[href]',
@@ -42,9 +48,9 @@ function Dialog({ onClose, title, children, actions }: Omit<ModalProps, 'open'>)
   const dialogRef = useRef<HTMLDivElement>(null);
   const pressedOutside = useRef(false);
 
-  // What had the focus before the dialog appeared. Read on the first render, before
+  // Where the focus goes back to when the dialog closes. Read on the first render, before
   // an element with autoFocus inside the dialog takes the focus.
-  const [opener] = useState(() => document.activeElement);
+  const [returnFocusTo] = useState(placesToReturnFocusTo);
 
   // The key listener is attached once; it calls the newest onClose through this ref.
   const onCloseRef = useRef(onClose);
@@ -53,12 +59,13 @@ function Dialog({ onClose, title, children, actions }: Omit<ModalProps, 'open'>)
   });
 
   useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
+    const element = dialogRef.current;
+    if (!element) return;
 
+    const dialog: OpenDialog = { element, returnFocusTo };
     openDialogs.push(dialog);
-    if (!dialog.contains(document.activeElement)) dialog.focus();
-    const unlockScroll = lockScroll();
+    if (!element.contains(document.activeElement)) element.focus();
+    lockScroll();
 
     function onKeyDown(event: KeyboardEvent) {
       if (openDialogs[openDialogs.length - 1] !== dialog) return;
@@ -66,7 +73,7 @@ function Dialog({ onClose, title, children, actions }: Omit<ModalProps, 'open'>)
         event.preventDefault();
         onCloseRef.current();
       } else if (event.key === 'Tab') {
-        keepTabInside(event, dialog);
+        keepTabInside(event, dialog.element);
       }
     }
     document.addEventListener('keydown', onKeyDown);
@@ -74,10 +81,10 @@ function Dialog({ onClose, title, children, actions }: Omit<ModalProps, 'open'>)
     return () => {
       document.removeEventListener('keydown', onKeyDown);
       openDialogs.splice(openDialogs.indexOf(dialog), 1);
-      unlockScroll();
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+      if (openDialogs.length === 0) unlockScroll();
+      returnFocusTo.find((place) => place.isConnected)?.focus();
     };
-  }, [opener]);
+  }, [returnFocusTo]);
 
   // A click closes the dialog only when it both starts and ends outside it, so that
   // selecting text with the mouse and letting go outside does not close it.
@@ -115,10 +122,25 @@ function Dialog({ onClose, title, children, actions }: Omit<ModalProps, 'open'>)
   );
 }
 
+/**
+ * Where a dialog that opens now gives the focus back when it closes: to the element that
+ * has the focus now. That element may be gone by then if it is inside another dialog (the
+ * "Yes" button of a question that closes as the next dialog opens). The next choices are
+ * the dialog it was in, if that one is still open, and then the places that dialog would
+ * have given the focus back to.
+ */
+function placesToReturnFocusTo(): HTMLElement[] {
+  const active = document.activeElement;
+  if (!(active instanceof HTMLElement)) return [];
+  const around = openDialogs.find((dialog) => dialog.element.contains(active));
+  return around ? [active, around.element, ...around.returnFocusTo] : [active];
+}
+
 /** Tab from the last control goes to the first, Shift+Tab from the first to the last. */
 function keepTabInside(event: KeyboardEvent, dialog: HTMLElement) {
+  // The Tab key skips a control with a negative tabIndex, such as a tab that is not selected.
   const controls = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
-    (element) => !element.closest('[hidden], [inert]'),
+    (element) => element.tabIndex >= 0 && !element.closest('[hidden], [inert]'),
   );
   const first = controls[0];
   const last = controls[controls.length - 1];
@@ -138,20 +160,30 @@ function keepTabInside(event: KeyboardEvent, dialog: HTMLElement) {
   }
 }
 
-/** Stops the page from scrolling; returns the function that lets it scroll again. */
-function lockScroll(): () => void {
+/** The styles the page had before the dialogs stopped it from scrolling; null while it scrolls. */
+let pageBeforeLock: { overflow: string; paddingRight: string } | null = null;
+
+/**
+ * Stops the page from scrolling. Every dialog calls this when it opens, and all of them
+ * share the one lock: the page scrolls again only when the last dialog has closed
+ * (see `unlockScroll`), in whatever order they close.
+ */
+function lockScroll() {
+  if (pageBeforeLock) return;
   const { body, documentElement } = document;
-  const overflow = body.style.overflow;
-  const paddingRight = body.style.paddingRight;
+  pageBeforeLock = { overflow: body.style.overflow, paddingRight: body.style.paddingRight };
 
   // Hiding the scrollbar makes the page wider; pad the page by the same amount so it does not jump.
   const scrollbar =
     documentElement.clientWidth > 0 ? window.innerWidth - documentElement.clientWidth : 0;
   body.style.overflow = 'hidden';
   if (scrollbar > 0) body.style.paddingRight = `${scrollbar}px`;
+}
 
-  return () => {
-    body.style.overflow = overflow;
-    body.style.paddingRight = paddingRight;
-  };
+/** Lets the page scroll again, as it did before the first dialog opened. */
+function unlockScroll() {
+  if (!pageBeforeLock) return;
+  document.body.style.overflow = pageBeforeLock.overflow;
+  document.body.style.paddingRight = pageBeforeLock.paddingRight;
+  pageBeforeLock = null;
 }

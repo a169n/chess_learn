@@ -522,6 +522,215 @@ describe('Modal', () => {
     expect(closeInner).toHaveBeenCalledTimes(1);
     expect(closeOuter).not.toHaveBeenCalled();
   });
+
+  /**
+   * A settings dialog and, on top of it, a question, the way "reset everything" would ask:
+   * "Yes" closes both dialogs at once, "No" only the question.
+   */
+  function PageWithTwoDialogs() {
+    const [settings, setSettings] = useState(false);
+    const [question, setQuestion] = useState(false);
+    return (
+      <>
+        <button onClick={() => setSettings(true)}>Settings</button>
+        <Modal open={settings} onClose={() => setSettings(false)} title="Settings">
+          <button onClick={() => setQuestion(true)}>Reset</button>
+        </Modal>
+        <Modal
+          open={question}
+          onClose={() => setQuestion(false)}
+          title="Reset everything?"
+          actions={
+            <>
+              <Button onClick={() => setQuestion(false)}>No</Button>
+              <Button
+                variant="danger"
+                onClick={() => {
+                  setQuestion(false);
+                  setSettings(false);
+                }}
+              >
+                Yes
+              </Button>
+            </>
+          }
+        >
+          <p>Your saved games will be deleted.</p>
+        </Modal>
+      </>
+    );
+  }
+
+  async function openTwoDialogs() {
+    renderInShell(<PageWithTwoDialogs />);
+    await userEvent.click(screen.getByRole('button', { name: 'Settings' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(screen.getAllByRole('dialog')).toHaveLength(2);
+  }
+
+  test('lets the page scroll again when two stacked dialogs are closed at once', async () => {
+    await openTwoDialogs();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Yes' }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(document.body.style.overflow).toBe('');
+  });
+
+  /** Two dialogs that the page closes by itself, as when the work a dialog shows is done. */
+  function TwoDialogs({ lower, upper }: { lower: boolean; upper: boolean }) {
+    return (
+      <AppShell lang="en">
+        <Modal open={lower} onClose={() => {}} title="Analysing the game">
+          <p>Position 20 of 80</p>
+        </Modal>
+        <Modal open={upper} onClose={() => {}} title="Stop the analysis?">
+          <p>The moves analysed so far are kept.</p>
+        </Modal>
+      </AppShell>
+    );
+  }
+
+  test.each([
+    ['the upper one', { lower: true, upper: false }],
+    ['the lower one', { lower: false, upper: true }],
+  ])(
+    'keeps the page from scrolling until both of two dialogs are closed, %s first',
+    (_first, oneLeft) => {
+      const { rerender } = render(<TwoDialogs lower upper />);
+      expect(screen.getAllByRole('dialog')).toHaveLength(2);
+
+      rerender(<TwoDialogs {...oneLeft} />);
+      expect(screen.getAllByRole('dialog')).toHaveLength(1);
+      expect(document.body.style.overflow).toBe('hidden');
+
+      rerender(<TwoDialogs lower={false} upper={false} />);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(document.body.style.overflow).toBe('');
+    },
+  );
+
+  test('gives the focus back to the button in the dialog below when the one on top closes', async () => {
+    await openTwoDialogs();
+
+    await userEvent.click(screen.getByRole('button', { name: 'No' }));
+
+    expect(screen.getByRole('dialog', { name: 'Settings' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Reset' })).toHaveFocus();
+  });
+
+  test('gives the focus back to the page after it has replaced the dialog it was opened from', async () => {
+    /** Resigning asks first; "Yes" closes the question and shows the result in its place. */
+    function Game() {
+      const [state, setState] = useState<'playing' | 'asking' | 'over'>('playing');
+      return (
+        <>
+          <button onClick={() => setState('asking')}>Resign</button>
+          <Modal
+            open={state === 'asking'}
+            onClose={() => setState('playing')}
+            title="Resign the game?"
+            actions={<Button onClick={() => setState('over')}>Yes, resign</Button>}
+          >
+            <p>The game will count as a loss.</p>
+          </Modal>
+          <Modal open={state === 'over'} onClose={() => setState('playing')} title="Game over">
+            <p>You resigned.</p>
+          </Modal>
+        </>
+      );
+    }
+    renderInShell(<Game />);
+    await userEvent.click(screen.getByRole('button', { name: 'Resign' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, resign' }));
+    expect(screen.getByRole('dialog', { name: 'Game over' })).toBeInTheDocument();
+
+    await userEvent.keyboard('{Escape}');
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Resign' })).toHaveFocus();
+  });
+
+  test('keeps the focus in the dialog below when the button that opened the one on top is gone', async () => {
+    /** A list of saved games in a dialog; deleting a game asks first, then removes its row. */
+    function SavedGames() {
+      const [list, setList] = useState(false);
+      const [asking, setAsking] = useState(false);
+      const [deleted, setDeleted] = useState(false);
+      return (
+        <>
+          <button onClick={() => setList(true)}>My games</button>
+          <Modal open={list} onClose={() => setList(false)} title="My games">
+            {deleted ? (
+              <p>No saved games.</p>
+            ) : (
+              <button onClick={() => setAsking(true)}>Delete game 1</button>
+            )}
+          </Modal>
+          <Modal
+            open={asking}
+            onClose={() => setAsking(false)}
+            title="Delete the game?"
+            actions={
+              <Button
+                variant="danger"
+                onClick={() => {
+                  setDeleted(true);
+                  setAsking(false);
+                }}
+              >
+                Delete
+              </Button>
+            }
+          >
+            <p>This cannot be undone.</p>
+          </Modal>
+        </>
+      );
+    }
+    renderInShell(<SavedGames />);
+    await userEvent.click(screen.getByRole('button', { name: 'My games' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Delete game 1' }));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
+
+    const list = screen.getByRole('dialog', { name: 'My games' });
+    expect(screen.getAllByRole('dialog')).toEqual([list]);
+    expect(list).toContainElement(document.activeElement as HTMLElement);
+  });
+
+  test('keeps the Tab key inside a dialog that ends with controls the Tab key skips', async () => {
+    // Of a row of tabs only the selected one is a stop of the Tab key.
+    function ImportDialog() {
+      const [tab, setTab] = useState('paste');
+      return (
+        <>
+          <button>Behind the dialog</button>
+          <Modal open onClose={() => {}} title="Import a game">
+            <Tabs
+              tabs={[
+                { id: 'paste', label: 'Paste' },
+                { id: 'lichess', label: 'Lichess' },
+              ]}
+              active={tab}
+              onChange={setTab}
+            />
+          </Modal>
+        </>
+      );
+    }
+    renderInShell(<ImportDialog />);
+    const dialog = screen.getByRole('dialog');
+    const closeButton = within(dialog).getByRole('button', { name: 'Close' });
+    const selectedTab = within(dialog).getByRole('tab', { name: 'Paste' });
+
+    selectedTab.focus();
+    await userEvent.tab();
+    expect(closeButton).toHaveFocus();
+
+    await userEvent.tab({ shift: true });
+    expect(selectedTab).toHaveFocus();
+  });
 });
 
 describe('Toggle', () => {
