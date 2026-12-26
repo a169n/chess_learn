@@ -1,11 +1,15 @@
 // The rules of chess, on top of chess.js. Positions go in and come out as FEN strings.
 //
 // Two kinds of function live here:
-//   - readers of the FEN text (`pieceAt`, `turnOf`, `isPromotion`): they work on any board,
-//     also on lesson drills that are not legal positions (a lone rook, no kings);
+//   - readers of the board (`pieceAt`, `turnOf`, `isPromotion`, `attackers`): they need only
+//     the FEN's first field and work on any board, also on lesson drills that are not legal
+//     positions (a lone rook, no kings);
 //   - the rules (`legalDests`, `applyMove`, `positionStatus`, `kingSquare`): they answer
-//     only for legal positions and give an empty answer for everything else.
+//     only for positions that `validateFen` accepts and give an empty answer for the rest.
 // No function here throws, whatever text it is given.
+//
+// `fenFields`, `readPlacement`, `loadChess`, `normalizeFen` and `toMoveResult` are for the
+// other files of src/chess; they are not part of what '@/chess' offers.
 import { Chess, SQUARES, type Move, type Square as ChessSquare } from 'chess.js';
 import type { Color, MoveInput, MoveResult, PieceSymbol, Square } from './types';
 
@@ -17,13 +21,21 @@ export interface Piece {
 }
 
 const SQUARE = /^[a-h][1-8]$/;
+// The pieces as FEN writes them: Black's in lower case, then White's in upper case.
+const PIECE_LETTERS = 'pnbrqkPNBRQK';
+
+/** The fields of a FEN as they are written, however many there are. */
+function writtenFields(fen: string): string[] {
+  return typeof fen === 'string' ? fen.trim().split(/\s+/) : [''];
+}
 
 /**
- * The fields of a FEN. Missing ones take their usual defaults: White to move, no castling,
- * no en passant, counters 0 and 1. So a FEN given as its first field alone still reads.
+ * The fields of a FEN, with the usual defaults for the ones left out: White to move, no
+ * castling, no en passant, counters 0 and 1. So a FEN given as its first field alone reads
+ * as that board with White to move.
  */
 export function fenFields(fen: string): string[] {
-  const fields = typeof fen === 'string' ? fen.trim().split(/\s+/) : [''];
+  const fields = writtenFields(fen);
   return [...fields, ...['w', '-', '-', '0', '1'].slice(Math.max(0, fields.length - 1))];
 }
 
@@ -45,9 +57,10 @@ export function readPlacement(placement: string): (Piece | null)[] | null {
         files += Number(char);
         afterDigit = true;
       } else {
-        const type = char.toLowerCase();
-        if (!'pnbrqk'.includes(type)) return null;
-        board.push({ type: type as PieceSymbol, color: char === type ? 'b' : 'w' });
+        const letter = PIECE_LETTERS.indexOf(char);
+        if (letter === -1) return null;
+        const type = PIECE_LETTERS[letter % 6] as PieceSymbol;
+        board.push({ type, color: letter < 6 ? 'b' : 'w' });
         files += 1;
         afterDigit = false;
       }
@@ -62,6 +75,7 @@ function boardIndex(square: Square): number {
   return (8 - Number(square[1])) * 8 + (square.charCodeAt(0) - 97);
 }
 
+// Where the king and the rook stand while a side may still castle.
 const CASTLING_SQUARES: Record<string, { king: Square; rook: Square; color: Color }> = {
   K: { king: 'e1', rook: 'h1', color: 'w' },
   Q: { king: 'e1', rook: 'a1', color: 'w' },
@@ -70,69 +84,89 @@ const CASTLING_SQUARES: Record<string, { king: Square; rook: Square; color: Colo
 };
 
 /**
- * What stops these FEN fields from being a legal position, in plain English, or null.
- * chess.js checks less than this, and on what it lets through it invents moves: a king
- * that "castles" from d4, an en passant capture of a knight, the capture of a king.
+ * The six fields of a legal position, tidied, or the reason in plain English why the FEN
+ * is not one.
+ *
+ * Everything the engine refuses is refused here. That matters: the engine's program ends
+ * for good when it is sent a position it refuses (see `Position::set` in the source of the
+ * vendored Stockfish; `position fen 8/8/8/8/3R4/8/8/8 w - - 0 1` is enough to show it).
+ * Tidied away is what the engine drops quietly: castling rights and an en passant square
+ * that the pieces do not allow. chess.js would keep both and invent moves from them: a
+ * king that "castles" from d4 without a rook, an en passant capture of a knight.
  */
-function findFault(fields: string[]): string | null {
-  const [placement, turn, castling, enPassant, halfmoves, moveNumber] = fields;
-  if (fields.length > 6) return 'A FEN has six fields; this text has more.';
+function readPosition(fen: string): string[] | string {
+  const written = writtenFields(fen).length;
+  const [placement, turn, castling, enPassant, halfmoves, moveNumber] = fenFields(fen);
+  if (written > 6) return 'A FEN has six fields; this text has more.';
   const board = readPlacement(placement);
   if (!board) return 'The first field must describe eight ranks of eight squares.';
-  if (turn !== 'w' && turn !== 'b') return 'The side to move must be "w" or "b".';
+  // The fields after it may be left out, as chess.js and the engine allow. The side to
+  // move may not: a board alone is not a position.
+  if (written < 2 || (turn !== 'w' && turn !== 'b')) {
+    return 'After the board a FEN names the side to move: "w" or "b".';
+  }
   if (!/^(-|[KQkq]{1,4})$/.test(castling) || new Set(castling).size !== castling.length) {
     return 'The castling field must be "-" or letters from "KQkq".';
   }
-  if (!/^(-|[a-h][36])$/.test(enPassant)) {
-    return 'The en passant field must be "-" or a square on the third or sixth rank.';
+  // Only a pawn of the side that has just moved can have passed a square.
+  if (!(turn === 'w' ? /^(-|[a-h]6)$/ : /^(-|[a-h]3)$/).test(enPassant)) {
+    return 'The en passant field must be "-" or a square the last move can have passed.';
   }
-  if (!/^\d{1,5}$/.test(halfmoves) || !/^\d{1,5}$/.test(moveNumber)) {
-    return 'The last two fields must be whole numbers.';
+  if (!/^\d{1,4}$/.test(halfmoves) || !/^\d{1,4}$/.test(moveNumber)) {
+    return 'The last two fields must be whole numbers below 10000.';
   }
 
   const at = (square: Square) => board[boardIndex(square)];
   const is = (square: Square, type: PieceSymbol, color: Color) =>
     at(square)?.type === type && at(square)?.color === color;
   for (const color of ['w', 'b'] as const) {
-    const own = board.filter((piece) => piece?.color === color);
-    if (own.filter((piece) => piece?.type === 'k').length !== 1) {
-      return 'Each side must have exactly one king.';
-    }
-    if (own.length > 16 || own.filter((piece) => piece?.type === 'p').length > 8) {
-      return 'A side cannot have more than 16 pieces or more than 8 pawns.';
+    const count = (type: PieceSymbol) =>
+      board.filter((piece) => piece?.color === color && piece.type === type).length;
+    if (count('k') !== 1) return 'Each side must have exactly one king.';
+    // Every queen after the first and every rook, bishop or knight after the second was a
+    // pawn once. This also keeps a side to 16 pieces.
+    const promoted =
+      Math.max(0, count('q') - 1) +
+      Math.max(0, count('r') - 2) +
+      Math.max(0, count('b') - 2) +
+      Math.max(0, count('n') - 2);
+    if (count('p') + promoted > 8) {
+      return 'A side cannot have more pieces than its eight pawns can have become.';
     }
   }
   if ([...board.slice(0, 8), ...board.slice(56)].some((piece) => piece?.type === 'p')) {
     return 'A pawn cannot stand on the first or the last rank.';
   }
-  for (const right of castling === '-' ? '' : castling) {
-    const { king, rook, color } = CASTLING_SQUARES[right];
-    if (!is(king, 'k', color) || !is(rook, 'r', color)) {
-      return 'The castling rights need the king and the rook on their starting squares.';
-    }
-  }
-  if (enPassant !== '-') {
-    // The pawn that can be taken has just gone two squares, over the en passant square.
-    const file = enPassant[0];
-    const [from, over, to] = turn === 'w' ? ['7', '6', '5'] : ['2', '3', '4'];
-    const mover: Color = turn === 'w' ? 'b' : 'w';
-    if (over !== enPassant[1] || at(file + from) || at(file + over) || !is(file + to, 'p', mover)) {
-      return 'The en passant square must be the one a pawn has just passed over.';
-    }
-  }
-  return null;
+
+  const rights = [...castling].filter((right) => {
+    const squares = CASTLING_SQUARES[right];
+    return squares && is(squares.king, 'k', squares.color) && is(squares.rook, 'r', squares.color);
+  });
+  // A pawn has just gone two squares over the en passant square: it stands beyond it, and
+  // the square and the one it came from are empty.
+  const file = enPassant[0];
+  const [from, to, mover] = turn === 'w' ? (['7', '5', 'b'] as const) : (['2', '4', 'w'] as const);
+  const passed =
+    enPassant !== '-' && !at(file + from) && !at(enPassant) && is(file + to, 'p', mover);
+
+  return [
+    placement,
+    turn,
+    rights.join('') || '-',
+    passed ? enPassant : '-',
+    halfmoves,
+    // Some programs count moves from 0; the first move of a game is move 1.
+    String(Math.max(1, Number(moveNumber))),
+  ];
 }
 
 /** A chess.js game at this position, or the reason why the position is not legal. */
 function load(fen: string): Chess | string {
-  const fields = fenFields(fen);
-  const fault = findFault(fields);
-  if (fault) return fault;
-  const turn = fields[1] as Color;
-  // Some programs count moves from 0; the first move of a game is move 1.
-  fields[5] = String(Math.max(1, Number(fields[5])));
+  const position = readPosition(fen);
+  if (typeof position === 'string') return position;
+  const turn = position[1] as Color;
   try {
-    const chess = new Chess(fields.join(' '));
+    const chess = new Chess(position.join(' '));
     const [waiting] = chess.findPiece({ type: 'k', color: turn === 'w' ? 'b' : 'w' });
     if (chess.isAttacked(waiting, turn)) {
       return 'The side that is not to move is in check.';
@@ -150,16 +184,28 @@ export function loadChess(fen: string): Chess | null {
 }
 
 /**
- * The FEN of a legal position with all six fields, as chess.js writes it: the en passant
- * square only when a pawn can really capture there. null when the position is not legal.
+ * The FEN of a legal position with all six fields, as chess.js writes it: without castling
+ * rights that the pieces do not allow, and with the en passant square only when a pawn
+ * can really capture there. null when the position is not legal.
  */
 export function normalizeFen(fen: string): string | null {
   return loadChess(fen)?.fen() ?? null;
 }
 
 /**
- * Says whether the FEN is a legal chess position. Positions that only show a board
- * (a drill without kings) are not: `error` says in plain English what is wrong.
+ * Says whether the FEN is a legal chess position, as far as the position itself shows:
+ * well-formed fields, one king each, no pawn on the first or last rank, no more pieces
+ * than a side can have, and the side that is not to move not in check. A board that is
+ * only shown (a drill without kings, a first field alone) is not a position: `error`
+ * says in plain English what is wrong.
+ *
+ * The last four fields may be left out. Castling rights and an en passant square that
+ * the pieces do not allow are accepted and ignored, as the engine does; the positions
+ * this module gives back are written without them.
+ *
+ * A FEN that fails must not be sent to the engine: it can end the engine's program. One
+ * that passes is safe to send, and the positions this module gives back (`MoveResult.fen`,
+ * `TreeNode.fen`, `ParsedGame.startFen`) are written just as the engine reads them.
  */
 export function validateFen(fen: string): { ok: true } | { ok: false; error: string } {
   const loaded = load(fen);

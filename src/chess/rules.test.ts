@@ -104,9 +104,31 @@ describe('validateFen', () => {
     expect(validateFen('4k3/8/8/8/8/N7/PPPPPPPP/NNNNKNNN w - - 0 1').ok).toBe(false);
   });
 
+  test('rejects more queens, rooks, bishops or knights than promotions can give', () => {
+    // A second queen is a promoted pawn, and here all eight pawns are still on the board.
+    const twoQueens = validateFen('4k3/8/8/8/8/8/PPPPPPPP/3QKQ2 w - - 0 1');
+    expect(twoQueens.ok).toBe(false);
+    expect((twoQueens as { error: string }).error).toMatch(/pawns/i);
+    expect(validateFen('4k3/pppppppp/8/8/8/8/8/qq2K3 w - - 0 1').ok).toBe(false);
+    expect(validateFen('4k3/8/8/8/8/8/PPPPPPPP/RRRRKRRR w - - 0 1').ok).toBe(false);
+    expect(validateFen('4k3/8/8/8/8/8/PPPPPP2/BBB1KNNN w - - 0 1').ok).toBe(true);
+    expect(validateFen('4k3/8/8/8/8/8/PPPPPPP1/BBB1KNNN w - - 0 1').ok).toBe(false);
+  });
+
+  test('accepts the pieces that promotions can give', () => {
+    expect(validateFen('4k3/8/8/8/8/8/PPPPPPP1/3QKQ2 w - - 0 1').ok).toBe(true);
+    // Nine knights and no pawns: seven of them were pawns once.
+    expect(validateFen('4k3/8/8/8/8/8/NN6/NNNNKNNN w - - 0 1').ok).toBe(true);
+    // Nine queens are the most there can be; a tenth is one too many.
+    expect(validateFen('7k/8/8/8/Q7/Q7/QQQQ4/KQQQ4 b - - 0 1').ok).toBe(true);
+    expect(validateFen('7k/8/8/Q7/Q7/Q7/QQQQ4/KQQQ4 b - - 0 1').ok).toBe(false);
+  });
+
   test('rejects a wrong side to move, castling, en passant or counter field', () => {
     expect(validateFen('4k3/8/8/8/8/8/8/4K3 x - - 0 1').ok).toBe(false);
     expect(validateFen('4k3/8/8/8/8/8/8/4K3 w X - 0 1').ok).toBe(false);
+    expect(validateFen('4k3/8/8/8/8/8/8/4K2R w KK - 0 1').ok).toBe(false);
+    expect(validateFen('4k3/8/8/8/8/8/8/4K2R w K- - 0 1').ok).toBe(false);
     expect(validateFen('4k3/8/8/8/8/8/8/4K3 w - e9 0 1').ok).toBe(false);
     expect(validateFen('4k3/8/8/8/8/8/8/4K3 w - - x 1').ok).toBe(false);
     expect(validateFen('4k3/8/8/8/8/8/8/4K3 w - - 0 x').ok).toBe(false);
@@ -114,29 +136,38 @@ describe('validateFen', () => {
     expect(validateFen('4k3/8/8/8/8/8/8/4K3 w - - 3x 1').ok).toBe(false);
   });
 
+  test('rejects counters beyond anything a game can reach', () => {
+    expect(validateFen('4k3/8/8/8/8/8/8/4K3 w - - 9999 9999').ok).toBe(true);
+    expect(validateFen('4k3/8/8/8/8/8/8/4K3 w - - 10000 1').ok).toBe(false);
+    expect(validateFen('4k3/8/8/8/8/8/8/4K3 w - - 0 10000').ok).toBe(false);
+  });
+
   test('rejects more than six fields', () => {
     expect(validateFen('4k3/8/8/8/8/8/8/4K3 w - - 0 1 extra').ok).toBe(false);
   });
 
-  test('rejects castling rights without the king and rook on their squares', () => {
-    // chess.js would let these kings "castle" with rooks that are not there.
-    expect(validateFen('4k3/8/8/8/8/8/8/4K3 w KQkq - 0 1').ok).toBe(false);
-    expect(validateFen('4k3/8/8/8/3K4/8/8/7R w K - 0 1').ok).toBe(false);
-    expect(validateFen('r3k3/8/8/8/8/8/8/4K3 w k - 0 1').ok).toBe(false);
-    expect(validateFen('r3k3/8/8/8/8/8/8/4K3 w q - 0 1').ok).toBe(true);
+  test('accepts castling rights that the pieces do not allow, and ignores them', () => {
+    // Many FENs carry "KQkq" out of habit. The engine drops such rights too.
+    expect(validateFen('4k3/8/8/8/8/8/8/4K3 w KQkq - 0 1')).toEqual({ ok: true });
+    expect(validateFen('4k3/8/8/8/3K4/8/8/7R w K - 0 1')).toEqual({ ok: true });
+    expect(validateFen('r3k3/8/8/8/8/8/8/4K3 w kq - 0 1')).toEqual({ ok: true });
   });
 
-  test('rejects an en passant square that no pawn has just passed', () => {
+  test('accepts an en passant square that no pawn has just passed, and ignores it', () => {
     // No black pawn on e5.
-    expect(validateFen('4k3/8/8/3Pn3/8/8/8/4K3 w - e6 0 1').ok).toBe(false);
+    expect(validateFen('4k3/8/8/3Pn3/8/8/8/4K3 w - e6 0 1')).toEqual({ ok: true });
     // The pawn is there, but it cannot have come from e7: that square is occupied.
-    expect(validateFen('4k3/4p3/8/3Pp3/8/8/8/4K3 w - e6 0 1').ok).toBe(false);
+    expect(validateFen('4k3/4p3/8/3Pp3/8/8/8/4K3 w - e6 0 1')).toEqual({ ok: true });
     // Something stands on the square that the pawn passed over.
-    expect(validateFen('4k3/8/4n3/3Pp3/8/8/8/4K3 w - e6 0 1').ok).toBe(false);
-    // The square is on the wrong rank for the side to move.
+    expect(validateFen('4k3/8/4n3/3Pp3/8/8/8/4K3 w - e6 0 1')).toEqual({ ok: true });
+  });
+
+  test('rejects an en passant square on the wrong rank for the side to move', () => {
+    // White moves, so only a black pawn can just have passed a square: on the sixth rank.
     expect(validateFen('4k3/8/8/8/4P3/8/8/4K3 w - e3 0 1').ok).toBe(false);
-    // A real one.
+    expect(validateFen('4k3/8/8/4p3/8/8/8/4K3 b - e6 0 1').ok).toBe(false);
     expect(validateFen('4k3/8/8/3Pp3/8/8/8/4K3 w - e6 0 1').ok).toBe(true);
+    expect(validateFen('4k3/8/8/8/3pP3/8/8/4K3 b - e3 0 1').ok).toBe(true);
   });
 
   test('rejects a position where the side that just moved left its king in check', () => {
@@ -145,9 +176,15 @@ describe('validateFen', () => {
     expect(validateFen('8/8/8/8/8/8/8/kK6 w - - 0 1').ok).toBe(false);
   });
 
-  test('reads missing fields as White to move, no castling, no en passant, move 1', () => {
-    expect(validateFen('4k3/8/8/8/8/8/8/4K3').ok).toBe(true);
+  test('reads missing last fields as no castling, no en passant, move 1', () => {
     expect(validateFen('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq -').ok).toBe(true);
+    expect(validateFen('4k3/8/8/8/8/8/8/4K3 b').ok).toBe(true);
+  });
+
+  test('rejects a board alone: a position also says whose move it is', () => {
+    const result = validateFen('4k3/8/8/8/8/8/8/4K3');
+    expect(result.ok).toBe(false);
+    expect((result as { error: string }).error).toMatch(/side to move/i);
   });
 
   test('ignores white space around the FEN and reads move number 0 as 1', () => {
@@ -214,12 +251,36 @@ describe('legalDests', () => {
   test('is empty for a position that is not legal', () => {
     expect(legalDests(DRILL).size).toBe(0);
     expect(legalDests(OPPONENT_IN_CHECK).size).toBe(0);
-    expect(legalDests('4k3/8/8/8/8/8/8/4K3 w KQkq - 0 1').size).toBe(0);
     expect(legalDests('not a fen').size).toBe(0);
   });
 
+  test('does not offer castling that the FEN claims but the pieces do not allow', () => {
+    // chess.js alone would let this king "castle" both ways without a rook.
+    expect([...(legalDests('4k3/8/8/8/8/8/8/4K3 w KQkq - 0 1').get('e1') ?? [])].sort()).toEqual([
+      'd1',
+      'd2',
+      'e2',
+      'f1',
+      'f2',
+    ]);
+    // Black has a rook on a8 only: castling long is there, castling short is not.
+    expect([...(legalDests('r3k3/8/8/8/8/8/8/4K3 b kq - 0 1').get('e8') ?? [])].sort()).toEqual([
+      'c8',
+      'd7',
+      'd8',
+      'e7',
+      'f7',
+      'f8',
+    ]);
+  });
+
   test('works from a FEN without its last fields', () => {
-    expect(legalDests('4k3/8/8/8/8/8/4P3/4K3').get('e2')).toEqual(['e3', 'e4']);
+    expect(legalDests('4k3/8/8/8/8/8/4P3/4K3 w').get('e2')).toEqual(['e3', 'e4']);
+    expect(legalDests('4k3/4p3/8/8/8/8/8/4K3 b').get('e7')).toEqual(['e6', 'e5']);
+  });
+
+  test('is empty for a board alone, which does not say whose move it is', () => {
+    expect(legalDests('4k3/8/8/8/8/8/4P3/4K3').size).toBe(0);
   });
 });
 
@@ -443,12 +504,43 @@ describe('applyMove', () => {
   });
 
   test('returns null on a position that is not legal', () => {
+    expect(applyMove('4k3/8/8/8/8/8/4P3/4K3', 'e4')).toBeNull(); // a board alone
     expect(applyMove(DRILL, 'Rd5')).toBeNull();
     expect(applyMove(DRILL, 'd4d5')).toBeNull();
     expect(applyMove(OPPONENT_IN_CHECK, 'Rxe8')).toBeNull();
     expect(applyMove('not a fen', 'e4')).toBeNull();
-    // chess.js would castle here with a king on d4 and no rook.
-    expect(applyMove('4k3/8/8/8/3K4/8/8/8 w K - 0 1', 'O-O')).toBeNull();
+  });
+
+  test('ignores castling rights that the pieces do not allow', () => {
+    // chess.js alone would castle here: with a king on d4, and without a rook.
+    expect(applyMove('4k3/8/8/8/3K4/8/8/7R w K - 0 1', 'O-O')).toBeNull();
+    expect(applyMove('4k3/8/8/8/8/8/8/4K3 w KQkq - 0 1', 'O-O')).toBeNull();
+    // The rights are gone from the positions that follow.
+    expect(applyMove('4k3/8/8/8/3K4/8/8/7R w K - 0 1', 'Rh2')?.fen).toBe(
+      '4k3/8/8/8/3K4/8/7R/8 b - - 1 1',
+    );
+    expect(applyMove('r3k3/8/8/8/8/8/8/4K3 w kq - 0 1', 'Kd2')?.fen).toBe(
+      'r3k3/8/8/8/8/8/3K4/8 b q - 1 1',
+    );
+  });
+
+  test('ignores an en passant square that no pawn has just passed', () => {
+    // chess.js alone would take the knight on e5 off the board here, "in passing".
+    const knight = '4k3/8/8/3Pn3/8/8/8/4K3 w - e6 0 1';
+    expect(applyMove(knight, 'dxe6')).toBeNull();
+    expect(applyMove(knight, 'd6')?.fen).toBe('4k3/8/3P4/4n3/8/8/8/4K3 b - - 0 1');
+    // A capture on the square itself is an ordinary capture.
+    expect(applyMove('4k3/8/4n3/3Pp3/8/8/8/4K3 w - e6 0 1', 'dxe6')).toMatchObject({
+      fen: '4k3/8/4P3/4p3/8/8/8/4K3 b - - 0 1',
+      captured: 'n',
+      isEnPassant: false,
+    });
+    // And a real one still works.
+    expect(applyMove('4k3/8/8/3Pp3/8/8/8/4K3 w - e6 0 1', 'dxe6')).toMatchObject({
+      fen: '4k3/8/4P3/8/8/8/8/4K3 b - - 0 1',
+      captured: 'p',
+      isEnPassant: true,
+    });
   });
 });
 
@@ -520,6 +612,13 @@ describe('pieceAt', () => {
     expect(pieceAt(DRILL, 'c4')).toBeNull();
     expect(pieceAt(DRILL, 'e4')).toBeNull();
     expect(pieceAt('8/8/8/8/3R4/8/8/8', 'd4')).toEqual({ type: 'r', color: 'w' });
+  });
+
+  test('reads only the twelve piece letters of FEN', () => {
+    // The Kelvin sign looks like K and becomes "k" in lower case, but it is not a king.
+    expect(pieceAt('8/8/8/8/3\u212a4/8/8/8', 'd4')).toBeNull();
+    expect(pieceAt('8/8/8/8/3\u041a4/8/8/8', 'd4')).toBeNull(); // Cyrillic К
+    expect(validateFen('4k3/8/8/8/8/8/8/4\u212a3 w - - 0 1').ok).toBe(false);
   });
 
   test('is null for anything that is not a square or a position', () => {
@@ -616,6 +715,7 @@ describe('positionStatus', () => {
     expect(positionStatus(DRILL)).toEqual({ turn: 'w', ...NO_STATUS });
     expect(positionStatus('8/8/8/8/3r4/8/8/8 b - - 0 1')).toEqual({ turn: 'b', ...NO_STATUS });
     expect(positionStatus(OPPONENT_IN_CHECK)).toEqual({ turn: 'w', ...NO_STATUS });
+    expect(positionStatus('4k3/8/8/8/8/8/4P3/4K3')).toEqual({ turn: 'w', ...NO_STATUS });
     expect(positionStatus('not a fen')).toEqual({ turn: 'w', ...NO_STATUS });
   });
 

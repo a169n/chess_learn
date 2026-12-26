@@ -51,10 +51,13 @@ describe('GameTree.fromFen', () => {
   });
 
   test('writes the position of the root with all six fields, as chess.js does', () => {
-    const short = GameTree.fromFen('  4k3/8/8/8/8/8/8/4K3 ');
-    expect(short.get(short.rootId).fen).toBe('4k3/8/8/8/8/8/8/4K3 w - - 0 1');
+    const short = GameTree.fromFen('  4k3/8/8/8/8/8/8/4K3  b ');
+    expect(short.get(short.rootId).fen).toBe('4k3/8/8/8/8/8/8/4K3 b - - 0 1');
     const tree = GameTree.fromFen('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1');
     expect(tree.get(tree.rootId).fen).toBe(AFTER_E4);
+    // Castling rights and an en passant square that the pieces do not allow are left out.
+    const sloppy = GameTree.fromFen('4k3/8/8/8/8/8/8/4K3 w KQkq e6 0 1');
+    expect(sloppy.get(sloppy.rootId).fen).toBe('4k3/8/8/8/8/8/8/4K3 w - - 0 1');
   });
 
   test('counts plies from the start of the game, so that move numbers come out right', () => {
@@ -71,8 +74,9 @@ describe('GameTree.fromFen', () => {
     const tree = GameTree.fromFen(DRILL);
     expect(tree.get(tree.rootId)).toMatchObject({ fen: DRILL, ply: 0, children: [] });
     expect(tree.addMove(tree.rootId, 'Rd5')).toBeNull();
-    const placementOnly = GameTree.fromFen(' 8/8/8/8/3R4/8/8/8 ');
-    expect(placementOnly.get(placementOnly.rootId).fen).toBe('8/8/8/8/3R4/8/8/8');
+    const placementOnly = GameTree.fromFen(' 4k3/8/8/8/8/8/4P3/4K3 ');
+    expect(placementOnly.get(placementOnly.rootId).fen).toBe('4k3/8/8/8/8/8/4P3/4K3');
+    expect(placementOnly.addMove(placementOnly.rootId, 'e4')).toBeNull();
     expect(() => GameTree.fromFen('not a fen')).not.toThrow();
   });
 });
