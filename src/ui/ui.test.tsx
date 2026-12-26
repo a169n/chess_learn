@@ -716,6 +716,34 @@ describe('Modal', () => {
     expect(list).toContainElement(document.activeElement as HTMLElement);
   });
 
+  test('leaves the focus in the dialog on top when the dialog under it closes', async () => {
+    /** A progress dialog that goes away when the work is done, and a question asked on top of it. */
+    function Analysis({ done }: { done: boolean }) {
+      const [started, setStarted] = useState(false);
+      const [asking, setAsking] = useState(false);
+      return (
+        <AppShell lang="en">
+          <button onClick={() => setStarted(true)}>Analyse</button>
+          <Modal open={started && !done} onClose={() => {}} title="Analysing the game">
+            <button onClick={() => setAsking(true)}>Stop</button>
+          </Modal>
+          <Modal open={asking} onClose={() => setAsking(false)} title="Stop the analysis?">
+            <p>The moves analysed so far are kept.</p>
+          </Modal>
+        </AppShell>
+      );
+    }
+    const { rerender } = render(<Analysis done={false} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Analyse' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Stop' }));
+    const question = screen.getByRole('dialog', { name: 'Stop the analysis?' });
+
+    rerender(<Analysis done />);
+
+    expect(screen.getAllByRole('dialog')).toEqual([question]);
+    expect(question).toContainElement(document.activeElement as HTMLElement);
+  });
+
   test('keeps the Tab key inside a dialog that ends with controls the Tab key skips', async () => {
     // Of a row of tabs only the selected one is a stop of the Tab key.
     function ImportDialog() {

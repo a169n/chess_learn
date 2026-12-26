@@ -80,9 +80,11 @@ function Dialog({ onClose, title, children, actions }: Omit<ModalProps, 'open'>)
 
     return () => {
       document.removeEventListener('keydown', onKeyDown);
+      // A dialog that closes under another one leaves the focus in the one on top.
+      const wasOnTop = openDialogs[openDialogs.length - 1] === dialog;
       openDialogs.splice(openDialogs.indexOf(dialog), 1);
       if (openDialogs.length === 0) unlockScroll();
-      returnFocusTo.find((place) => place.isConnected)?.focus();
+      if (wasOnTop) returnFocusTo.find((place) => place.isConnected)?.focus();
     };
   }, [returnFocusTo]);
 
