@@ -1,0 +1,14 @@
+# Dependencies, build output and generated files
+node_modules/
+dist/
+.astro/
+.worktrees/
+playwright-report/
+test-results/
+package-lock.json
+
+# Vendored and generated files, served exactly as they are
+public/
+
+# Design documents keep the layout they were written in
+docs/
