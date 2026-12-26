@@ -28,7 +28,7 @@ What the owner said, in their words: learn chess; Russian and English; a website
 
 - **Zero running cost.** Hosting is GitHub Pages; the repository is public. *(Claude's call: the owner said "no payment"; read as free for learners and nothing to pay to run it.)*
 - **Reachability.** Chess.com is reported blocked in Russia and Cloudflare-fronted sites are throttled there. So: no third-party requests are needed for the site to work, game import from Chess.com is an extra that may fail, and the build stays portable to a second host (configurable base path).
-- **Licences.** Own code is MIT. Every dependency must be GPL-compatible and permissive (MIT, BSD, ISC, Apache-2.0). The engine is GPL-3.0 and ships unmodified with its licence and a pointer to its exact source. No GPL or AGPL code is copied into the codebase; published formulas and ideas are reimplemented. *(Claude's call.)*
+- **Licences.** Own code is MIT. Every direct dependency and everything the site ships must be GPL-compatible and permissive (MIT, BSD, ISC, Apache-2.0), with two stated exceptions for content rather than code, each credited: fonts under the SIL Open Font License 1.1 (Inter), and artwork or data under CC BY 4.0 or CC0 (pieces, openings, puzzles). The engine is GPL-3.0 and ships unmodified with its licence and a pointer to its exact source. No GPL or AGPL code is copied into the codebase; published formulas and ideas are reimplemented. *(Claude's call.)*
 - **Devices.** Works on phones and computers. The engine is the single-threaded lite build, which needs no special server headers.
 - **Privacy.** No accounts, cookies or analytics. Progress lives in the browser.
 
