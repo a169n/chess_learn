@@ -81,15 +81,15 @@ function fillDisk(only: (row: { stepIndex?: number }) => boolean = () => true): 
   return () => spy.mockRestore();
 }
 
-/** Makes transactions that remove a row fail in the same way. */
-function failRemovals(): void {
+/** Makes transactions that remove a row fail in the same way, as long as `stillFailing` says so. */
+function failRemovals(stillFailing: () => boolean = () => true): void {
   const remove = IDBObjectStore.prototype.delete;
   const spy = vi.spyOn(IDBObjectStore.prototype, 'delete').mockImplementation(function (
     this: IDBObjectStore,
     ...args
   ) {
     const request = remove.apply(this, args);
-    request.addEventListener('success', () => this.transaction.abort());
+    if (stillFailing()) request.addEventListener('success', () => this.transaction.abort());
     return request;
   });
   onTestFinished(() => spy.mockRestore());
@@ -511,10 +511,63 @@ describe('when IndexedDB fails while the page is open', () => {
     expect(await db.lessons.get('the-rook')).toEqual(lesson('the-rook', 6));
   });
 
+  test('a refused write is not tried again once a later write to the row is under way', async () => {
+    const first = await loadPage();
+    // The disk refuses the row with step 5 once. A second try would be taken, and would then
+    // land on top of the later write.
+    let refusals = 0;
+    fillDisk((row) => row.stepIndex === 5 && (refusals += 1) === 1);
+
+    await Promise.all([
+      first.db.lessons.put(lesson('the-rook', 5)),
+      first.db.lessons.put(lesson('the-rook', 6)),
+    ]);
+
+    expect(await first.db.lessons.get('the-rook')).toEqual(lesson('the-rook', 6));
+    const second = await loadPage();
+    expect(await second.db.lessons.get('the-rook')).toEqual(lesson('the-rook', 6));
+  });
+
+  test('a refused write is not tried again once clear is under way', async () => {
+    const first = await loadPage();
+    let refusals = 0;
+    fillDisk((row) => row.stepIndex === 5 && (refusals += 1) === 1);
+
+    await Promise.all([first.db.lessons.put(lesson('the-rook', 5)), first.db.clear()]);
+
+    expect(await first.db.lessons.all()).toEqual([]);
+    const second = await loadPage();
+    expect(await second.db.lessons.all()).toEqual([]);
+  });
+
+  test('a refused removal is not tried again once the game is being saved again', async () => {
+    const first = await loadPage();
+    await first.db.games.put(game('a', 2000));
+    let removals = 0;
+    failRemovals(() => (removals += 1) === 1);
+
+    await Promise.all([first.db.games.remove('a'), first.db.games.put(game('a', 5000))]);
+
+    expect(await first.db.games.list()).toEqual([game('a', 5000)]);
+    const second = await loadPage();
+    expect(await second.db.games.list()).toEqual([game('a', 5000)]);
+  });
+
   test('a game saved again while its removal fails is there', async () => {
     const { db } = await loadPage();
     await db.games.put(game('a', 2000));
     failRemovals();
+
+    await Promise.all([db.games.remove('a'), db.games.put(game('a', 5000))]);
+
+    expect(await db.games.get('a')).toEqual(game('a', 5000));
+    expect(await db.games.list()).toEqual([game('a', 5000)]);
+  });
+
+  test('a game saved again while it is being removed is there, though the save fails', async () => {
+    const { db } = await loadPage();
+    await db.games.put(game('a', 2000));
+    refuse('put');
 
     await Promise.all([db.games.remove('a'), db.games.put(game('a', 5000))]);
 

@@ -119,9 +119,13 @@ const FAILED = Symbol('failed');
  * Runs `work` on the database and resolves with its result, or with FAILED when IndexedDB
  * cannot do it. A failure can mean that the browser has dropped the connection, which
  * happens to tabs left in the background, and then every later operation would fail too.
- * So a failed operation is tried once more on a new connection.
+ * So a failed operation is tried once more on a new connection, unless `isStillWanted` says
+ * no: a change that a later one has overtaken must not land on top of it.
  */
-async function onDisk<T>(work: (database: IDBPDatabase) => Promise<T>): Promise<T | typeof FAILED> {
+async function onDisk<T>(
+  work: (database: IDBPDatabase) => Promise<T>,
+  isStillWanted: () => boolean = () => true,
+): Promise<T | typeof FAILED> {
   for (let attempt = 1; attempt <= 2; attempt += 1) {
     const connection = open();
     const database = await connection;
@@ -132,6 +136,7 @@ async function onDisk<T>(work: (database: IDBPDatabase) => Promise<T>): Promise<
       // Several operations can fail on the same connection: only the first replaces it.
       if (opening === connection) opening = undefined;
       database.close();
+      if (!isStillWanted()) break;
     }
   }
   return FAILED;
@@ -191,23 +196,17 @@ async function readAll<S extends StoreName>(store: S): Promise<Rows[S][]> {
   return [...rows].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([, row]) => row);
 }
 
+// Changes to one row can overlap and end in any order, some on disk and some not. They are
+// numbered as they are asked for, and the last one asked for decides what the page shows.
 let changes = 0;
 const lastChangeTo = new Map<string, number>();
 
-/**
- * Notes that a change to a row begins, and returns the question to ask when it has ended:
- * is it still the last change that was asked for? Changes to one row can overlap and end in
- * any order, some on disk and some not. The one asked for last decides what the page shows.
- */
+/** Notes a change to a row, and returns the question: is it still the last one asked for? */
 function beginChange(store: StoreName, key: string): () => boolean {
   const row = `${store}/${key}`;
   const mine = (changes += 1);
   lastChangeTo.set(row, mine);
-  return () => {
-    if (lastChangeTo.get(row) !== mine) return false;
-    lastChangeTo.delete(row);
-    return true;
-  };
+  return () => lastChangeTo.get(row) === mine;
 }
 
 async function write<S extends StoreName>(store: S, row: Rows[S]): Promise<void> {
@@ -215,7 +214,7 @@ async function write<S extends StoreName>(store: S, row: Rows[S]): Promise<void>
   // The copy is made first: a row that cannot be stored is refused at once.
   const copy = structuredClone(row);
   const isLastChange = beginChange(store, key);
-  const saved = await onDisk((database) => database.put(store, copy, key));
+  const saved = await onDisk((database) => database.put(store, copy, key), isLastChange);
   if (!isLastChange()) return;
   if (saved === FAILED) unsaved[store].set(key, copy);
   else unsaved[store].delete(key);
@@ -223,7 +222,7 @@ async function write<S extends StoreName>(store: S, row: Rows[S]): Promise<void>
 
 async function erase(store: StoreName, key: string): Promise<void> {
   const isLastChange = beginChange(store, key);
-  const erased = await onDisk((database) => database.delete(store, key));
+  const erased = await onDisk((database) => database.delete(store, key), isLastChange);
   if (!isLastChange()) return;
   if (erased === FAILED) unsaved[store].set(key, REMOVED);
   else unsaved[store].delete(key);
