@@ -338,6 +338,17 @@ describe('loadOpeningBook', () => {
     await expect(openings.loadOpeningBook()).rejects.toThrow('openings-unavailable');
   });
 
+  test('fails with a rejected promise, not a thrown error, where there is no fetch', async () => {
+    vi.stubGlobal('fetch', undefined);
+    vi.resetModules();
+    const openings = await import('./openings');
+    let promise: Promise<unknown> | undefined;
+    expect(() => {
+      promise = openings.loadOpeningBook();
+    }).not.toThrow();
+    await expect(promise).rejects.toThrow('openings-unavailable');
+  });
+
   test('fails when the file is not an openings book', async () => {
     const { openings } = await freshModule(async () => new Response('{"names":[1,2,3]}'));
     await expect(openings.loadOpeningBook()).rejects.toThrow('openings-unavailable');

@@ -90,7 +90,9 @@ let loading: Promise<OpeningBook> | null = null;
  * fails the promise rejects with Error('openings-unavailable') and the next call tries again.
  */
 export function loadOpeningBook(): Promise<OpeningBook> {
-  loading ??= fetch(withBase('data/openings.json'))
+  // Starting inside a promise turns anything `fetch` throws at once into a rejection too.
+  loading ??= Promise.resolve()
+    .then(() => fetch(withBase('data/openings.json')))
     .then((response) => (response.ok ? response.json() : null))
     .then((data: unknown) => {
       if (!isOpeningsData(data)) throw new Error('not an openings book');
