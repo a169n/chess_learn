@@ -18,6 +18,9 @@ const DEFAULT_SETTINGS = {
 
 const DEFAULT_PROFILE = { rating: 800, solved: 0, failed: 0, streak: 0, bestStreak: 0 };
 
+/** The last millisecond a date can hold, counted from 1970: 13 September 275760. */
+const LATEST_DATE = 8_640_000_000_000_000;
+
 // What a learner has saved after a while. The lists are in the order of their keys, which is
 // the order a backup has them in.
 const SETTINGS = {
@@ -301,6 +304,8 @@ describe('importBackup', () => {
     ['no exportedAt', (file) => delete file.exportedAt],
     ['exportedAt as text', (file) => (file.exportedAt = '2026-12-26')],
     ['exportedAt that is not a number', (file) => (file.exportedAt = Number.NaN)],
+    ['exportedAt before 1970', (file) => (file.exportedAt = -1)],
+    ['exportedAt later than any date', (file) => (file.exportedAt = LATEST_DATE + 1)],
     ['no settings', (file) => delete file.settings],
     ['settings: null', (file) => (file.settings = null)],
     ['settings: text', (file) => (file.settings = 'blue')],
@@ -313,24 +318,58 @@ describe('importBackup', () => {
     ['a lesson with a number as lessonId', (file) => (file.lessons[1].lessonId = 7)],
     ['a lesson with stepIndex as text', (file) => (file.lessons[1].stepIndex = '8')],
     ['a lesson with an endless stepIndex', (file) => (file.lessons[1].stepIndex = Infinity)],
+    ['a lesson with a stepIndex below zero', (file) => (file.lessons[1].stepIndex = -1)],
+    ['a lesson with a stepIndex between two steps', (file) => (file.lessons[1].stepIndex = 2.5)],
+    [
+      'a lesson with a stepIndex too large to count to',
+      (file) => (file.lessons[1].stepIndex = 1e300),
+    ],
     ['a lesson with completed as text', (file) => (file.lessons[1].completed = 'yes')],
     ['a lesson with mistakes: null', (file) => (file.lessons[1].mistakes = null)],
+    ['a lesson with mistakes below zero', (file) => (file.lessons[1].mistakes = -1)],
+    ['a lesson with half a mistake', (file) => (file.lessons[1].mistakes = 0.5)],
     ['a lesson without updatedAt', (file) => delete file.lessons[1].updatedAt],
+    ['a lesson updated before 1970', (file) => (file.lessons[1].updatedAt = -5)],
+    [
+      'a lesson updated later than any date',
+      (file) => (file.lessons[1].updatedAt = LATEST_DATE + 1),
+    ],
     ['no puzzleProfile', (file) => delete file.puzzleProfile],
     ['puzzleProfile: null', (file) => (file.puzzleProfile = null)],
     ['puzzleProfile: a list', (file) => (file.puzzleProfile = [PROFILE])],
     ['a profile with rating as text', (file) => (file.puzzleProfile.rating = '846')],
+    ['a profile with a rating below zero', (file) => (file.puzzleProfile.rating = -1)],
     ['a profile without solved', (file) => delete file.puzzleProfile.solved],
+    ['a profile with solved below zero', (file) => (file.puzzleProfile.solved = -1)],
+    ['a profile with half a puzzle solved', (file) => (file.puzzleProfile.solved = 0.5)],
     ['a profile with failed: null', (file) => (file.puzzleProfile.failed = null)],
+    ['a profile with failed below zero', (file) => (file.puzzleProfile.failed = -2)],
+    ['a profile with half a puzzle failed', (file) => (file.puzzleProfile.failed = 3.5)],
     ['a profile with streak as a truth value', (file) => (file.puzzleProfile.streak = true)],
+    ['a profile with a streak below zero', (file) => (file.puzzleProfile.streak = -1)],
+    ['a profile with a streak that is not whole', (file) => (file.puzzleProfile.streak = 2.5)],
     ['a profile without bestStreak', (file) => delete file.puzzleProfile.bestStreak],
+    ['a profile with a bestStreak below zero', (file) => (file.puzzleProfile.bestStreak = -4)],
+    [
+      'a profile with a bestStreak that is not whole',
+      (file) => (file.puzzleProfile.bestStreak = 4.5),
+    ],
     ['no puzzleAttempts', (file) => delete file.puzzleAttempts],
     ['puzzleAttempts: a number', (file) => (file.puzzleAttempts = 2)],
     ['an attempt: text', (file) => (file.puzzleAttempts[0] = '00sHx')],
     ['an attempt without puzzleId', (file) => delete file.puzzleAttempts[0].puzzleId],
     ['an attempt with solved as a number', (file) => (file.puzzleAttempts[0].solved = 1)],
     ['an attempt with ratingAfter: null', (file) => (file.puzzleAttempts[0].ratingAfter = null)],
+    [
+      'an attempt with a ratingAfter below zero',
+      (file) => (file.puzzleAttempts[0].ratingAfter = -1),
+    ],
     ['an attempt with at as text', (file) => (file.puzzleAttempts[0].at = 'yesterday')],
+    ['an attempt made before 1970', (file) => (file.puzzleAttempts[0].at = -1)],
+    [
+      'an attempt made later than any date',
+      (file) => (file.puzzleAttempts[0].at = LATEST_DATE + 1),
+    ],
     ['no games', (file) => delete file.games],
     ['games: null', (file) => (file.games = null)],
     ['a game: a number', (file) => (file.games[0] = 1)],
@@ -342,6 +381,8 @@ describe('importBackup', () => {
     ['a game from an unknown source', (file) => (file.games[0].source = 'chess.com')],
     ['a game without source', (file) => delete file.games[0].source],
     ['a game with createdAt as text', (file) => (file.games[0].createdAt = '2026-12-26')],
+    ['a game older than any date', (file) => (file.games[0].createdAt = -LATEST_DATE - 1)],
+    ['a game created later than any date', (file) => (file.games[0].createdAt = LATEST_DATE + 1)],
     ['a game with meta as text', (file) => (file.games[1].meta = 'imported')],
     ['a game with meta as a list', (file) => (file.games[1].meta = ['imported'])],
     ['a game with meta: null', (file) => (file.games[1].meta = null)],
@@ -401,6 +442,71 @@ describe('importBackup', () => {
       createdAt: 1_766_800_000_000,
     });
     expect(saved).not.toHaveProperty('meta');
+  });
+
+  test('a lesson at its first step, without a mistake, is a lesson', async () => {
+    const page = await loadPage();
+    const file = backupFile();
+    file.lessons[0].stepIndex = 0;
+    file.lessons[0].mistakes = 0;
+
+    expect(await page.importBackup(file)).toEqual({ ok: true });
+
+    expect(await page.db.lessons.get('the-fork')).toEqual({
+      lessonId: 'the-fork',
+      stepIndex: 0,
+      completed: false,
+      mistakes: 0,
+      updatedAt: 1_766_750_000_000,
+    });
+  });
+
+  test('a rating need not be a whole number', async () => {
+    const page = await loadPage();
+    const file = backupFile();
+    file.puzzleProfile.rating = 846.5;
+    file.puzzleAttempts[0].ratingAfter = 812.5;
+
+    expect(await page.importBackup(file)).toEqual({ ok: true });
+
+    expect(await page.db.puzzles.profile()).toEqual({ ...PROFILE, rating: 846.5 });
+    expect(await page.db.puzzles.attempt('00sHx')).toEqual({ ...ATTEMPTS[0], ratingAfter: 812.5 });
+  });
+
+  test('a game may be older than 1970', async () => {
+    const page = await loadPage();
+    const file = backupFile();
+    // 21 June 1851, the day the Immortal Game was played.
+    file.games[0].createdAt = -3_740_515_200_000;
+
+    expect(await page.importBackup(file)).toEqual({ ok: true });
+
+    expect(await page.db.games.get('g1')).toEqual({
+      ...OLDER_GAME,
+      createdAt: -3_740_515_200_000,
+    });
+  });
+
+  test('times at the very edge of what is taken are taken', async () => {
+    const page = await loadPage();
+    const file = backupFile();
+    file.exportedAt = 0;
+    file.lessons[0].updatedAt = 0;
+    file.puzzleAttempts[0].at = LATEST_DATE;
+    file.games[0].createdAt = -LATEST_DATE;
+    file.games[1].createdAt = LATEST_DATE;
+
+    expect(await page.importBackup(file)).toEqual({ ok: true });
+
+    expect(await page.db.lessons.get('the-fork')).toEqual({ ...LESSONS[0], updatedAt: 0 });
+    expect(await page.db.puzzles.attempt('00sHx')).toEqual({
+      ...ATTEMPTS[0],
+      at: 8_640_000_000_000_000,
+    });
+    expect(await page.db.games.list()).toEqual([
+      { ...NEWER_GAME, createdAt: 8_640_000_000_000_000 },
+      { ...OLDER_GAME, createdAt: -8_640_000_000_000_000 },
+    ]);
   });
 
   test.each(['play', 'pgn', 'lichess', 'chesscom'])('a game from %s is a game', async (source) => {

@@ -35,8 +35,8 @@ export async function exportBackup(): Promise<Backup> {
 
 /**
  * Replaces the settings and everything that is saved with what `data` holds. `data` is what
- * was read from a file, so it may be anything: unless it has the shape of a backup, nothing
- * is changed.
+ * was read from a file, so it may be anything: unless it has the shape of a backup, with
+ * numbers that can be what they stand for, nothing is changed.
  */
 export async function importBackup(
   data: unknown,
@@ -51,7 +51,8 @@ export async function importBackup(
 // --- Checking what a file holds ---
 //
 // Each `…From` function returns its value built again from the fields it knows, so nothing
-// else gets saved, or null when the value does not have the right shape.
+// else gets saved, or null when the value does not have the right shape or holds a number
+// that cannot be what it stands for: half a step, a time that no date can hold.
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -63,6 +64,29 @@ function isString(value: unknown): value is string {
 
 function isNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
+}
+
+/** How many of something, or a place in a list: a whole number from zero up. */
+function isCount(value: unknown): value is number {
+  return isNumber(value) && Number.isSafeInteger(value) && value >= 0;
+}
+
+/** A puzzle rating. It need not be whole, and it is never below zero. */
+function isRating(value: unknown): value is number {
+  return isNumber(value) && value >= 0;
+}
+
+/** The last millisecond a date can hold, counted from 1970. The first is as far before 1970. */
+const LATEST_DATE = 8.64e15;
+
+/** A time in milliseconds since 1970 that a date can hold: beyond that, no page could show it. */
+function isDate(value: unknown): value is number {
+  return isNumber(value) && Math.abs(value) <= LATEST_DATE;
+}
+
+/** The time at which this site saved something, as `Date.now()` gave it: never before 1970. */
+function isTimeOfSaving(value: unknown): value is number {
+  return isDate(value) && value >= 0;
 }
 
 function isBoolean(value: unknown): value is boolean {
@@ -84,10 +108,10 @@ function lessonFrom(value: unknown): LessonProgress | null {
   if (!isObject(value)) return null;
   const { lessonId, stepIndex, completed, mistakes, updatedAt } = value;
   return isString(lessonId) &&
-    isNumber(stepIndex) &&
+    isCount(stepIndex) &&
     isBoolean(completed) &&
-    isNumber(mistakes) &&
-    isNumber(updatedAt)
+    isCount(mistakes) &&
+    isTimeOfSaving(updatedAt)
     ? { lessonId, stepIndex, completed, mistakes, updatedAt }
     : null;
 }
@@ -95,11 +119,11 @@ function lessonFrom(value: unknown): LessonProgress | null {
 function profileFrom(value: unknown): PuzzleProfile | null {
   if (!isObject(value)) return null;
   const { rating, solved, failed, streak, bestStreak } = value;
-  return isNumber(rating) &&
-    isNumber(solved) &&
-    isNumber(failed) &&
-    isNumber(streak) &&
-    isNumber(bestStreak)
+  return isRating(rating) &&
+    isCount(solved) &&
+    isCount(failed) &&
+    isCount(streak) &&
+    isCount(bestStreak)
     ? { rating, solved, failed, streak, bestStreak }
     : null;
 }
@@ -107,7 +131,7 @@ function profileFrom(value: unknown): PuzzleProfile | null {
 function attemptFrom(value: unknown): PuzzleAttempt | null {
   if (!isObject(value)) return null;
   const { puzzleId, solved, ratingAfter, at } = value;
-  return isString(puzzleId) && isBoolean(solved) && isNumber(ratingAfter) && isNumber(at)
+  return isString(puzzleId) && isBoolean(solved) && isRating(ratingAfter) && isTimeOfSaving(at)
     ? { puzzleId, solved, ratingAfter, at }
     : null;
 }
@@ -122,7 +146,8 @@ function gameFrom(value: unknown): StoredGame | null {
     !isString(black) ||
     !isString(result) ||
     !isGameSource(source) ||
-    !isNumber(createdAt) ||
+    // Not `isTimeOfSaving`: a game can be older than 1970, and this may be the day it was played.
+    !isDate(createdAt) ||
     (meta !== undefined && !isObject(meta))
   ) {
     return null;
@@ -150,7 +175,7 @@ function backupFrom(data: unknown): Backup | null {
   const puzzleProfile = profileFrom(data.puzzleProfile);
   const puzzleAttempts = listFrom(data.puzzleAttempts, attemptFrom);
   const games = listFrom(data.games, gameFrom);
-  if (!isNumber(exportedAt) || !isObject(settings)) return null;
+  if (!isTimeOfSaving(exportedAt) || !isObject(settings)) return null;
   if (!lessons || !puzzleProfile || !puzzleAttempts || !games) return null;
   return {
     app: 'chess-learn',
