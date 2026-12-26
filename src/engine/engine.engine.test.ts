@@ -1,0 +1,241 @@
+// Runs the vendored engine itself, in Node: `npm run test:engine`.
+import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { Engine } from './engine';
+import { createNodeTransport } from './testing';
+import type { InfoLine } from './uci';
+
+const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+const RUY_LOPEZ = 'r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3';
+const WHITE_MATES_IN_ONE = '6k1/5ppp/8/8/8/8/8/R6K w - - 0 1';
+const BLACK_MATES_IN_ONE = 'r6k/8/8/8/8/8/5PPP/6K1 b - - 0 1';
+const CHECKMATED = 'rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3';
+const STALEMATED = '7k/5Q2/6K1/8/8/8/8/8 b - - 0 1';
+const NO_KINGS = '8/8/8/8/3R4/8/8/8 w - - 0 1';
+
+const UCI_MOVE = /^[a-h][1-8][a-h][1-8][qrbn]?$/;
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** Waits until `done()` is true, for at most ten seconds. */
+async function until(done: () => boolean): Promise<void> {
+  const deadline = Date.now() + 10_000;
+  while (!done()) {
+    if (Date.now() > deadline) throw new Error('timed out waiting for the engine');
+    await sleep(5);
+  }
+}
+
+describe('the vendored engine', () => {
+  let engine: Engine;
+
+  beforeAll(async () => {
+    engine = await Engine.create({ transport: createNodeTransport() });
+  });
+
+  afterAll(() => {
+    engine.terminate();
+  });
+
+  test('finds a mate in one', async () => {
+    const mate = await engine.analyse(WHITE_MATES_IN_ONE, { depth: 8 });
+
+    expect(mate.bestmove).toBe('a1a8');
+    expect(mate.lines[0].score).toEqual({ type: 'mate', value: 1 });
+  });
+
+  test('scores a mate for Black as negative', async () => {
+    const mate = await engine.analyse(BLACK_MATES_IN_ONE, { depth: 8 });
+
+    expect(mate.bestmove).toBe('a8a1');
+    expect(mate.lines[0].score).toEqual({ type: 'mate', value: -1 });
+  });
+
+  test('gives as many lines as it is asked for, best first', async () => {
+    const two = await engine.analyse(START, { depth: 8, multipv: 2 });
+
+    expect(two.lines).toHaveLength(2);
+    expect(two.lines.map((line) => line.multipv)).toEqual([1, 2]);
+    expect(two.lines.map((line) => line.depth)).toEqual([8, 8]);
+    expect(two.depth).toBe(8);
+    expect(two.bestmove).toBe(two.lines[0].pv[0]);
+    expect(two.lines[1].pv[0]).not.toBe(two.lines[0].pv[0]);
+  });
+
+  test('a checkmated side has no best move and no lines', async () => {
+    const dead = await engine.analyse(CHECKMATED, { depth: 5 });
+
+    expect(dead.bestmove).toBeNull();
+    expect(dead.lines).toEqual([]);
+    expect(dead.depth).toBe(0);
+  });
+
+  test('a stalemated side has no best move and no lines', async () => {
+    const stuck = await engine.analyse(STALEMATED, { depth: 5 });
+
+    expect(stuck.bestmove).toBeNull();
+    expect(stuck.lines).toEqual([]);
+  });
+
+  test('reports whole sets of lines while it searches, ending with the result', async () => {
+    const rounds: InfoLine[][] = [];
+    const result = await engine.analyse(START, {
+      depth: 10,
+      multipv: 3,
+      onInfo: (lines) => rounds.push(lines),
+    });
+
+    expect(rounds.length).toBeGreaterThanOrEqual(10);
+    for (const lines of rounds) {
+      // No move stands in two lines at once.
+      expect(new Set(lines.map((line) => line.pv[0])).size).toBe(lines.length);
+      expect(lines.map((line) => line.multipv)).toEqual(lines.map((_, index) => index + 1));
+    }
+    expect(rounds.at(-1)).toEqual(result.lines);
+    expect(result.lines).toHaveLength(3);
+    expect(result.depth).toBe(10);
+  });
+
+  test('a search limited by time ends with a move and exact scores', async () => {
+    const result = await engine.analyse(RUY_LOPEZ, { movetime: 150 });
+
+    expect(result.bestmove).toMatch(UCI_MOVE);
+    expect(result.lines).toHaveLength(1);
+    expect(result.lines[0].bound).toBeUndefined();
+    expect(result.depth).toBeGreaterThan(5);
+  });
+
+  test('a search aborted from inside onInfo leaves nothing behind for the next one', async () => {
+    const controller = new AbortController();
+    const long = engine.analyse(RUY_LOPEZ, {
+      depth: 60,
+      signal: controller.signal,
+      onInfo: (lines) => {
+        if (lines[0].depth >= 6) controller.abort();
+      },
+    });
+    await expect(long).rejects.toMatchObject({ name: 'AbortError' });
+
+    const next = await engine.analyse(WHITE_MATES_IN_ONE, { depth: 6 });
+    expect(next.bestmove).toBe('a1a8');
+    expect(next.lines).toHaveLength(1);
+    expect(next.lines[0].pv).toEqual(['a1a8']);
+    expect(next.lines[0].score).toEqual({ type: 'mate', value: 1 });
+  });
+
+  test('a search aborted from outside while it runs leaves nothing behind either', async () => {
+    const controller = new AbortController();
+    const long = engine.analyse(RUY_LOPEZ, { depth: 60, signal: controller.signal });
+    setTimeout(() => controller.abort(), 60);
+    await expect(long).rejects.toMatchObject({ name: 'AbortError' });
+
+    const next = await engine.analyse(BLACK_MATES_IN_ONE, { depth: 6 });
+    expect(next.bestmove).toBe('a8a1');
+    expect(next.lines[0].pv).toEqual(['a8a1']);
+  });
+
+  test('searches asked for together each get their own answer', async () => {
+    const [white, black, start] = await Promise.all([
+      engine.analyse(WHITE_MATES_IN_ONE, { depth: 6 }),
+      engine.analyse(BLACK_MATES_IN_ONE, { depth: 6 }),
+      engine.analyse(START, { depth: 6 }),
+    ]);
+
+    expect(white.bestmove).toBe('a1a8');
+    expect(black.bestmove).toBe('a8a1');
+    expect(start.fen).toBe(START);
+    expect(start.lines[0].score.type).toBe('cp');
+  });
+});
+
+describe('a position the engine cannot search', () => {
+  test('is refused with the engine’s reason, and that engine is finished', async () => {
+    const engine = await Engine.create({ transport: createNodeTransport() });
+
+    await expect(engine.analyse(NO_KINGS, { depth: 5 })).rejects.toThrow(
+      'Incorrect number of kings',
+    );
+    // The engine program has exited, so it is not asked anything more.
+    await expect(engine.analyse(START, { depth: 2 })).rejects.toThrow('Incorrect number of kings');
+  });
+});
+
+describe('createNodeTransport', () => {
+  test('every transport is an engine of its own', async () => {
+    const [first, second] = await Promise.all([
+      Engine.create({ transport: createNodeTransport() }),
+      Engine.create({ transport: createNodeTransport() }),
+    ]);
+    const [white, black] = await Promise.all([
+      first.analyse(WHITE_MATES_IN_ONE, { depth: 10 }),
+      second.analyse(BLACK_MATES_IN_ONE, { depth: 10 }),
+    ]);
+
+    expect(white.bestmove).toBe('a1a8');
+    expect(black.bestmove).toBe('a8a1');
+    first.terminate();
+    second.terminate();
+  });
+
+  test('leaves fetch, XMLHttpRequest and the process arguments as they were', async () => {
+    const fetchBefore = globalThis.fetch;
+    const argvBefore = [...process.argv];
+    const engine = await Engine.create({ transport: createNodeTransport() });
+    engine.terminate();
+
+    expect(typeof fetchBefore).toBe('function');
+    expect(globalThis.fetch).toBe(fetchBefore);
+    // Node has no XMLHttpRequest, and the engine script must not leave its own behind.
+    expect('XMLHttpRequest' in globalThis).toBe(false);
+    expect(process.argv).toEqual(argvBefore);
+  });
+
+  test('does not run the arguments of the process as engine commands', async () => {
+    // The engine script takes the process arguments for commands; `d` prints the board.
+    process.argv.push('d');
+    try {
+      const transport = createNodeTransport();
+      const lines: string[] = [];
+      transport.onLine((line) => lines.push(line));
+      transport.send('isready');
+      await until(() => lines.includes('readyok'));
+
+      expect(lines.filter((line) => line.startsWith('Fen:'))).toEqual([]);
+      transport.terminate();
+    } finally {
+      process.argv.pop();
+    }
+  });
+
+  test('quit stops the engine without ending the process', async () => {
+    const transport = createNodeTransport();
+    const lines: string[] = [];
+    transport.onLine((line) => lines.push(line));
+    transport.send('isready');
+    await until(() => lines.includes('readyok'));
+
+    transport.send('quit');
+    const before = lines.length;
+    transport.send('isready');
+    await sleep(100);
+    expect(lines.length).toBe(before);
+  });
+
+  test('terminate ends a running search and the engine takes no more commands', async () => {
+    const transport = createNodeTransport();
+    const lines: string[] = [];
+    transport.onLine((line) => lines.push(line));
+    transport.send('isready');
+    await until(() => lines.includes('readyok'));
+
+    transport.send(`position fen ${START}`);
+    transport.send('go infinite');
+    await until(() => lines.some((line) => line.startsWith('info depth 5 ')));
+    transport.terminate();
+    await until(() => lines.some((line) => line.startsWith('bestmove')));
+
+    const before = lines.length;
+    transport.send('isready');
+    await sleep(100);
+    expect(lines.length).toBe(before);
+  });
+});

@@ -1,4 +1,5 @@
 // Engines for tests. Nothing here is part of the site: import it from test files only.
+import { createRequire } from 'node:module';
 import type { EngineTransport } from './transport';
 
 /**
@@ -178,5 +179,73 @@ export function stubEngineWorker(script?: FakeScript): EngineWorkerStub {
       if (hadWorker) scope.Worker = previous;
       else delete scope.Worker;
     },
+  };
+}
+
+/** What the engine script exports in Node, once its factory has been called. */
+interface NodeEngine {
+  listener?: (line: string) => void;
+  processCommand(command: string): void;
+}
+
+/**
+ * Runs the engine the site ships (`public/engine/`) inside this Node process, for tests and
+ * checks that need its real answers. Every call starts an engine of its own.
+ *
+ * The engine searches on the calling thread, in short slices: a `go` command can print lines
+ * before it returns, and timers and promises run between the slices. It prints why it refuses
+ * an illegal position and then throws out of `send`; `Engine` turns that into a rejection.
+ */
+export function createNodeTransport(): EngineTransport {
+  const require = createRequire(import.meta.url);
+  const file = require.resolve('../../public/engine/stockfish-19-lite-single.js');
+  // The script keeps a single engine for each time it is loaded: load a fresh copy.
+  delete require.cache[file];
+
+  // While it loads and starts, the script takes the arguments of this process for engine
+  // commands, sets the global `fetch` to null (in Node it reads its .wasm file from disk)
+  // and adds a global XMLHttpRequest where there is none. Hide the arguments from it and
+  // put the globals back, so that the rest of the process is left as it was.
+  const scope = globalThis as { fetch?: unknown; XMLHttpRequest?: unknown };
+  const argv = process.argv;
+  const hadFetch = 'fetch' in scope;
+  const fetchBefore = scope.fetch;
+  const hadXhr = 'XMLHttpRequest' in scope;
+  let engine: NodeEngine;
+  process.argv = argv.slice(0, 2);
+  try {
+    engine = (require(file) as () => NodeEngine)();
+  } finally {
+    process.argv = argv;
+    if (hadFetch) scope.fetch = fetchBefore;
+    if (!hadXhr) delete scope.XMLHttpRequest;
+  }
+
+  let lineListener: ((line: string) => void) | null = null;
+  let terminated = false;
+  engine.listener = (line) => lineListener?.(line);
+
+  const terminate = (): void => {
+    if (terminated) return;
+    terminated = true;
+    // The engine cannot be unloaded. Ending a running search is what frees this thread.
+    try {
+      engine.processCommand('stop');
+    } catch {
+      // The engine program has exited already.
+    }
+  };
+
+  return {
+    send(command) {
+      if (terminated) return;
+      // `quit` makes the script end the whole Node process.
+      if (command.trim() === 'quit') terminate();
+      else engine.processCommand(command);
+    },
+    onLine(listener) {
+      lineListener = listener;
+    },
+    terminate,
   };
 }
