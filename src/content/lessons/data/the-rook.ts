@@ -22,7 +22,7 @@ export const lesson: Lesson = {
         en: `The **rook** looks like a castle tower. Each side starts the game with two rooks, in the corners of the board.
 
 The rook moves in a straight line: forwards, backwards, left or right, as many squares as you like. In other words, it moves along a file or along a rank. It never moves along a diagonal.`,
-        ru: `**Ладья** похожа на крепостную башню. У белых и у чёрных по две ладьи, в начале партии они стоят в углах доски.
+        ru: `**Ладья** похожа на крепостную башню. У белых и у чёрных по две ладьи. В начале партии они стоят в углах доски.
 
 Ладья ходит по прямой: вперёд, назад, влево или вправо, на любое число полей. Иначе говоря, она ходит по вертикалям и горизонталям. По диагонали ладья не ходит.`,
       },
