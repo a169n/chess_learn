@@ -15,9 +15,16 @@ function blockStorage(page: Page) {
   });
 }
 
-/** True when the page is not wider than the window, so nothing sticks out sideways. */
+/**
+ * True when the page is not wider than the window, so nothing sticks out sideways.
+ * The width to fit in is the page area, not window.innerWidth: on an emulated phone
+ * innerWidth grows to the width of a page that is too wide, and would never be exceeded.
+ */
 function fitsTheWindow(page: Page) {
-  return page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+  return page.evaluate(() => {
+    const root = document.documentElement;
+    return root.scrollWidth <= root.clientWidth;
+  });
 }
 
 test.describe('root page', () => {
