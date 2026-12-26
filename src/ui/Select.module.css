@@ -25,9 +25,13 @@
   max-width: 100%;
 }
 
+/* flex: the list fills its control. A control without a label that a grid cell or a
+   column of a flex container stretches is wider than its longest option; the arrow sits
+   at the edge of the control, and so the list must reach that edge too. */
 .select {
   -webkit-appearance: none;
   appearance: none;
+  flex: 1 1 auto;
   max-width: 100%;
   min-height: var(--control-md);
   padding: 0 calc(var(--space-3) + 24px) 0 var(--space-3);
