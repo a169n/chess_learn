@@ -221,6 +221,12 @@ describe('parseGame', () => {
     expect(parseGame('[Site "C:\\\\games"]\n\n1. e4 *')?.headers.Site).toBe('C:\\games');
   });
 
+  test('reads a tag whose name is not made of letters and digits only', () => {
+    const game = parseGame('[White-Elo "1500"]\n[Black.Elo "1480"]\n\n1. e4 e5 *');
+    expect(game?.headers).toEqual({ 'White-Elo': '1500', 'Black.Elo': '1480' });
+    expect(game?.moves).toHaveLength(2);
+  });
+
   test('reads two tags on one line', () => {
     expect(parseGame('[White "A"] [Black "B"]\n\n1. e4 *')?.headers).toEqual({
       White: 'A',

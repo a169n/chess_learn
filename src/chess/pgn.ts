@@ -13,10 +13,11 @@ type Token =
   | { kind: 'variation'; at: number }
   | { kind: 'word'; at: number; text: string };
 
-// [Name "value"], where the value may hold \" and \\.
-const TAG = /\[\s*([A-Za-z0-9_]+)\s*"((?:[^"\\\r\n]|\\.)*)"\s*\]/y;
+// [Name "value"], where the value may hold \" and \\. Names are letters, digits and
+// underscores by the standard; any other run of characters is read as a name as well.
+const TAG = /\[\s*([^\s"[\]]+)\s*"((?:[^"\\\r\n]|\\.)*)"\s*\]/y;
 // The same for a value whose quotes were not escaped: it runs to the last quote on the line.
-const LOOSE_TAG = /\[\s*([A-Za-z0-9_]+)\s*"([^\r\n]*)"\s*\]/y;
+const LOOSE_TAG = /\[\s*([^\s"[\]]+)\s*"([^\r\n]*)"\s*\]/y;
 
 function readTag(text: string, at: number): { name: string; value: string; end: number } | null {
   for (const pattern of [TAG, LOOSE_TAG]) {

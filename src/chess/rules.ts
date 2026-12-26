@@ -332,6 +332,7 @@ export interface PositionStatus {
   isStalemate: boolean;
   /** Neither side has enough pieces left to give checkmate. */
   isInsufficientMaterial: boolean;
+  /** How many moves the side to move has; a promotion counts once for each piece. */
   legalMoveCount: number;
 }
 
