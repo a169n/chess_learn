@@ -18,6 +18,8 @@ export interface FakeTransport extends EngineTransport {
   readonly terminated: boolean;
   /** Prints a line now, as if the engine had written it. */
   emit(line: string): void;
+  /** Reports that more of the engine's files has arrived, as a starting worker does. */
+  progress(): void;
   /** Breaks the engine, the way a worker that did not load or that crashed does. */
   fail(error: Error): void;
 }
@@ -44,6 +46,7 @@ export function createFakeTransport(
   let draining = false;
   let terminated = false;
   let lineListener: ((line: string) => void) | null = null;
+  let progressListener: (() => void) | null = null;
   let errorListener: ((error: Error) => void) | null = null;
 
   const emit = (line: string): void => {
@@ -86,6 +89,9 @@ export function createFakeTransport(
     onLine(listener) {
       lineListener = listener;
     },
+    onProgress(listener) {
+      progressListener = listener;
+    },
     onError(listener) {
       errorListener = listener;
     },
@@ -93,6 +99,9 @@ export function createFakeTransport(
       terminated = true;
     },
     emit,
+    progress() {
+      if (!terminated) progressListener?.();
+    },
     fail(error) {
       if (!terminated) errorListener?.(error);
     },
@@ -137,18 +146,27 @@ export function stubEngineWorker(script?: FakeScript): EngineWorkerStub {
       message: new Set(),
       error: new Set(),
     };
+    /** Where the real engine script reports the download of its .wasm file. */
+    private progressPort: { postMessage(message: unknown): void } | null = null;
 
     constructor(url: string | URL) {
       urls.push(String(url));
       engines.push(this.engine);
       this.engine.onLine((line) => this.dispatch('message', { data: line }));
+      this.engine.onProgress?.(() =>
+        this.progressPort?.postMessage({ percent: 0.5, loaded: 922986, total: 1845971 }),
+      );
       this.engine.onError?.((error) =>
         this.dispatch('error', { message: error.message, preventDefault: () => undefined }),
       );
     }
 
     postMessage(message: unknown): void {
-      this.engine.send(String(message));
+      if (typeof message === 'object' && message !== null && 'progressPort' in message) {
+        this.progressPort = message.progressPort as typeof this.progressPort;
+      } else {
+        this.engine.send(String(message));
+      }
     }
 
     addEventListener(type: string, listener: (event: unknown) => void): void {

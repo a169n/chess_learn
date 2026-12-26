@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { Engine, isAbortError } from './engine';
 import { answerSearches, createFakeTransport, stubEngineWorker, type FakeScript } from './testing';
 
@@ -52,6 +52,82 @@ describe('Engine.create', () => {
 
     await expect(created).rejects.toThrow('the engine files did not load');
     expect(transport.terminated).toBe(true);
+  });
+});
+
+describe('an engine that does not start', () => {
+  // When the engine's .wasm file cannot be loaded, the worker neither answers nor fails.
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  test('is given up when it has shown no sign of life for 30 seconds', async () => {
+    const transport = createFakeTransport(() => []);
+    const outcome = Engine.create({ transport }).then(
+      () => 'started',
+      (error: Error) => error.message,
+    );
+
+    await vi.advanceTimersByTimeAsync(29_999);
+    expect(transport.terminated).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await outcome).toContain('did not start');
+    expect(transport.terminated).toBe(true);
+  });
+
+  test('is waited for as long as its files keep arriving', async () => {
+    const transport = createFakeTransport(() => []);
+    const created = Engine.create({ transport });
+    // Five minutes on a very slow connection, with a little more of the file every 20 s.
+    for (let seconds = 0; seconds < 300; seconds += 20) {
+      await vi.advanceTimersByTimeAsync(20_000);
+      transport.progress();
+    }
+    expect(transport.terminated).toBe(false);
+
+    transport.emit('uciok');
+    await vi.advanceTimersByTimeAsync(0);
+    transport.emit('readyok');
+    expect(await created).toBeInstanceOf(Engine);
+  });
+
+  test('what it prints while it starts is a sign of life too', async () => {
+    const transport = createFakeTransport(() => []);
+    const created = Engine.create({ transport });
+    await vi.advanceTimersByTimeAsync(25_000);
+    transport.emit('Stockfish 19 Lite WASM by the Stockfish developers (see AUTHORS file)');
+    await vi.advanceTimersByTimeAsync(25_000);
+    transport.emit('uciok');
+    await vi.advanceTimersByTimeAsync(25_000);
+    transport.emit('readyok');
+
+    expect(await created).toBeInstanceOf(Engine);
+  });
+
+  test('leaves no timer behind, whether it starts or fails', async () => {
+    const failing = createFakeTransport(() => []);
+    const failed = Engine.create({ transport: failing }).catch(() => 'failed');
+    failing.fail(new Error('the engine files did not load'));
+    expect(await failed).toBe('failed');
+    expect(vi.getTimerCount()).toBe(0);
+
+    await start();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  test('once it has started, a long search is not taken for a dead engine', async () => {
+    const { engine, transport } = await start();
+    const search = engine.analyse(START, { depth: 40 });
+    await vi.advanceTimersByTimeAsync(600_000);
+    expect(transport.terminated).toBe(false);
+
+    transport.emit('bestmove e2e4');
+    expect((await search).bestmove).toBe('e2e4');
   });
 });
 

@@ -44,6 +44,12 @@ export interface AnalysisResult {
 /** The depth a search runs to when it is given no limit at all, so that every search ends. */
 export const DEFAULT_DEPTH = 20;
 
+/**
+ * How long a starting engine may show no sign of life before it is given up, in milliseconds.
+ * A worker whose .wasm file cannot be loaded neither answers nor fails: it stays silent.
+ */
+const START_PATIENCE = 30_000;
+
 /** Stockfish starts a line with this when it cannot carry out a command, such as an illegal position. */
 const REFUSAL = 'info string CRITICAL ERROR:';
 
@@ -129,21 +135,30 @@ export class Engine {
   private readonly jobs: Job[] = [];
   private busy = false;
   private pumping = false;
+  /** Runs out when a starting engine has been silent for too long. */
+  private startTimer: ReturnType<typeof setTimeout> | undefined;
+  private starting = false;
 
   private constructor(transport: EngineTransport) {
     this.transport = transport;
     transport.onLine((line) => this.handleLine(line));
+    transport.onProgress?.(() => this.signOfLife());
     transport.onError?.((error) => this.fail(this.refusal ?? error));
   }
 
   /**
    * Starts an engine: sends `uci`, waits for `uciok`, then `isready` and `readyok`.
-   * Without a transport it runs in a Web Worker. Rejects when the engine cannot be started.
+   * Without a transport it runs in a Web Worker. Rejects when the engine cannot be started,
+   * also when it stays silent: its files are waited for as long as they keep arriving.
    */
   static async create(options: { transport?: EngineTransport } = {}): Promise<Engine> {
     const engine = new Engine(options.transport ?? createWorkerTransport());
+    engine.starting = true;
+    engine.signOfLife();
     await engine.exchange('uci', 'uciok');
     await engine.exchange('isready', 'readyok');
+    engine.starting = false;
+    clearTimeout(engine.startTimer);
     return engine;
   }
 
@@ -267,8 +282,18 @@ export class Engine {
     this.send(goCommand(options));
   }
 
+  /** A starting engine has shown that it is alive: it printed something, or its files are arriving. */
+  private signOfLife(): void {
+    if (!this.starting) return;
+    clearTimeout(this.startTimer);
+    this.startTimer = setTimeout(() => {
+      this.fail(new Error('The chess engine did not start: its files may not have loaded'));
+    }, START_PATIENCE);
+  }
+
   private handleLine(raw: string): void {
     if (this.failure) return;
+    this.signOfLife();
     const line = raw.trim();
 
     if (line.startsWith(REFUSAL)) {
@@ -350,6 +375,8 @@ export class Engine {
   private fail(error: Error): void {
     if (this.failure) return;
     this.failure = error;
+    this.starting = false;
+    clearTimeout(this.startTimer);
     const awaited = this.awaited;
     this.awaited = null;
     awaited?.reject(error);

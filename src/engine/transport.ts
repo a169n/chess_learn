@@ -8,6 +8,11 @@ export interface EngineTransport {
   /** Sets the function that receives the engine's output, one line at a time. */
   onLine(listener: (line: string) => void): void;
   /**
+   * Sets the function that is told, while the engine is starting, each time more of its
+   * files has arrived. A transport that cannot tell leaves this out.
+   */
+  onProgress?(listener: () => void): void;
+  /**
    * Sets the function that is told when the engine can no longer be used: its files did not
    * load, or it crashed. A transport that cannot fail leaves this out.
    */
@@ -26,8 +31,16 @@ export function createWorkerTransport(
 ): EngineTransport {
   const worker = new Worker(url);
   let lineListener: ((line: string) => void) | null = null;
+  let progressListener: (() => void) | null = null;
   let errorListener: ((error: Error) => void) | null = null;
   let failure: Error | null = null;
+
+  // The engine script reports the download of its .wasm file to a port it is given. That is
+  // the only sign of life it gives before it has started: when the file cannot be loaded,
+  // the worker neither answers nor fails. Progress tells a slow start from a dead one.
+  const progress = new MessageChannel();
+  progress.port1.onmessage = () => progressListener?.();
+  worker.postMessage({ progressPort: progress.port2 }, [progress.port2]);
 
   worker.addEventListener('message', (event: MessageEvent<unknown>) => {
     // The engine posts one printed line per message; splitting costs nothing and keeps a
@@ -35,7 +48,7 @@ export function createWorkerTransport(
     for (const line of String(event.data).split('\n')) lineListener?.(line);
   });
 
-  // Fires when the script or its .wasm file cannot be loaded, and when the engine throws.
+  // Fires when the script itself cannot be loaded, and when the engine throws.
   worker.addEventListener('error', (event: ErrorEvent) => {
     event.preventDefault(); // It is reported through onError, not as an uncaught page error.
     failure = new Error(event.message || 'The chess engine could not be loaded or stopped working');
@@ -46,6 +59,9 @@ export function createWorkerTransport(
     send: (command) => worker.postMessage(command),
     onLine: (listener) => {
       lineListener = listener;
+    },
+    onProgress: (listener) => {
+      progressListener = listener;
     },
     onError: (listener) => {
       errorListener = listener;

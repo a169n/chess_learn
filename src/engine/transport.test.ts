@@ -55,6 +55,23 @@ describe('createWorkerTransport', () => {
     expect(lines).toEqual(['readyok', 'info depth 1 score cp 1 pv e2e4', 'bestmove e2e4']);
   });
 
+  test('passes on that more of the engine has been downloaded', async () => {
+    // The engine script reports the download of its .wasm file to a port it is given.
+    stub = stubEngineWorker();
+    const transport = createWorkerTransport();
+    let signs = 0;
+    transport.onProgress?.(() => {
+      signs += 1;
+    });
+    stub.engines[0].progress();
+    stub.engines[0].progress();
+    await flush();
+
+    expect(signs).toBe(2);
+    expect(stub.engines[0].sent).toEqual([]); // The port is not sent to the engine as a command.
+    transport.terminate();
+  });
+
   test('reports a worker that failed', () => {
     stub = stubEngineWorker();
     const transport = createWorkerTransport();
