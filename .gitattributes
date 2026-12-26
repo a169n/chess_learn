@@ -1,0 +1,7 @@
+# Keep line endings as LF in the repository and in every working tree, so that the
+# formatting check gives the same result on Windows.
+* text=auto eol=lf
+
+# Files in public/ are vendored or generated and are served exactly as they are.
+# No line-ending conversion: the engine files must stay byte-for-byte as published.
+public/** -text
