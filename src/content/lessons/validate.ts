@@ -6,12 +6,15 @@
 // (docs/lessons/writing-guide.md), as far as a program can check them:
 //   - the lesson: its id, its title and puzzle theme as the guide fixes them, 5 to 12
 //     steps, an explain step first (two at most), no two explain steps in a row later,
-//     at least half of the steps exercises, an exercise last;
+//     at least half of the steps exercises, an exercise last, no field the format does
+//     not have;
 //   - the chess: legal positions written in their normal form, moves that are legal and
 //     written exactly as chess.js writes them, no checkmate the step does not accept,
 //     stars that can be collected in the moves given, the board turned for Black;
-//   - the texts: see textRules.ts.
-// What the guide asks for beyond these hard limits is in `lessonNotes`.
+//   - the texts: both languages, what each may look like and say (textRules.ts), and a
+//     term marked in bold once in a lesson.
+// What the guide asks for beyond these hard limits is in `lessonNotes`, and what shows
+// only when the lessons come together is in `repeatedBoards`.
 //
 // A lesson file is checked as it is, without the type checker having seen it, so
 // nothing here trusts the shape of what it is given.
