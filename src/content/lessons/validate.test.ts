@@ -1009,6 +1009,64 @@ describe('validateLesson: the texts', () => {
   });
 });
 
+describe('validateLesson: a lesson file that has not seen the type checker', () => {
+  // The check loads lesson files as they are. Whatever a file exports, the answer is a
+  // list of problems and never an exception.
+  const junk: unknown[] = [undefined, null, 7, NaN, 'text', '', true, [], ['d4'], {}, { en: 7 }];
+
+  /** A step of each kind with one value in the place of all its fields. */
+  function stepsOf(value: unknown): unknown[] {
+    return ['explain', 'move', 'line', 'collect', 'select', 'choice', value].map((type) => ({
+      type,
+      title: value,
+      text: value,
+      board: value,
+      prompt: value,
+      hint: value,
+      success: value,
+      explain: value,
+      accept: value,
+      anyMate: value,
+      wrong: value,
+      moves: value,
+      piece: value,
+      targets: value,
+      maxMoves: value,
+      answer: value,
+      options: value,
+    }));
+  }
+
+  test.each(junk)('answers with problems for steps made of %j', (value) => {
+    const lesson = { ...SAMPLE, steps: stepsOf(value) } as unknown as Lesson;
+    const problems = validateLesson(lesson);
+    expect(problems.length).toBeGreaterThan(0);
+    expect(problems.every((problem) => typeof problem === 'string')).toBe(true);
+    expect(() => lessonNotes(lesson)).not.toThrow();
+    expect(() => repeatedBoards([lesson, SAMPLE])).not.toThrow();
+  });
+
+  test.each(junk)('answers with problems for a lesson and boards made of %j', (value) => {
+    const lesson = { id: value, title: value, summary: value, puzzleTheme: value, steps: value };
+    expect(validateLesson(lesson as unknown as Lesson).length).toBeGreaterThan(0);
+
+    const board = { fen: value, orientation: value, arrows: value, squares: value };
+    const boards = { fen: '8/8/8/8/3R4/8/8/8', arrows: [value, [value, value]], squares: [value] };
+    const wrong = [value, { move: value, text: value }];
+    for (const number of [EXPLAIN, COLLECT, SELECT, CHOICE, MOVE, LINE]) {
+      expect(validateLesson(withStep(number, { board })).length).toBeGreaterThan(0);
+      expect(() => validateLesson(withStep(number, { board: boards }))).not.toThrow();
+    }
+    expect(() => validateLesson(withStep(MOVE, { wrong, accept: [value] }))).not.toThrow();
+    expect(() => validateLesson(withStep(LINE, { moves: [value, value, value] }))).not.toThrow();
+    expect(() =>
+      validateLesson(withStep(COLLECT, { targets: [value], piece: value })),
+    ).not.toThrow();
+    expect(() => validateLesson(withStep(SELECT, { answer: [value] }))).not.toThrow();
+    expect(() => validateLesson(withStep(CHOICE, { options: [value, value] }))).not.toThrow();
+  });
+});
+
 describe('lessonNotes', () => {
   test('has nothing to say about a lesson that follows the writing guide', () => {
     expect(lessonNotes(SAMPLE)).toEqual([]);
