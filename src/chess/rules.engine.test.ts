@@ -1,5 +1,7 @@
 // The rules module and the engine have to agree on what a position is: the engine ends its
-// program when it is sent one it refuses. These tests send positions to the vendored engine.
+// program when it is sent one it refuses, and a move that only the engine has cannot be
+// played on the board. These tests send positions to the vendored engine and compare what
+// it makes of them with what this module does.
 //
 // The engine runs in a process of its own, started for each test, so that an engine that
 // gives up takes only that process with it.
@@ -14,20 +16,22 @@ const ENGINE = fileURLToPath(
 
 // Reads positions from standard input, sets each one up in the engine and prints, as one
 // line of JSON, the FEN the engine shows for each ("d" is Stockfish's command for showing
-// the position) and, if the engine gave up, what it said last.
+// the position), the legal moves it has there ("go perft 1" lists them, one to a line, as
+// "e2e4: 1") and, if the engine gave up, what it said last.
 const ASK_ENGINE = `
   import { readFileSync } from 'node:fs';
   import { createRequire } from 'node:module';
 
   const engine = createRequire(import.meta.url)(process.env.ENGINE)();
   const shown = [];
+  const moves = [];
   let lines = [];
   engine.listener = (line) => lines.push(line);
 
   // The engine ends its program by throwing from inside the command.
   process.on('uncaughtException', (error) => {
     const refusal = lines.find((line) => line.includes('CRITICAL ERROR')) ?? String(error);
-    console.log(JSON.stringify({ shown, refusal }));
+    console.log(JSON.stringify({ shown, moves, refusal }));
     process.exit(0);
   });
 
@@ -48,16 +52,23 @@ const ASK_ENGINE = `
     lines = [];
     engine.processCommand('position fen ' + fen);
     shown.push((await answer('d', /^Fen: /)).slice('Fen: '.length));
+    await answer('go perft 1', /^Nodes searched/);
+    moves.push(lines.flatMap((line) => /^([a-h1-8qrbn]{4,5}): 1$/.exec(line)?.[1] ?? []).sort());
   }
-  console.log(JSON.stringify({ shown, refusal: null }));
+  console.log(JSON.stringify({ shown, moves, refusal: null }));
   process.exit(0);
 `;
 
 /**
  * Sends the positions to a fresh engine, one after another. `shown` is the FEN the engine
- * shows for each position it took; `refusal` is what it said when it gave up, or null.
+ * shows for each position it took and `moves` are its legal moves there, in the order of
+ * the alphabet; `refusal` is what it said when it gave up, or null.
  */
-function askEngine(fens: string[]): { shown: string[]; refusal: string | null } {
+function askEngine(fens: string[]): {
+  shown: string[];
+  moves: string[][];
+  refusal: string | null;
+} {
   const child = spawnSync(process.execPath, ['--input-type=module', '-e', ASK_ENGINE], {
     env: { ...process.env, ENGINE },
     input: JSON.stringify(fens),
@@ -66,6 +77,20 @@ function askEngine(fens: string[]): { shown: string[]; refusal: string | null } 
   });
   expect(child.status, child.stderr).toBe(0);
   return JSON.parse(child.stdout.trim().split('\n').at(-1) ?? '{}');
+}
+
+/**
+ * The legal moves this module has in a position, written as the engine writes them
+ * ('e2e4', 'a7a8q') and in the order of `askEngine`.
+ */
+function movesOf(fen: string): string[] {
+  return [...legalDests(fen)]
+    .flatMap(([from, squares]) =>
+      squares.flatMap((to) =>
+        isPromotion(fen, from, to) ? [...'qrbn'].map((piece) => from + to + piece) : [from + to],
+      ),
+    )
+    .sort();
 }
 
 /** The positions of a game of random legal moves, the same game every time. */
@@ -89,8 +114,12 @@ function randomGame(seed: number, plies: number): string[] {
   return fens;
 }
 
+// 1. e4, as this module writes the position.
+const AFTER_E4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
+
 // FENs that validateFen accepts although they are not written the usual way, or show
-// positions at the edge of what is legal.
+// positions at the edge of what is legal. The engine makes of each what this module makes
+// of it. That is not so for every text validateFen accepts: see the last tests of this file.
 const UNUSUAL = [
   START_FEN,
   `  ${START_FEN}\n`,
@@ -124,10 +153,11 @@ const UNUSUAL = [
 ];
 
 describe('the vendored engine', () => {
-  test('takes every FEN that validateFen accepts, and reads it as this module does', () => {
+  test('reads each of these unusual FENs as this module does', () => {
     for (const fen of UNUSUAL) expect(validateFen(fen), fen).toEqual({ ok: true });
     expect(askEngine(UNUSUAL)).toEqual({
       shown: UNUSUAL.map((fen) => normalizeFen(fen)),
+      moves: UNUSUAL.map((fen) => movesOf(fen)),
       refusal: null,
     });
   });
@@ -152,7 +182,11 @@ describe('the vendored engine', () => {
       after('8/P7/8/8/8/8/8/k6K w - - 0 1', 'a8=N'),
       ...randomGame(7, 160),
     ];
-    expect(askEngine(written)).toEqual({ shown: written, refusal: null });
+    expect(askEngine(written)).toEqual({
+      shown: written,
+      moves: written.map((fen) => movesOf(fen)),
+      refusal: null,
+    });
   });
 
   // This is why validateFen is strict, and why nothing that fails it may reach the engine.
@@ -169,4 +203,60 @@ describe('the vendored engine', () => {
     expect(shown).toEqual([START_FEN]);
     expect(refusal).toMatch(reason);
   });
+
+  // The last tests are why a position from outside goes to the engine as normalizeFen
+  // writes it, never as it came: validateFen accepts text that the engine cannot read, or
+  // reads as another position.
+
+  // JavaScript counts more characters as white space than the engine does, and text that
+  // was copied from a web page or a document often holds one of them.
+  test.each([
+    ['no-break spaces between the fields', AFTER_E4.replaceAll(' ', '\u00a0')],
+    ['a byte order mark in front', `\ufeff${AFTER_E4}`],
+  ])('gives up for good when it is sent a FEN with %s, which validateFen accepts', (_, text) => {
+    expect(validateFen(text)).toEqual({ ok: true });
+    expect(normalizeFen(text)).toBe(AFTER_E4);
+    const { shown, refusal } = askEngine([AFTER_E4, text, START_FEN]);
+    // It took the position as normalizeFen writes it, and never got to the third.
+    expect(shown).toEqual([AFTER_E4]);
+    expect(refusal).toMatch(/Invalid FEN/);
+  });
+
+  // The engine also plays Chess960, where the king and the rooks start on other squares,
+  // and it reads the castling letters as that game needs them: "K" and "Q" are the right
+  // to castle with the outermost rook on that side of the king, which may stand on any
+  // square of its first rank but the corners. This module castles only from e1 and e8
+  // with a rook in the corner.
+  test.each([
+    [
+      'the king has castled and "KQ" was left in',
+      '6k1/5ppp/8/8/8/8/5PPP/R5K1 w KQ - 0 1',
+      '6k1/5ppp/8/8/8/8/5PPP/R5K1 w Q - 0 1',
+      '6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1',
+      'g1c1',
+    ],
+    [
+      'a rook stands beside its corner',
+      '4k3/8/8/8/8/8/8/4K1R1 w K - 0 1',
+      '4k3/8/8/8/8/8/8/4K1R1 w K - 0 1',
+      '4k3/8/8/8/8/8/8/4K1R1 w - - 0 1',
+      'e1g1',
+    ],
+  ])(
+    'castles where this module does not when %s, unless normalizeFen wrote the FEN',
+    (_, text, engineReads, moduleReads, castling) => {
+      expect(validateFen(text)).toEqual({ ok: true });
+      expect(normalizeFen(text)).toBe(moduleReads);
+      const { shown, moves, refusal } = askEngine([text, moduleReads]);
+      expect(refusal).toBeNull();
+      // Sent as it came, the position keeps a right to castle for the engine, which then
+      // has one move more than this module: a move that cannot be played on the board.
+      expect(shown[0]).toBe(engineReads);
+      expect(moves[0]).toEqual([...movesOf(text), castling].sort());
+      expect(applyMove(text, castling)).toBeNull();
+      // Sent as normalizeFen writes it, it is one position with the same moves for both.
+      expect(shown[1]).toBe(moduleReads);
+      expect(moves[1]).toEqual(movesOf(moduleReads));
+    },
+  );
 });
