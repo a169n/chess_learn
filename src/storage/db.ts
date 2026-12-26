@@ -237,6 +237,10 @@ async function replaceAll(next: RowsByKey): Promise<void> {
   }
 }
 
+function byKey<S extends StoreName>(store: S, rows: Rows[S][]): Map<string, unknown> {
+  return new Map(rows.map((row) => [KEY_OF[store](row), structuredClone(row)]));
+}
+
 // --- The public interface ---
 
 export const db: {
@@ -292,3 +296,37 @@ export const db: {
   },
   clear: () => replaceAll(noRows()),
 };
+
+// --- For backups (see backup.ts) ---
+
+/** Everything that is saved, except the review cache: reviews can be worked out again. */
+export interface SavedData {
+  lessons: LessonProgress[];
+  puzzleProfile: PuzzleProfile;
+  puzzleAttempts: PuzzleAttempt[];
+  games: StoredGame[];
+}
+
+export async function readSavedData(): Promise<SavedData> {
+  const [lessons, puzzleProfile, puzzleAttempts, games] = await Promise.all([
+    readAll('lessons'),
+    db.puzzles.profile(),
+    readAll('puzzleAttempts'),
+    readAll('games'),
+  ]);
+  return { lessons, puzzleProfile, puzzleAttempts, games };
+}
+
+/**
+ * Replaces everything that is saved with `data`. The review cache is emptied with the rest.
+ * On disk this happens in one step: a failure halfway leaves the old data there untouched.
+ */
+export async function replaceSavedData(data: SavedData): Promise<void> {
+  await replaceAll({
+    ...noRows(),
+    lessons: byKey('lessons', data.lessons),
+    puzzleProfile: byKey('puzzleProfile', [data.puzzleProfile]),
+    puzzleAttempts: byKey('puzzleAttempts', data.puzzleAttempts),
+    games: byKey('games', data.games),
+  });
+}

@@ -178,6 +178,14 @@ describe.each([
     expect(DEFAULT_PUZZLE_PROFILE).toEqual(DEFAULT_PROFILE);
   });
 
+  test('puzzles: the default profile cannot be changed', async () => {
+    const { DEFAULT_PUZZLE_PROFILE } = await loadPage();
+    expect(() => {
+      DEFAULT_PUZZLE_PROFILE.rating = 1500;
+    }).toThrow(TypeError);
+    expect(DEFAULT_PUZZLE_PROFILE).toEqual(DEFAULT_PROFILE);
+  });
+
   test('puzzles: saveProfile replaces the profile', async () => {
     const { db } = await loadPage();
     await db.puzzles.saveProfile({ rating: 812, solved: 1, failed: 0, streak: 1, bestStreak: 1 });
