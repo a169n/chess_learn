@@ -1,0 +1,762 @@
+// What a lesson has to get right before a learner sees it. `validateLesson` returns the
+// problems of one lesson in plain words; `npm test` runs it over every lesson and
+// `npm run lessons:check` shows an author the list.
+//
+// The rules are the ones of the lesson format (schema.ts) and of the writing guide
+// (docs/lessons/writing-guide.md), as far as a program can check them:
+//   - the lesson: its id, its title and puzzle theme as the guide fixes them, 5 to 12
+//     steps, an explain step first (two at most), no two explain steps in a row later,
+//     at least half of the steps exercises, an exercise last;
+//   - the chess: legal positions written in their normal form, moves that are legal and
+//     written exactly as chess.js writes them, no checkmate the step does not accept,
+//     stars that can be collected in the moves given, the board turned for Black;
+//   - the texts: see textRules.ts.
+// What the guide asks for beyond these hard limits is in `lessonNotes`.
+//
+// A lesson file is checked as it is, without the type checker having seen it, so
+// nothing here trusts the shape of what it is given.
+import {
+  applyMove,
+  freeDests,
+  isPromotion,
+  isPuzzleTheme,
+  legalDests,
+  movePiece,
+  normalizeFen,
+  pieceAt,
+  turnOf,
+  validateFen,
+  type MoveResult,
+  type Square,
+} from '@/chess';
+import { LOCALES, type Lang } from '@/i18n/config';
+import { LESSON_ORDER, UNITS } from './curriculum';
+import type { Lesson, Step } from './schema';
+import { parseText } from './text';
+import { textProblems } from './textRules';
+
+/** The longest each kind of text may be, in characters as the reader sees them, for each language. */
+export const TEXT_LIMITS = {
+  title: 48,
+  summary: 140,
+  explain: 480,
+  prompt: 200,
+  hint: 180,
+  success: 240,
+  wrong: 180,
+  option: 90,
+  choiceExplain: 280,
+} as const;
+
+/** A lesson has this many steps. The writing guide asks for 6 to 10. */
+const STEPS = { min: 5, max: 12 };
+/** The most squares the answer of a select step has, and the most stars of a collect step. */
+const MOST_SQUARES = 8;
+
+const KEBAB_CASE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const SQUARE = /^[a-h][1-8]$/;
+const EMPTY_BOARD = '8/8/8/8/8/8/8/8';
+const ALL_SQUARES: Square[] = [...'abcdefgh'].flatMap((file) =>
+  [...'12345678'].map((rank) => file + rank),
+);
+const LANGUAGE: Record<Lang, string> = { en: 'English', ru: 'Russian' };
+
+/** The fields of each kind of step, for finding the ones that are misspelt. */
+const STEP_FIELDS: Record<Step['type'], readonly string[]> = {
+  explain: ['type', 'title', 'text', 'board'],
+  move: ['type', 'title', 'board', 'prompt', 'accept', 'anyMate', 'wrong', 'hint', 'success'],
+  line: ['type', 'title', 'board', 'prompt', 'moves', 'hint', 'success'],
+  collect: ['type', 'title', 'board', 'piece', 'targets', 'maxMoves', 'prompt', 'success'],
+  select: ['type', 'title', 'board', 'prompt', 'answer', 'hint', 'success'],
+  choice: ['type', 'title', 'board', 'prompt', 'options', 'answer', 'explain'],
+};
+const LESSON_FIELDS = ['id', 'title', 'summary', 'steps', 'puzzleTheme'];
+const BOARD_FIELDS = ['fen', 'orientation', 'arrows', 'squares'];
+
+type Fields = Record<string, unknown>;
+
+function isFields(value: unknown): value is Fields {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isSquare(value: unknown): value is Square {
+  return typeof value === 'string' && SQUARE.test(value);
+}
+
+function isStepType(value: unknown): value is Step['type'] {
+  return typeof value === 'string' && Object.hasOwn(STEP_FIELDS, value);
+}
+
+/** 'one move', 'two moves': a number with its word. */
+function count(n: number, word: string): string {
+  return `${n} ${word}${n === 1 ? '' : 's'}`;
+}
+
+/** The first field of a FEN: the board. */
+function placementOf(fen: string): string {
+  return fen.trim().split(/\s+/)[0] ?? '';
+}
+
+/**
+ * Whether the chess core can read the board of this FEN, whatever stands on it. The core
+ * names no function for that, but `pieceAt` finds a piece only on a board it can read,
+ * and the one board without any piece is written in one way only.
+ */
+function isReadable(fen: string): boolean {
+  const placement = placementOf(fen);
+  return (
+    placement === EMPTY_BOARD || ALL_SQUARES.some((square) => pieceAt(placement, square) !== null)
+  );
+}
+
+/** Every legal move of a legal position, a promotion once for each piece. */
+function legalMoves(fen: string): MoveResult[] {
+  const moves: MoveResult[] = [];
+  for (const [from, squares] of legalDests(fen)) {
+    for (const to of squares) {
+      for (const promotion of isPromotion(fen, from, to) ? 'qrbn' : ' ') {
+        const move = applyMove(fen, from + to + promotion.trim());
+        if (move) moves.push(move);
+      }
+    }
+  }
+  return moves;
+}
+
+/**
+ * The fewest moves in which the piece on `piece` can land on every one of `targets`, by
+ * the way its kind moves (`freeDests`): the smallest `maxMoves` a collect step can have.
+ * A star counts only when the piece lands on it, enemy pieces may be captured on the
+ * way, and nothing else on the board moves. `placement` is a FEN or its first field.
+ *
+ * null when some star cannot be reached, and when there is nothing to search: no piece
+ * on `piece`, a name that is not a square, a board that cannot be read.
+ */
+export function minMovesToCollect(
+  placement: string,
+  piece: Square,
+  targets: Square[],
+): number | null {
+  if (!isSquare(piece) || !Array.isArray(targets) || !targets.every(isSquare)) return null;
+  // `movePiece` with nowhere to go gives the board back as its first field alone.
+  const start = movePiece(placement, piece, piece);
+  if (pieceAt(start, piece) === null) return null;
+  const stars = [...new Set(targets)];
+  // Which stars are collected is kept as one number, a bit for each star.
+  if (stars.length > 30) return null;
+  const all = 2 ** stars.length - 1;
+  if (all === 0) return 0;
+
+  // Breadth first: every board that one more move leads to, until all stars are in.
+  let reached = [{ board: start, square: piece, collected: 0 }];
+  const seen = new Set([`${piece} 0 ${start}`]);
+  for (let moves = 1; reached.length > 0; moves++) {
+    const next: typeof reached = [];
+    for (const { board, square, collected } of reached) {
+      for (const to of freeDests(board, square)) {
+        const star = stars.indexOf(to);
+        const now = star === -1 ? collected : collected | (1 << star);
+        if (now === all) return moves;
+        const after = movePiece(board, square, to);
+        const state = `${to} ${now} ${after}`;
+        if (seen.has(state)) continue;
+        seen.add(state);
+        next.push({ board: after, square: to, collected: now });
+      }
+    }
+    reached = next;
+  }
+  return null;
+}
+
+/** Collects the problems of a lesson; each one is told where it is. */
+class Report {
+  readonly problems: string[] = [];
+  /** The step that is being checked, counted from 1; null while the lesson itself is. */
+  step: number | null = null;
+
+  add(problem: string): void {
+    this.problems.push(this.step === null ? problem : `step ${this.step}: ${problem}`);
+  }
+}
+
+function checkFields(report: Report, value: Fields, known: readonly string[], what: string): void {
+  for (const field of Object.keys(value)) {
+    if (!known.includes(field)) {
+      report.add(`unknown field "${field}": ${what} has ${known.join(', ')}`);
+    }
+  }
+}
+
+interface TextKind {
+  /** The entry of `TEXT_LIMITS` that applies. */
+  limit: number;
+  /** One line without bold: a title, a summary, an option. */
+  plain?: boolean;
+  /** May be left out. */
+  optional?: boolean;
+}
+
+/** What the texts of one lesson are checked against besides their own kind. */
+interface TextContext {
+  /** Whether moves may be written in notation: not before the course has taught it. */
+  notation: boolean;
+  /** The terms marked in bold so far, in each language, with the step that marked them. */
+  terms: Record<Lang, Map<string, number | null>>;
+}
+
+function checkText(
+  report: Report,
+  context: TextContext,
+  name: string,
+  value: unknown,
+  kind: TextKind,
+): void {
+  if (value === undefined && kind.optional) return;
+  if (!isFields(value) || typeof value.en !== 'string' || typeof value.ru !== 'string') {
+    report.add(`the ${name} must be a text in both languages: { en: '…', ru: '…' }`);
+    return;
+  }
+  checkFields(report, value, LOCALES, 'a text');
+  for (const lang of LOCALES) {
+    const text = value[lang] as string;
+    const rules = { limit: kind.limit, plain: kind.plain === true, notation: context.notation };
+    for (const problem of textProblems(text, lang, rules)) {
+      report.add(`the ${LANGUAGE[lang]} ${name} ${problem}`);
+    }
+    // A new term is explained once and marked in bold once, there. (A plain text has
+    // no bold: marks in it were reported above.)
+    for (const run of kind.plain ? [] : parseText(text, lang).flat()) {
+      if (!run.bold) continue;
+      // As it was typed: `parseText` has tied the short Russian words.
+      const term = run.text.replaceAll('\u00A0', ' ');
+      const first = context.terms[lang].get(term.toLowerCase());
+      if (first === undefined) {
+        context.terms[lang].set(term.toLowerCase(), report.step);
+      } else {
+        const place = first === report.step ? 'the same step' : `step ${first}`;
+        report.add(
+          `the ${LANGUAGE[lang]} ${name} marks "${term}" in bold again (${place} has it already): a term is marked once`,
+        );
+      }
+    }
+  }
+}
+
+/**
+ * Checks the board of a step. `rules` says what it must be: a legal 'position' for the
+ * steps that are played by the rules of chess, or 'any' board that can be read.
+ * Returns the FEN when the rest of the step can be checked against it.
+ */
+function checkBoard(report: Report, board: unknown, rules: 'position' | 'any'): string | null {
+  if (!isFields(board)) {
+    report.add(`the step has no board: { fen: '…' }`);
+    return null;
+  }
+  checkFields(report, board, BOARD_FIELDS, 'a board');
+
+  const { fen, orientation, arrows, squares } = board;
+  let usable: string | null = null;
+  if (typeof fen !== 'string' || fen.trim() === '') {
+    report.add('the board has no fen');
+  } else if (rules === 'any') {
+    if (isReadable(fen)) usable = fen;
+    else {
+      report.add(
+        'the board cannot be read: the first field of its fen describes eight ranks of eight squares',
+      );
+    }
+  } else {
+    const legal = validateFen(fen);
+    if (!legal.ok) {
+      report.add(`the board is not a legal position (${legal.error})`);
+    } else {
+      usable = fen;
+      const normal = normalizeFen(fen);
+      if (normal !== fen) {
+        report.add(`write the position of the board as the chess core writes it: "${normal}"`);
+      }
+    }
+  }
+
+  if (orientation !== undefined && orientation !== 'white' && orientation !== 'black') {
+    report.add(`the orientation of the board must be 'white' or 'black'`);
+  }
+  if (arrows !== undefined) {
+    if (!Array.isArray(arrows)) report.add('arrows must be a list of pairs of squares');
+    else {
+      for (const arrow of arrows as unknown[]) {
+        if (!Array.isArray(arrow) || arrow.length !== 2) {
+          report.add(`an arrow must be a pair of squares: ['d4', 'd8']`);
+          continue;
+        }
+        const [from, to] = arrow as unknown[];
+        for (const square of [from, to]) {
+          if (!isSquare(square)) report.add(`"${String(square)}" (arrows) is not a square`);
+        }
+        if (isSquare(from) && from === to) report.add(`an arrow goes from ${from} to ${to}`);
+      }
+    }
+  }
+  if (squares !== undefined) {
+    if (!Array.isArray(squares)) report.add('squares must be a list of squares');
+    else {
+      for (const square of squares as unknown[]) {
+        if (!isSquare(square)) report.add(`"${String(square)}" (squares) is not a square`);
+      }
+    }
+  }
+  return usable;
+}
+
+/** In a step that is played by the rules, the learner has the side to move and sits behind it. */
+function checkSide(report: Report, board: unknown, fen: string): void {
+  const orientation = isFields(board) ? board.orientation : undefined;
+  const turn = turnOf(fen);
+  if (turn === 'b' && orientation === undefined) {
+    report.add(
+      `Black is to move, so the learner plays Black: set orientation: 'black' on the board`,
+    );
+  } else if (turn === 'b' && orientation === 'white') {
+    report.add(`Black is to move, so the learner plays Black: the orientation is 'black'`);
+  } else if (turn === 'w' && orientation === 'black') {
+    report.add(`White is to move, so the learner plays White: leave the orientation out`);
+  }
+}
+
+/**
+ * Reads a move of a lesson in the position it is played in. It has to be legal there and
+ * written exactly as chess.js writes it; `label` names it in what is reported.
+ * Returns the move when it could be told which move is meant.
+ */
+function readMove(
+  report: Report,
+  moves: MoveResult[],
+  fen: string,
+  text: unknown,
+  label: string,
+): MoveResult | null {
+  if (typeof text !== 'string') {
+    report.add(`${label} must be a move in SAN, such as 'Rxd5'`);
+    return null;
+  }
+  // Read strictly, though `+`, `#` and a few other spellings are let through: the
+  // comparison below catches those.
+  let move = applyMove(fen, text);
+  if (!move) {
+    // Not a move as it stands. When one legal move takes the same piece to the same
+    // square, that is the move the author means, written another way: 'Re5' for 'Rxe5'.
+    const piece = /^[KQRBN]/.exec(text)?.[0].toLowerCase() ?? 'p';
+    const to = text.match(/[a-h][1-8]/g)?.at(-1);
+    const same = moves.filter((each) => each.piece === piece && each.to === to);
+    if (same.length !== 1) {
+      report.add(`${label} is not a legal move in the position it is played in`);
+      return null;
+    }
+    [move] = same;
+  }
+  if (move.san !== text) {
+    report.add(`${label} must be written "${move.san}", as chess.js writes it`);
+  }
+  return move;
+}
+
+function checkExplain(report: Report, context: TextContext, step: Fields): void {
+  checkText(report, context, 'text', step.text, { limit: TEXT_LIMITS.explain });
+  if (step.board !== undefined) checkBoard(report, step.board, 'any');
+}
+
+function checkMove(report: Report, context: TextContext, step: Fields): void {
+  const fen = checkBoard(report, step.board, 'position');
+  checkText(report, context, 'prompt', step.prompt, { limit: TEXT_LIMITS.prompt });
+  checkText(report, context, 'hint', step.hint, { limit: TEXT_LIMITS.hint, optional: true });
+  checkText(report, context, 'success text', step.success, { limit: TEXT_LIMITS.success });
+
+  const { accept, anyMate, wrong } = step;
+  if (anyMate !== undefined && typeof anyMate !== 'boolean') {
+    report.add('anyMate must be true or be left out');
+  }
+  if (!Array.isArray(accept) || accept.length === 0) {
+    report.add('the step accepts no move: accept lists at least one');
+  }
+  if (wrong !== undefined && !Array.isArray(wrong)) {
+    report.add('wrong must be a list of { move, text }');
+  }
+  if (fen === null) return;
+
+  checkSide(report, step.board, fen);
+  const moves = legalMoves(fen);
+  const mates = moves.filter((move) => move.isCheckmate).map((move) => move.san);
+  if (anyMate === true && mates.length === 0) {
+    report.add('anyMate is set, but no move gives checkmate in this position');
+  } else if (anyMate !== true && mates.length > 0) {
+    report.add(
+      `${mates.join(', ')} gives checkmate here: a step in which the learner can give checkmate sets anyMate: true`,
+    );
+  }
+
+  const accepted = new Set<string>();
+  for (const text of Array.isArray(accept) ? (accept as unknown[]) : []) {
+    const move = readMove(report, moves, fen, text, `"${String(text)}" (accept)`);
+    if (!move) continue;
+    if (accepted.has(move.san)) report.add(`"${move.san}" is in accept twice`);
+    accepted.add(move.san);
+  }
+
+  const refused = new Set<string>();
+  for (const entry of Array.isArray(wrong) ? (wrong as unknown[]) : []) {
+    if (!isFields(entry)) {
+      report.add('an entry of wrong must be { move, text }');
+      continue;
+    }
+    checkFields(report, entry, ['move', 'text'], 'an entry of wrong');
+    const name = `feedback for ${String(entry.move)}`;
+    checkText(report, context, name, entry.text, { limit: TEXT_LIMITS.wrong });
+    const move = readMove(report, moves, fen, entry.move, `"${String(entry.move)}" (wrong)`);
+    if (!move) continue;
+    if (accepted.has(move.san)) {
+      report.add(`"${move.san}" is listed under wrong, but accept has it too`);
+    } else if (anyMate === true && move.isCheckmate) {
+      report.add(
+        `"${move.san}" is listed under wrong, but it gives checkmate and anyMate accepts every checkmate`,
+      );
+    }
+    if (refused.has(move.san)) report.add(`"${move.san}" is in wrong twice`);
+    refused.add(move.san);
+  }
+}
+
+function checkLine(report: Report, context: TextContext, step: Fields): void {
+  const fen = checkBoard(report, step.board, 'position');
+  checkText(report, context, 'prompt', step.prompt, { limit: TEXT_LIMITS.prompt });
+  checkText(report, context, 'hint', step.hint, { limit: TEXT_LIMITS.hint, optional: true });
+  checkText(report, context, 'success text', step.success, { limit: TEXT_LIMITS.success });
+
+  const line = Array.isArray(step.moves) ? (step.moves as unknown[]) : [];
+  if (line.length === 0) {
+    report.add('the line has no moves');
+  } else if (line.length === 1) {
+    report.add(`a line of one move is a move step: use type: 'move'`);
+  } else if (line.length % 2 === 0) {
+    report.add(
+      `the line has ${line.length} moves; the learner makes the first and the last one, so the number is odd`,
+    );
+  }
+  if (fen === null) return;
+
+  checkSide(report, step.board, fen);
+  let position = fen;
+  for (const [index, text] of line.entries()) {
+    const moves = legalMoves(position);
+    const move = readMove(report, moves, position, text, `move ${index + 1} ("${String(text)}")`);
+    if (!move) return; // What follows cannot be played.
+    // Where the learner moves, a line takes one answer. Another move that ends the game
+    // on the spot would be refused, and nobody can be told that checkmate is wrong.
+    const others = moves.filter((each) => each.isCheckmate && each.san !== move.san);
+    if (index % 2 === 0 && others.length > 0) {
+      const names = others.map((each) => each.san).join(', ');
+      report.add(
+        move.isCheckmate
+          ? `at move ${index + 1} ${names} gives checkmate as well, and a line takes one answer for each move: change the position`
+          : `at move ${index + 1} ${names} gives checkmate, but the line goes on with "${move.san}": change the position`,
+      );
+    }
+    position = move.fen;
+  }
+}
+
+/**
+ * The fewest moves the stars of a collect step take, when the step is sound enough to
+ * search: a board that can be read, a piece, up to eight stars on empty squares.
+ * 'unsound' otherwise; `report`, when given, is told why.
+ */
+function collectMoves(step: Fields, report?: Report): number | null | 'unsound' {
+  const say = (problem: string): void => report?.add(problem);
+  const board = isFields(step.board) ? step.board : null;
+  const fen = board && typeof board.fen === 'string' && isReadable(board.fen) ? board.fen : null;
+  const { piece, targets } = step;
+  let sound = fen !== null;
+
+  if (!isSquare(piece)) {
+    say(`"${String(piece)}" (piece) is not a square`);
+    sound = false;
+  } else if (fen !== null && pieceAt(fen, piece) === null) {
+    say(`there is no piece on ${piece} (piece)`);
+    sound = false;
+  }
+
+  if (!Array.isArray(targets) || targets.length === 0) {
+    say('the step has no stars: targets lists their squares');
+    return 'unsound';
+  }
+  if (targets.length > MOST_SQUARES) {
+    say(`the step has ${targets.length} stars; ${MOST_SQUARES} at most`);
+    sound = false;
+  }
+  const mover = fen !== null && isSquare(piece) ? pieceAt(fen, piece) : null;
+  const stars = new Set<string>();
+  for (const target of targets as unknown[]) {
+    if (!isSquare(target)) {
+      say(`"${String(target)}" (targets) is not a square`);
+      sound = false;
+      continue;
+    }
+    if (stars.has(target)) {
+      say(`${target} is in targets twice`);
+      sound = false;
+    }
+    stars.add(target);
+    if (fen !== null && pieceAt(fen, target) !== null) {
+      say(`the star on ${target} stands on an occupied square`);
+      sound = false;
+    } else if (mover?.type === 'p' && target[1] === (mover.color === 'w' ? '8' : '1')) {
+      say(
+        `a pawn cannot collect the star on ${target}: on its last rank a pawn promotes, which is for a move step to show`,
+      );
+      sound = false;
+    }
+  }
+  if (!sound || fen === null || !isSquare(piece)) return 'unsound';
+  return minMovesToCollect(fen, piece, targets as Square[]);
+}
+
+function checkCollect(report: Report, context: TextContext, step: Fields): void {
+  checkBoard(report, step.board, 'any');
+  checkText(report, context, 'prompt', step.prompt, { limit: TEXT_LIMITS.prompt });
+  checkText(report, context, 'success text', step.success, { limit: TEXT_LIMITS.success });
+
+  const { maxMoves } = step;
+  const fewest = collectMoves(step, report);
+  if (typeof maxMoves !== 'number' || !Number.isInteger(maxMoves) || maxMoves < 1) {
+    report.add('maxMoves must be a whole number of moves, 1 or more');
+  } else if (fewest === null) {
+    report.add('the stars cannot be collected at all: the piece cannot reach every one of them');
+  } else if (fewest !== 'unsound' && maxMoves < fewest) {
+    report.add(
+      `the stars cannot be collected in ${count(maxMoves, 'move')}; the fewest possible is ${fewest}`,
+    );
+  } else if (fewest !== 'unsound' && maxMoves > fewest + 1) {
+    report.add(
+      `maxMoves is ${maxMoves}, but the stars take ${count(fewest, 'move')}: give ${fewest}, or ${fewest + 1} in a first lesson`,
+    );
+  }
+}
+
+function checkSelect(report: Report, context: TextContext, step: Fields): void {
+  checkBoard(report, step.board, 'any');
+  checkText(report, context, 'prompt', step.prompt, { limit: TEXT_LIMITS.prompt });
+  checkText(report, context, 'hint', step.hint, { limit: TEXT_LIMITS.hint, optional: true });
+  checkText(report, context, 'success text', step.success, { limit: TEXT_LIMITS.success });
+
+  const { answer } = step;
+  if (!Array.isArray(answer) || answer.length === 0) {
+    report.add('the answer is empty: it lists the squares to mark');
+    return;
+  }
+  if (answer.length > MOST_SQUARES) {
+    report.add(`the answer has ${answer.length} squares; eight at most`);
+  }
+  const marked = new Set<string>();
+  for (const square of answer as unknown[]) {
+    if (!isSquare(square)) report.add(`"${String(square)}" (answer) is not a square`);
+    else if (marked.has(square)) report.add(`${square} is in the answer twice`);
+    else marked.add(square);
+  }
+}
+
+function checkChoice(report: Report, context: TextContext, step: Fields): void {
+  if (step.board !== undefined) checkBoard(report, step.board, 'any');
+  checkText(report, context, 'prompt', step.prompt, { limit: TEXT_LIMITS.prompt });
+  checkText(report, context, 'explanation', step.explain, { limit: TEXT_LIMITS.choiceExplain });
+
+  const options = Array.isArray(step.options) ? (step.options as unknown[]) : [];
+  if (options.length < 2 || options.length > 4) {
+    report.add(`the choice has ${count(options.length, 'option')}; a choice has 2 to 4`);
+  }
+  for (const [index, option] of options.entries()) {
+    const kind = { limit: TEXT_LIMITS.option, plain: true };
+    checkText(report, context, `option ${index + 1}`, option, kind);
+    for (const lang of LOCALES) {
+      const text = isFields(option) ? option[lang] : undefined;
+      const twin = options.findIndex((other) => isFields(other) && other[lang] === text);
+      if (typeof text === 'string' && twin < index) {
+        report.add(`options ${twin + 1} and ${index + 1} are the same in ${LANGUAGE[lang]}`);
+      }
+    }
+  }
+  const { answer } = step;
+  if (
+    options.length > 0 &&
+    (typeof answer !== 'number' ||
+      !Number.isInteger(answer) ||
+      answer < 0 ||
+      answer >= options.length)
+  ) {
+    report.add(
+      `the answer must be the place of the right option, counted from 0: 0 to ${options.length - 1}`,
+    );
+  }
+}
+
+const STEP_CHECKS: Record<
+  Step['type'],
+  (report: Report, context: TextContext, step: Fields) => void
+> = {
+  explain: checkExplain,
+  move: checkMove,
+  line: checkLine,
+  collect: checkCollect,
+  select: checkSelect,
+  choice: checkChoice,
+};
+
+/** The rules about which kinds of step follow each other. `explains[i]` is true for an explain step. */
+function checkOrder(report: Report, explains: boolean[]): void {
+  const total = explains.length;
+  if (total < STEPS.min || total > STEPS.max) {
+    report.add(`the lesson has ${count(total, 'step')}; a lesson has ${STEPS.min} to ${STEPS.max}`);
+  }
+  if (total === 0) return;
+
+  if (!explains[0]) report.add('the first step must be an explain step');
+  const opening = explains.indexOf(false) === -1 ? total : explains.indexOf(false);
+  if (opening > 2) {
+    report.add(`the lesson opens with ${opening} explain steps; two at most`);
+  }
+  for (let index = opening + 1; index < total; index++) {
+    if (explains[index] && explains[index - 1]) {
+      report.add(
+        `steps ${index} and ${index + 1} are both explain steps: after the opening, an exercise comes between two of them`,
+      );
+    }
+  }
+  const exercises = explains.filter((explain) => !explain).length;
+  if (exercises * 2 < total) {
+    report.add(`only ${exercises} of ${total} steps are exercises; at least half must be`);
+  }
+  if (explains[total - 1]) {
+    report.add('the last step must be an exercise: a lesson ends with its hardest one');
+  }
+}
+
+/**
+ * Everything that is wrong with a lesson, in plain words and in the order of the lesson.
+ * A problem of a step starts with its number: "step 3: …". Empty when the lesson is valid.
+ */
+export function validateLesson(lesson: Lesson): string[] {
+  const report = new Report();
+  // Seen as a bag of unknown fields from here on: see the note at the top of the file.
+  const fields: unknown = lesson;
+  if (!isFields(fields)) {
+    return ['the file must export `lesson`: a lesson in the format of schema.ts'];
+  }
+  checkFields(report, fields, LESSON_FIELDS, 'a lesson');
+
+  const { id, title, puzzleTheme, steps } = fields;
+  const outline = LESSON_ORDER.find((each) => each.id === id);
+  if (typeof id !== 'string' || !KEBAB_CASE.test(id)) {
+    report.add(
+      `the id "${String(id)}" is not kebab-case: lowercase letters and digits, words joined by single hyphens`,
+    );
+  } else if (!outline) {
+    report.add(`the id "${id}" is not in the curriculum (LESSON_ORDER in curriculum.ts)`);
+  }
+  const level = UNITS.find((unit) => unit.id === outline?.unit)?.level;
+  const context: TextContext = {
+    // Moves are described in words until the lesson on notation has been given.
+    notation: level !== 0 || id === 'notation',
+    terms: { en: new Map(), ru: new Map() },
+  };
+
+  checkText(report, context, 'title', title, { limit: TEXT_LIMITS.title, plain: true });
+  if (outline && isFields(title)) {
+    for (const lang of LOCALES) {
+      const written = title[lang];
+      if (typeof written === 'string' && written.trim() !== '' && written !== outline.title[lang]) {
+        report.add(
+          `the ${LANGUAGE[lang]} title must be "${outline.title[lang]}", as the writing guide gives it`,
+        );
+      }
+    }
+  }
+  checkText(report, context, 'summary', fields.summary, {
+    limit: TEXT_LIMITS.summary,
+    plain: true,
+  });
+
+  if (
+    puzzleTheme !== undefined &&
+    (typeof puzzleTheme !== 'string' || !isPuzzleTheme(puzzleTheme))
+  ) {
+    report.add(
+      `puzzleTheme "${String(puzzleTheme)}" is not a puzzle theme (PUZZLE_THEMES in src/chess/puzzleThemes.ts lists them)`,
+    );
+  } else if (outline && puzzleTheme !== outline.puzzleTheme) {
+    report.add(
+      outline.puzzleTheme
+        ? `puzzleTheme must be "${outline.puzzleTheme}", as the writing guide gives it`
+        : 'puzzleTheme must be left out: the writing guide gives this lesson none',
+    );
+  }
+
+  if (!Array.isArray(steps)) {
+    report.add('the lesson has no list of steps');
+    return report.problems;
+  }
+  checkOrder(
+    report,
+    (steps as unknown[]).map((step) => isFields(step) && step.type === 'explain'),
+  );
+
+  for (const [index, step] of (steps as unknown[]).entries()) {
+    report.step = index + 1;
+    if (!isFields(step)) {
+      report.add('the step must be an object with a type');
+    } else if (!isStepType(step.type)) {
+      report.add(
+        `"${String(step.type)}" is not a kind of step: ${Object.keys(STEP_FIELDS).join(', ')}`,
+      );
+    } else {
+      checkFields(report, step, STEP_FIELDS[step.type], `a step of type '${step.type}'`);
+      const kind = { limit: TEXT_LIMITS.title, plain: true, optional: true };
+      checkText(report, context, 'title', step.title, kind);
+      STEP_CHECKS[step.type](report, context, step);
+    }
+  }
+  return report.problems;
+}
+
+/**
+ * Where a valid lesson falls short of what the writing guide asks for. The guide is
+ * stricter than `validateLesson` in a few numbers: 6 to 10 steps, at least two thirds
+ * of them exercises, collect steps of two to four moves. A lesson may differ for a good
+ * reason, so these are notes for the author and the reviewers, and nothing fails on
+ * them. A note about a step starts with its number, like a problem.
+ */
+export function lessonNotes(lesson: Lesson): string[] {
+  const fields: unknown = lesson;
+  if (!isFields(fields) || !Array.isArray(fields.steps)) return [];
+  const steps = fields.steps as unknown[];
+  const notes: string[] = [];
+
+  const total = steps.length;
+  if (total >= STEPS.min && total <= STEPS.max && (total < 6 || total > 10)) {
+    notes.push(`the lesson has ${count(total, 'step')}; the writing guide asks for 6 to 10`);
+  }
+  const exercises = steps.filter((step) => !isFields(step) || step.type !== 'explain').length;
+  if (exercises * 2 >= total && exercises * 3 < total * 2) {
+    notes.push(
+      `${exercises} of ${total} steps are exercises; the writing guide asks for at least two thirds`,
+    );
+  }
+  for (const [index, step] of steps.entries()) {
+    if (!isFields(step) || step.type !== 'collect') continue;
+    const fewest = collectMoves(step);
+    if (typeof fewest === 'number' && fewest > 4) {
+      notes.push(
+        `step ${index + 1}: the stars take ${count(fewest, 'move')}; the writing guide keeps a collect step to two to four moves`,
+      );
+    }
+  }
+  return notes;
+}

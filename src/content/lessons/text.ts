@@ -43,20 +43,27 @@ function parseParagraph(line: string, lang: Lang): TextRun[] {
 }
 
 /**
- * A lesson text as paragraphs of runs, ready to be drawn: one `<p>` for each paragraph,
- * one `<strong>` for each bold run.
- *
- * Paragraphs are parted by blank lines. Inside a paragraph a line break counts as a
- * space, and so does the indentation of a text that was typed over several lines.
- * Russian text goes through `tieShortWords`, so that no line ends with a one-letter
- * word or starts with a dash; English is left as written.
+ * The paragraphs of a text as its author typed them, bold marks included, each on one
+ * line. Paragraphs are parted by blank lines. Inside a paragraph a line break counts as
+ * a space, and so does the indentation of a text that was typed over several lines.
  */
-export function parseText(text: string, lang: Lang): TextRun[][] {
+export function paragraphsOf(text: string): string[] {
   return text
     .replace(/\r\n?/g, '\n')
     .split(BLANK_LINES)
     .map((block) => block.replace(/[ \t\n]+/g, ' ').trim())
-    .filter((line) => line !== '')
+    .filter((line) => line !== '');
+}
+
+/**
+ * A lesson text as paragraphs of runs, ready to be drawn: one `<p>` for each paragraph,
+ * one `<strong>` for each bold run.
+ *
+ * Russian text goes through `tieShortWords`, so that no line ends with a one-letter
+ * word or starts with a dash; English is left as written.
+ */
+export function parseText(text: string, lang: Lang): TextRun[][] {
+  return paragraphsOf(text)
     .map((line) => parseParagraph(line, lang))
     .filter((runs) => runs.length > 0);
 }
