@@ -80,7 +80,8 @@ export interface LineStep extends StepBase {
   /**
    * The moves in SAN, written as in `MoveStep.accept`: the learner's move, the reply,
    * the learner's move, and so on. The learner makes the first and the last move, so
-   * the number of moves is odd.
+   * the number of moves is odd: `['Kg6', 'Kg8', 'Ra8#']` is a mate in two, in which
+   * Black's Kg8 is played for the learner.
    */
   moves: string[];
   hint?: Text;

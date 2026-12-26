@@ -30,17 +30,17 @@ const reporter: Reporter = {
     // A lesson with problems fails with one line that names it; the problems themselves
     // have been printed. Anything else that fails is a fault of the check or the engine
     // and is shown whole.
-    const describe = (error: Failure, where = ''): string =>
+    const told = (error: Failure, where = ''): string =>
       error.name === 'LessonProblems' ? error.message : `${where}${error.stack || error.message}`;
     for (const testModule of testModules) {
-      for (const error of testModule.errors()) failed.push(describe(error));
+      for (const error of testModule.errors()) failed.push(told(error));
       for (const testCase of testModule.children.allTests('failed')) {
         for (const error of testCase.result().errors ?? []) {
-          failed.push(describe(error, `${testCase.fullName}: `));
+          failed.push(told(error, `${testCase.fullName}: `));
         }
       }
     }
-    for (const error of unhandledErrors) failed.push(describe(error));
+    for (const error of unhandledErrors) failed.push(told(error));
 
     const result =
       failed.length === 0
