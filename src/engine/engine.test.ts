@@ -209,6 +209,26 @@ describe('Engine.analyse', () => {
     expect(result.fen).toBe(`  ${START}\nsetoption name Hash value 1\n`);
   });
 
+  test('a position that is not text is rejected and the engine stays usable', async () => {
+    const { engine, transport, commands } = await start();
+    const first = engine.analyse(START, { depth: 5 });
+    // From code that is not type-checked. It waits behind the first search.
+    const broken = engine.analyse(undefined as unknown as string, { depth: 5 });
+    const third = engine.analyse(AFTER_E4, { depth: 5 });
+
+    await expect(broken).rejects.toThrow();
+    transport.emit('bestmove e2e4');
+    await flush();
+    transport.emit('bestmove e7e5');
+
+    expect((await first).bestmove).toBe('e2e4');
+    expect((await third).bestmove).toBe('e7e5');
+    expect(commands().filter((command) => command.startsWith('position'))).toEqual([
+      `position fen ${START}`,
+      `position fen ${AFTER_E4}`,
+    ]);
+  });
+
   test('resolves with the lines sorted by number, the best move and the depth', async () => {
     const { engine } = await start(
       answerSearches(() => [

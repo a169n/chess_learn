@@ -201,6 +201,9 @@ export class Engine {
         reject(abortError());
         return;
       }
+      // Before the search takes its place in the queue: if `fen` is not text, this throws
+      // and the promise rejects without anything having been asked of the engine.
+      const position = oneLine(fen);
 
       let search: Search | null = null;
       let waiting = true;
@@ -223,7 +226,6 @@ export class Engine {
             return;
           }
           waiting = false;
-          const position = oneLine(fen);
           search = {
             fen,
             position,
