@@ -38,6 +38,22 @@ ships the third-party works listed here, each under its own licence.
 | `stockfish-19-lite-single.js`   | `2ecba87750dc4dbd47085c1975610980f0cedba87ebab2e47a91f43ba5c3404c` |
 | `stockfish-19-lite-single.wasm` | `ee4f115bdb2d32cadf96cada104a05b5ec257d7ad6f57582190b49bc71f096de` |
 
+## Chess pieces: Kaneo
+
+- **What:** the Kaneo chess piece set, drawn by Kadagaden, from the repository
+  [chess-pieces](https://github.com/Kadagaden/chess-pieces). It is the piece set the board shows
+  unless the learner chooses another one.
+- **Files:** the twelve images in `public/pieces/kaneo/`: `wK.svg`, `wQ.svg`, `wR.svg`, `wB.svg`,
+  `wN.svg`, `wP.svg`, `bK.svg`, `bQ.svg`, `bR.svg`, `bB.svg`, `bN.svg` and `bP.svg`.
+- **Origin:** the files of the same names in the folder `chess_kaneo` of that repository, as they
+  were on its `master` branch on 26 December 2026
+  (<https://raw.githubusercontent.com/Kadagaden/chess-pieces/master/chess_kaneo/>).
+- **Changes:** none. The files are byte-for-byte copies; their checksums are in
+  [`public/pieces/kaneo/README.md`](public/pieces/kaneo/README.md).
+- **Author:** Kadagaden (<https://github.com/Kadagaden>).
+- **Licence:** [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (Creative Commons
+  Attribution 4.0 International).
+
 ## Font: Inter
 
 - **What:** [Inter](https://rsms.me/inter/), the typeface of the site, as the variable font files
