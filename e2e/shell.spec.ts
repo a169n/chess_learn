@@ -399,6 +399,24 @@ test.describe('layout', () => {
       });
     }
 
+    test('a select with an option too long for its place is cut to fit', async ({ page }) => {
+      await open(page, './ru/dev/ui/');
+      const fields = page.getByTestId('demo-fields');
+      // Two selects there show a whole sentence: one has a label, the other sits between two buttons.
+      await expect(fields.getByRole('combobox', { name: 'Страница не найдена' })).toHaveCount(2);
+
+      /** How far the widest thing in the column of fields sticks out of it at the right, in pixels. */
+      const sticksOut = await fields.evaluate((column) => {
+        const inside = Array.from(column.querySelectorAll('*'));
+        const rightmost = Math.max(
+          ...inside.map((element) => element.getBoundingClientRect().right),
+        );
+        return Math.round(rightmost - column.getBoundingClientRect().right);
+      });
+      expect(sticksOut).toBeLessThanOrEqual(0);
+      expect(await fitsTheWindow(page)).toBe(true);
+    });
+
     test('the header shows the logo, every section, the language switch and the settings', async ({
       page,
     }) => {

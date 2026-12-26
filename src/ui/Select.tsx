@@ -13,7 +13,10 @@ export interface SelectProps<T extends string> {
   disabled?: boolean;
 }
 
-/** A drop-down list of a few fixed choices, on the browser's own `<select>`. */
+/**
+ * A drop-down list of a few fixed choices, on the browser's own `<select>`. It is as wide
+ * as its longest choice; where there is less room than that, the choice shown is cut short.
+ */
 export function Select<T extends string>({
   value,
   options,

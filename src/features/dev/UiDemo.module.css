@@ -30,6 +30,14 @@
   gap: var(--space-1);
 }
 
+/* Controls side by side on one line, as in a toolbar. */
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
 .panel {
   padding: var(--space-4);
   color: var(--text-dim);

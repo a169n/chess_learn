@@ -41,6 +41,7 @@ export default function UiDemo({ lang }: { lang: Lang }) {
 
 type Section = 'learn' | 'puzzles' | 'play' | 'review' | 'analysis';
 const SECTIONS: Section[] = ['learn', 'puzzles', 'play', 'review', 'analysis'];
+type Answer = 'long' | 'short';
 
 function Demo() {
   const { t } = useI18n();
@@ -51,12 +52,18 @@ function Demo() {
   const [sound, setSound] = useState(true);
   const [hints, setHints] = useState(false);
   const [section, setSection] = useState<Section>('puzzles');
+  const [answer, setAnswer] = useState<Answer>('long');
   const [volume, setVolume] = useState(60);
   const [engine, setEngine] = useState(true);
   const [flipped, setFlipped] = useState(false);
   const [modal, setModal] = useState(false);
 
   const sectionOptions = SECTIONS.map((value) => ({ value, label: nav[value] }));
+  // A choice far too long for its place, to show how a Select cuts it.
+  const answerOptions: { value: Answer; label: string }[] = [
+    { value: 'long', label: t.common.notFound.text },
+    { value: 'short', label: t.common.notFound.home },
+  ];
 
   return (
     <div className={`container ${styles.demo}`} data-testid="ui-demo">
@@ -157,7 +164,7 @@ function Demo() {
         </Card>
 
         <Card title="Toggle, Select, Slider">
-          <div className={styles.list}>
+          <div className={styles.list} data-testid="demo-fields">
             <Toggle
               checked={sound}
               onChange={setSound}
@@ -184,6 +191,26 @@ function Demo() {
               onChange={setSection}
               disabled
             />
+            <Select
+              label={t.common.notFound.title}
+              value={answer}
+              options={answerOptions}
+              onChange={setAnswer}
+            />
+            <div className={styles.bar}>
+              <IconButton label={actions.back}>
+                <ChevronLeft />
+              </IconButton>
+              <Select
+                aria-label={t.common.notFound.title}
+                value={answer}
+                options={answerOptions}
+                onChange={setAnswer}
+              />
+              <IconButton label={actions.next}>
+                <ChevronRight />
+              </IconButton>
+            </div>
             <Slider
               label={`${nav.play}: ${volume}`}
               value={volume}
