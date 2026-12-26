@@ -198,30 +198,19 @@
 }
 
 /* A review label in the top right corner of the square, above the piece and above a
-   piece that slides past (the library lifts a sliding piece to z-index 10). */
+   piece that slides past (the library lifts a sliding piece to z-index 10). The badge is
+   38% of the square wide, whatever the size of the board. */
 .badge {
+  --badge-size: 4.75cqw;
+
   position: absolute;
   z-index: 12;
   top: 3%;
   right: 3%;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 38%;
-  height: 38%;
-  border-radius: 50%;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.45);
-  color: #fff;
-  font-size: 11px;
-  font-size: 2.7cqw;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.04em;
   pointer-events: none;
 }
 
-.badge > svg {
-  width: 62%;
-  height: 62%;
-  stroke-width: 2.5;
+.badge > * {
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.45);
 }

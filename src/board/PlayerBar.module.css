@@ -1,0 +1,58 @@
+/* One line: the chip, the name and the lead in material. A name too long for the bar is
+   cut short, so that the bar never gets taller or wider than the board. */
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 32px;
+  color: var(--text-dim);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+/* The colour of the side: a small square, light or dark, with an edge that shows on the
+   background of the page as well as on a panel. */
+.chip {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px var(--border-strong);
+  transition: box-shadow var(--transition);
+}
+
+.white {
+  background: #f5f3ee;
+}
+
+.black {
+  background: #1b1a18;
+}
+
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color var(--transition);
+}
+
+/* The player to move: the name is as bright as text gets and the chip has a ring in the
+   accent colour. */
+.active {
+  color: var(--text);
+}
+
+.active .chip {
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 4px var(--accent);
+}
+
+.advantage {
+  flex: none;
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}

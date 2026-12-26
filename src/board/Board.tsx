@@ -11,7 +11,6 @@
 // `squareRenderer`. The promotion picker is ours as well: the library has none.
 //
 // A board never starts the engine and never decides what a move leads to.
-import { BookOpen } from 'lucide-react';
 import {
   useEffect,
   useId,
@@ -32,7 +31,6 @@ import {
 } from 'react-chessboard';
 import {
   isPromotion,
-  LABELS,
   legalDests,
   pieceAt,
   positionStatus,
@@ -46,6 +44,7 @@ import { useI18n } from '@/i18n/react';
 import { cx } from '@/lib/cx';
 import { ANIMATION_MS, useSettings } from '@/storage';
 import styles from './Board.module.css';
+import { LabelBadge } from './LabelBadge';
 import { boardPieces, type PieceCode } from './pieces';
 import { PromotionPicker, type PromotionPiece } from './PromotionPicker';
 import { playSound } from './sounds';
@@ -170,24 +169,6 @@ function useReducedMotion(): boolean {
     watchReducedMotion,
     () => window.matchMedia?.(REDUCED_MOTION).matches ?? false,
     () => false,
-  );
-}
-
-/**
- * A stand-in for the label badge of the board kit: a disc in the label's colour with its
- * glyph. It is decoration here; the label is named where the move is listed.
- */
-function CornerBadge({ label }: { label: Label }) {
-  const { glyph, color } = LABELS[label];
-  return (
-    <span
-      className={styles.badge}
-      data-badge={label}
-      style={{ background: color }}
-      aria-hidden="true"
-    >
-      {glyph === 'book' ? <BookOpen /> : glyph}
-    </span>
   );
 }
 
@@ -500,7 +481,12 @@ export function Board({
             <span className={styles.dot} data-hint="move" />
           ))}
         <div className={styles.piece}>{children}</div>
-        {badge && <CornerBadge label={badge} />}
+        {badge && (
+          // Decoration here: the label is named where the move is listed.
+          <span className={styles.badge} data-badge={badge} aria-hidden="true">
+            <LabelBadge label={badge} />
+          </span>
+        )}
       </div>
     );
   }
