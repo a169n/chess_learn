@@ -5,10 +5,12 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import { isPuzzleTheme } from '@/chess';
+import { LOCALES } from '@/i18n/config';
 import { LESSON_ORDER, UNITS, groupByUnit, inTeachingOrder } from './curriculum';
 import { LESSONS, getLesson, lessonsByUnit, nextLesson } from './index';
 import type { Lesson } from './schema';
-import { repeatedBoards, validateLesson } from './validate';
+import { textProblems } from './textRules';
+import { TEXT_LIMITS, repeatedBoards, validateLesson } from './validate';
 
 /** The units as the foundation plan lists them, each with its lessons in teaching order. */
 const UNIT_PLAN: [id: string, level: 0 | 1, en: string, ru: string, lessons: string[]][] = [
@@ -144,6 +146,15 @@ describe('the curriculum', () => {
       (lesson) => UNITS.find((unit) => unit.id === lesson.unit)?.level,
     );
     expect(levels).toEqual([...Array<number>(18).fill(0), ...Array<number>(18).fill(1)]);
+  });
+
+  test('has titles that a lesson can carry: each passes the rules for a title', () => {
+    const rules = { limit: TEXT_LIMITS.title, plain: true, notation: false };
+    for (const { id, title } of [...LESSON_ORDER, ...UNITS]) {
+      for (const lang of LOCALES) {
+        expect(textProblems(title[lang], lang, rules), `${id} (${lang})`).toEqual([]);
+      }
+    }
   });
 
   test('names only puzzle themes that exist', () => {
