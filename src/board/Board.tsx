@@ -94,7 +94,9 @@ export interface BoardProps {
   dests?: Map<Square, Square[]>;
   /**
    * Called once a move is chosen, with the piece for a promotion. The owner plays the move
-   * and passes the new `fen`; it returns false to refuse the move, and the piece goes back.
+   * and passes the new `fen` at once, in the same update; it returns false to refuse the
+   * move, and a piece that was dragged goes back. An owner that takes a dragged move and
+   * changes nothing leaves the board library waiting for a position that does not come.
    */
   onMove?: (move: BoardMove) => boolean | void;
   /** The move that led to the position: its two squares are marked. */
@@ -546,14 +548,13 @@ export function Board({
     squareRenderer: ({ square, children }) => renderSquare(square, children),
   };
 
-  const interactive = movable !== 'none' || onSquareClick !== undefined;
   const colors = { '--board-light': theme.light, '--board-dark': theme.dark } as CSSProperties;
 
   return (
     <div
       className={cx(
         styles.board,
-        interactive ? styles.interactive : styles.still,
+        movable === 'none' ? styles.still : styles.playable,
         onSquareClick && styles.clickable,
       )}
       ref={root}

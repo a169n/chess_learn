@@ -34,14 +34,16 @@
 
 /* A board that can be played on keeps every touch to itself: dragging a piece or tapping
    twice on a square neither scrolls nor zooms the page. */
-.interactive {
+.playable {
   touch-action: none;
 }
 
-/* A board that is only shown lets the page scroll under the finger, also from a piece.
-   The library gives each piece `touch-action: none` and a pointer cursor of its own. */
+/* A board on which nothing can be moved lets the page scroll under the finger, also from
+   a piece, to which the library gives `touch-action: none`. Two quick taps still do not
+   zoom the page: such a board may be one whose squares are tapped. */
+.still,
 .still [data-piece] {
-  touch-action: auto !important;
+  touch-action: manipulation !important;
 }
 
 /* The cursor says what a press will do; the square decides, not the piece on it. */
