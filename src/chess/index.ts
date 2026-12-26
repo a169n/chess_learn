@@ -10,6 +10,7 @@ export {
   isPromotion,
   kingSquare,
   legalDests,
+  normalizeFen,
   pieceAt,
   positionStatus,
   turnOf,

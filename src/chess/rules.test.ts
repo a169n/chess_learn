@@ -6,6 +6,7 @@ import {
   isPromotion,
   kingSquare,
   legalDests,
+  normalizeFen,
   pieceAt,
   positionStatus,
   turnOf,
@@ -148,7 +149,8 @@ describe('validateFen', () => {
   });
 
   test('accepts castling rights that the pieces do not allow, and ignores them', () => {
-    // Many FENs carry "KQkq" out of habit. The engine drops such rights too.
+    // Many FENs carry "KQkq" out of habit. The engine drops these rights too; it keeps some
+    // others that are dropped here, which rules.engine.test.ts shows.
     expect(validateFen('4k3/8/8/8/8/8/8/4K3 w KQkq - 0 1')).toEqual({ ok: true });
     expect(validateFen('4k3/8/8/8/3K4/8/8/7R w K - 0 1')).toEqual({ ok: true });
     expect(validateFen('r3k3/8/8/8/8/8/8/4K3 w kq - 0 1')).toEqual({ ok: true });
@@ -191,6 +193,88 @@ describe('validateFen', () => {
   test('ignores white space around the FEN and reads move number 0 as 1', () => {
     expect(validateFen(`  ${START_FEN}\n`).ok).toBe(true);
     expect(validateFen('4k3/8/8/8/8/8/8/4K3 w - - 0 0').ok).toBe(true);
+  });
+
+  test('takes any white space between the fields, also the kinds that pasted text brings', () => {
+    expect(validateFen(START_FEN.replaceAll(' ', '\t')).ok).toBe(true);
+    expect(validateFen(START_FEN.replaceAll(' ', '\u00a0')).ok).toBe(true); // no-break space
+    expect(validateFen(`\ufeff${START_FEN}`).ok).toBe(true); // byte order mark
+  });
+});
+
+describe('normalizeFen', () => {
+  test('gives back a FEN that is already written the usual way', () => {
+    expect(normalizeFen(START_FEN)).toBe(START_FEN);
+    expect(normalizeFen(FOOLS_MATE)).toBe(FOOLS_MATE);
+    expect(normalizeFen(CASTLING)).toBe(CASTLING);
+  });
+
+  test('fills in the fields that were left out', () => {
+    expect(normalizeFen('4k3/8/8/8/8/8/8/4K3 b')).toBe('4k3/8/8/8/8/8/8/4K3 b - - 0 1');
+    expect(normalizeFen('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq -')).toBe(AFTER_E4);
+  });
+
+  test('puts one space between the fields, whatever white space the text had', () => {
+    expect(normalizeFen(`\t ${AFTER_E4}\r\n`)).toBe(AFTER_E4);
+    expect(normalizeFen(AFTER_E4.replaceAll(' ', '  \n'))).toBe(AFTER_E4);
+    expect(normalizeFen(AFTER_E4.replaceAll(' ', '\u00a0'))).toBe(AFTER_E4); // no-break spaces
+    expect(normalizeFen(`\ufeff${AFTER_E4}`)).toBe(AFTER_E4); // a byte order mark
+    expect(normalizeFen(AFTER_E4.replaceAll(' ', '\u3000'))).toBe(AFTER_E4); // ideographic spaces
+  });
+
+  test('writes the castling rights in the order KQkq', () => {
+    expect(normalizeFen('r3k2r/8/8/8/8/8/8/R3K2R w qkQK - 0 1')).toBe(CASTLING);
+  });
+
+  test('leaves out castling rights that the pieces do not allow', () => {
+    // No rooks at all, and a rook on a8 only.
+    expect(normalizeFen('4k3/8/8/8/8/8/8/4K3 w KQkq - 0 1')).toBe('4k3/8/8/8/8/8/8/4K3 w - - 0 1');
+    expect(normalizeFen('r3k3/8/8/8/8/8/8/4K3 w kq - 0 1')).toBe('r3k3/8/8/8/8/8/8/4K3 w q - 0 1');
+    // The king has castled, and "KQ" was left in.
+    expect(normalizeFen('6k1/5ppp/8/8/8/8/5PPP/R5K1 w KQ - 0 1')).toBe(
+      '6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1',
+    );
+    // The rook stands beside its corner, not in it.
+    expect(normalizeFen('4k3/8/8/8/8/8/8/4K1R1 w K - 0 1')).toBe('4k3/8/8/8/8/8/8/4K1R1 w - - 0 1');
+    expect(normalizeFen('1r2k3/8/8/8/8/8/8/4K3 b q - 0 1')).toBe('1r2k3/8/8/8/8/8/8/4K3 b - - 0 1');
+  });
+
+  test('writes the en passant square only when a pawn can take there', () => {
+    expect(normalizeFen(EN_PASSANT)).toBe(EN_PASSANT);
+    // No black pawn stands beside the one on e4.
+    expect(normalizeFen('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1')).toBe(
+      AFTER_E4,
+    );
+    // No pawn has passed e6: a knight stands on e5.
+    expect(normalizeFen('4k3/8/8/3Pn3/8/8/8/4K3 w - e6 0 1')).toBe(
+      '4k3/8/8/3Pn3/8/8/8/4K3 w - - 0 1',
+    );
+    // Taking on d6 would leave the white king in check from the rook.
+    expect(normalizeFen('k7/8/8/K2pP2r/8/8/8/8 w - d6 0 2')).toBe(
+      'k7/8/8/K2pP2r/8/8/8/8 w - - 0 2',
+    );
+  });
+
+  test('writes the counters as plain numbers, and move number 0 as 1', () => {
+    expect(normalizeFen('4k3/8/8/8/8/8/8/4K3 w - - 0 0')).toBe('4k3/8/8/8/8/8/8/4K3 w - - 0 1');
+    expect(normalizeFen('4k3/8/8/8/8/8/8/4K3 b - - 007 012')).toBe(
+      '4k3/8/8/8/8/8/8/4K3 b - - 7 12',
+    );
+  });
+
+  test('is null for anything that is not a legal position', () => {
+    expect(normalizeFen(DRILL)).toBeNull();
+    expect(normalizeFen(OPPONENT_IN_CHECK)).toBeNull();
+    expect(normalizeFen('4k3/8/8/8/8/8/8/4K3')).toBeNull(); // a board alone
+    expect(normalizeFen('not a fen')).toBeNull();
+    expect(normalizeFen('')).toBeNull();
+  });
+
+  test('gives a FEN that it leaves as it is when asked again', () => {
+    const sloppy = '\u00a0r3k2r/8/8/8/3pP3/8/8/1R2K2R\tb\tkKqQ\te3\t00\t07\n';
+    const written = 'r3k2r/8/8/8/3pP3/8/8/1R2K2R b Kkq e3 0 7';
+    expect(normalizeFen(sloppy)).toBe(written);
+    expect(normalizeFen(written)).toBe(written);
   });
 });
 
@@ -791,6 +875,7 @@ describe('every function, on any text', () => {
   test.each(texts)('does not throw on %j', (text) => {
     expect(() => {
       validateFen(text);
+      normalizeFen(text);
       legalDests(text);
       applyMove(text, 'e4');
       applyMove(text, 'e2e4');

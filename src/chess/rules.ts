@@ -8,8 +8,12 @@
 //     only for positions that `validateFen` accepts and give an empty answer for the rest.
 // No function here throws, whatever text it is given.
 //
-// `fenFields`, `readPlacement`, `loadChess`, `normalizeFen` and `toMoveResult` are for the
-// other files of src/chess; they are not part of what '@/chess' offers.
+// A FEN from outside is read generously here, more so than the engine reads it. What goes
+// to the engine is therefore a position as this module writes it (`normalizeFen`), never
+// the text as it came.
+//
+// `fenFields`, `readPlacement`, `loadChess` and `toMoveResult` are for the other files of
+// src/chess; they are not part of what '@/chess' offers.
 import { Chess, SQUARES, type Move, type Square as ChessSquare } from 'chess.js';
 import type { Color, MoveInput, MoveResult, PieceSymbol, Square } from './types';
 
@@ -24,7 +28,11 @@ const SQUARE = /^[a-h][1-8]$/;
 // The pieces as FEN writes them: Black's in lower case, then White's in upper case.
 const PIECE_LETTERS = 'pnbrqkPNBRQK';
 
-/** The fields of a FEN as they are written, however many there are. */
+/**
+ * The fields of a FEN as they are written, however many there are. Any white space parts
+ * them, as JavaScript counts it: also a no-break space or a byte order mark, which come
+ * with text copied from a web page or read from a file. The engine knows fewer kinds.
+ */
 function writtenFields(fen: string): string[] {
   return typeof fen === 'string' ? fen.trim().split(/\s+/) : [''];
 }
@@ -87,12 +95,20 @@ const CASTLING_SQUARES: Record<string, { king: Square; rook: Square; color: Colo
  * The six fields of a legal position, tidied, or the reason in plain English why the FEN
  * is not one.
  *
- * Everything the engine refuses is refused here. That matters: the engine's program ends
- * for good when it is sent a position it refuses (`Position::set` in the source of the
- * vendored Stockfish; rules.engine.test.ts tries it). Tidied away is what the engine
- * drops quietly: castling rights and an en passant square that the pieces do not allow.
+ * Every position the engine refuses is refused here. That matters: the engine's program
+ * ends for good when it is sent a position it refuses (`Position::set` in the source of
+ * the vendored Stockfish; rules.engine.test.ts tries it).
+ *
+ * Tidied away are castling rights and an en passant square that the pieces do not allow.
  * chess.js would keep both and invent moves from them: a king that "castles" from d4
- * without a rook, an en passant capture of a knight.
+ * without a rook, an en passant capture of a knight. The engine drops them as well, but
+ * not every castling right that is dropped here. It also plays Chess960, and there "K"
+ * and "Q" mean castling with the outermost rook on that side of the king, which may
+ * stand on any square of its first rank but the corners. Here a right stays only while
+ * the king and the rook stand where they start a game of chess.
+ *
+ * So the text that is accepted here is not yet text for the engine; the tidied fields
+ * are. See `normalizeFen`.
  */
 function readPosition(fen: string): string[] | string {
   const written = writtenFields(fen).length;
@@ -184,9 +200,15 @@ export function loadChess(fen: string): Chess | null {
 }
 
 /**
- * The FEN of a legal position with all six fields, as chess.js writes it: without castling
- * rights that the pieces do not allow, and with the en passant square only when a pawn
- * can really capture there. null when the position is not legal.
+ * The FEN of a legal position as this module writes it, which is how chess.js writes it:
+ * all six fields with one space between them, the castling rights in the order KQkq and
+ * only those the pieces allow, the en passant square only when a pawn can really capture
+ * there. null when the position is not legal.
+ *
+ * This is the text to send to the engine for a position that came from outside (typed,
+ * pasted, read from a file or from the address of a page): the engine reads it just as
+ * this module does. That cannot be said of the text as it came, even when `validateFen`
+ * accepts it.
  */
 export function normalizeFen(fen: string): string | null {
   return loadChess(fen)?.fen() ?? null;
@@ -199,13 +221,20 @@ export function normalizeFen(fen: string): string | null {
  * only shown (a drill without kings, a first field alone) is not a position: `error`
  * says in plain English what is wrong.
  *
- * The last four fields may be left out. Castling rights and an en passant square that
- * the pieces do not allow are accepted and ignored, as the engine does; the positions
- * this module gives back are written without them.
+ * The text is read generously: the last four fields may be left out, any white space
+ * may part the fields, and castling rights and an en passant square that the pieces do
+ * not allow are accepted and ignored. The positions this module gives back are written
+ * without them.
  *
  * A FEN that fails must not be sent to the engine: it can end the engine's program. One
- * that passes is safe to send, and the positions this module gives back (`MoveResult.fen`,
- * `TreeNode.fen`, `ParsedGame.startFen`) are written just as the engine reads them.
+ * that passes must not be sent as it came either, because the engine reads less
+ * generously. White space that it does not know (a no-break space, a byte order mark)
+ * can end its program too, and some castling letters that are ignored here give it a
+ * right to castle (see `readPosition`). Send what `normalizeFen` makes of the text.
+ * That, and the legal positions this module writes itself (`MoveResult.fen`,
+ * `ParsedGame.startFen`, `TreeNode.fen`), are written just as the engine reads them.
+ * Only the root of a `GameTree` made from text that is not a legal position holds that
+ * text as it came; it fails here like any such text.
  */
 export function validateFen(fen: string): { ok: true } | { ok: false; error: string } {
   const loaded = load(fen);

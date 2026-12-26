@@ -17,6 +17,7 @@ import {
   loadOpeningBook,
   materialBalance,
   moveNumberLabel,
+  normalizeFen,
   parseGame,
   pieceAt,
   positionStatus,
@@ -82,6 +83,19 @@ describe('the chess core, as other modules use it', () => {
     expect(isPromotion(START_FEN, move.from, move.to)).toBe(false);
     expect(pieceAt(START_FEN, from)).toEqual({ type: 'p', color: 'w' });
     expect(applyMove(START_FEN, move)?.san).toBe('e4');
+  });
+
+  test('writes a FEN from elsewhere the way it may be sent to the engine', () => {
+    // 1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. d3 Nf6 5. Nc3 O-O 6. O-O, as some page showed it:
+    // with no-break spaces, and with "KQkq" although both kings have castled.
+    const pasted =
+      'r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1\u00a0b\u00a0KQkq\u00a0-\u00a04\u00a06';
+    expect(validateFen(pasted)).toEqual({ ok: true });
+    expect(normalizeFen(pasted)).toBe(
+      'r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1 b - - 4 6',
+    );
+    // A drill without kings is no position, so there is nothing to send.
+    expect(normalizeFen('8/8/8/8/3R4/8/8/8 w - - 0 1')).toBeNull();
   });
 
   test('looks positions up in an opening book', () => {
