@@ -77,8 +77,16 @@ interface Job {
   reject(error: Error): void;
 }
 
-function abortError(message = 'The search was aborted'): DOMException {
+/** What a search rejects with when it was aborted or its engine was stopped. */
+export function abortError(message = 'The search was aborted'): DOMException {
   return new DOMException(message, 'AbortError');
+}
+
+/** Whether a rejection means "aborted", which a caller that aborted on purpose can ignore. */
+export function isAbortError(error: unknown): boolean {
+  return (
+    typeof error === 'object' && error !== null && 'name' in error && error.name === 'AbortError'
+  );
 }
 
 function toError(thrown: unknown): Error {

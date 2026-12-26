@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest';
-import { Engine } from './engine';
+import { Engine, isAbortError } from './engine';
 import { answerSearches, createFakeTransport, stubEngineWorker, type FakeScript } from './testing';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -548,6 +548,23 @@ describe('aborting a search', () => {
     expect(removed.mock.calls.map((call) => call[1])).toEqual(
       added.mock.calls.map((call) => call[1]),
     );
+  });
+});
+
+describe('isAbortError', () => {
+  test('tells a search that was aborted from one that failed', async () => {
+    const { engine } = await start();
+    const controller = new AbortController();
+    const aborted = engine.analyse(START, { depth: 5, signal: controller.signal });
+    controller.abort();
+
+    expect(isAbortError(await aborted.catch((reason: unknown) => reason))).toBe(true);
+    expect(isAbortError(new DOMException('stopped', 'AbortError'))).toBe(true);
+    expect(isAbortError(new Error('the worker crashed'))).toBe(false);
+    expect(isAbortError(new DOMException('no', 'NotAllowedError'))).toBe(false);
+    expect(isAbortError('AbortError')).toBe(false);
+    expect(isAbortError(undefined)).toBe(false);
+    expect(isAbortError(null)).toBe(false);
   });
 });
 
