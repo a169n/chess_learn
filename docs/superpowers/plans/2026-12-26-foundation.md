@@ -38,6 +38,62 @@
 - **react-chessboard 5.12.4.** `options.position` must be a FEN string (`'start'` crashes it). It renders 64 `[data-square]` elements and `[data-piece]` pieces, also under happy-dom.
 - **Playwright.** The default test timeout is 30 s; a test that waits for the engine sets `test.setTimeout(60_000)`.
 
+## As built: Tasks 1 to 5 (read before Tasks 6 and 7 and before any feature)
+
+Tasks 1 to 5 are merged. Where this plan and the code differ, the code wins: read the module's `index.ts` and the comments at the top of its files. What later work most needs to know:
+
+**Pages and React**
+
+- A page is `src/pages/[lang]/<name>.astro`: `export const getStaticPaths = langStaticPaths;` (from `@/i18n`), then `<BaseLayout lang title description path="<name>">` around one component, `<XPage lang={lang} client:only="react" />`. Developer pages add `noindex`. `src/pages/[lang]/dev/ui.astro` is the pattern.
+- `BaseLayout` owns `<main>`; a page component never renders another one. `<main>` has no padding. Pages of text or cards put their content in `<div class="container">` (1120 px) or `class="container narrow"` (720 px).
+- The page component wraps itself in `<AppShell lang={lang}>` (see the comment in `src/ui/AppShell.tsx`); React context does not pass from one island to another. `useI18n()` and `useToast()` throw outside it, and `Modal`, `Spinner` and toasts need it, also in unit tests: render inside `<AppShell lang="en">`. A component that crashes inside `AppShell` shows "Something went wrong" instead of throwing.
+- The global reset removes all margins and leaves a plain `<button>` looking like text: use the UI kit's controls and set the spacing yourself.
+- Layout numbers: `--header-height` is 56 px from 900 px wide; below 900 px the header has two rows and is 102 px high; the header is not sticky; the footer is about 57 px on a desktop.
+- UI kit beyond this plan's list: `LinkButton` (a link that looks like a button; a button inside a link is invalid HTML), `aria-label` on `Select`, `Slider` and `ProgressBar`, `disabled` on `Toggle`, `Select` and `Slider`. Helpers: `cx` (`@/lib/cx`), `SECTIONS` and `sectionOf` (`@/components/nav`).
+
+**Languages**
+
+- `plural` lives in `src/i18n/plural.ts`; dictionary files import it from `'../plural'` (importing it from the index makes an import cycle).
+- A Russian dictionary string has a no-break space (`\u00A0`) after the one-letter words в, к, с, о, у, и, а. `src/i18n/index.test.ts` fails otherwise and names the key. Text built by a function is not checked: pass it through `tieShortWords` (`@/lib/typography`, Task 7).
+- In unit tests take Russian names from the dictionary: Testing Library's `getByRole(…, { name })` does not match a plain space against a no-break space (Playwright does).
+- `e2e/shell.spec.ts` pins the wording of `common` (navigation labels, the footer promise) and expects a visible `h1` on every page it lists.
+
+**Chess core (`@/chess`)**
+
+- `validateFen` refuses everything the engine refuses: no side to move, a missing or extra king, a king that can be captured, a pawn on the first or last rank, piece counts no game can reach. Castling rights or an en passant square that the pieces do not allow are accepted and ignored.
+- `normalizeFen(text)` writes a legal position in normal form (six fields, impossible rights dropped) and returns any other text unchanged.
+- For a position that is not legal (a drill without kings, a first field alone): `pieceAt`, `turnOf`, `isPromotion`, `materialBalance` and `epdOf` read it (White to move when no side is given); `legalDests` is empty; `applyMove` is `null`; `kingSquare` is `null`.
+- `applyMove(fen, text)` reads SAN strictly but takes `+`, `#`, `!` and `?` as optional. To require SAN exactly as chess.js writes it, compare `applyMove(fen, san)?.san` with the text.
+- `positionStatus(fen).legalMoveCount` counts a promotion four times; `legalDests` lists the promotion square once. A list of legal UCI moves needs the four suffixes where `isPromotion` is true.
+- `GameTree` is changed in place and notifies nobody. `get(id)` throws for an unknown or removed id: move the current id to the parent before `remove`. `TreeNode.ply` counts half-moves from the start of the game.
+- `LABELS.theory.glyph` is the word `book`, not a character: that label is drawn with a book icon.
+- `loadOpeningBook()` fetches `data/openings.json` (550 kB, about 100 kB compressed) and rejects with `Error('openings-unavailable')`.
+
+**Engine (`@/engine`)**
+
+- **Never send the engine a position that is not legal.** The vendored engine ends its program for good on a position it refuses. `Engine.analyse`, `EnginePool.analyseMany` and `useAnalysis` send the text they are given. Pass only what the chess core wrote: `normalizeFen(text)` once `validateFen(text).ok`, `MoveResult.fen`, `TreeNode.fen` of a legal position, `ParsedGame.startFen`. Never pass text a user typed, and never a drill position. Where a position may not be legal, keep the engine off: `useAnalysis(validateFen(fen).ok ? normalizeFen(fen) : null, …)`.
+- `analyse()` rejects when the engine refuses a position; `useAnalysis` then reports the status `error` and starts a new engine on its next use. `isAbortError(error)` tells an abort from a failure.
+- `AnalysisResult.bestmove` is not always `lines[0].pv[0]` (a weakened engine plays another move): use `bestmove` for the move to play and `lines` for the evaluation. `onInfo` is called once per finished depth with the whole set of lines.
+- `analyse()` without a limit searches to `DEFAULT_DEPTH` (20). Here depth 10 takes about 25 ms, depth 14 with two lines about 250 ms, depth 18 about 2 s, depth 22 about 6 s. One engine holds about 65 MB; `useAnalysis` gives the page's engine up when no component has analysis switched on.
+- Tests: `@/engine/testing` has `createFakeTransport(script)`, `answerSearches(fn)`, `stubEngineWorker(script)` (happy-dom has no `Worker`; call `restore()` afterwards) and `createNodeTransport()` for the real engine in Node: `Engine.create({ transport: createNodeTransport() })`, then `engine.terminate()`; never send `quit`. Updates from `useAnalysis` arrive up to 150 ms late: wait for `done` before asserting lines.
+
+**Storage (`@/storage`)**
+
+- `getSettings()` and `DEFAULT_SETTINGS` are frozen. `updateSettings` ignores values that are not allowed. `Settings` has no language: the language is in the address.
+- `db` works from memory under happy-dom with no setup. Settings and rows live as long as the module: reset between tests with `updateSettings(DEFAULT_SETTINGS)`, `await db.clear()` and `localStorage.clear()`.
+- `StoredGame.createdAt` is the time the game was saved (`Date.now()`); the day a game was played belongs in its PGN headers.
+
+**Tests and tools**
+
+- Phone overflow check: compare `document.documentElement.scrollWidth` with `document.documentElement.clientWidth`. In the phone project `window.innerWidth` grows with a page that is too wide, so a check against it cannot fail.
+- happy-dom: a CSS Module import gives a class name for any key and applies no styles; `clientWidth` is 0; `scrollIntoView` exists and does nothing; `localStorage` is a Proxy (`vi.spyOn(localStorage, 'setItem')` works; undo it with `spy.mockRestore()`); no `storage` event fires by itself. A test file runs in Node with the comment `// @vitest-environment node`.
+- `npm run verify` builds `dist/` at base `/`. To look at the real site, rebuild with `BASE_PATH=/chess_learn/ npm run build` and serve it with `ASTRO_PREVIEW_BACKGROUND=0 npx astro preview --port <port>`.
+- `ss` and `netstat` are not installed: check a port with `curl` or `lsof -nP -iTCP:<port> -sTCP:LISTEN`.
+- Node's `fetch` ignores the proxy: run data scripts as `NODE_USE_ENV_PROXY=1 node scripts/<name>.mjs`.
+- `React.FormEvent` is deprecated in the installed React types: type a submit handler with `SubmitEvent` from `react`, as `src/features/dev/EngineDemo.tsx` does.
+- Astro: React components without hooks or context (icons, `Card`, `Badge`, `Button`, `LinkButton`, `ProgressBar`) render as static HTML in `.astro` files with no client directive. `astro preview` answers unknown paths with `404.html` and status 404.
+- Playwright: the phone project reports `(hover: none)` and `(pointer: coarse)`; hover styles belong inside `@media (hover: hover)`. `page.clock.install()` and `fastForward()` test long timeouts without waiting.
+
 ## Review Focus
 
 1. **Non-root base path.** Under `/chess_learn/`, the engine worker, its `.wasm`, piece images, fonts and data files must all load. Tests: Task 1 smoke test, Task 5 engine page test, Task 6 piece-image test, all run under the base path.
@@ -548,10 +604,11 @@ Run `npm run test:engine`; it must pass.
 - Create: `public/pieces/kaneo/{wK,wQ,wR,wB,wN,wP,bK,bQ,bR,bB,bN,bP}.svg` (from `https://raw.githubusercontent.com/Kadagaden/chess-pieces/master/chess_kaneo/`), credited in `THIRD_PARTY_NOTICES.md` (Kaneo by Kadagaden, CC BY 4.0)
 - Create: `src/pages/[lang]/dev/board.astro`, `src/features/dev/BoardDemo.tsx`
 - Modify: `src/i18n/en/board.ts`, `src/i18n/ru/board.ts`
+- Modify: `src/ui/Select.module.css`, `src/features/dev/UiDemo.tsx`, `e2e/shell.spec.ts` (the `Select` chore below)
 - Test: `src/board/*.test.tsx`, `e2e/board.spec.ts`, `e2e/helpers.ts`
 
 **Interfaces:**
-- Consumes: Task 2 (`useI18n`, `AppShell`, UI kit, tokens), Task 3 (`useSettings`, `ANIMATION_MS`), Task 4 (`legalDests`, `isPromotion`, `applyMove`, `positionStatus`, `pieceAt`, `turnOf`, `GameTree`, `TreeNode`, `MoveResult`, `formatSan`, `sanPiece`, `moveNumberLabel`, `Label`, `LABELS`), Task 5 (`Score`, `InfoLine`, `LiveAnalysis`, `formatScore`, `scoreWinPercent`, `useAnalysis`).
+- Consumes: Task 2 (`useI18n`, `AppShell`, `BaseLayout`, `langStaticPaths`, UI kit, tokens), Task 3 (`useSettings`, `ANIMATION_MS`), Task 4 (`legalDests`, `isPromotion`, `applyMove`, `positionStatus`, `pieceAt`, `turnOf`, `kingSquare`, `validateFen`, `normalizeFen`, `GameTree`, `TreeNode`, `MoveResult`, `formatSan`, `sanPiece`, `moveNumberLabel`, `Label`, `LABELS`), Task 5 (`Score`, `InfoLine`, `LiveAnalysis`, `formatScore`, `scoreWinPercent`, `useAnalysis`). Read "As built: Tasks 1 to 5" above first.
 - Produces:
 
 ```ts
@@ -587,9 +644,14 @@ export function LabelBadge(props: { label: Label; size?: number }): JSX.Element;
 export type SoundKind = 'move' | 'capture' | 'castle' | 'check' | 'promote' | 'end' | 'illegal';
 export function playSound(kind: SoundKind): void;     // respects the sound and volume settings; silent until the first user gesture
 export function soundFor(move: MoveResult): SoundKind;   // checkmate → 'end', check → 'check', promotion → 'promote', castle → 'castle', capture → 'capture', else 'move'
-export interface GameTreeState { tree: GameTree; currentId: string; node: TreeNode; fen: string; lastMove: { from: Square; to: Square } | null; goTo(id: string): void; first(): void; prev(): void; next(): void; last(): void; play(move: BoardMove | string): TreeNode | null; reset(tree?: GameTree): void }
+export interface GameTreeState { tree: GameTree; currentId: string; node: TreeNode; fen: string; lastMove: { from: Square; to: Square } | null; goTo(id: string): void; first(): void; prev(): void; next(): void; last(): void; play(move: BoardMove | string): TreeNode | null; remove(id?: string): void; reset(tree?: GameTree): void }
 export function useGameTree(initial?: GameTree): GameTreeState;
 ```
+
+- `useGameTree`: `GameTree` is changed in place, so the hook re-renders its owner after every change it makes. `remove(id)` removes that move (the current one when no id is given) and everything after it; when the current move is inside the removed part, the current move becomes the removed move's parent first; removing the root does nothing.
+- Engine safety: a board component never starts the engine. The demo page gives `useAnalysis` the position only while `validateFen(fen).ok`, as `normalizeFen(fen)`; with `?dests=free`, or any other position that is not legal, its engine switch is disabled and the engine stays off.
+- `LabelBadge`: a round badge in the label's colour with its glyph. `theory`, whose glyph is the word `book`, shows a book icon from lucide-react instead of text. Every badge has the label's name as its accessible name.
+- `Select` chore (the UI kit, seen in Task 2's review): a `Select` without a label that is stretched by a grid cell or a column flex container keeps its arrow at the far edge of the cell, outside the list. Make the list fill its control (`flex: 1 1 auto` on the `select`), show the case on the UI kit page, and add an end-to-end test to `e2e/shell.spec.ts` that the arrow's box lies inside the list's box.
 
 - The board is presentational: it shows `fen` and reports moves. The owner applies the move and passes the new `fen` back.
 - The board shows any placement, including lesson drills that are not legal positions (no kings): it reads the pieces from the FEN's first field, shows no check glow there, offers only the moves in `dests`, and asks for a promotion piece whenever `isPromotion` is true and auto-queen is off (with auto-queen on it reports `promotion: 'q'`).
@@ -599,12 +661,12 @@ export function useGameTree(initial?: GameTree): GameTreeState;
 - Behaviour, all from spec section 6: square colours from the board-theme setting; coordinates inside the board when the setting is on; yellow overlay on `lastMove` squares and on the selected square; red glow on the king's square when the side to move is in check; a dot on empty legal destinations and a ring on capturable ones when the setting is on; click a piece then a destination, or drag; tapping another own piece changes the selection; right-click marks and right-drag arrows with the modifier colours, cleared by a left click; the promotion picker when `isPromotion` is true and auto-queen is off; animation length from the setting; `prefers-reduced-motion` turns animation off.
 - `MoveList`: `mainline` mode is two columns with move numbers; `tree` mode renders variations inline in parentheses. Moves are written in the notation setting: figurine style draws the piece icon from the current piece set followed by the rest of the SAN. The current move is highlighted and scrolled into view. A label, when given, shows its badge beside the move.
 - `EvalBar`: white fills from the bottom (from the top when the board is flipped) to `scoreWinPercent` percent, animated; the number shown is `formatScore`.
-- `GameNav` with `keyboard` on listens for Left, Right, Up (first), Down (last) and `f` (flip), ignoring keys typed into inputs.
+- `GameNav` with `keyboard` on listens for Left, Right, Up (first), Down (last) and `f` (flip). It ignores keys typed into an input, a textarea, a select or an editable element, and keys pressed with Alt, Ctrl or Cmd held (those belong to the browser).
 - Sounds are synthesised with Web Audio; there are no audio files.
-- Demo page `/{lang}/dev/board/` (`noindex`): a free-play board (`movable: 'both'`) starting from `?fen=` or the start position, laid out with `BoardLayout`, with `useGameTree`, `PlayerBar`s, `MoveList` in `tree` mode, `GameNav`, an `EvalBar` and `EngineLines` fed by `useAnalysis` behind a toggle, the current FEN in `[data-testid="fen"]`, and the board inside `[data-testid="board"]`. `?dests=free` switches it to a drill: the position is taken as it is and every piece moves by the plain movement pattern passed in `dests` (a small local helper in the demo), which shows that a board without kings works.
+- Demo page `/{lang}/dev/board/` (`noindex`): a free-play board (`movable: 'both'`) starting from `?fen=` or the start position, laid out with `BoardLayout`, with `useGameTree`, `PlayerBar`s, `MoveList` in `tree` mode, `GameNav`, an `EvalBar` and `EngineLines` fed by `useAnalysis` behind a toggle, a "Delete from here" button (`remove()`), the current FEN in `[data-testid="fen"]`, and the board inside `[data-testid="board"]`. `?dests=free` switches it to a drill: the position is taken as it is and every piece moves by the plain movement pattern passed in `dests` (a small local helper in the demo), which shows that a board without kings works.
 - Fill `board` in both dictionaries: flip board, first, previous, next, last move, promote to (queen, rook, bishop, knight), cancel, evaluation, engine status (off, loading, depth), and screen-reader text for a move.
 
-- [ ] **Step 1: Write failing component tests**: `soundFor` for each case; `EvalBar` shows `+1.3` for `{ type: 'cp', value: 130 }` and `M3` for mate, with the white part taller than half; `MoveList` renders `1.` `e4` `e5` in mainline mode, calls `onSelect` with the node id, marks the current move with `aria-current`, renders a badge when a label is given, and writes `Кf3` when the notation setting is `russian`; `useGameTree` plays moves, steps back and forward, and starts a variation when a different move is played from an earlier node; `PromotionPicker` offers four pieces and cancel; `LabelBadge` renders the glyph from `LABELS`; `EngineLines` writes `1. e4 e5 2. ♘f3` for the line `e2e4 e7e5 g1f3` from the start position, shows `+0.3` for 30 centipawns and calls `onPlay(['e2e4', 'e7e5'])` when the second move is clicked; `PlayerBar` shows `+3` only when the advantage is positive; `Board` renders a rook on d4 for `8/8/8/8/3R4/8/8/8` without throwing.
+- [ ] **Step 1: Write failing component tests**: `soundFor` for each case; `EvalBar` shows `+1.3` for `{ type: 'cp', value: 130 }` and `M3` for mate, with the white part taller than half; `MoveList` renders `1.` `e4` `e5` in mainline mode, calls `onSelect` with the node id, marks the current move with `aria-current`, renders a badge when a label is given, and writes `Кf3` when the notation setting is `russian`; `useGameTree` plays moves, steps back and forward, starts a variation when a different move is played from an earlier node, and `remove()` on the second of three moves leaves one move and makes it the current one; `PromotionPicker` offers four pieces and cancel; `LabelBadge` renders the glyph from `LABELS`, and for `theory` an icon and not the word `book`; `GameNav` with `keyboard` calls `onPrev` for ArrowLeft, and does not for Alt+ArrowLeft or for ArrowLeft typed into an input; `EngineLines` writes `1. e4 e5 2. ♘f3` for the line `e2e4 e7e5 g1f3` from the start position, shows `+0.3` for 30 centipawns and calls `onPlay(['e2e4', 'e7e5'])` when the second move is clicked; `PlayerBar` shows `+3` only when the advantage is positive; `Board` renders a rook on d4 for `8/8/8/8/3R4/8/8/8` without throwing.
 
 - [ ] **Step 2: Run, fail, implement, run, pass.**
 
@@ -623,7 +685,9 @@ test('right-drag draws an arrow', async ({ page }) => { /* desktop only: one mor
 test('tap to move on a phone without scrolling', async ({ page }) => { /* mobile only: tap e2, tap e4, FEN changed, window.scrollY unchanged */ });
 test('move list and arrows keys', async ({ page }) => { /* play e4 e5, press ArrowLeft, FEN shows the position after e4 */ });
 test('a board without kings works', async ({ page }) => { /* open ?fen=8/8/8/8/3R4/8/8/8&dests=free, click d4 then d8, FEN starts with '3R4/' */ });
-test('the board fits the screen', async ({ page }) => { /* both projects: the board's box is square, inside the viewport width, and on desktop its bottom edge is inside the viewport height */ });
+test('the board fits the screen', async ({ page }) => { /* both projects: the board's box is square, inside the viewport width, and on desktop its bottom edge is inside the viewport height; documentElement.scrollWidth equals documentElement.clientWidth */ });
+test('the engine stays off for a position that is not legal', async ({ page }) => { /* open ?fen=8/8/8/8/3R4/8/8/8&dests=free: the engine switch is disabled and no worker is started */ });
+test('delete from here', async ({ page }) => { /* play e4 e5 Nf3, step back once, use the demo's "Delete from here" button: the move list holds e4 only and the FEN is the position after e4 */ });
 ```
 
 - [ ] **Step 5: Run `npm run verify` and `npm run test:e2e`; commit.**
@@ -636,13 +700,13 @@ Runs in parallel with Task 6; needs only Task 4.
 
 **Files:**
 - Read first: `docs/lessons/writing-guide.md` (the rules every lesson follows, and the course outline)
-- Create: `src/chess/freeMoves.ts`, `src/chess/puzzleThemes.ts`, `src/content/lessons/schema.ts`, `src/content/lessons/validate.ts`, `src/content/lessons/curriculum.ts`, `src/content/lessons/index.ts`, `src/content/lessons/data/the-rook.ts` (one real lesson, as the model for the others), `src/content/lessons/check.lessons.ts`, `vitest.lessons.config.ts`
+- Create: `src/chess/freeMoves.ts`, `src/chess/puzzleThemes.ts`, `src/lib/typography.ts`, `src/content/lessons/schema.ts`, `src/content/lessons/validate.ts`, `src/content/lessons/text.ts`, `src/content/lessons/curriculum.ts`, `src/content/lessons/index.ts`, `src/content/lessons/data/the-rook.ts` (one real lesson, as the model for the others), `src/content/lessons/check.lessons.ts`, `vitest.lessons.config.ts`
 - Modify: `package.json` (add the script `lessons:check`)
 - Modify: `src/chess/index.ts` (export `freeMoves` and `puzzleThemes`)
-- Test: `src/chess/freeMoves.test.ts`, `src/chess/puzzleThemes.test.ts`, `src/content/lessons/validate.test.ts`, `src/content/lessons/lessons.test.ts`
+- Test: `src/chess/freeMoves.test.ts`, `src/chess/puzzleThemes.test.ts`, `src/lib/typography.test.ts`, `src/content/lessons/validate.test.ts`, `src/content/lessons/text.test.ts`, `src/content/lessons/lessons.test.ts`
 
 **Interfaces:**
-- Consumes: Task 4 (`Square`, `validateFen`, `applyMove`, `positionStatus`, `legalDests`).
+- Consumes: Task 2 (`Lang`), Task 4 (`Square`, `validateFen`, `normalizeFen`, `applyMove`, `positionStatus`, `legalDests`), Task 5 for the check script only (`Engine`, `createNodeTransport` from `@/engine/testing`). Read "As built: Tasks 1 to 5" above first.
 - Produces:
 
 ```ts
@@ -687,6 +751,13 @@ export function minMovesToCollect(placement: string, piece: Square, targets: Squ
 export const TEXT_LIMITS: { title: 48; summary: 140; explain: 480; prompt: 200; hint: 180; success: 240; wrong: 180; option: 90; choiceExplain: 280 };   // characters, per language
 export function validateLesson(lesson: Lesson): string[];        // problems in plain words, each naming the step number; empty when valid
 
+// src/lib/typography.ts
+export function tieShortWords(text: string): string;   // Russian typography: the space after a one-letter word (а, в, и, к, о, с, у, я, in either case) and the space before a dash (— or –) become no-break spaces, so that neither is left alone at the end or the start of a line
+
+// src/content/lessons/text.ts — how a lesson text is shown; the lesson player renders these runs, never raw HTML
+export interface TextRun { text: string; bold: boolean }
+export function parseText(text: string, lang: Lang): TextRun[][];   // paragraphs (split at blank lines) of runs (split at **bold**); a single line break counts as a space; Russian text goes through tieShortWords
+
 // src/content/lessons/curriculum.ts
 export const UNITS: Unit[];
 export const LESSON_ORDER: { id: string; unit: string }[];        // all 36 ids in teaching order
@@ -703,8 +774,8 @@ export function nextLesson(id: string): Lesson | undefined;
   - Level 0: `board-and-pieces` (the-board, the-rook, the-bishop, the-queen, the-king, the-knight, the-pawn); `capture-and-defence` (capturing, attack-and-defence); `check-and-mate` (check, checkmate, mate-in-one, stalemate-and-draws); `special-moves` (castling, en-passant, promotion); `values-and-notation` (piece-values, notation).
   - Level 1: `basic-mates` (two-rook-mate, queen-mate, rook-mate, back-rank-mate, mating-patterns); `tactics` (hanging-pieces, the-fork, the-pin, the-skewer, discovered-attack, double-check, removing-the-defender); `opening-principles` (control-the-centre, develop-your-pieces, king-safety, opening-mistakes); `winning-won-games` (trade-when-ahead, the-passed-pawn).
   - Unit titles in both languages: Board and pieces / Доска и фигуры; Capture and defence / Взятие и защита; Check and mate / Шах и мат; Special moves / Особые ходы; Values and notation / Ценность фигур и запись ходов; Basic checkmates / Простые маты; Tactics / Тактика; Opening principles / Принципы дебюта; Winning won games / Реализация преимущества.
-- `validateLesson` reports: an id that is not kebab-case or not in `LESSON_ORDER`; fewer than 5 or more than 12 steps; any empty text; Russian text without Cyrillic letters or English text with them; `move` and `line` boards that fail `validateFen`; other boards whose placement field is malformed; an `accept` or `wrong` move that is illegal, or a `wrong` move that is also accepted; `anyMate` when no legal move mates; a `line` with an even number of moves or an illegal move; a `collect` whose `piece` square is empty, whose targets are occupied, or which cannot be done within `maxMoves`; an empty or off-board `select` answer; a `choice` with fewer than two or more than four options or an answer out of range; arrows or squares off the board; a text longer than its entry in `TEXT_LIMITS`; formatting other than `**bold**` in matched pairs and blank lines between paragraphs (a backtick, a `#` at the start of a line, `](`, `<`, `>`, `_`, a single `*`); a `puzzleTheme` that is not in `PUZZLE_THEMES`; more than two `explain` steps at the start, two `explain` steps in a row later, or fewer than half of the steps being exercises.
-- Lesson authors' check: `LESSONS=the-rook,the-fork npm run lessons:check` (no `LESSONS` = every lesson). It runs `vitest run --config vitest.lessons.config.ts`, whose only file is `src/content/lessons/check.lessons.ts`. For each named lesson it imports only that lesson's file (`./data/<id>.ts`, so a half-written lesson by someone else cannot break the run), fails with the list from `validateLesson`, and then prints an engine report: with the vendored engine in Node at depth 14 and five lines, for every `move` step and every learner move of a `line`: the engine's best move; for each accepted move its loss in win percentage against the best; and under "possible missing answers" every move that is not accepted and loses less than 3 points against the best. The engine report informs the author and the reviewers; only validation problems fail the run.
+- `validateLesson` reports: an id that is not kebab-case or not in `LESSON_ORDER`; fewer than 5 or more than 12 steps; any empty text; Russian text without Cyrillic letters or English text with them; `move` and `line` boards that fail `validateFen`; other boards whose placement field is malformed; an `accept` or `wrong` move that is illegal or not written exactly as chess.js writes it (`applyMove(fen, san)?.san` must equal the text, so a missing `+` or `#` is reported), or a `wrong` move that is also accepted; `anyMate` when no legal move mates; a `line` with an even number of moves, an illegal move or a move not written exactly as chess.js writes it; a `collect` whose `piece` square is empty, whose targets are occupied, or which cannot be done within `maxMoves`; an empty or off-board `select` answer; a `choice` with fewer than two or more than four options or an answer out of range; arrows or squares off the board; a text longer than its entry in `TEXT_LIMITS`; formatting other than `**bold**` in matched pairs and blank lines between paragraphs (a backtick, a `#` at the start of a line, `](`, `<`, `>`, `_`, a single `*`); a no-break space or a tab typed into a text (authors write plain spaces; `parseText` ties the short words); a `puzzleTheme` that is not in `PUZZLE_THEMES`; more than two `explain` steps at the start, two `explain` steps in a row later, or fewer than half of the steps being exercises.
+- Lesson authors' check: `LESSONS=the-rook,the-fork npm run lessons:check` (no `LESSONS` = every lesson). It runs `vitest run --config vitest.lessons.config.ts`, whose only file is `src/content/lessons/check.lessons.ts`. For each named lesson it imports only that lesson's file (`./data/<id>.ts`, so a half-written lesson by someone else cannot break the run), fails with the list from `validateLesson`, and then prints an engine report. The engine is `Engine.create({ transport: createNodeTransport() })`, ended with `engine.terminate()`; it is given only positions that passed `validateFen`, written by `normalizeFen` or by `applyMove`, because it ends its program on anything else. At depth 14 and five lines, for every `move` step and every learner move of a `line`: the engine's best move; for each accepted move its loss in win percentage against the best; and under "possible missing answers" every move that is not accepted and loses less than 3 points against the best. The engine report informs the author and the reviewers; only validation problems fail the run.
 - `the-rook` is a complete lesson of 7 to 9 steps in both languages, using `explain`, `collect`, `select`, `move` and `choice`. It follows `docs/lessons/writing-guide.md` to the letter, because 35 more lessons will be modelled on it.
 
 - [ ] **Step 1: Write failing tests**
@@ -724,6 +795,16 @@ expect(minMovesToCollect('8/8/8/8/3R4/8/8/8', 'd4', ['d8', 'h8'])).toBe(2);
 expect(minMovesToCollect('8/8/8/8/3B4/8/8/8', 'd4', ['d5'])).toBeNull();        // wrong colour square
 // validateLesson: the sample lesson is valid ([]); a copy with accept: ['Qh9'] reports the step; a copy with swapped en/ru text reports it; a collect with maxMoves 1 for two far targets reports it;
 // a prompt of 201 characters reports it; a text with a backtick or an unmatched ** reports it; puzzleTheme: 'forks' reports it; three explain steps at the start report it
+// typography
+expect(tieShortWords('Ладья ходит в любую сторону и бьёт — так же.')).toBe('Ладья ходит в\u00A0любую сторону и\u00A0бьёт\u00A0— так же.');
+expect(tieShortWords('К королю. А ферзь?')).toBe('К\u00A0королю. А\u00A0ферзь?');
+expect(tieShortWords('тоска и скука')).toBe('тоска и\u00A0скука');                 // only whole one-letter words
+expect(tieShortWords('и в доме')).toBe('и\u00A0в\u00A0доме');
+// text
+expect(parseText('A **rook** moves in straight lines.\n\nIt cannot jump.', 'en')).toEqual([[{ text: 'A ', bold: false }, { text: 'rook', bold: true }, { text: ' moves in straight lines.', bold: false }], [{ text: 'It cannot jump.', bold: false }]]);
+expect(parseText('Ладья ходит\nв любую сторону.', 'ru')).toEqual([[{ text: 'Ладья ходит в\u00A0любую сторону.', bold: false }]]);
+expect(parseText('A rook.', 'en')).toEqual([[{ text: 'A rook.', bold: false }]]);   // English is left as written
+// validateLesson, more: accept: ['Rd8'] where chess.js writes 'Rd8#' reports the step; a text with a no-break space reports it
 // puzzleThemes: PUZZLE_THEMES has 32 unique entries; isPuzzleTheme('fork') is true and isPuzzleTheme('forks') is false
 // lessons: one test per lesson named `lesson <id> is valid`; ids are unique; every id is in LESSON_ORDER; LESSON_ORDER has 36 entries and every unit id exists in UNITS
 ```

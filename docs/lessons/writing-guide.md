@@ -43,6 +43,7 @@ Level 0: someone who has never played chess. Level 1: someone who knows how the 
 - Name squares in lowercase: e4. In Level 0 describe moves in words ("move the rook to d8", «пойдите ладьёй на d8»); the lesson on notation comes at the end of Level 0. In Level 1 short notation is welcome in text: English with K, Q, R, B, N (`Qh5`, `Nxe5`), Russian with Кр, Ф, Л, С, К (`Фh5`, `К:e5`), castling `0-0` and `0-0-0` in both.
 - Do not mention buttons or other parts of the screen. Say what to do on the board: "Move…", "Select every square…", "Choose…".
 - English uses British spelling: centre, defence, colour, practise (verb).
+- Type ordinary spaces, and a long dash (—) with a space on each side. Do not type no-break spaces or tabs: the site ties short Russian words and dashes to their neighbours itself, and the check refuses them.
 
 ## Russian
 

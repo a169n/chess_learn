@@ -10,6 +10,10 @@ Rules for all features:
 - Logic lives in plain modules with unit tests; components stay thin. End-to-end tests cover the main path on desktop and phone sizes, and never depend on a third-party host (mock network calls with `page.route`).
 - Every screen with a board uses `BoardLayout` from the board kit, so that all of them share one layout, and the end-to-end helpers in `e2e/helpers.ts`.
 - No new dependencies.
+- Read "As built: Tasks 1 to 5" in `2026-12-26-foundation.md` before planning. Three of its rules decide whether a feature works at all:
+  - The engine gets only legal positions that the chess core wrote (`normalizeFen` after `validateFen`, `MoveResult.fen`, `TreeNode.fen`, `ParsedGame.startFen`). A position it refuses ends its program. Text from a user or from an address goes through `validateFen` first and is refused in plain words when it fails.
+  - `AnalysisResult.bestmove` is the move to play; `lines` are for the evaluation. They can differ.
+  - A Russian dictionary string has a no-break space after the one-letter words в, к, с, о, у, и, а (a test enforces it); text built by a function goes through `tieShortWords` from `@/lib/typography`.
 
 ---
 
@@ -45,7 +49,7 @@ export function pickMove(lines: InfoLine[], legalMoves: string[], level: BotLeve
 export function botMove(engine: Engine, fen: string, legalMoves: string[], level: BotLevel, rng?: () => number): Promise<string>;   // UCI move
 ```
 
-`pickMove`: with probability `randomMove` return a uniformly random legal move. Otherwise convert each line's score to the mover's win percentage; if the best line is a mate in one and `rng() < mateBlindness`, drop the mating lines when others exist; weight each remaining line by `exp(-(bestWin - win) / temperature)` and sample. With one line or temperature 0, return the best. The computer waits at least 500 ms before moving.
+`legalMoves` is every legal move in UCI form, built from `legalDests` with the four promotion suffixes where `isPromotion` is true. Levels 6 to 8 play the engine's `bestmove`. `pickMove`: with probability `randomMove` return a uniformly random legal move. Otherwise convert each line's score to the mover's win percentage; if the best line is a mate in one and `rng() < mateBlindness`, drop the mating lines when others exist; weight each remaining line by `exp(-(bestWin - win) / temperature)` and sample. With one line or temperature 0, return the best. The computer waits at least 500 ms before moving.
 
 Hint: analyse the position for the learner (depth 12) and draw the best move as an arrow in the `hint` tone; count hints used. Take back: undo the learner's last move and the reply (or cancel the computer's thinking). Resign: ends the game as a loss after a confirmation.
 
@@ -64,8 +68,8 @@ Game end: checkmate, stalemate, insufficient material, threefold repetition, fif
 - Board movable for both sides on `useGameTree`; `MoveList` in tree mode; `GameNav` with keyboard; `EvalBar`; `EngineLines`.
 - Engine toggle (off on first visit, remembered). Number of lines from the `analysisLines` setting with a quick selector. The search runs to depth 22. When the engine is on, the first move of the best line is drawn as an arrow in the `best` tone. Clicking a move in an engine line plays it on the board.
 - Opening name of the current line (`OpeningBook.lastNamed` over the FENs on the path).
-- Toolbar: Flip, Reset, Load (a modal with one text box that accepts a FEN or a PGN and says plainly when it is neither), Copy FEN, Copy PGN, Delete from here (removes the current move and what follows).
-- Start-up: `?fen=<fen>` loads a position. A PGN handed over by another page in `sessionStorage['cl.analysis.pgn']` is loaded once and removed.
+- Toolbar: Flip, Reset, Load (a modal with one text box that accepts a FEN or a PGN and says plainly when it is neither; a FEN must pass `validateFen` and is loaded as `normalizeFen` writes it), Copy FEN, Copy PGN, Delete from here (`remove()` of `useGameTree`: removes the current move and what follows).
+- Start-up: `?fen=<fen>` loads a position when it passes `validateFen`; otherwise the start position is shown with a plain message. A PGN handed over by another page in `sessionStorage['cl.analysis.pgn']` is loaded once and removed.
 
 **Tests:** parsing of the Load box (FEN, PGN, rubbish). End-to-end: turn the engine on and see a line with a score; play 1.e4 and 1…e5, step back, play 1…c5, and see a variation in the move list; load a PGN; `?fen=` opens that position.
 
@@ -114,6 +118,8 @@ Start: four tabs.
 - Errors are stated plainly (no such player, too many requests, could not reach the site) with the advice to paste the PGN instead. The Chess.com tab notes that the site may be unreachable in some countries. Last usernames are remembered.
 - `?game=<id>` opens that saved game directly.
 
+A saved game's `createdAt` is the time it was saved; the day it was played is read from its PGN headers.
+
 Running: a progress bar ("Analysing position 23 of 80") and Cancel. Depth from the `reviewDepth` setting, changeable on the start screen. Results are cached with `db.reviews` under a key made from the moves and the depth.
 
 Report: board on the left with `EvalBar`; panel on the right with
@@ -154,7 +160,7 @@ Themes (the list lives in `src/chess/puzzleThemes.ts`, from foundation Task 7): 
 
 **Owns:** `src/features/learn/**`, `src/pages/[lang]/learn/index.astro`, `src/pages/[lang]/learn/[lesson].astro`, `src/i18n/{en,ru}/learn.ts`, `e2e/learn.spec.ts`.
 
-Lesson data, schema, validator and curriculum come from foundation Task 7 (`src/content/lessons/`); `docs/lessons/writing-guide.md` says how lessons are written. Lesson texts may contain `**bold**` and blank-line paragraph breaks, nothing else, and are rendered without `dangerouslySetInnerHTML`.
+Lesson data, schema, validator and curriculum come from foundation Task 7 (`src/content/lessons/`); `docs/lessons/writing-guide.md` says how lessons are written. Lesson texts may contain `**bold**` and blank-line paragraph breaks, nothing else. Every lesson text, titles and options included, is shown through `parseText(text, lang)` from `src/content/lessons/text.ts` (paragraphs of plain and bold runs, with Russian short words tied), never with `dangerouslySetInnerHTML`.
 
 **Course map** `/{lang}/learn/`: levels, units and lesson cards (title, summary) rendered as static HTML, with a component that overlays saved progress (not started, in progress, done) and a "Continue" button to the first unfinished lesson. Units without lessons are not shown.
 
@@ -177,13 +183,13 @@ Player:
 
 ## Site pages
 
-**Owns:** `src/features/home/**`, `src/features/settings/**`, `src/pages/[lang]/index.astro`, `src/pages/[lang]/settings.astro`, `src/pages/[lang]/about.astro`, `src/pages/404.astro`, `src/i18n/{en,ru}/{home,settings,about}.ts`, `public/favicon.svg`, `public/robots.txt`, `src/components/Logo.astro`, `README.md`, `README.ru.md`, `.github/workflows/deploy.yml`, `e2e/pages.spec.ts`. May add the sitemap integration to `astro.config.mjs`.
+**Owns:** `src/features/home/**`, `src/features/settings/**`, `src/pages/[lang]/index.astro`, `src/pages/[lang]/settings.astro`, `src/pages/[lang]/about.astro`, `src/pages/404.astro`, `src/i18n/{en,ru}/{home,settings,about}.ts`, `public/favicon.svg`, `public/og.png`, `public/robots.txt`, `public/licenses.txt`, `scripts/build-licenses.mjs`, `scripts/build-og-image.mjs`, `src/components/Logo.astro`, `README.md`, `README.ru.md`, `.github/workflows/deploy.yml`, `e2e/pages.spec.ts`. May add the sitemap integration to `astro.config.mjs`, and the `og:image` tags to `src/layouts/BaseLayout.astro` (nothing else there). The placeholder keys of the `home` namespace may be replaced; `e2e/shell.spec.ts` expects only an `h1` in the page's language on the home page.
 
 - **Home**: headline and one sentence, a primary button to Learn, four cards (Learn, Puzzles, Play, Review) each with one sentence, the promise (free, no ads, no account), and a "Continue" component that reads saved data and shows the next lesson, the puzzle rating and the last game when there are any.
-- **Settings**: every setting in spec 5.6 with a small live board preview, plus Export (downloads a JSON file), Import (file picker, with a plain error on a bad file) and Reset (after a confirmation).
-- **About**: the promise, privacy in plain words, credits and licences (engine with a link to its exact source, pieces, puzzle and opening data, fonts, libraries), and a link to the source code.
-- **404**, an original logo and favicon (simple, own drawing), `robots.txt`, a sitemap with both languages that leaves out `/dev/` pages, and Open Graph title and description.
-- **Deployment**: `.github/workflows/deploy.yml` builds with `BASE_PATH=/<repository name>/` and the repository's Pages URL, and deploys with the official Pages actions on pushes to `main` and on manual runs.
+- **Settings**: every setting in spec 5.6 with a small live board preview, plus Export (downloads a JSON file), Import (file picker, with a plain error on a bad file) and Reset (after a confirmation). The language is not a stored setting: the page shows the two languages as links to the same page in each (`switchLang`).
+- **About**: the promise, privacy in plain words, credits and licences (engine with a link to its exact source, pieces, puzzle and opening data, fonts, libraries), and a link to the source code. The libraries whose code the site ships (React, React DOM, react-chessboard, chess.js, idb, lucide-react and what they bring with them) keep their copyright notices: `scripts/build-licenses.mjs` writes `public/licenses.txt` with the name, version, licence and full licence text of every production dependency that reaches the bundle, read from `node_modules`; the file is committed, the About page links to it, and a unit test fails when it no longer matches `package-lock.json`.
+- **404**, an original logo and favicon (simple, own drawing), `robots.txt`, a sitemap with both languages that leaves out `/dev/` pages, and Open Graph title, description and image: `public/og.png` (1200 × 630, the logo, the site name and the promise on the site's background), drawn by `scripts/build-og-image.mjs` with Playwright from a small HTML page and committed. The 404 page keeps what `e2e/shell.spec.ts` expects of it: status 404, `noindex`, a link to each language's home page and a part marked `lang="ru"`.
+- **Deployment**: `.github/workflows/deploy.yml` builds with `BASE_PATH=/<repository name>/` and the repository's Pages URL, and deploys with the official Pages actions on pushes to `main` and on manual runs. Its jobs carry `if: ${{ !github.event.repository.private }}`, so that nothing fails while the repository is still private (free Pages needs a public one).
 - **README** in English and Russian: what the site is, how to run, test and build it, how deployment works, how to refresh the puzzle and opening data, credits.
 
 **Tests:** settings logic through the existing storage tests plus component tests for the form; end-to-end: changing the board colours changes the preview and survives a reload; export then reset then import restores a changed setting; the home page links reach every section in both languages; the 404 page appears for an unknown address.
