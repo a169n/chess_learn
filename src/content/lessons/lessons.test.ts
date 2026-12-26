@@ -195,7 +195,9 @@ describe('lessons in teaching order', () => {
 
 describe('the lessons that are written', () => {
   // Every file in ./data, by its path: './data/the-rook.ts'.
-  const files = import.meta.glob<{ lesson?: Lesson }>('./data/*.ts', { eager: true });
+  const files = import.meta.glob<{ lesson?: Lesson }>(['./data/*.ts', '!./data/*.test.ts'], {
+    eager: true,
+  });
   const names = Object.keys(files).map((path) => path.slice('./data/'.length, -'.ts'.length));
 
   test('there is at least the model lesson', () => {
