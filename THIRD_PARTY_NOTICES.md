@@ -3,6 +3,20 @@
 Chess Learn's own code is released under the MIT licence (see [LICENSE](LICENSE)). The site also
 ships the third-party works listed here, each under its own licence.
 
+## Opening names: Lichess chess-openings
+
+- **What:** the names and ECO codes of chess openings with the moves that lead to them, from
+  [chess-openings](https://github.com/lichess-org/chess-openings), a data set collected and kept
+  up by Lichess and its contributors.
+- **Files:** `public/data/openings.json`.
+- **Origin:** the files `a.tsv` to `e.tsv` of that repository, as they were on its `master` branch
+  on 26 December 2026, downloaded and converted by `scripts/build-openings.mjs`.
+- **Changes:** the data is stored in another form. Every line of moves is played through; the file
+  holds the position each line ends in with its ECO code and name, and a hash of every position on
+  every line. The names themselves are unchanged.
+- **Licence:** [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), a dedication to the
+  public domain.
+
 ## Chess engine: Stockfish
 
 - **What:** Stockfish 19, the "lite" single-threaded WebAssembly build of
