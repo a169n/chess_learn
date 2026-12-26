@@ -208,30 +208,27 @@ describe('the lessons that are written', () => {
     expect(file.lesson?.id).toBe(path.slice('./data/'.length, -'.ts'.length));
   });
 
+  // Every file, also one that LESSONS leaves out because the curriculum does not know it:
+  // the validator says so.
+  test.each(names.map((name) => [name, files[`./data/${name}.ts`].lesson] as const))(
+    'lesson %s is valid',
+    (_name, lesson) => {
+      expect(validateLesson(lesson as Lesson)).toEqual([]);
+    },
+  );
+
   test('LESSONS holds every one of them once, in teaching order', () => {
-    const order = LESSON_ORDER.map((lesson) => lesson.id);
-    const expected = names.filter((name) => order.includes(name));
-    expected.sort((a, b) => order.indexOf(a) - order.indexOf(b));
-    expect(LESSONS.map((lesson) => lesson.id)).toEqual(expected);
+    const inOrder = LESSON_ORDER.map((lesson) => lesson.id).filter((id) => names.includes(id));
+    expect(LESSONS.map((lesson) => lesson.id)).toEqual(inOrder);
+    expect(LESSONS).toHaveLength(names.length);
   });
 
   test('ids are unique and every id is in the curriculum', () => {
-    const ids = LESSONS.map((lesson) => lesson.id);
+    const ids = names.map((name) => files[`./data/${name}.ts`].lesson?.id);
     expect(new Set(ids).size).toBe(ids.length);
-    for (const id of ids) {
-      expect(
-        LESSON_ORDER.map((lesson) => lesson.id),
-        id,
-      ).toContain(id);
-    }
+    const course = LESSON_ORDER.map((lesson) => lesson.id);
+    for (const id of ids) expect(course, String(id)).toContain(id);
   });
-
-  test.each(LESSONS.map((lesson) => [lesson.id, lesson] as const))(
-    'lesson %s is valid',
-    (_id, lesson) => {
-      expect(validateLesson(lesson)).toEqual([]);
-    },
-  );
 
   test('the model lesson has nine steps and uses five kinds of them', () => {
     const rook = getLesson('the-rook')!;
