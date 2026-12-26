@@ -104,6 +104,13 @@ describe('OpeningBook', () => {
     expect(book.isBook(withSquare)).toBe(true);
   });
 
+  test('finds a position whose FEN writes the castling rights in another way', () => {
+    const book = new OpeningBook(smallBook());
+    const otherOrder = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b qkQK - 0 1';
+    expect(book.nameAt(otherOrder)).toEqual({ eco: 'B00', name: "King's Pawn Game" });
+    expect(book.isBook(otherOrder)).toBe(true);
+  });
+
   test('keeps an en passant square that matters', () => {
     const book = new OpeningBook(smallBook());
     expect(book.nameAt(FRENCH_EN_PASSANT)).toEqual({ eco: 'C00', name: 'Made-up Variation' });
@@ -218,6 +225,13 @@ describe('the opening data that the site ships', () => {
     expect(book.isBook(AFTER_E4)).toBe(true);
     expect(book.isBook('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1')).toBe(true);
     expect(book.isBook(AFTER_NC6)).toBe(true);
+  });
+
+  test('finds a position whose FEN claims castling rights that are gone', () => {
+    // 1. e4 e5 2. Ke2: the white king has moved, yet the FEN still says "KQkq".
+    const sloppy = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPPKPPP/RNBQ1BNR b KQkq - 1 2';
+    expect(book.nameAt(sloppy)).toEqual({ eco: 'C20', name: 'Bongcloud Attack' });
+    expect(book.isBook(sloppy)).toBe(true);
   });
 
   test('does not know a position from the middle of a game', () => {

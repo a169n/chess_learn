@@ -31,12 +31,12 @@ export function hashEpd(epd: string): number {
 }
 
 /**
- * The position as the book writes it. The book names an en passant square only when a pawn
- * can take there, as chess.js does; FEN from elsewhere names it after every double step.
+ * The position as the book writes it, which is how chess.js writes it: the castling rights
+ * in the order KQkq and only those the pieces allow, the en passant square only when a
+ * pawn can take there. FEN from elsewhere names that square after every double step.
  */
 function bookKey(fen: string): string {
-  const named = fenFields(fen)[3] !== '-';
-  return epdOf((named && normalizeFen(fen)) || fen);
+  return epdOf(normalizeFen(fen) ?? fen);
 }
 
 export class OpeningBook {
