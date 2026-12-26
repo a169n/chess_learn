@@ -65,7 +65,7 @@ function Dialog({ onClose, title, children, actions }: Omit<ModalProps, 'open'>)
       if (event.key === 'Escape') {
         event.preventDefault();
         onCloseRef.current();
-      } else if (event.key === 'Tab' && dialog) {
+      } else if (event.key === 'Tab') {
         keepTabInside(event, dialog);
       }
     }

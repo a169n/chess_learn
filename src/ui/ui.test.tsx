@@ -1,6 +1,6 @@
 import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { type ReactNode, type SyntheticEvent, useState } from 'react';
+import { createRef, type ReactNode, type SyntheticEvent, useState } from 'react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import {
   AppShell,
@@ -75,6 +75,13 @@ describe('Button', () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
+  test('gives its element to a ref', () => {
+    const ref = createRef<HTMLButtonElement>();
+    render(<Button ref={ref}>Next</Button>);
+
+    expect(ref.current).toBe(screen.getByRole('button', { name: 'Next' }));
+  });
+
   test('passes other attributes to the button element', () => {
     render(
       <Button aria-pressed="true" className="mine" data-testid="b">
@@ -127,6 +134,17 @@ describe('LinkButton', () => {
     expect(link.className).not.toBe(screen.getByRole('button', { name: 'Other' }).className);
   });
 
+  test('gives its element to a ref', () => {
+    const ref = createRef<HTMLAnchorElement>();
+    render(
+      <LinkButton ref={ref} href="/en/learn/">
+        Start
+      </LinkButton>,
+    );
+
+    expect(ref.current).toBe(screen.getByRole('link', { name: 'Start' }));
+  });
+
   test('passes other attributes to the link element', () => {
     render(
       <LinkButton href="https://example.org/" rel="noopener" className="mine">
@@ -152,6 +170,17 @@ describe('IconButton', () => {
       'title',
       'Flip board',
     );
+  });
+
+  test('gives its element to a ref', () => {
+    const ref = createRef<HTMLButtonElement>();
+    render(
+      <IconButton ref={ref} label="Flip board">
+        <svg />
+      </IconButton>,
+    );
+
+    expect(ref.current).toBe(screen.getByRole('button', { name: 'Flip board' }));
   });
 
   test('fires onClick', async () => {

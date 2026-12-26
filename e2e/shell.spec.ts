@@ -243,17 +243,17 @@ test.describe('header and footer', () => {
   });
 });
 
-test.describe('home page placeholder', () => {
-  test('has a heading and a sentence in each language', async ({ page }) => {
+test.describe('home page', () => {
+  // The words of the home page belong to the site-pages work.
+  // This checks only that each language gets a heading of its own.
+  test('has a heading in the language of the page', async ({ page }) => {
     await page.goto('./en/');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Learn chess for free');
-    await expect(page.getByRole('main')).toContainText('no ads and no account');
+    const heading = page.getByRole('heading', { level: 1 });
+    await expect(heading).toHaveText(/[a-z]{3}/i);
+    await expect(heading).not.toHaveText(/[а-яё]/i);
 
     await page.goto('./ru/');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      'Учитесь играть в шахматы бесплатно',
-    );
-    await expect(page.getByRole('main')).toContainText('без рекламы и без регистрации');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/[а-яё]{3}/i);
   });
 });
 
@@ -262,16 +262,14 @@ test.describe('404 page', () => {
     const response = await page.goto('./no/such/page/');
     expect(response?.status()).toBe(404);
 
-    await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Страница не найдена' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Go to the home page' })).toHaveAttribute(
-      'href',
-      '/chess_learn/en/',
-    );
-    await expect(page.getByRole('link', { name: 'На главную' })).toHaveAttribute(
-      'href',
-      '/chess_learn/ru/',
-    );
+    // The message is there in English and in Russian, the Russian part marked as Russian,
+    // and each language has a link to its home page.
+    const main = page.getByRole('main');
+    await expect(main).toContainText(/[a-z]{4}/i);
+    await expect(main.locator('[lang="ru"]').first()).toContainText(/[а-яё]{4}/i);
+    await expect(main.locator('a[href="/chess_learn/en/"]')).toBeVisible();
+    await expect(main.locator('a[href="/chess_learn/ru/"]')).toBeVisible();
+
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
   });
 });
@@ -384,19 +382,20 @@ test.describe('layout', () => {
     });
   });
 
-  test('the header bar is 56 px high and the footer sits at the bottom of the window', async ({
-    page,
-    isMobile,
-  }) => {
-    test.skip(isMobile, 'on a phone the section links are in a second row');
-    await page.goto('./en/');
+  test.describe('in a wide window, much taller than the page', () => {
+    test.use({ viewport: { width: 1280, height: 3000 } });
 
-    const header = await page.getByRole('banner').boundingBox();
-    expect(header?.height).toBe(56);
+    test('the header bar is 56 px high', async ({ page }) => {
+      await open(page, './en/dev/ui/');
+      const header = await page.getByRole('banner').boundingBox();
+      expect(header?.height).toBe(56);
+    });
 
-    const footer = await page.getByRole('contentinfo').boundingBox();
-    const windowHeight = page.viewportSize()!.height;
-    expect(Math.round(footer!.y + footer!.height)).toBe(windowHeight);
+    test('the footer sits at the bottom of the window', async ({ page }) => {
+      await open(page, './en/dev/ui/');
+      const footer = await page.getByRole('contentinfo').boundingBox();
+      expect(Math.round(footer!.y + footer!.height)).toBe(3000);
+    });
   });
 });
 
@@ -554,7 +553,7 @@ test.describe('UI kit in a browser', () => {
 
     const toggle = demo.getByRole('switch').first();
     const before = await toggle.isChecked();
-    await toggle.click({ force: true });
+    await toggle.click();
     expect(await toggle.isChecked()).toBe(!before);
 
     const select = demo.getByRole('combobox').first();

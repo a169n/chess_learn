@@ -13,7 +13,7 @@ import { LinkButton } from '@/ui/Button';
 const homes = Object.fromEntries(LOCALES.map((lang) => [lang, localePath(lang)]));
 ---
 
-<BareLayout title={SITE.name} description={getDict(DEFAULT_LANG).home.description}>
+<BareLayout title={SITE.name}>
   <script is:inline slot="head" define:vars={{ homes, fallback: DEFAULT_LANG }}>
     (function () {
       let lang = null;

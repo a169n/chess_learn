@@ -47,7 +47,7 @@ function Demo() {
   const { show } = useToast();
   const { nav, actions } = t.common;
 
-  const [tab, setTab] = useState<string>('learn');
+  const [tab, setTab] = useState<Section>('learn');
   const [sound, setSound] = useState(true);
   const [hints, setHints] = useState(false);
   const [section, setSection] = useState<Section>('puzzles');
@@ -151,9 +151,9 @@ function Demo() {
           <Tabs
             tabs={SECTIONS.map((id) => ({ id, label: nav[id] }))}
             active={tab}
-            onChange={setTab}
+            onChange={(id) => setTab(SECTIONS.find((section) => section === id) ?? 'learn')}
           />
-          <p className={styles.panel}>{nav[tab as Section]}</p>
+          <p className={styles.panel}>{nav[tab]}</p>
         </Card>
 
         <Card title="Toggle, Select, Slider">
@@ -265,13 +265,13 @@ function Demo() {
 
         <Card title="Card" actions={<Badge tone="info">{nav.about}</Badge>}>
           <div className="prose" data-prose>
-            <h2>{t.home.title}</h2>
+            <h2>{t.common.notFound.title}</h2>
             <p>
-              {t.home.lead} <a href="#prose">{nav.about}</a>
+              {t.common.notFound.text} <a href="#prose">{t.common.notFound.home}</a>
             </p>
-            <h3>{t.common.footer.promise}</h3>
+            <h3>{t.common.chooseLanguage}</h3>
             <p>
-              <small>{t.home.description}</small>
+              <small>{t.common.footer.promise}</small>
             </p>
           </div>
         </Card>
