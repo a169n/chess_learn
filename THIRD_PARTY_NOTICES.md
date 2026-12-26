@@ -23,3 +23,18 @@ ships the third-party works listed here, each under its own licence.
 | ------------------------------- | ------------------------------------------------------------------ |
 | `stockfish-19-lite-single.js`   | `2ecba87750dc4dbd47085c1975610980f0cedba87ebab2e47a91f43ba5c3404c` |
 | `stockfish-19-lite-single.wasm` | `ee4f115bdb2d32cadf96cada104a05b5ec257d7ad6f57582190b49bc71f096de` |
+
+## Font: Inter
+
+- **What:** [Inter](https://rsms.me/inter/), the typeface of the site, as the variable font files
+  (weights 100 to 900, upright) of the npm package
+  [`@fontsource-variable/inter`](https://www.npmjs.com/package/@fontsource-variable/inter),
+  version 6.0.0.
+- **Files:** the `inter-*.woff2` files that the build copies from that package into the site's
+  `_astro/` folder.
+- **Changes:** none. The files are copies of the ones in the package, which is Inter split into
+  one file per script (Latin, Cyrillic and so on).
+- **Copyright:** Copyright 2020 The Inter Project Authors (<https://github.com/rsms/inter>).
+- **Licence:** SIL Open Font License, Version 1.1. The full text is in
+  [`public/fonts/inter/LICENSE.txt`](public/fonts/inter/LICENSE.txt), which the site serves as
+  `fonts/inter/LICENSE.txt`.
