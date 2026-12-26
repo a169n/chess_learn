@@ -3,6 +3,12 @@
 //
 // Russian copy addresses the reader as «вы» (lowercase), uses the letter «ё», and uses the
 // chess terms listed in section 11 of the design document.
+//
+// A one-letter preposition or conjunction (в, к, с, о, у, и, а) is tied to the word after it
+// with a no-break space, written as '\u00A0': 'Учитесь играть в\u00A0шахматы'. After an
+// ordinary space the line can break there and leave the letter alone at the end of a line.
+// A test checks every string for this. It cannot check the text that a function builds:
+// take care of it there yourself.
 import type { en } from '../en';
 import { about } from './about';
 import { analysis } from './analysis';
