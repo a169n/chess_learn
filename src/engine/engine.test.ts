@@ -549,13 +549,16 @@ describe('aborting a search', () => {
     await flush();
     expect(seen).toEqual(['e2e4']);
 
+    // The next search is asked for before the first is aborted, so that it is waiting its
+    // turn while the stopped search prints its last lines. An engine that began it at once
+    // would take those lines, and the best move that ends them, for the new search.
+    const second = engine.analyse(AFTER_E4_E5, { depth: 3 });
     controller.abort();
     const error: unknown = await first.catch((reason: unknown) => reason);
     expect(error).toBeInstanceOf(DOMException);
     expect(error).toMatchObject({ name: 'AbortError' });
 
-    const second = await engine.analyse(AFTER_E4_E5, { depth: 3 });
-    expect(second).toEqual({
+    expect(await second).toEqual({
       fen: AFTER_E4_E5,
       lines: [{ depth: 3, multipv: 1, score: { type: 'cp', value: 40 }, pv: ['g1f3', 'b8c6'] }],
       bestmove: 'g1f3',
