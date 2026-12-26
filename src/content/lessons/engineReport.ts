@@ -12,7 +12,9 @@
 //
 // "Loses" is counted in chances of winning, 0 to 100, as the game review counts it. That
 // measure is flat where a side is winning anyway: with a queen up, most moves lose
-// nothing. Read the scores beside the losses.
+// nothing. Read the scores beside the losses. Forced mates all count as certain wins, so
+// they are told apart by their length: where the best move mates, only a move that mates
+// as fast is as good.
 //
 // The engine ends its program on a position it refuses. It is sent only positions the
 // chess core wrote: `normalizeFen` of a board that `validateFen` accepts, and the
@@ -59,12 +61,16 @@ export interface ReplyReport {
 export interface PositionReport {
   fen: string;
   toMove: Color;
-  /** In a line: which of the learner's moves this is, and how many there are. */
-  learnerMove?: { number: number; of: number };
+  /** In a line: the place of the learner's move among the moves of the line, counted from 1, and how many there are. */
+  lineMove?: { number: number; of: number };
   best: RatedMove;
-  /** The moves the step accepts. With `anyMate` the checkmates among the engine's lines are here too. */
-  accepted: (RatedMove & { byAnyMate: boolean })[];
-  /** Moves that are not accepted and lose less than `AS_GOOD` points. */
+  /**
+   * The moves the step accepts. With `anyMate` the checkmates among the engine's lines are
+   * here too. `matesLater` marks a move that loses next to nothing in chances of winning
+   * although the best move mates sooner, or mates where this one does not.
+   */
+  accepted: (RatedMove & { byAnyMate: boolean; matesLater: boolean })[];
+  /** Moves that are not accepted and are as good as the best: they lose less than `AS_GOOD` points and mate no later. */
   missing: (RatedMove & { listedWrong: boolean })[];
   /** Every line the engine gave is as good as the best and the position has more moves: there may be more. */
   more: boolean;
@@ -100,13 +106,48 @@ function forMover(score: Score, mover: Color): Score {
   return toWhite(score, mover);
 }
 
+/** A rated move with the length of the forced mate it leads to. */
+interface Rated extends RatedMove {
+  /**
+   * The moves to a forced mate: above zero when the mover gives it, below zero when the
+   * mover suffers it, null when the engine sees none.
+   */
+  mate: number | null;
+}
+
 interface Rating {
   /** The engine's lines, best first, each with the move in SAN. */
-  lines: (RatedMove & { win: number })[];
+  lines: Rated[];
   /** The moves that were asked about, in the order they were given. */
-  wanted: RatedMove[];
+  wanted: Rated[];
   /** How many legal moves the position has. */
   legal: number;
+}
+
+/** A move with a score from the mover's side, against the chances of winning of the best move. */
+function rated(san: string, score: Score, bestWin: number): Rated {
+  return {
+    san,
+    score: formatScore(score),
+    // The engine ranks a move it was not asked to rank below its lines; a search of that
+    // move alone may still score it a little above the best of them. That is not a loss.
+    loss: Math.max(0, bestWin - scoreWinPercent(score)),
+    mate: score.type === 'mate' ? score.value : null,
+  };
+}
+
+/**
+ * Whether a move answers an exercise as well as the engine's best move does: it gives
+ * away fewer than `AS_GOOD` points, and where the best move forces mate it mates as
+ * fast. (Where every move is mated, it holds out as long.)
+ */
+function isAsGood(move: Rated, best: Rated): boolean {
+  if (move.loss >= AS_GOOD) return false;
+  if (best.mate === null) return true;
+  // Both moves lead to the same certain end, so the lengths decide. The smaller number
+  // is the better one either way: a mate given sooner (1 before 3), a mate suffered
+  // later (-5 before -3).
+  return move.mate !== null && move.mate <= best.mate;
 }
 
 /**
@@ -122,33 +163,21 @@ async function rate(engine: Engine, fen: string, wanted: string[], lines: number
   const analysis = await engine.analyse(fen, { depth: REPORT_DEPTH, multipv: lines });
   const found = analysis.lines.flatMap((line) => {
     const move = applyMove(fen, line.pv[0]);
-    const score = forMover(line.score, mover);
-    return move ? [{ san: move.san, score: formatScore(score), win: scoreWinPercent(score) }] : [];
+    return move ? [{ san: move.san, score: forMover(line.score, mover) }] : [];
   });
   // A position with a legal move has a best one: this is for an engine that is not well.
   if (found.length === 0) throw new Error(`The engine gave no line of play for ${fen}`);
-  const bestWin = found[0].win;
-  const rated = found.map((line) => ({ ...line, loss: bestWin - line.win }));
+  const bestWin = scoreWinPercent(found[0].score);
+  const lineMoves = found.map((line) => rated(line.san, line.score, bestWin));
 
-  const asked: RatedMove[] = [];
+  const asked: Rated[] = [];
   for (const san of wanted) {
-    const known = rated.find((line) => line.san === san);
-    if (known) {
-      asked.push({ san, score: known.score, loss: known.loss });
-      continue;
-    }
+    const known = lineMoves.find((line) => line.san === san);
     const after = applyMove(fen, san)?.fen;
-    if (!after) continue; // Not legal: the caller has checked, so this does not happen.
-    const score = await scoreAfter(engine, after, mover);
-    // The engine ranked this move below its lines; a deeper look may still score it
-    // a little above the best of them. That is not a loss.
-    asked.push({
-      san,
-      score: formatScore(score),
-      loss: Math.max(0, bestWin - scoreWinPercent(score)),
-    });
+    if (known) asked.push(known);
+    else if (after) asked.push(rated(san, await scoreAfter(engine, after, mover), bestWin));
   }
-  return { lines: rated, wanted: asked, legal: positionStatus(fen).legalMoveCount };
+  return { lines: lineMoves, wanted: asked, legal: positionStatus(fen).legalMoveCount };
 }
 
 /** The score of a position for `mover`, who has just moved there. */
@@ -175,15 +204,25 @@ async function reportOnPosition(
   wrong: string[],
 ): Promise<PositionReport> {
   const rating = await rate(engine, fen, accept, REPORT_LINES);
-  const accepted = rating.wanted.map((move) => ({ ...move, byAnyMate: false }));
-  const missing: PositionReport['missing'] = [];
-  for (const { san, score, loss } of rating.lines) {
-    if (accept.includes(san)) continue;
-    if (anyMate && san.endsWith('#')) accepted.push({ san, score, loss, byAnyMate: true });
-    else if (loss < AS_GOOD) missing.push({ san, score, loss, listedWrong: wrong.includes(san) });
-  }
   const [best] = rating.lines;
-  const last = rating.lines.at(-1);
+  const accepted: PositionReport['accepted'] = rating.wanted.map(({ san, score, loss, mate }) => ({
+    san,
+    score,
+    loss,
+    byAnyMate: false,
+    // Not as good only because of the mate: the loss itself is small.
+    matesLater: loss < AS_GOOD && !isAsGood({ san, score, loss, mate }, best),
+  }));
+  const missing: PositionReport['missing'] = [];
+  for (const line of rating.lines) {
+    const { san, score, loss } = line;
+    if (accept.includes(san)) continue;
+    if (anyMate && san.endsWith('#')) {
+      accepted.push({ san, score, loss, byAnyMate: true, matesLater: false });
+    } else if (isAsGood(line, best)) {
+      missing.push({ san, score, loss, listedWrong: wrong.includes(san) });
+    }
+  }
   return {
     fen,
     toMove: turnOf(fen),
@@ -192,8 +231,7 @@ async function reportOnPosition(
     missing,
     more:
       rating.lines.length === REPORT_LINES &&
-      last !== undefined &&
-      last.loss < AS_GOOD &&
+      isAsGood(rating.lines[REPORT_LINES - 1], best) &&
       rating.legal > REPORT_LINES,
   };
 }
@@ -253,14 +291,13 @@ export async function reportOnStep(
     const line = playLine(fen, step.moves);
     if (!line || line.length === 0)
       return skip('its moves are not all legal and written as chess.js writes them');
-    const learnerMoves = Math.ceil(line.length / 2);
     let position = fen;
     for (const [index, move] of line.entries()) {
       if (index % 2 === 0) {
         const reported = await reportOnPosition(engine, position, [move.san], false, []);
         report.positions.push({
           ...reported,
-          learnerMove: { number: index / 2 + 1, of: learnerMoves },
+          lineMove: { number: index + 1, of: line.length },
         });
       } else {
         const last = report.positions[report.positions.length - 1];
@@ -299,21 +336,21 @@ function row(label: string, move: RatedMove, loss: boolean, remark = ''): string
   return cells.join('').trimEnd();
 }
 
-function formatReply(reply: ReplyReport): string {
+function formatReply(reply: ReplyReport, number: number): string {
   const verdict = reply.forced
     ? 'forced: the only legal move'
     : reply.best === reply.san
       ? "the engine's choice as well"
       : `loses ${reply.loss.toFixed(1)} against ${reply.best}, the reply the engine would play`;
-  return `  ${'the reply'.padEnd(LABEL_WIDTH)}${reply.san.padEnd(MOVE_WIDTH)}${verdict}`;
+  return `  ${`the reply, move ${number}`.padEnd(LABEL_WIDTH)}${reply.san.padEnd(MOVE_WIDTH)}${verdict}`;
 }
 
 function formatPosition(lessonId: string, report: StepReport, position: PositionReport): string {
-  const { learnerMove } = position;
+  const { lineMove } = position;
   const lines = [
     [
       `${lessonId}, step ${report.step} (${report.type})`,
-      ...(learnerMove ? [`move ${learnerMove.number} of ${learnerMove.of}`] : []),
+      ...(lineMove ? [`move ${lineMove.number} of ${lineMove.of}`] : []),
       `${position.toMove === 'w' ? 'White' : 'Black'} to move: ${position.fen}`,
     ].join(', '),
     row("engine's best", position.best, false),
@@ -323,7 +360,9 @@ function formatPosition(lessonId: string, report: StepReport, position: Position
       ? 'a checkmate, accepted by anyMate'
       : move.loss >= AS_GOOD
         ? `${AS_GOOD} or more: is this an answer?`
-        : '';
+        : move.matesLater
+          ? 'the best move mates sooner'
+          : '';
     lines.push(row('accepted', move, true, remark));
   }
   for (const move of position.missing) {
@@ -332,11 +371,9 @@ function formatPosition(lessonId: string, report: StepReport, position: Position
   }
   if (position.missing.length === 0) lines.push('  possible missing answers: none');
   if (position.more) {
-    lines.push(
-      `  (all five lines are within ${AS_GOOD} points of the best: more moves may be as good)`,
-    );
+    lines.push(`  (all five lines are as good as the best: more moves may be)`);
   }
-  if (position.reply) lines.push(formatReply(position.reply));
+  if (position.reply) lines.push(formatReply(position.reply, (lineMove?.number ?? 0) + 1));
   return lines.join('\n');
 }
 

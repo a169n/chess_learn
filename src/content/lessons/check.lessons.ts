@@ -17,6 +17,7 @@ import { Engine } from '@/engine';
 import { createNodeTransport } from '@/engine/testing';
 import { LESSON_ORDER } from './curriculum';
 import {
+  AS_GOOD,
   REPORT_DEPTH,
   REPORT_LINES,
   analysedSteps,
@@ -145,8 +146,9 @@ test('engine report', async () => {
     [
       '',
       `ENGINE REPORT (depth ${REPORT_DEPTH}, ${REPORT_LINES} lines; it informs, and nothing fails on it)`,
-      "Scores are the learner's. A move loses the chances of winning it gives away against",
-      "the engine's best move, in points out of 100.",
+      "Scores are the learner's. A move loses the chances of winning it gives away against the",
+      "engine's best move, in points out of 100. A possible missing answer is a move that is not",
+      `accepted, loses less than ${AS_GOOD} points and, where the best move mates, mates as fast.`,
     ].join('\n'),
   );
   engine = await Engine.create({ transport: createNodeTransport() });

@@ -131,7 +131,7 @@ describe('reportOnStep: a move step', () => {
           fen: WHITE_WINS_A_KNIGHT,
           toMove: 'w',
           best: { san: 'Rxe5', score: '+7.0', loss: 0 },
-          accepted: [{ san: 'Rxe5', score: '+7.0', loss: 0, byAnyMate: false }],
+          accepted: [{ san: 'Rxe5', score: '+7.0', loss: 0, byAnyMate: false, matesLater: false }],
           missing: [
             { san: 'Re4', score: '+6.5', loss: expect.closeTo(1.3078, 3), listedWrong: true },
             { san: 'Re3', score: '+6.2', loss: expect.closeTo(2.1947, 3), listedWrong: false },
@@ -174,7 +174,13 @@ describe('reportOnStep: a move step', () => {
     expect(position.toMove).toBe('b');
     expect(position.best).toEqual({ san: 'Rxe4', score: '+3.0', loss: 0 });
     expect(position.accepted).toEqual([
-      { san: 'Re5', score: '+2.5', loss: expect.closeTo(3.5977, 3), byAnyMate: false },
+      {
+        san: 'Re5',
+        score: '+2.5',
+        loss: expect.closeTo(3.5977, 3),
+        byAnyMate: false,
+        matesLater: false,
+      },
     ]);
     // The best move is not accepted: that is the first answer that may be missing.
     expect(position.missing).toEqual([{ san: 'Rxe4', score: '+3.0', loss: 0, listedWrong: false }]);
@@ -191,8 +197,14 @@ describe('reportOnStep: a move step', () => {
     const [position] = (await reportOnStep(await engine, step, 1)).positions;
 
     expect(position.accepted).toEqual([
-      { san: 'Rxe5', score: '+7.0', loss: 0, byAnyMate: false },
-      { san: 'h3', score: '+1.0', loss: expect.closeTo(33.8371, 3), byAnyMate: false },
+      { san: 'Rxe5', score: '+7.0', loss: 0, byAnyMate: false, matesLater: false },
+      {
+        san: 'h3',
+        score: '+1.0',
+        loss: expect.closeTo(33.8371, 3),
+        byAnyMate: false,
+        matesLater: false,
+      },
     ]);
     expect(searches(transport)).toEqual([
       `${WHITE_WINS_A_KNIGHT} | 5 lines | go depth 14`,
@@ -205,12 +217,20 @@ describe('reportOnStep: a move step', () => {
     const step = moveStep(WHITE_WINS_A_KNIGHT, { accept: ['h3'] });
     const [winning] = (await reportOnStep(await mateFollows.engine, step, 1)).positions;
     // Black is mated in two after h3: three moves from where the learner stands.
-    expect(winning.accepted).toEqual([{ san: 'h3', score: 'M3', loss: 0, byAnyMate: false }]);
+    expect(winning.accepted).toEqual([
+      { san: 'h3', score: 'M3', loss: 0, byAnyMate: false, matesLater: false },
+    ]);
 
     const mateThreatens = engineWith({ ...KNIGHT_LINES, [AFTER_H3]: [['e5f3', 'mate 1']] });
     const [losing] = (await reportOnStep(await mateThreatens.engine, step, 1)).positions;
     expect(losing.accepted).toEqual([
-      { san: 'h3', score: '-M1', loss: expect.closeTo(92.9397, 3), byAnyMate: false },
+      {
+        san: 'h3',
+        score: '-M1',
+        loss: expect.closeTo(92.9397, 3),
+        byAnyMate: false,
+        matesLater: false,
+      },
     ]);
   });
 
@@ -219,13 +239,17 @@ describe('reportOnStep: a move step', () => {
     const mate = engineWith({ [TWO_MATES]: [['g1f1', 'cp 900']] });
     const mating = moveStep(TWO_MATES, { accept: ['Rd8#'] });
     const [won] = (await reportOnStep(await mate.engine, mating, 1)).positions;
-    expect(won.accepted).toEqual([{ san: 'Rd8#', score: 'M1', loss: 0, byAnyMate: false }]);
+    expect(won.accepted).toEqual([
+      { san: 'Rd8#', score: 'M1', loss: 0, byAnyMate: false, matesLater: false },
+    ]);
     expect(searches(mate.transport)).toHaveLength(1);
 
     const stalemate = engineWith({ [STALEMATE_TRAP]: [['f5f8', 'mate 1']] });
     const trap = moveStep(STALEMATE_TRAP, { accept: ['Qf7'] });
     const [drawn] = (await reportOnStep(await stalemate.engine, trap, 1)).positions;
-    expect(drawn.accepted).toEqual([{ san: 'Qf7', score: '0.0', loss: 50, byAnyMate: false }]);
+    expect(drawn.accepted).toEqual([
+      { san: 'Qf7', score: '0.0', loss: 50, byAnyMate: false, matesLater: false },
+    ]);
     expect(searches(stalemate.transport)).toHaveLength(1);
   });
 
@@ -241,15 +265,74 @@ describe('reportOnStep: a move step', () => {
     const [accepting] = (await reportOnStep(await engineWith(lines).engine, withAnyMate, 1))
       .positions;
     expect(accepting.accepted).toEqual([
-      { san: 'Rd8#', score: 'M1', loss: 0, byAnyMate: false },
-      { san: 'Re8#', score: 'M1', loss: 0, byAnyMate: true },
+      { san: 'Rd8#', score: 'M1', loss: 0, byAnyMate: false, matesLater: false },
+      { san: 'Re8#', score: 'M1', loss: 0, byAnyMate: true, matesLater: false },
     ]);
     expect(accepting.missing).toEqual([]);
 
     const without = moveStep(TWO_MATES, { accept: ['Rd8#'] });
     const [refusing] = (await reportOnStep(await engineWith(lines).engine, without, 1)).positions;
-    expect(refusing.accepted).toEqual([{ san: 'Rd8#', score: 'M1', loss: 0, byAnyMate: false }]);
+    expect(refusing.accepted).toEqual([
+      { san: 'Rd8#', score: 'M1', loss: 0, byAnyMate: false, matesLater: false },
+    ]);
     expect(refusing.missing).toEqual([{ san: 'Re8#', score: 'M1', loss: 0, listedWrong: false }]);
+  });
+
+  test('a slower mate, or no mate at all, is not as good as a mate', async () => {
+    const lines: Book = {
+      [TWO_MATES]: [
+        ['d1d8', 'mate 1'],
+        ['e1e8', 'mate 1'],
+        ['g1h1', 'mate 2'],
+        ['g1f1', 'mate 3'],
+        // Ten pawns up: in chances of winning that is next to a forced mate.
+        ['h2h3', 'cp 2000'],
+      ],
+    };
+    const fastest = moveStep(TWO_MATES, { accept: ['Rd8#'] });
+    const [position] = (await reportOnStep(await engineWith(lines).engine, fastest, 1)).positions;
+    // Only the other mate in one answers the exercise as well.
+    expect(position.missing).toEqual([{ san: 'Re8#', score: 'M1', loss: 0, listedWrong: false }]);
+    expect(position.more).toBe(false);
+  });
+
+  test('says of an accepted move when the best move mates sooner', async () => {
+    const lines: Book = {
+      [TWO_MATES]: [
+        ['d1d8', 'mate 1'],
+        ['g1h1', 'mate 2'],
+        ['h2h3', 'cp 2000'],
+      ],
+    };
+    const slow = moveStep(TWO_MATES, { accept: ['Kh1', 'h3', 'Rd8#'] });
+    const [position] = (await reportOnStep(await engineWith(lines).engine, slow, 1)).positions;
+    expect(position.accepted).toEqual([
+      { san: 'Kh1', score: 'M2', loss: 0, byAnyMate: false, matesLater: true },
+      {
+        san: 'h3',
+        score: '+20.0',
+        loss: expect.closeTo(2.4553, 3),
+        byAnyMate: false,
+        matesLater: true,
+      },
+      { san: 'Rd8#', score: 'M1', loss: 0, byAnyMate: false, matesLater: false },
+    ]);
+    expect(position.missing).toEqual([]);
+  });
+
+  test('when every move loses to a forced mate, only the moves that hold out as long are as good', async () => {
+    const lost: Book = {
+      [WHITE_WINS_A_KNIGHT]: [
+        ['e1e5', 'mate -5'],
+        ['e1e4', 'mate -5'],
+        ['e1e3', 'mate -3'],
+        ['g1f1', 'mate -1'],
+      ],
+    };
+    const step = moveStep(WHITE_WINS_A_KNIGHT, { accept: ['Rxe5'] });
+    const [position] = (await reportOnStep(await engineWith(lost).engine, step, 1)).positions;
+    expect(position.best).toEqual({ san: 'Rxe5', score: '-M5', loss: 0 });
+    expect(position.missing).toEqual([{ san: 'Re4', score: '-M5', loss: 0, listedWrong: false }]);
   });
 
   test('says when all five lines are as good as the best and the position has more moves', async () => {
@@ -365,9 +448,9 @@ describe('reportOnStep: a line step', () => {
         {
           fen: MATE_IN_TWO,
           toMove: 'w',
-          learnerMove: { number: 1, of: 2 },
+          lineMove: { number: 1, of: 3 },
           best: { san: 'Kg6', score: 'M2', loss: 0 },
-          accepted: [{ san: 'Kg6', score: 'M2', loss: 0, byAnyMate: false }],
+          accepted: [{ san: 'Kg6', score: 'M2', loss: 0, byAnyMate: false, matesLater: false }],
           missing: [],
           more: false,
           // Black has one legal move, so the engine is not asked about it.
@@ -376,9 +459,9 @@ describe('reportOnStep: a line step', () => {
         {
           fen: MATE_IN_ONE,
           toMove: 'w',
-          learnerMove: { number: 2, of: 2 },
+          lineMove: { number: 3, of: 3 },
           best: { san: 'Ra8#', score: 'M1', loss: 0 },
-          accepted: [{ san: 'Ra8#', score: 'M1', loss: 0, byAnyMate: false }],
+          accepted: [{ san: 'Ra8#', score: 'M1', loss: 0, byAnyMate: false, matesLater: false }],
           missing: [],
           more: false,
         },
@@ -439,8 +522,8 @@ describe('formatStepReport', () => {
         toMove: 'w',
         best: { san: 'Rxe5', score: '+7.0', loss: 0 },
         accepted: [
-          { san: 'Rxe5', score: '+7.0', loss: 0, byAnyMate: false },
-          { san: 'h3', score: '+1.0', loss: 33.8371, byAnyMate: false },
+          { san: 'Rxe5', score: '+7.0', loss: 0, byAnyMate: false, matesLater: false },
+          { san: 'h3', score: '+1.0', loss: 33.8371, byAnyMate: false, matesLater: false },
         ],
         missing: [
           { san: 'Re4', score: '+6.5', loss: 1.3078, listedWrong: true },
@@ -472,7 +555,7 @@ describe('formatStepReport', () => {
     );
     const more: StepReport = { ...MOVE_REPORT, positions: [{ ...position, more: true }] };
     expect(formatStepReport('the-rook', more).split('\n').at(-1)).toBe(
-      '  (all five lines are within 3 points of the best: more moves may be as good)',
+      '  (all five lines are as good as the best: more moves may be)',
     );
   });
 
@@ -486,8 +569,8 @@ describe('formatStepReport', () => {
           toMove: 'b',
           best: { san: 'Re1#', score: 'M1', loss: 0 },
           accepted: [
-            { san: 'Re1#', score: 'M1', loss: 0, byAnyMate: false },
-            { san: 'Qg2#', score: 'M1', loss: 0, byAnyMate: true },
+            { san: 'Re1#', score: 'M1', loss: 0, byAnyMate: false, matesLater: false },
+            { san: 'Qg2#', score: 'M1', loss: 0, byAnyMate: true, matesLater: false },
           ],
           missing: [],
           more: false,
@@ -505,6 +588,28 @@ describe('formatStepReport', () => {
     );
   });
 
+  test('marks an accepted move that mates later than the best move', () => {
+    const report: StepReport = {
+      step: 3,
+      type: 'move',
+      positions: [
+        {
+          fen: TWO_MATES,
+          toMove: 'w',
+          best: { san: 'Rd8#', score: 'M1', loss: 0 },
+          accepted: [{ san: 'Kh1', score: 'M2', loss: 0, byAnyMate: false, matesLater: true }],
+          missing: [{ san: 'Rd8#', score: 'M1', loss: 0, listedWrong: false }],
+          more: false,
+        },
+      ],
+    };
+    expect(formatStepReport('checkmate', report).split('\n').slice(1)).toEqual([
+      "  engine's best            Rd8#    M1",
+      '  accepted                 Kh1     M2     loses  0.0   <- the best move mates sooner',
+      '  possible missing answer  Rd8#    M1     loses  0.0',
+    ]);
+  });
+
   test('writes a table for each move of a line, with the reply under it', () => {
     const report: StepReport = {
       step: 6,
@@ -513,9 +618,9 @@ describe('formatStepReport', () => {
         {
           fen: MATE_IN_TWO,
           toMove: 'w',
-          learnerMove: { number: 1, of: 2 },
+          lineMove: { number: 1, of: 5 },
           best: { san: 'Kg6', score: 'M2', loss: 0 },
-          accepted: [{ san: 'Kg6', score: 'M2', loss: 0, byAnyMate: false }],
+          accepted: [{ san: 'Kg6', score: 'M2', loss: 0, byAnyMate: false, matesLater: false }],
           missing: [],
           more: false,
           reply: { san: 'Kg8', forced: true, best: 'Kg8', loss: 0 },
@@ -523,9 +628,9 @@ describe('formatStepReport', () => {
         {
           fen: LOOSE_BACK_RANK,
           toMove: 'w',
-          learnerMove: { number: 2, of: 2 },
+          lineMove: { number: 3, of: 5 },
           best: { san: 'Ra7', score: '+0.3', loss: 0 },
-          accepted: [{ san: 'Ra7', score: '+0.3', loss: 0, byAnyMate: false }],
+          accepted: [{ san: 'Ra7', score: '+0.3', loss: 0, byAnyMate: false, matesLater: false }],
           missing: [],
           more: false,
           reply: { san: 'Kf8', forced: false, best: 'Re1#', loss: 52.7588 },
@@ -534,17 +639,17 @@ describe('formatStepReport', () => {
     };
     expect(formatStepReport('rook-mate', report)).toBe(
       [
-        'rook-mate, step 6 (line), move 1 of 2, White to move: 7k/R7/5K2/8/8/8/8/8 w - - 0 1',
+        'rook-mate, step 6 (line), move 1 of 5, White to move: 7k/R7/5K2/8/8/8/8/8 w - - 0 1',
         "  engine's best            Kg6     M2",
         '  accepted                 Kg6     M2     loses  0.0',
         '  possible missing answers: none',
-        '  the reply                Kg8     forced: the only legal move',
+        '  the reply, move 2        Kg8     forced: the only legal move',
         '',
-        'rook-mate, step 6 (line), move 2 of 2, White to move: 4r1k1/8/8/8/8/8/6PP/R6K w - - 0 1',
+        'rook-mate, step 6 (line), move 3 of 5, White to move: 4r1k1/8/8/8/8/8/6PP/R6K w - - 0 1',
         "  engine's best            Ra7     +0.3",
         '  accepted                 Ra7     +0.3   loses  0.0',
         '  possible missing answers: none',
-        '  the reply                Kf8     loses 52.8 against Re1#, the reply the engine would play',
+        '  the reply, move 4        Kf8     loses 52.8 against Re1#, the reply the engine would play',
       ].join('\n'),
     );
   });
@@ -557,9 +662,9 @@ describe('formatStepReport', () => {
         {
           fen: LOOSE_BACK_RANK,
           toMove: 'w',
-          learnerMove: { number: 1, of: 2 },
+          lineMove: { number: 1, of: 3 },
           best: { san: 'Ra7', score: '+0.3', loss: 0 },
-          accepted: [{ san: 'Ra7', score: '+0.3', loss: 0, byAnyMate: false }],
+          accepted: [{ san: 'Ra7', score: '+0.3', loss: 0, byAnyMate: false, matesLater: false }],
           missing: [],
           more: false,
           reply: { san: 'Kf8', forced: false, best: 'Kf8', loss: 0 },
@@ -567,7 +672,7 @@ describe('formatStepReport', () => {
       ],
     };
     expect(formatStepReport('the-fork', report).split('\n').at(-1)).toBe(
-      "  the reply                Kf8     the engine's choice as well",
+      "  the reply, move 2        Kf8     the engine's choice as well",
     );
   });
 
