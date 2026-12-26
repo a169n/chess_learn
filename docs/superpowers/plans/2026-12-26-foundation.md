@@ -1,0 +1,594 @@
+# Foundation Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** A deployable two-language site shell with saved settings, a chess rules core, an in-browser Stockfish wrapper and a chess.com-like board kit that every feature builds on.
+
+**Architecture:** Astro static pages under `/en/` and `/ru/`, each mounting one React component in the browser. Pure TypeScript modules for chess rules and the engine (no DOM), a presentational board kit on react-chessboard, settings in `localStorage`, saved data in IndexedDB.
+
+**Tech Stack:** Astro 7.5.3, @astrojs/react 7.1.11, React 19.3.1, TypeScript 6.0.3, react-chessboard 5.12.4, chess.js 1.4.0, idb 8.0.4, lucide-react, @fontsource-variable/inter 6.0.0, Vitest 5.1.2 (happy-dom, Testing Library, fake-indexeddb), Playwright 1.63.0, ESLint, Prettier. Node 22, npm.
+
+**Spec:** `docs/superpowers/specs/2026-12-26-chess-learn-design.md`
+
+## Global Constraints
+
+- Exact versions above, saved exact (`npm install --save-exact`). Playwright must be 1.63.0: the sandbox has that browser build preinstalled; never run `playwright install` locally.
+- All dependencies are installed in Task 1. Later tasks add none; if one seems needed, stop and report it.
+- Dependencies must be MIT, BSD, ISC or Apache-2.0. No GPL or AGPL code is copied into `src/`. The engine files in `public/engine/` are GPL-3.0, vendored unmodified.
+- Own code is MIT. TypeScript `strict`. No `any` without a comment saying why.
+- Every URL to a page or asset goes through `src/lib/paths.ts`. The site must work with `BASE_PATH=/chess_learn/`.
+- No request to a third-party host is needed for any page to work.
+- Every user-facing string comes from the dictionaries in `src/i18n/`, in English and Russian. Russian uses «вы», «ё», and the terms in spec section 11.
+- `src/chess`, `src/engine` (except `useAnalysis.ts`) and `src/review` do not touch the DOM.
+- Features do not import from each other. Shared code lives in `src/chess`, `src/engine`, `src/board`, `src/ui`, `src/storage`, `src/i18n`, `src/lib`.
+- Path alias `@/` means `src/`.
+- Tests sit beside the code as `*.test.ts(x)`. Logic is written test-first.
+- Commit after each task step group with a plain message. Never push; never create a pull request.
+- Design tokens, colours and board values are the ones in spec sections 6 and 8, verbatim.
+
+## Review Focus
+
+1. **Non-root base path.** Under `/chess_learn/`, the engine worker, its `.wasm`, piece images, fonts and data files must all load. Tests: Task 1 smoke test, Task 5 engine page test, Task 6 piece-image test, all run under the base path.
+2. **Storage unavailable** (private window, blocked, quota). Settings and saved data must fall back to memory without throwing. Tests: Task 3.
+3. **Touch input.** Tap-to-move must work on a phone-sized viewport, and dragging a piece must not scroll the page. Tests: Task 6 mobile project.
+4. **Engine edge cases.** A position with no legal moves answers `bestmove (none)` and must resolve; aborting mid-search must not leak that search's lines into the next one. Tests: Task 5.
+5. **Russian plurals and missing strings.** `plural('ru', n, …)` for 1, 2, 5, 11, 21, 22, 25, 101; a Russian dictionary missing a key must fail type checking. Tests: Task 2.
+
+---
+
+### Task 1: Scaffold and tooling
+
+**Files:**
+- Create: `package.json`, `astro.config.mjs`, `tsconfig.json`, `vitest.config.ts`, `vitest.engine.config.ts`, `playwright.config.ts`, `eslint.config.js`, `.prettierrc.json`, `.prettierignore`, `.gitignore`, `LICENSE`, `THIRD_PARTY_NOTICES.md`
+- Create: `src/env.d.ts`, `src/site.config.ts`, `src/i18n/config.ts`, `src/lib/paths.ts`, `src/pages/index.astro` (temporary one-line page)
+- Create: `public/engine/stockfish-19-lite-single.js`, `public/engine/stockfish-19-lite-single.wasm`, `public/engine/Copying.txt`, `public/engine/README.md`, `scripts/vendor-engine.mjs`
+- Create: `.github/workflows/ci.yml`
+- Test: `src/lib/paths.test.ts`, `e2e/smoke.spec.ts`
+
+**Interfaces:**
+- Produces:
+
+```ts
+// src/site.config.ts
+export const SITE = { name: 'Chess Learn', repoUrl: 'https://github.com/a169n/chess_learn' } as const;
+
+// src/i18n/config.ts
+export const LOCALES = ['en', 'ru'] as const;
+export type Lang = (typeof LOCALES)[number];
+export const DEFAULT_LANG: Lang = 'en';
+export function isLang(value: unknown): value is Lang;
+
+// src/lib/paths.ts
+export function joinBase(base: string, path: string): string;     // pure; tolerates missing or doubled slashes
+export const BASE: string;                                        // import.meta.env.BASE_URL, always ending in '/'
+export function withBase(path: string): string;                   // asset URL: withBase('engine/x.wasm')
+export function localePath(lang: Lang, path?: string): string;    // page URL, always ends in '/'
+export function switchLang(pathname: string, to: Lang): string;   // same page in the other language
+```
+
+- npm scripts: `dev`, `build`, `preview`, `check` (`astro check`), `lint` (`eslint . && prettier --check .`), `format`, `test` (`vitest run`), `test:engine` (`vitest run --config vitest.engine.config.ts`), `test:e2e` (`playwright test`), `verify` (`lint`, `check`, `test`, `build` in that order).
+- `astro.config.mjs`: `site: process.env.SITE_URL ?? 'https://a169n.github.io'`, `base: process.env.BASE_PATH ?? '/'`, `trailingSlash: 'always'`, `output: 'static'`, React integration.
+- `vitest.config.ts`: environment `happy-dom`, includes `src/**/*.test.{ts,tsx}`, excludes `**/*.engine.test.ts`, `.worktrees/**`, `e2e/**`. `vitest.engine.config.ts`: environment `node`, includes only `src/**/*.engine.test.ts`, timeout 60 s.
+- `playwright.config.ts`: `testDir: 'e2e'`; port from `E2E_PORT` (default 4321); `webServer.command` builds with `BASE_PATH=/chess_learn/` then runs `astro preview` on that port; `use.baseURL = http://localhost:<port>/chess_learn/`; projects `desktop` (1280×800 Chromium) and `mobile` (`devices['Pixel 7']`); `trace: 'off'`; `reuseExistingServer: !process.env.CI`.
+- `.gitignore`, ESLint, Prettier and `tsconfig.json` all ignore `node_modules`, `dist`, `.astro`, `.worktrees`, `playwright-report`, `test-results`.
+- `LICENSE`: MIT, "Copyright (c) 2026 Chess Learn contributors".
+
+- [ ] **Step 1: Initialise the project and install every dependency**
+
+Runtime: `astro@7.5.3 @astrojs/react@7.1.11 @astrojs/sitemap react@19.3.1 react-dom@19.3.1 react-chessboard@5.12.4 chess.js@1.4.0 idb@8.0.4 lucide-react @fontsource-variable/inter@6.0.0`.
+Dev: `typescript@6.0.3 @astrojs/check vitest@5.1.2 happy-dom @testing-library/react @testing-library/user-event @testing-library/jest-dom fake-indexeddb @playwright/test@1.63.0 eslint typescript-eslint eslint-plugin-react-hooks eslint-plugin-astro prettier prettier-plugin-astro @types/react @types/react-dom @types/node`.
+Where Astro 7 configuration differs from what you expect, read its docs at `https://raw.githubusercontent.com/withastro/docs/main/src/content/docs/en/` rather than guessing.
+
+- [ ] **Step 2: Write the failing path tests** in `src/lib/paths.test.ts`
+
+```ts
+expect(joinBase('/', 'engine/x.wasm')).toBe('/engine/x.wasm');
+expect(joinBase('/chess_learn/', '/engine/x.wasm')).toBe('/chess_learn/engine/x.wasm');
+expect(joinBase('/chess_learn', 'ru/learn/')).toBe('/chess_learn/ru/learn/');
+expect(localePath('ru', 'learn')).toBe('/ru/learn/');          // BASE is '/' under Vitest
+expect(localePath('en')).toBe('/en/');
+expect(switchLang('/en/learn/the-rook/', 'ru')).toBe('/ru/learn/the-rook/');
+expect(isLang('ru')).toBe(true);
+expect(isLang('de')).toBe(false);
+```
+
+- [ ] **Step 3: Run `npm test`, see it fail, implement `paths.ts` and `config.ts`, run again, see it pass.**
+
+- [ ] **Step 4: Vendor the engine.** `scripts/vendor-engine.mjs` runs `npm pack stockfish@19.0.2` in a temporary directory and copies `bin/stockfish-19-lite-single.js`, `bin/stockfish-19-lite-single.wasm` and `Copying.txt` into `public/engine/`. Run it once and commit the files. `public/engine/README.md` states: Stockfish 19 lite single-threaded from npm `stockfish` 19.0.2, unmodified, GPL-3.0, source at `https://github.com/nmrugg/stockfish.js/tree/v19.0.2` and `https://github.com/official-stockfish/Stockfish`, with the SHA-256 of both files. `THIRD_PARTY_NOTICES.md` repeats this.
+
+- [ ] **Step 5: Write `e2e/smoke.spec.ts`**
+
+```ts
+test('home page is served under the base path', async ({ page }) => {
+  const response = await page.goto('./');
+  expect(response?.status()).toBe(200);
+  await expect(page.locator('html')).toHaveAttribute('lang', /en|ru/);
+});
+test('engine files are served with the right type', async ({ request }) => {
+  const wasm = await request.get('./engine/stockfish-19-lite-single.wasm');
+  expect(wasm.status()).toBe(200);
+  expect(wasm.headers()['content-type']).toContain('application/wasm');
+});
+```
+
+- [ ] **Step 6: Run `npm run verify` and `npm run test:e2e`. Both must pass.**
+
+- [ ] **Step 7: Write `.github/workflows/ci.yml`**: on push and pull request; Node 22 with npm cache; `npm ci`; `npm run verify`; `npx playwright install --with-deps chromium`; `npm run test:e2e`.
+
+- [ ] **Step 8: Commit.**
+
+---
+
+### Task 2: Site shell: tokens, layout, languages, UI kit
+
+**Files:**
+- Create: `src/styles/tokens.css`, `src/styles/global.css`
+- Create: `src/i18n/index.ts`, `src/i18n/react.tsx`, and for each of `en` and `ru`: `index.ts`, `common.ts`, `home.ts`, `board.ts`, `settings.ts`, `play.ts`, `analysis.ts`, `review.ts`, `puzzles.ts`, `learn.ts`, `about.ts`, `explain.ts`
+- Create: `src/layouts/BaseLayout.astro`, `src/components/Header.astro`, `src/components/Footer.astro`, `src/components/LangSwitch.astro`, `src/components/Logo.astro`
+- Modify: `src/pages/index.astro` (language chooser). Create: `src/pages/404.astro`, `src/pages/[lang]/index.astro` (placeholder home)
+- Create: `src/ui/` with `Button`, `IconButton`, `Card`, `Tabs`, `Modal`, `Toggle`, `Select`, `Slider`, `ProgressBar`, `Spinner`, `Badge`, `Toast` (`.tsx` + `.module.css`), `AppShell.tsx`, `index.ts`
+- Test: `src/i18n/index.test.ts`, `src/ui/ui.test.tsx`, `e2e/shell.spec.ts`
+
+**Interfaces:**
+- Consumes: `Lang`, `LOCALES`, `localePath`, `switchLang`, `withBase`, `SITE` (Task 1).
+- Produces:
+
+```ts
+// src/i18n/index.ts
+export type Dict = typeof en;                       // en = { common, home, board, settings, play, analysis, review, puzzles, learn, about, explain }
+export function getDict(lang: Lang): Dict;
+export interface PluralForms { one: string; few?: string; many?: string; other: string }
+export function plural(lang: Lang, n: number, forms: PluralForms): string;   // Intl.PluralRules; falls back to `other`
+
+// src/i18n/react.tsx
+export function I18nProvider(props: { lang: Lang; children: ReactNode }): JSX.Element;
+export function useI18n(): { lang: Lang; t: Dict };
+
+// src/ui/index.ts
+export function Button(props: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'ghost' | 'danger'; size?: 'sm' | 'md' | 'lg'; icon?: ReactNode; fullWidth?: boolean }): JSX.Element;
+export function IconButton(props: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }): JSX.Element;   // label becomes aria-label and title
+export function Card(props: { title?: ReactNode; actions?: ReactNode; padded?: boolean; children: ReactNode }): JSX.Element;
+export function Tabs(props: { tabs: { id: string; label: ReactNode }[]; active: string; onChange: (id: string) => void }): JSX.Element;
+export function Modal(props: { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; actions?: ReactNode }): JSX.Element | null;   // Escape closes; focus moves in
+export function Toggle(props: { checked: boolean; onChange: (value: boolean) => void; label: ReactNode }): JSX.Element;
+export function Select<T extends string>(props: { value: T; options: { value: T; label: string }[]; onChange: (value: T) => void; label?: ReactNode }): JSX.Element;
+export function Slider(props: { value: number; min: number; max: number; step?: number; onChange: (value: number) => void; label?: ReactNode }): JSX.Element;
+export function ProgressBar(props: { value: number; label?: string }): JSX.Element;      // value 0..1
+export function Spinner(props: { size?: number; label?: string }): JSX.Element;
+export function Badge(props: { tone?: 'neutral' | 'ok' | 'warn' | 'danger' | 'info'; children: ReactNode }): JSX.Element;
+export function useToast(): { show: (message: string, kind?: 'info' | 'success' | 'error') => void };
+export function AppShell(props: { lang: Lang; children: ReactNode }): JSX.Element;       // I18nProvider + toasts; every page component is wrapped in it
+```
+
+- Dictionary rule: each English namespace file exports one object (`export const common = {…}`); the Russian file is typed against it (`export const common: typeof enCommon = {…}`). Values are strings, or functions for numbers and plurals. `common` holds the site name, navigation labels (Learn, Puzzles, Play, Review, Analysis, Settings, About) and generic buttons (Next, Back, Close, Cancel, Retry, Hint, Solution, Continue, Loading…, Something went wrong). Namespaces owned by later work (`board`, `settings`, `play`, `analysis`, `review`, `puzzles`, `learn`, `about`, `explain`) are created as empty objects so later tasks only edit their own files.
+- `BaseLayout.astro` props: `lang: Lang`, `title: string`, `description: string`, `path: string` (page path without language, for the language switch and `hreflang`), `noindex?: boolean`. It sets `<html lang>`, a canonical link, `hreflang` links for `en`, `ru` and `x-default`, loads Inter from `@fontsource-variable/inter` and `global.css`, and renders header, `<main>`, footer.
+- `/` (`src/pages/index.astro`): an inline script redirects to the language saved under `localStorage['cl.lang']`, else to `ru` when `navigator.language` starts with `ru`, else `en`; without scripts it shows two plain links. The language switch saves the choice to `cl.lang`.
+- Header: logo, the five section links, language switch, settings link. The language switch is a link whose text is the other language's own name (`English` or `Русский`). Below 900 px the links move into a scrollable row or menu; nothing overflows at 360 px.
+
+- [ ] **Step 1: Write the failing dictionary tests** in `src/i18n/index.test.ts`
+
+```ts
+const forms = { one: 'ход', few: 'хода', many: 'ходов', other: 'хода' };
+for (const [n, word] of [[1, 'ход'], [2, 'хода'], [5, 'ходов'], [11, 'ходов'], [21, 'ход'], [22, 'хода'], [25, 'ходов'], [101, 'ход']] as const)
+  expect(plural('ru', n, forms)).toBe(word);
+expect(plural('en', 1, { one: 'move', other: 'moves' })).toBe('move');
+expect(plural('en', 2, { one: 'move', other: 'moves' })).toBe('moves');
+expect(getDict('ru').common.nav.learn).not.toBe(getDict('en').common.nav.learn);
+// every leaf in ru exists in en and the reverse (walk both objects and compare key paths)
+```
+
+- [ ] **Step 2: Run, fail, implement `src/i18n/`, run, pass.** A missing Russian key must also fail `npm run check`.
+
+- [ ] **Step 3: Write `tokens.css` and `global.css`** with the tokens from spec section 8 verbatim, a CSS reset, base typography, `:focus-visible` outline in `--accent`, and `prefers-reduced-motion` support.
+
+- [ ] **Step 4: Write failing UI tests** in `src/ui/ui.test.tsx`: `Button` renders its label and fires `onClick`; `IconButton` exposes its `label` as accessible name; `Modal` renders nothing when closed, renders a `dialog` role when open and calls `onClose` on Escape; `Toggle` reports the new value; `Tabs` marks the active tab with `aria-selected`; `Select` reports the chosen value; `ProgressBar` exposes `aria-valuenow`.
+
+- [ ] **Step 5: Implement the UI kit until the tests pass.**
+
+- [ ] **Step 6: Build the layout, header, footer, language switch, chooser page, 404 page and placeholder home.**
+
+- [ ] **Step 7: Write `e2e/shell.spec.ts`**
+
+```ts
+test('root redirects to a language', async ({ page }) => { await page.goto('./'); await expect(page).toHaveURL(/\/chess_learn\/(en|ru)\/$/); });
+test('language switch keeps the page', async ({ page }) => {
+  await page.goto('./en/'); await page.getByRole('link', { name: 'Русский' }).click();
+  await expect(page).toHaveURL(/\/chess_learn\/ru\/$/); await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
+});
+test('pages declare both languages', async ({ page }) => {
+  await page.goto('./en/');
+  await expect(page.locator('link[rel="alternate"][hreflang="ru"]')).toHaveAttribute('href', /\/chess_learn\/ru\/$/);
+});
+test('nothing overflows on a phone', async ({ page }) => {      // mobile project
+  await page.goto('./ru/');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+```
+
+- [ ] **Step 8: Run `npm run verify` and `npm run test:e2e`; commit.**
+
+---
+
+### Task 3: Storage: settings and saved data
+
+**Files:**
+- Create: `src/storage/settings.ts`, `src/storage/db.ts`, `src/storage/backup.ts`, `src/storage/index.ts`
+- Test: `src/storage/settings.test.ts`, `src/storage/db.test.ts`, `src/storage/backup.test.ts`
+
+**Interfaces:**
+- Consumes: nothing from other tasks.
+- Produces:
+
+```ts
+// src/storage/settings.ts
+export interface Settings {
+  boardTheme: 'green' | 'brown' | 'blue' | 'grey';
+  pieceSet: 'kaneo' | 'classic';
+  showCoordinates: boolean;
+  showLegalMoves: boolean;
+  animation: 'off' | 'fast' | 'normal' | 'slow';      // 0, 120, 200, 350 ms
+  sound: boolean;
+  volume: number;                                       // 0..1
+  notation: 'figurine' | 'latin' | 'russian';
+  autoQueen: boolean;
+  reviewDepth: 'fast' | 'standard' | 'deep';           // 10, 14, 18
+  analysisLines: 1 | 2 | 3;
+}
+export const DEFAULT_SETTINGS: Settings;               // green, kaneo, true, true, 'normal', true, 0.6, 'figurine', false, 'standard', 1
+export const ANIMATION_MS: Record<Settings['animation'], number>;
+export const REVIEW_DEPTH: Record<Settings['reviewDepth'], number>;
+export function getSettings(): Settings;
+export function updateSettings(patch: Partial<Settings>): void;
+export function subscribeSettings(listener: () => void): () => void;
+export function useSettings(): [Settings, (patch: Partial<Settings>) => void];   // useSyncExternalStore; no provider needed
+
+// src/storage/db.ts
+export interface LessonProgress { lessonId: string; stepIndex: number; completed: boolean; mistakes: number; updatedAt: number }
+export interface PuzzleProfile { rating: number; solved: number; failed: number; streak: number; bestStreak: number }
+export interface PuzzleAttempt { puzzleId: string; solved: boolean; ratingAfter: number; at: number }
+export interface StoredGame { id: string; pgn: string; white: string; black: string; result: string; source: 'play' | 'pgn' | 'lichess' | 'chesscom'; createdAt: number; meta?: Record<string, unknown> }
+export interface StoredReview { key: string; depth: number; data: unknown; createdAt: number }
+export const DEFAULT_PUZZLE_PROFILE: PuzzleProfile;    // rating 800, zeros
+export const db: {
+  lessons: { get(id: string): Promise<LessonProgress | undefined>; all(): Promise<LessonProgress[]>; put(p: LessonProgress): Promise<void> };
+  puzzles: { profile(): Promise<PuzzleProfile>; saveProfile(p: PuzzleProfile): Promise<void>; attempt(id: string): Promise<PuzzleAttempt | undefined>; putAttempt(a: PuzzleAttempt): Promise<void>; attemptedIds(): Promise<Set<string>> };
+  games: { get(id: string): Promise<StoredGame | undefined>; list(): Promise<StoredGame[]>; put(g: StoredGame): Promise<void>; remove(id: string): Promise<void> };   // list is newest first
+  reviews: { get(key: string): Promise<StoredReview | undefined>; put(r: StoredReview): Promise<void> };
+  clear(): Promise<void>;
+};
+
+// src/storage/backup.ts
+export interface Backup { app: 'chess-learn'; version: 1; exportedAt: number; settings: Settings; lessons: LessonProgress[]; puzzleProfile: PuzzleProfile; puzzleAttempts: PuzzleAttempt[]; games: StoredGame[] }
+export function exportBackup(): Promise<Backup>;
+export function importBackup(data: unknown): Promise<{ ok: true } | { ok: false; error: 'invalid' }>;   // validates shape; replaces saved data
+```
+
+- Settings are stored as JSON under `localStorage['cl.settings.v1']`; unknown keys are dropped and missing or invalid values take the default. A `storage` event from another tab refreshes subscribers.
+- IndexedDB database `chess-learn`, version 1, stores `lessons`, `puzzleProfile`, `puzzleAttempts`, `games`, `reviews`. When IndexedDB or `localStorage` is missing or throws, the same API works from memory for the life of the page.
+
+- [ ] **Step 1: Write failing tests.** Settings: defaults when storage is empty; a patch persists and notifies subscribers; corrupt JSON yields defaults; an out-of-range `volume` or unknown `boardTheme` in storage falls back to the default for that key only; with `localStorage.setItem` throwing, `updateSettings` still updates what `getSettings` returns. Database (with `fake-indexeddb/auto`): each store round-trips; `games.list()` is newest first; `puzzles.profile()` returns `DEFAULT_PUZZLE_PROFILE` before anything is saved; `attemptedIds()` returns every saved id; with `indexedDB` undefined every method still works from memory. Backup: export then `db.clear()` then import restores everything; `importBackup({})` returns `{ ok: false, error: 'invalid' }` and changes nothing.
+
+- [ ] **Step 2: Run, fail, implement, run, pass.**
+
+- [ ] **Step 3: Run `npm run verify`; commit.**
+
+---
+
+### Task 4: Chess core
+
+**Files:**
+- Create: `src/chess/types.ts`, `src/chess/rules.ts`, `src/chess/tree.ts`, `src/chess/notation.ts`, `src/chess/pgn.ts`, `src/chess/material.ts`, `src/chess/labels.ts`, `src/chess/openings.ts`, `src/chess/index.ts`
+- Create: `scripts/build-openings.mjs`, `public/data/openings.json`
+- Test: one `*.test.ts` per module
+
+**Interfaces:**
+- Consumes: `withBase` (Task 1).
+- Produces:
+
+```ts
+// types.ts
+export type Square = string;                           // 'a1'..'h8'
+export type Color = 'w' | 'b';
+export type PieceSymbol = 'p' | 'n' | 'b' | 'r' | 'q' | 'k';
+export interface MoveInput { from: Square; to: Square; promotion?: PieceSymbol }
+export interface MoveResult { fen: string; san: string; uci: string; from: Square; to: Square; piece: PieceSymbol; color: Color; captured?: PieceSymbol; promotion?: PieceSymbol; isCapture: boolean; isCastle: boolean; isEnPassant: boolean; isCheck: boolean; isCheckmate: boolean }
+
+// rules.ts
+export const START_FEN: string;
+export function validateFen(fen: string): { ok: true } | { ok: false; error: string };
+export function legalDests(fen: string): Map<Square, Square[]>;
+export function isPromotion(fen: string, from: Square, to: Square): boolean;
+export function applyMove(fen: string, move: MoveInput | string): MoveResult | null;   // string is SAN or UCI; null when illegal
+export function turnOf(fen: string): Color;
+export function pieceAt(fen: string, square: Square): { type: PieceSymbol; color: Color } | null;
+export function kingSquare(fen: string, color: Color): Square;
+export interface PositionStatus { turn: Color; inCheck: boolean; checkSquare: Square | null; isCheckmate: boolean; isStalemate: boolean; isInsufficientMaterial: boolean; legalMoveCount: number }
+export function positionStatus(fen: string): PositionStatus;
+export function attackers(fen: string, square: Square, by: Color): Square[];
+
+// tree.ts
+export interface TreeNode { id: string; parentId: string | null; children: string[]; ply: number; fen: string; move: MoveResult | null; comment?: string }
+export class GameTree {
+  static fromFen(fen?: string): GameTree;
+  static fromPgn(pgn: string): GameTree;               // main line and headers; throws Error('invalid-pgn')
+  readonly rootId: string;
+  headers: Record<string, string>;
+  get(id: string): TreeNode;
+  addMove(parentId: string, move: MoveInput | string): TreeNode | null;   // an existing child with the same move is returned, not duplicated
+  mainline(): TreeNode[];                              // without the root
+  pathTo(id: string): TreeNode[];                      // root excluded, ending at id
+  isOnMainline(id: string): boolean;
+  remove(id: string): void;                            // removes the node and its subtree
+  drawByRule(id: string): 'threefold' | 'fifty-move' | null;
+  toPgn(): string;                                     // headers, main line, result
+}
+
+// notation.ts
+export type NotationStyle = 'figurine' | 'latin' | 'russian';
+export function formatSan(san: string, style: NotationStyle): string;
+export function sanPiece(san: string): PieceSymbol | null;       // piece that moves, for drawing an icon; null for pawns and castling
+export function moveNumberLabel(ply: number): string;            // ply 1 → '1.', ply 2 → '1…'
+
+// pgn.ts
+export function splitPgn(text: string): string[];                // one string per game
+export interface ParsedGame { headers: Record<string, string>; startFen: string; moves: MoveResult[]; result: string }
+export function parseGame(pgn: string): ParsedGame | null;
+
+// material.ts
+export const PIECE_VALUE: Record<PieceSymbol, number>;           // p 1, n 3, b 3, r 5, q 9, k 0
+export function materialBalance(fen: string): number;            // white minus black
+
+// labels.ts
+export type Label = 'superb' | 'strong' | 'best' | 'excellent' | 'good' | 'theory' | 'forced' | 'inaccuracy' | 'mistake' | 'blunder' | 'missed';
+export const LABELS: Record<Label, { glyph: string; color: string; isError: boolean }>;   // glyphs and colours from the spec table
+
+// openings.ts
+export interface OpeningsData { names: Record<string, [eco: string, name: string]>; book: number[] }
+export function epdOf(fen: string): string;                      // first four FEN fields
+export function hashEpd(epd: string): number;                    // FNV-1a, 32-bit unsigned
+export class OpeningBook {
+  constructor(data: OpeningsData);
+  nameAt(fen: string): { eco: string; name: string } | null;
+  isBook(fen: string): boolean;
+  lastNamed(fens: string[]): { eco: string; name: string; ply: number } | null;
+}
+export function loadOpeningBook(): Promise<OpeningBook>;         // fetches withBase('data/openings.json') once
+```
+
+- `formatSan` rules: `figurine` replaces the piece letter with ♔♕♖♗♘; `latin` returns the SAN unchanged; `russian` uses Кр, Ф, Л, С, К, writes captures with `:` and castling as `0-0` and `0-0-0`. Check `+`, mate `#` and promotion suffixes stay, with the promoted piece letter translated.
+- `scripts/build-openings.mjs` downloads `a.tsv`…`e.tsv` from `https://raw.githubusercontent.com/lichess-org/chess-openings/master/`, replays each line with chess.js, and writes `names` (EPD of each line's final position → ECO and name) and `book` (sorted hashes of every position on every line). Run it and commit `public/data/openings.json`. Add the data set to `THIRD_PARTY_NOTICES.md` (CC0).
+
+- [ ] **Step 1: Write failing tests.** At minimum:
+
+```ts
+// rules
+expect(legalDests(START_FEN).get('e2')).toEqual(['e3', 'e4']);
+expect([...legalDests(START_FEN).values()].flat()).toHaveLength(20);
+expect(applyMove(START_FEN, 'e4')?.uci).toBe('e2e4');
+expect(applyMove(START_FEN, 'e2e4')?.san).toBe('e4');
+expect(applyMove(START_FEN, { from: 'e2', to: 'e5' })).toBeNull();
+const ep = 'rnbqkbnr/ppp1p1pp/8/3pPp2/8/8/PPPP1PPP/RNBQKBNR w KQkq f6 0 3';
+expect(applyMove(ep, 'exf6')?.isEnPassant).toBe(true);
+const promo = '8/P7/8/8/8/8/8/k6K w - - 0 1';
+expect(isPromotion(promo, 'a7', 'a8')).toBe(true);
+expect(applyMove(promo, { from: 'a7', to: 'a8', promotion: 'n' })?.san).toBe('a8=N');
+expect(positionStatus('rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3').isCheckmate).toBe(true);
+expect(positionStatus('7k/5Q2/6K1/8/8/8/8/8 b - - 0 1').isStalemate).toBe(true);
+expect(positionStatus('8/8/8/8/8/8/8/k6K w - - 0 1').isInsufficientMaterial).toBe(true);
+expect(validateFen('not a fen').ok).toBe(false);
+// notation
+expect(formatSan('Nf3', 'figurine')).toBe('♘f3');
+expect(formatSan('Nf3', 'russian')).toBe('Кf3');
+expect(formatSan('Kxe2', 'russian')).toBe('Кр:e2');
+expect(formatSan('Qxe5+', 'russian')).toBe('Ф:e5+');
+expect(formatSan('O-O-O', 'russian')).toBe('0-0-0');
+expect(formatSan('e8=Q#', 'russian')).toBe('e8=Ф#');
+expect(formatSan('exd5', 'russian')).toBe('e:d5');
+expect(moveNumberLabel(1)).toBe('1.');
+expect(moveNumberLabel(2)).toBe('1…');
+// tree
+const t = GameTree.fromFen();
+const e4 = t.addMove(t.rootId, 'e4')!; const e5 = t.addMove(e4.id, 'e5')!; const c5 = t.addMove(e4.id, 'c5')!;
+expect(t.mainline().map((n) => n.move!.san)).toEqual(['e4', 'e5']);
+expect(t.isOnMainline(c5.id)).toBe(false);
+expect(t.addMove(e4.id, 'e5')!.id).toBe(e5.id);
+expect(GameTree.fromPgn(t.toPgn()).mainline().map((n) => n.move!.san)).toEqual(['e4', 'e5']);
+expect(() => GameTree.fromPgn('1. e4 e9')).toThrow('invalid-pgn');
+// threefold: Nf3 Nf6 Ng1 Ng8 twice from the start gives drawByRule(...) === 'threefold'
+// pgn: splitPgn of two concatenated games returns 2; parseGame keeps the Result header and a custom FEN start
+// material: materialBalance(START_FEN) === 0; a position missing the black queen gives 9
+// openings: after 1.e4 e5 2.Nf3 Nc6 3.Bb5, nameAt(...).name starts with 'Ruy Lopez'; isBook(START_FEN) after 1.e4 is true; a random middlegame FEN is not book
+// labels: LABELS.blunder.glyph === '??'; LABELS.blunder.isError; !LABELS.best.isError
+```
+
+- [ ] **Step 2: Run, fail, implement on chess.js, run, pass.**
+
+- [ ] **Step 3: Build the openings data, add its tests, run `npm run verify`, commit.**
+
+---
+
+### Task 5: Engine
+
+**Files:**
+- Create: `src/engine/uci.ts`, `src/engine/score.ts`, `src/engine/transport.ts`, `src/engine/engine.ts`, `src/engine/pool.ts`, `src/engine/useAnalysis.ts`, `src/engine/index.ts`, `src/engine/testing.ts` (fake transport and Node transport for tests)
+- Create: `src/pages/[lang]/dev/engine.astro`, `src/features/dev/EngineDemo.tsx`
+- Test: `src/engine/uci.test.ts`, `src/engine/score.test.ts`, `src/engine/engine.test.ts`, `src/engine/pool.test.ts`, `src/engine/useAnalysis.test.tsx`, `src/engine/engine.engine.test.ts`, `e2e/engine.spec.ts`
+
+**Interfaces:**
+- Consumes: `withBase` (Task 1). Uses its own `Color` alias `'w' | 'b'` so it does not depend on Task 4.
+- Produces:
+
+```ts
+// uci.ts
+export type Score = { type: 'cp'; value: number } | { type: 'mate'; value: number };   // from the side to move, as UCI reports it
+export interface InfoLine { depth: number; multipv: number; score: Score; pv: string[]; nodes?: number; nps?: number }
+export function parseInfo(line: string): InfoLine | null;       // null for lines without both a score and a pv
+export function parseBestMove(line: string): { bestmove: string | null } | null;   // 'bestmove (none)' → { bestmove: null }
+
+// score.ts
+export function toWhite(score: Score, turn: 'w' | 'b'): Score;
+export function winPercent(cp: number): number;                  // 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1), cp clamped to ±1000
+export function scoreWinPercent(whiteScore: Score): number;      // mate for White → 100, for Black → 0
+export function moveAccuracy(winBefore: number, winAfter: number): number;   // 103.1668100711649 * exp(-0.04354415386753951 * loss) - 3.166924740191411, clamped 0..100; loss ≤ 0 → 100
+export function formatScore(whiteScore: Score): string;          // '+1.3', '-0.4', '0.0', 'M3', '-M2'
+
+// transport.ts
+export interface EngineTransport { send(command: string): void; onLine(listener: (line: string) => void): void; terminate(): void }
+export function createWorkerTransport(url?: string): EngineTransport;   // default withBase('engine/stockfish-19-lite-single.js')
+
+// engine.ts
+export interface SearchLimits { depth?: number; nodes?: number; movetime?: number }
+export interface AnalyseOptions extends SearchLimits { multipv?: number; onInfo?: (lines: InfoLine[]) => void; signal?: AbortSignal }
+export interface AnalysisResult { fen: string; lines: InfoLine[]; bestmove: string | null; depth: number }   // lines sorted by multipv, scores from White's side
+export class Engine {
+  static create(options?: { transport?: EngineTransport }): Promise<Engine>;   // sends 'uci', waits for 'uciok', then 'isready'
+  setOption(name: string, value: string | number | boolean): void;
+  newGame(): Promise<void>;
+  analyse(fen: string, options: AnalyseOptions): Promise<AnalysisResult>;
+  terminate(): void;
+}
+
+// pool.ts
+export function recommendedPoolSize(): number;                   // 1..4 from hardwareConcurrency and deviceMemory; at most 2 on phones
+export class EnginePool {
+  constructor(size?: number, factory?: () => Promise<Engine>);
+  analyseMany(fens: string[], options: SearchLimits & { multipv?: number }, onProgress?: (done: number, total: number) => void, signal?: AbortSignal): Promise<AnalysisResult[]>;   // results in input order
+  terminate(): void;
+}
+
+// useAnalysis.ts
+export interface LiveAnalysis { status: 'off' | 'loading' | 'running' | 'done' | 'error'; depth: number; lines: InfoLine[] }
+export function useAnalysis(fen: string | null, options: { enabled: boolean; multipv?: number; depth?: number }): LiveAnalysis;   // one engine per page, created on first use; restarts when fen changes; updates at most every 150 ms
+```
+
+- `analyse` behaviour: one search at a time, later calls wait their turn. Each search sends `setoption name MultiPV`, `position fen …`, `go …`. Info lines are collected only between `go` and that search's `bestmove`. When `signal` aborts, the engine is sent `stop`, its `bestmove` is consumed, and the promise rejects with a `DOMException` named `AbortError`. A position with no legal moves resolves with `bestmove: null` and `lines: []`.
+- `src/engine/testing.ts`: `createFakeTransport(script)` for unit tests, and `createNodeTransport()` which loads `public/engine/stockfish-19-lite-single.js` through `createRequire`, calls the exported factory, sets its `listener`, and sends commands with `processCommand`.
+
+- [ ] **Step 1: Write failing unit tests**
+
+```ts
+expect(parseInfo('info depth 12 seldepth 18 multipv 1 score cp 34 nodes 1200 nps 800000 time 15 pv e2e4 e7e5 g1f3'))
+  .toEqual({ depth: 12, multipv: 1, score: { type: 'cp', value: 34 }, pv: ['e2e4', 'e7e5', 'g1f3'], nodes: 1200, nps: 800000 });
+expect(parseInfo('info depth 5 multipv 2 score mate -3 pv h7h8')?.score).toEqual({ type: 'mate', value: -3 });
+expect(parseInfo('info depth 9 score cp 12 lowerbound pv e2e4')?.score).toEqual({ type: 'cp', value: 12 });
+expect(parseInfo('info string NNUE evaluation using nn-61e7af4bb97d')).toBeNull();
+expect(parseBestMove('bestmove e2e4 ponder e7e5')).toEqual({ bestmove: 'e2e4' });
+expect(parseBestMove('bestmove (none)')).toEqual({ bestmove: null });
+expect(winPercent(0)).toBe(50);
+expect(winPercent(100)).toBeCloseTo(59.1, 1);
+expect(winPercent(5000)).toBe(winPercent(1000));
+expect(scoreWinPercent({ type: 'mate', value: 2 })).toBe(100);
+expect(scoreWinPercent({ type: 'mate', value: -1 })).toBe(0);
+expect(toWhite({ type: 'cp', value: 30 }, 'b')).toEqual({ type: 'cp', value: -30 });
+expect(moveAccuracy(50, 50)).toBeCloseTo(100, 0);
+expect(moveAccuracy(60, 40)).toBeCloseTo(40.0, 0);
+expect(moveAccuracy(40, 60)).toBe(100);
+expect(formatScore({ type: 'cp', value: 130 })).toBe('+1.3');
+expect(formatScore({ type: 'cp', value: 0 })).toBe('0.0');
+expect(formatScore({ type: 'mate', value: -2 })).toBe('-M2');
+```
+
+Engine with the fake transport: `create` resolves after `uciok` and `readyok`; `analyse` resolves with lines sorted by `multipv` and scores flipped to White's side when Black is to move; `onInfo` is called with the current best lines; `bestmove (none)` resolves with `bestmove: null`; aborting sends `stop`, rejects with `AbortError`, and a following `analyse` returns only its own lines; two `analyse` calls made together run one after the other. Pool: results come back in input order with a fake factory; progress is reported once per position; abort rejects. Hook: with `enabled: false` the status is `off` and no engine is created; changing `fen` restarts the search.
+
+- [ ] **Step 2: Run, fail, implement, run, pass.**
+
+- [ ] **Step 3: Write the real-engine test** `src/engine/engine.engine.test.ts`
+
+```ts
+const engine = await Engine.create({ transport: createNodeTransport() });
+const mate = await engine.analyse('6k1/5ppp/8/8/8/8/8/R6K w - - 0 1', { depth: 8 });
+expect(mate.bestmove).toBe('a1a8');
+expect(mate.lines[0].score).toEqual({ type: 'mate', value: 1 });
+const two = await engine.analyse('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', { depth: 8, multipv: 2 });
+expect(two.lines).toHaveLength(2);
+const dead = await engine.analyse('rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3', { depth: 5 });
+expect(dead.bestmove).toBeNull();
+```
+
+Run `npm run test:engine`; it must pass.
+
+- [ ] **Step 4: Build the engine demo page** at `/{lang}/dev/engine/` (`noindex`): a button "Analyse" that runs `analyse(<start position FEN, written as a literal>, { depth: 10 })` in the browser and prints the best move into `[data-testid="bestmove"]`. This task runs in parallel with Task 2, so the page is a self-contained Astro page with its own `<html lang>` and no layout, and `EngineDemo.tsx` uses plain English text; the integration step moves it onto `BaseLayout`.
+
+- [ ] **Step 5: Write `e2e/engine.spec.ts`**: open `./en/dev/engine/`, click the button, expect `[data-testid="bestmove"]` to match `/^[a-h][1-8][a-h][1-8]$/` within 30 s. This proves the worker and `.wasm` load under the base path.
+
+- [ ] **Step 6: Run `npm run verify`, `npm run test:engine`, `npm run test:e2e`; commit.**
+
+---
+
+### Task 6: Board kit and demo page
+
+**Files:**
+- Create: `src/board/Board.tsx`, `src/board/Board.module.css`, `src/board/PromotionPicker.tsx`, `src/board/pieces.tsx`, `src/board/themes.ts`, `src/board/sounds.ts`, `src/board/EvalBar.tsx`, `src/board/MoveList.tsx`, `src/board/GameNav.tsx`, `src/board/LabelBadge.tsx`, `src/board/useGameTree.ts`, `src/board/index.ts`
+- Create: `public/pieces/kaneo/{wK,wQ,wR,wB,wN,wP,bK,bQ,bR,bB,bN,bP}.svg` (from `https://raw.githubusercontent.com/Kadagaden/chess-pieces/master/chess_kaneo/`), credited in `THIRD_PARTY_NOTICES.md` (Kaneo by Kadagaden, CC BY 4.0)
+- Create: `src/pages/[lang]/dev/board.astro`, `src/features/dev/BoardDemo.tsx`
+- Modify: `src/i18n/en/board.ts`, `src/i18n/ru/board.ts`
+- Test: `src/board/*.test.tsx`, `e2e/board.spec.ts`
+
+**Interfaces:**
+- Consumes: Task 2 (`useI18n`, `AppShell`, UI kit, tokens), Task 3 (`useSettings`, `ANIMATION_MS`), Task 4 (`legalDests`, `isPromotion`, `applyMove`, `positionStatus`, `GameTree`, `TreeNode`, `MoveResult`, `formatSan`, `sanPiece`, `moveNumberLabel`, `Label`, `LABELS`), Task 5 (`Score`, `formatScore`, `scoreWinPercent`, `useAnalysis`).
+- Produces:
+
+```ts
+// Board.tsx
+export interface BoardMove { from: Square; to: Square; promotion?: PieceSymbol }
+export type ArrowTone = 'best' | 'hint' | 'threat' | 'played' | 'info';     // green, orange, red, grey, blue
+export interface BoardArrow { from: Square; to: Square; tone?: ArrowTone }
+export type SquareTone = 'hint' | 'target' | 'correct' | 'wrong';
+export interface BoardProps {
+  fen: string;
+  orientation?: 'white' | 'black';                    // default 'white'
+  movable?: 'none' | 'white' | 'black' | 'both';      // default 'none'
+  dests?: Map<Square, Square[]>;                      // overrides the legal moves computed from fen
+  onMove?: (move: BoardMove) => boolean | void;       // called once the move (and promotion piece) is chosen; return false to refuse it
+  lastMove?: { from: Square; to: Square } | null;
+  arrows?: BoardArrow[];
+  squareTones?: Partial<Record<Square, SquareTone>>;
+  badges?: Partial<Record<Square, Label>>;
+  markers?: Partial<Record<Square, ReactNode>>;
+  onSquareClick?: (square: Square) => void;
+  userDrawing?: boolean;                              // right-click marks and arrows; default true
+}
+export function Board(props: BoardProps): JSX.Element;
+
+// other modules
+export function EvalBar(props: { score: Score | null; orientation?: 'white' | 'black' }): JSX.Element;   // score from White's side
+export function MoveList(props: { tree: GameTree; currentId: string; onSelect: (id: string) => void; labels?: Map<string, Label>; mode?: 'mainline' | 'tree' }): JSX.Element;
+export function GameNav(props: { onFirst: () => void; onPrev: () => void; onNext: () => void; onLast: () => void; onFlip?: () => void; canPrev: boolean; canNext: boolean; keyboard?: boolean }): JSX.Element;
+export function LabelBadge(props: { label: Label; size?: number }): JSX.Element;
+export type SoundKind = 'move' | 'capture' | 'castle' | 'check' | 'promote' | 'end' | 'illegal';
+export function playSound(kind: SoundKind): void;     // respects the sound and volume settings; silent until the first user gesture
+export function soundFor(move: MoveResult): SoundKind;   // checkmate → 'end', check → 'check', promotion → 'promote', castle → 'castle', capture → 'capture', else 'move'
+export interface GameTreeState { tree: GameTree; currentId: string; node: TreeNode; fen: string; lastMove: { from: Square; to: Square } | null; goTo(id: string): void; first(): void; prev(): void; next(): void; last(): void; play(move: BoardMove | string): TreeNode | null; reset(tree?: GameTree): void }
+export function useGameTree(initial?: GameTree): GameTreeState;
+```
+
+- The board is presentational: it shows `fen` and reports moves. The owner applies the move and passes the new `fen` back.
+- Behaviour, all from spec section 6: square colours from the board-theme setting; coordinates inside the board when the setting is on; yellow overlay on `lastMove` squares and on the selected square; red glow on the king's square when the side to move is in check; a dot on empty legal destinations and a ring on capturable ones when the setting is on; click a piece then a destination, or drag; tapping another own piece changes the selection; right-click marks and right-drag arrows with the modifier colours, cleared by a left click; the promotion picker when `isPromotion` is true and auto-queen is off; animation length from the setting; `prefers-reduced-motion` turns animation off.
+- `MoveList`: `mainline` mode is two columns with move numbers; `tree` mode renders variations inline in parentheses. Moves are written in the notation setting: figurine style draws the piece icon from the current piece set followed by the rest of the SAN. The current move is highlighted and scrolled into view. A label, when given, shows its badge beside the move.
+- `EvalBar`: white fills from the bottom (from the top when the board is flipped) to `scoreWinPercent` percent, animated; the number shown is `formatScore`.
+- `GameNav` with `keyboard` on listens for Left, Right, Up (first), Down (last) and `f` (flip), ignoring keys typed into inputs.
+- Sounds are synthesised with Web Audio; there are no audio files.
+- Demo page `/{lang}/dev/board/` (`noindex`): a free-play board (`movable: 'both'`) starting from `?fen=` or the start position, with `useGameTree`, `MoveList` in `tree` mode, `GameNav`, an `EvalBar` fed by `useAnalysis` behind a toggle, the current FEN in `[data-testid="fen"]`, and the board inside `[data-testid="board"]`.
+- Fill `board` in both dictionaries: flip board, first, previous, next, last move, promote to (queen, rook, bishop, knight), cancel, evaluation, and screen-reader text for a move.
+
+- [ ] **Step 1: Write failing component tests**: `soundFor` for each case; `EvalBar` shows `+1.3` for `{ type: 'cp', value: 130 }` and `M3` for mate, with the white part taller than half; `MoveList` renders `1.` `e4` `e5` in mainline mode, calls `onSelect` with the node id, marks the current move with `aria-current`, renders a badge when a label is given, and writes `Кf3` when the notation setting is `russian`; `useGameTree` plays moves, steps back and forward, and starts a variation when a different move is played from an earlier node; `PromotionPicker` offers four pieces and cancel; `LabelBadge` renders the glyph from `LABELS`.
+
+- [ ] **Step 2: Run, fail, implement, run, pass.**
+
+- [ ] **Step 3: Build the demo page.**
+
+- [ ] **Step 4: Write `e2e/board.spec.ts`** (both projects unless noted)
+
+```ts
+// helper: square(page, 'e2') returns the locator for that square inside [data-testid="board"]
+test('click to move', async ({ page }) => { /* open ./en/dev/board/, click e2, expect a legal-move dot on e4, click e4, expect [data-testid="fen"] to contain '4P3' and ' b ' */ });
+test('illegal click does nothing', async ({ page }) => { /* click e2 then e5: FEN unchanged */ });
+test('drag to move', async ({ page }) => { /* desktop only: mouse drag g1 to f3, FEN contains '5N2' */ });
+test('promotion picker', async ({ page }) => { /* open ?fen=8/P7/8/8/8/8/8/k6K w - - 0 1, click a7 then a8, choose the knight, FEN starts with 'N7' */ });
+test('all 32 pieces render', async ({ page }) => { /* 32 piece elements inside the board, each with a non-zero box */ });
+test('right-drag draws an arrow', async ({ page }) => { /* desktop only: one more arrow element after a right-button drag from e2 to e4 */ });
+test('tap to move on a phone without scrolling', async ({ page }) => { /* mobile only: tap e2, tap e4, FEN changed, window.scrollY unchanged */ });
+test('move list and arrows keys', async ({ page }) => { /* play e4 e5, press ArrowLeft, FEN shows the position after e4 */ });
+```
+
+- [ ] **Step 5: Run `npm run verify` and `npm run test:e2e`; commit.**
