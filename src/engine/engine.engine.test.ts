@@ -44,6 +44,13 @@ describe('the vendored engine', () => {
     expect(mate.lines[0].score).toEqual({ type: 'mate', value: 1 });
   });
 
+  test('reads a position given as its first field alone as White to move', async () => {
+    const mate = await engine.analyse('6k1/5ppp/8/8/8/8/8/R6K', { depth: 8 });
+
+    expect(mate.bestmove).toBe('a1a8');
+    expect(mate.lines[0].score).toEqual({ type: 'mate', value: 1 });
+  });
+
   test('scores a mate for Black as negative', async () => {
     const mate = await engine.analyse(BLACK_MATES_IN_ONE, { depth: 8 });
 

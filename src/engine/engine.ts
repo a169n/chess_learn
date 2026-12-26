@@ -24,7 +24,7 @@ export interface AnalyseOptions extends SearchLimits {
 }
 
 export interface AnalysisResult {
-  /** The position that was searched, as it was given. */
+  /** The position that was searched, exactly as it was given. */
   fen: string;
   /**
    * The lines from the last depth the engine finished, best first, scores from White's side.
@@ -106,6 +106,14 @@ function toError(thrown: unknown): Error {
 /** Text on one line, so that it stays inside the command it is put into. */
 function oneLine(text: string): string {
   return text.trim().replace(/\s+/g, ' ');
+}
+
+/**
+ * A position given as its first field alone is White to move, as everywhere on the site.
+ * The engine refuses a FEN that does not say whose move it is.
+ */
+function completeFen(fen: string): string {
+  return fen.includes(' ') ? fen : `${fen} w - - 0 1`;
 }
 
 function wholeNumber(value: number | undefined): number | null {
@@ -191,9 +199,14 @@ export class Engine {
   }
 
   /**
-   * Searches a position. Searches run one at a time, in the order they were asked for.
+   * Searches a position, given as a FEN (its first field alone is read as White to move).
+   * Searches run one at a time, in the order they were asked for.
+   *
    * Rejects with an `AbortError` when `signal` aborts or the engine is terminated, and with
-   * an `Error` when the engine refuses the position or stops working.
+   * an `Error` when the engine stops working or refuses the position. It refuses positions
+   * that are not legal chess, such as one without kings or one where the side that has just
+   * moved is in check. The engine program exits when it does, so this engine cannot be used
+   * again: start another.
    */
   analyse(fen: string, options: AnalyseOptions): Promise<AnalysisResult> {
     return new Promise((resolve, reject) => {
@@ -204,7 +217,7 @@ export class Engine {
       }
       // Before the search takes its place in the queue: if `fen` is not text, this throws
       // and the promise rejects without anything having been asked of the engine.
-      const position = oneLine(fen);
+      const position = completeFen(oneLine(fen));
 
       let search: Search | null = null;
       let waiting = true;

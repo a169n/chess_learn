@@ -198,6 +198,18 @@ describe('Engine.analyse', () => {
     expect(commands()[2]).toMatch(/^go depth \d+$/);
   });
 
+  test('a position given as its first field alone is searched with White to move', async () => {
+    const { engine, commands } = await start(
+      answerSearches(() => ['info depth 3 multipv 1 score mate 1 pv a1a8', 'bestmove a1a8']),
+    );
+    const result = await engine.analyse('6k1/5ppp/8/8/8/8/8/R6K', { depth: 3 });
+
+    // The engine itself refuses a FEN without the side to move.
+    expect(commands()[1]).toBe('position fen 6k1/5ppp/8/8/8/8/8/R6K w - - 0 1');
+    expect(result.fen).toBe('6k1/5ppp/8/8/8/8/8/R6K');
+    expect(result.lines[0].score).toEqual({ type: 'mate', value: 1 });
+  });
+
   test('a FEN cannot carry a second command', async () => {
     const { engine, commands } = await start(answerSearches(() => ['bestmove e2e4']));
     const result = await engine.analyse(`  ${START}\nsetoption name Hash value 1\n`, {
