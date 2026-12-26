@@ -1,33 +1,37 @@
-// A page for developers: runs the engine once in this browser and prints what it found.
-// It shows that the engine's worker and its .wasm file load where the site is served.
-import { useState } from 'react';
-import { Engine, formatScore, type AnalysisResult } from '@/engine';
+// A page for developers: runs the engine in this browser and prints what it finds.
+// It shows that the engine's worker and its .wasm file load where the site is served,
+// and what the engine does with any position.
+import { useState, type SubmitEvent } from 'react';
+import { Engine, formatScore, useAnalysis, type AnalysisResult } from '@/engine';
+import styles from './EngineDemo.module.css';
 
 // Written out here: this page must work without the chess rules module.
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const DEPTH = 10;
+const LIVE_DEPTH = 14;
+const LIVE_LINES = 2;
 
-/** The position to analyse: the start position, or the one given as `?fen=…` in the address. */
-function positionToAnalyse(): string {
+/** The position to begin with: the start position, or the one given as `?fen=…` in the address. */
+function positionFromAddress(): string {
   return new URLSearchParams(window.location.search).get('fen')?.trim() || START_FEN;
 }
 
-type State =
+type SearchState =
   | { status: 'idle' }
   | { status: 'running' }
   | { status: 'done'; result: AnalysisResult }
   | { status: 'error'; message: string };
 
-const STATUS_TEXT: Record<State['status'], string> = {
+const STATUS_TEXT: Record<SearchState['status'], string> = {
   idle: 'Not started',
   running: 'The engine is thinking…',
   done: 'Done',
   error: 'The engine failed',
 };
 
-export function EngineDemo() {
-  const [fen] = useState(positionToAnalyse);
-  const [state, setState] = useState<State>({ status: 'idle' });
+/** One search with an engine of its own, started by a button. */
+function OneSearch({ fen }: { fen: string }) {
+  const [state, setState] = useState<SearchState>({ status: 'idle' });
 
   async function analyse(): Promise<void> {
     setState({ status: 'running' });
@@ -50,18 +54,13 @@ export function EngineDemo() {
   const best = result?.lines[0];
 
   return (
-    <main>
-      <h1>Engine demo</h1>
-      <p>
-        Runs the chess engine in this browser on the position below, to depth {DEPTH}, and prints
-        its best move. It is the start position unless the address ends in <code>?fen=…</code>.
-      </p>
+    <section>
+      <h2>One search</h2>
+      <p>Searches the position to depth {DEPTH} and prints the best move.</p>
       <button type="button" onClick={analyse} disabled={state.status === 'running'}>
         Analyse
       </button>
       <dl>
-        <dt>Position</dt>
-        <dd data-testid="fen">{fen}</dd>
         <dt>Status</dt>
         <dd data-testid="status">{STATUS_TEXT[state.status]}</dd>
         <dt>Best move</dt>
@@ -77,6 +76,82 @@ export function EngineDemo() {
         <dd data-testid="line">{best?.pv.join(' ')}</dd>
       </dl>
       {state.status === 'error' && <p role="alert">{state.message}</p>}
+    </section>
+  );
+}
+
+/** The engine's lines as they come, from the engine that the whole page shares. */
+function LiveSearch({ fen }: { fen: string }) {
+  const [enabled, setEnabled] = useState(false);
+  const analysis = useAnalysis(fen, { enabled, multipv: LIVE_LINES, depth: LIVE_DEPTH });
+
+  return (
+    <section>
+      <h2>Live analysis</h2>
+      <p>
+        Shows the best {LIVE_LINES} lines while the engine thinks, to depth {LIVE_DEPTH}.
+      </p>
+      <label>
+        <input
+          type="checkbox"
+          checked={enabled}
+          onChange={(event) => setEnabled(event.target.checked)}
+        />{' '}
+        Live analysis
+      </label>
+      <dl>
+        <dt>Status</dt>
+        <dd data-testid="live-status">{analysis.status}</dd>
+        <dt>Depth</dt>
+        <dd data-testid="live-depth">{analysis.depth}</dd>
+      </dl>
+      <ol data-testid="live-lines">
+        {analysis.lines.map((line) => (
+          <li key={line.multipv}>
+            {formatScore(line.score)} {line.pv.join(' ')}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+export function EngineDemo() {
+  const [fen, setFen] = useState(positionFromAddress);
+  const [field, setField] = useState(fen);
+
+  function setPosition(event: SubmitEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    setFen(field.trim() || START_FEN);
+  }
+
+  return (
+    <main className={styles.page}>
+      <h1>Engine demo</h1>
+      <p>
+        Runs the chess engine in this browser. The position is the start position unless the address
+        ends in <code>?fen=…</code> or another one is set here.
+      </p>
+      <form onSubmit={setPosition}>
+        <label>
+          Position (FEN)
+          <input
+            className={styles.field}
+            type="text"
+            value={field}
+            onChange={(event) => setField(event.target.value)}
+            spellCheck={false}
+            autoComplete="off"
+          />
+        </label>{' '}
+        <button type="submit">Set position</button>
+      </form>
+      <p>
+        Position: <code data-testid="fen">{fen}</code>
+      </p>
+      {/* A new position starts both parts afresh: the last result was for another position. */}
+      <OneSearch key={fen} fen={fen} />
+      <LiveSearch fen={fen} />
     </main>
   );
 }

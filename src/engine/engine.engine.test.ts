@@ -1,6 +1,7 @@
 // Runs the vendored engine itself, in Node: `npm run test:engine`.
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { Engine } from './engine';
+import { EnginePool } from './pool';
 import { createNodeTransport } from './testing';
 import type { InfoLine } from './uci';
 
@@ -133,6 +134,37 @@ describe('the vendored engine', () => {
     expect(next.lines[0].pv).toEqual(['a8a1']);
   });
 
+  test('twenty searches aborted at different moments never leak into the next one', async () => {
+    const answers = [
+      { fen: WHITE_MATES_IN_ONE, move: 'a1a8', score: { type: 'mate', value: 1 } },
+      { fen: BLACK_MATES_IN_ONE, move: 'a8a1', score: { type: 'mate', value: -1 } },
+    ];
+    for (let round = 0; round < 20; round++) {
+      const controller = new AbortController();
+      let reportedAfterAbort = 0;
+      const long = engine.analyse(round % 3 === 0 ? START : RUY_LOPEZ, {
+        depth: 60,
+        multipv: 1 + (round % 3),
+        signal: controller.signal,
+        onInfo: () => {
+          if (controller.signal.aborted) reportedAfterAbort += 1;
+        },
+      });
+      // At once, a moment later, or well into the search.
+      if (round % 4 === 0) controller.abort();
+      else setTimeout(() => controller.abort(), (round % 4) * 12);
+      await expect(long).rejects.toMatchObject({ name: 'AbortError' });
+
+      const { fen, move, score } = answers[round % 2];
+      const next = await engine.analyse(fen, { depth: 6 });
+      expect(next.bestmove).toBe(move);
+      expect(next.lines).toHaveLength(1);
+      expect(next.lines[0].pv).toEqual([move]);
+      expect(next.lines[0].score).toEqual(score);
+      expect(reportedAfterAbort).toBe(0);
+    }
+  });
+
   test('searches asked for together each get their own answer', async () => {
     const [white, black, start] = await Promise.all([
       engine.analyse(WHITE_MATES_IN_ONE, { depth: 6 }),
@@ -144,6 +176,39 @@ describe('the vendored engine', () => {
     expect(black.bestmove).toBe('a8a1');
     expect(start.fen).toBe(START);
     expect(start.lines[0].score.type).toBe('cp');
+  });
+});
+
+describe('a pool of real engines', () => {
+  test('gives every position its own answer, in the order of the positions', async () => {
+    const pool = new EnginePool(2, () => Engine.create({ transport: createNodeTransport() }));
+    const progress: number[] = [];
+    const results = await pool.analyseMany(
+      [WHITE_MATES_IN_ONE, CHECKMATED, BLACK_MATES_IN_ONE, START, STALEMATED, WHITE_MATES_IN_ONE],
+      { depth: 8, multipv: 2 },
+      (done) => progress.push(done),
+    );
+    pool.terminate();
+
+    expect(results.map((result) => result.bestmove)).toEqual([
+      'a1a8',
+      null,
+      'a8a1',
+      results[3].lines[0].pv[0],
+      null,
+      'a1a8',
+    ]);
+    expect(results[3].bestmove).toMatch(UCI_MOVE);
+    expect(results[3].lines).toHaveLength(2);
+    expect(results.map((result) => result.fen)).toEqual([
+      WHITE_MATES_IN_ONE,
+      CHECKMATED,
+      BLACK_MATES_IN_ONE,
+      START,
+      STALEMATED,
+      WHITE_MATES_IN_ONE,
+    ]);
+    expect(progress).toEqual([1, 2, 3, 4, 5, 6]);
   });
 });
 
