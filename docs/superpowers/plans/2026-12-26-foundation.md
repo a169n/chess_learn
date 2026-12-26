@@ -635,10 +635,11 @@ test('the board fits the screen', async ({ page }) => { /* both projects: the bo
 Runs in parallel with Task 6; needs only Task 4.
 
 **Files:**
-- Create: `src/chess/freeMoves.ts`, `src/content/lessons/schema.ts`, `src/content/lessons/validate.ts`, `src/content/lessons/curriculum.ts`, `src/content/lessons/index.ts`, `src/content/lessons/data/the-rook.ts` (one real lesson, as the model for the others), `src/content/lessons/check.lessons.ts`, `vitest.lessons.config.ts`
+- Read first: `docs/lessons/writing-guide.md` (the rules every lesson follows, and the course outline)
+- Create: `src/chess/freeMoves.ts`, `src/chess/puzzleThemes.ts`, `src/content/lessons/schema.ts`, `src/content/lessons/validate.ts`, `src/content/lessons/curriculum.ts`, `src/content/lessons/index.ts`, `src/content/lessons/data/the-rook.ts` (one real lesson, as the model for the others), `src/content/lessons/check.lessons.ts`, `vitest.lessons.config.ts`
 - Modify: `package.json` (add the script `lessons:check`)
-- Modify: `src/chess/index.ts` (export `freeMoves`)
-- Test: `src/chess/freeMoves.test.ts`, `src/content/lessons/validate.test.ts`, `src/content/lessons/lessons.test.ts`
+- Modify: `src/chess/index.ts` (export `freeMoves` and `puzzleThemes`)
+- Test: `src/chess/freeMoves.test.ts`, `src/chess/puzzleThemes.test.ts`, `src/content/lessons/validate.test.ts`, `src/content/lessons/lessons.test.ts`
 
 **Interfaces:**
 - Consumes: Task 4 (`Square`, `validateFen`, `applyMove`, `positionStatus`, `legalDests`).
@@ -648,6 +649,10 @@ Runs in parallel with Task 6; needs only Task 4.
 // src/chess/freeMoves.ts — piece movement on a board that need not be a legal position (no kings, no turn)
 export function freeDests(placement: string, from: Square): Square[];   // `placement` is a FEN or only its first field. Sliding pieces stop at any piece and may capture an enemy piece; knights jump; kings step one square; pawns move one forward (two from their start rank when both squares are empty) and capture diagonally. No check rules, no castling, no en passant.
 export function movePiece(placement: string, from: Square, to: Square): string;   // the new placement field; a captured piece disappears
+
+// src/chess/puzzleThemes.ts — shared by the lesson check and the puzzles feature
+export const PUZZLE_THEMES: readonly string[];   // mateIn1, mateIn2, mateIn3, fork, pin, skewer, discoveredAttack, doubleCheck, hangingPiece, trappedPiece, deflection, attraction, sacrifice, backRankMate, smotheredMate, promotion, advancedPawn, capturingDefender, intermezzo, xRayAttack, quietMove, defensiveMove, zugzwang, clearance, interference, exposedKing, kingsideAttack, endgame, pawnEndgame, rookEndgame, opening, middlegame
+export function isPuzzleTheme(value: string): boolean;
 
 // src/content/lessons/schema.ts
 export interface Text { en: string; ru: string }
@@ -679,6 +684,7 @@ export interface Unit { id: string; level: 0 | 1; title: Text }
 
 // src/content/lessons/validate.ts
 export function minMovesToCollect(placement: string, piece: Square, targets: Square[]): number | null;   // breadth-first over freeDests; null when unreachable
+export const TEXT_LIMITS: { title: 48; summary: 140; explain: 480; prompt: 200; hint: 180; success: 240; wrong: 180; option: 90; choiceExplain: 280 };   // characters, per language
 export function validateLesson(lesson: Lesson): string[];        // problems in plain words, each naming the step number; empty when valid
 
 // src/content/lessons/curriculum.ts
@@ -697,9 +703,9 @@ export function nextLesson(id: string): Lesson | undefined;
   - Level 0: `board-and-pieces` (the-board, the-rook, the-bishop, the-queen, the-king, the-knight, the-pawn); `capture-and-defence` (capturing, attack-and-defence); `check-and-mate` (check, checkmate, mate-in-one, stalemate-and-draws); `special-moves` (castling, en-passant, promotion); `values-and-notation` (piece-values, notation).
   - Level 1: `basic-mates` (two-rook-mate, queen-mate, rook-mate, back-rank-mate, mating-patterns); `tactics` (hanging-pieces, the-fork, the-pin, the-skewer, discovered-attack, double-check, removing-the-defender); `opening-principles` (control-the-centre, develop-your-pieces, king-safety, opening-mistakes); `winning-won-games` (trade-when-ahead, the-passed-pawn).
   - Unit titles in both languages: Board and pieces / Доска и фигуры; Capture and defence / Взятие и защита; Check and mate / Шах и мат; Special moves / Особые ходы; Values and notation / Ценность фигур и запись ходов; Basic checkmates / Простые маты; Tactics / Тактика; Opening principles / Принципы дебюта; Winning won games / Реализация преимущества.
-- `validateLesson` reports: an id that is not kebab-case or not in `LESSON_ORDER`; fewer than 5 or more than 12 steps; any empty text; Russian text without Cyrillic letters or English text with them; `move` and `line` boards that fail `validateFen`; other boards whose placement field is malformed; an `accept` or `wrong` move that is illegal, or a `wrong` move that is also accepted; `anyMate` when no legal move mates; a `line` with an even number of moves or an illegal move; a `collect` whose `piece` square is empty, whose targets are occupied, or which cannot be done within `maxMoves`; an empty or off-board `select` answer; a `choice` with fewer than two options or an answer out of range; arrows or squares off the board.
-- Lesson authors' check: `LESSONS=the-rook,the-fork npm run lessons:check` (no `LESSONS` = every lesson). It runs `vitest run --config vitest.lessons.config.ts`, whose only file is `src/content/lessons/check.lessons.ts`. For each named lesson it imports only that lesson's file (`./data/<id>.ts`, so a half-written lesson by someone else cannot break the run), fails with the list from `validateLesson`, and then prints an engine report: with the vendored engine in Node at depth 12, for every `move` step and every learner move of a `line`, the engine's best move and, for each accepted move, its loss in win percentage against the best. The engine report informs the author; only validation problems fail the run.
-- `the-rook` is a complete lesson of 7 to 9 steps in both languages, using `explain`, `collect`, `select`, `move` and `choice`, written to the spec's language rules.
+- `validateLesson` reports: an id that is not kebab-case or not in `LESSON_ORDER`; fewer than 5 or more than 12 steps; any empty text; Russian text without Cyrillic letters or English text with them; `move` and `line` boards that fail `validateFen`; other boards whose placement field is malformed; an `accept` or `wrong` move that is illegal, or a `wrong` move that is also accepted; `anyMate` when no legal move mates; a `line` with an even number of moves or an illegal move; a `collect` whose `piece` square is empty, whose targets are occupied, or which cannot be done within `maxMoves`; an empty or off-board `select` answer; a `choice` with fewer than two or more than four options or an answer out of range; arrows or squares off the board; a text longer than its entry in `TEXT_LIMITS`; formatting other than `**bold**` in matched pairs and blank lines between paragraphs (a backtick, a `#` at the start of a line, `](`, `<`, `>`, `_`, a single `*`); a `puzzleTheme` that is not in `PUZZLE_THEMES`; more than two `explain` steps at the start, two `explain` steps in a row later, or fewer than half of the steps being exercises.
+- Lesson authors' check: `LESSONS=the-rook,the-fork npm run lessons:check` (no `LESSONS` = every lesson). It runs `vitest run --config vitest.lessons.config.ts`, whose only file is `src/content/lessons/check.lessons.ts`. For each named lesson it imports only that lesson's file (`./data/<id>.ts`, so a half-written lesson by someone else cannot break the run), fails with the list from `validateLesson`, and then prints an engine report: with the vendored engine in Node at depth 14 and five lines, for every `move` step and every learner move of a `line`: the engine's best move; for each accepted move its loss in win percentage against the best; and under "possible missing answers" every move that is not accepted and loses less than 3 points against the best. The engine report informs the author and the reviewers; only validation problems fail the run.
+- `the-rook` is a complete lesson of 7 to 9 steps in both languages, using `explain`, `collect`, `select`, `move` and `choice`. It follows `docs/lessons/writing-guide.md` to the letter, because 35 more lessons will be modelled on it.
 
 - [ ] **Step 1: Write failing tests**
 
@@ -716,7 +722,9 @@ expect(movePiece('8/8/8/3p4/3R4/8/8/8', 'd4', 'd5')).toBe('8/8/8/3R4/8/8/8/8');
 // validate
 expect(minMovesToCollect('8/8/8/8/3R4/8/8/8', 'd4', ['d8', 'h8'])).toBe(2);
 expect(minMovesToCollect('8/8/8/8/3B4/8/8/8', 'd4', ['d5'])).toBeNull();        // wrong colour square
-// validateLesson: the sample lesson is valid ([]); a copy with accept: ['Qh9'] reports the step; a copy with swapped en/ru text reports it; a collect with maxMoves 1 for two far targets reports it
+// validateLesson: the sample lesson is valid ([]); a copy with accept: ['Qh9'] reports the step; a copy with swapped en/ru text reports it; a collect with maxMoves 1 for two far targets reports it;
+// a prompt of 201 characters reports it; a text with a backtick or an unmatched ** reports it; puzzleTheme: 'forks' reports it; three explain steps at the start report it
+// puzzleThemes: PUZZLE_THEMES has 32 unique entries; isPuzzleTheme('fork') is true and isPuzzleTheme('forks') is false
 // lessons: one test per lesson named `lesson <id> is valid`; ids are unique; every id is in LESSON_ORDER; LESSON_ORDER has 36 entries and every unit id exists in UNITS
 ```
 

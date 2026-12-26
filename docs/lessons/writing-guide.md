@@ -1,0 +1,99 @@
+# Writing lessons
+
+This guide is the contract for every lesson in `src/content/lessons/data/`. The format is defined in `src/content/lessons/schema.ts`; `the-rook.ts` is the model to copy. The checks in `npm run lessons:check` enforce what can be checked by a program; the rest is on the author and the reviewers.
+
+## Who reads a lesson
+
+Level 0: someone who has never played chess. Level 1: someone who knows how the pieces move and what checkmate is, and nothing more. They read on a phone as often as on a computer, in English or in Russian. They came to learn, not to be entertained: be plain, warm and exact.
+
+## Shape of a lesson
+
+- 6 to 10 steps. Open with one `explain` step (two at most). After that never put two `explain` steps in a row. At least two thirds of the steps make the learner do something.
+- One idea per step. A step that needs two ideas is two steps.
+- Go from easy to hard. The last step is the hardest exercise of the lesson and uses what the lesson taught, without help in the prompt.
+- Use only ideas the course has already taught (see the order below). A lesson may lean on earlier lessons freely.
+- Do not repeat a position from another lesson. Positions are your own; do not copy them from books, sites or other courses.
+
+## Step types and when to use them
+
+- `explain`: text, with a board when a picture helps. Use arrows and highlighted squares rather than long sentences about where things are.
+- `collect`: the learner moves one piece to collect stars. For learning how a piece moves, and for short routes (two to four moves). The board may be a drill without kings. Set `maxMoves` to the smallest possible number of moves, or one more in the first lessons.
+- `select`: the learner marks squares: "every square the knight can jump to", "the piece that is not defended". The answer has one to eight squares.
+- `move`: find one move. The position is a legal chess position with both kings, and the learner plays the side to move.
+- `line`: several moves in a row with the opponent's replies played for the learner. The replies must be forced or clearly the most natural ones.
+- `choice`: a question with two to four answers, with or without a board. The right answer is not always the first one.
+
+## Exercises must be sound
+
+- In a `move` step, `accept` lists every move that answers the prompt equally well. Run `LESSONS=<id> npm run lessons:check` and read the engine report: if the engine's best move, or another move as good as an accepted one, also does what the prompt asks, accept it or change the position until the answer is unique. An exercise with an unlisted good answer tells a learner who found it that they were wrong.
+- Use `anyMate: true` in every step whose task is to give checkmate.
+- The prompt says what to achieve ("win the queen", "give checkmate"), not which piece to move, unless the step is about that piece.
+- Add `wrong` feedback for the one to three most tempting wrong moves. Say why the move fails in one sentence ("That is check, but the king escapes to g7.").
+- A hint points at the idea, not at the move ("Look at the black king's back rank.").
+- The `success` text says why it worked, in one sentence. It is not praise alone.
+- Keep the position small: only the pieces the idea needs, plus enough to make it a believable position. Material need not be equal.
+- White is at the bottom unless the learner plays Black; then set `orientation: 'black'`.
+- Write every move in `accept`, `wrong` and `moves` exactly as chess.js writes it from that position, with `+` and `#` (`Qxf7#`, `e8=Q+`, `O-O`).
+
+## Text
+
+- Short sentences. Plain words. No jokes that depend on the language, no exclamation marks in rows, no emoji.
+- Explain a new term the first time it appears and mark it in bold once: `**fork**`. Bold is the only formatting; a blank line starts a new paragraph. Nothing else is allowed (no lists, links, headings or code marks).
+- Length, per language (the check refuses longer text): lesson title 48 characters, summary 140, `explain` text 480, prompt 200, hint 180, success 240, feedback for a wrong move 180, a choice option 90, a choice explanation 280. Aim well below these.
+- Name squares in lowercase: e4. In Level 0 describe moves in words ("move the rook to d8", «пойдите ладьёй на d8»); the lesson on notation comes at the end of Level 0. In Level 1 short notation is welcome in text: English with K, Q, R, B, N (`Qh5`, `Nxe5`), Russian with Кр, Ф, Л, С, К (`Фh5`, `К:e5`), castling `0-0` and `0-0-0` in both.
+- Do not mention buttons or other parts of the screen. Say what to do on the board: "Move…", "Select every square…", "Choose…".
+- English uses British spelling: centre, defence, colour, practise (verb).
+
+## Russian
+
+- Write Russian as a Russian chess teacher would say it, not as a translation of the English sentence. The two texts of a step must teach the same thing; they need not match word for word.
+- Address the reader as «вы» (lowercase), with imperatives such as «пойдите», «возьмите», «найдите», «отметьте», «выберите». Use «ё» everywhere it belongs.
+- Terms: король, ферзь, ладья, слон, конь, пешка; белые, чёрные; поле (not «клетка»), вертикаль, горизонталь, диагональ; ход, взятие, взять (not «съесть», «срубить»); шах, мат, пат, ничья; объявить шах, поставить мат; под боем (attacked), защищена, не защищена; рокировка короткая и длинная; взятие на проходе; превращение пешки; размен; лёгкие фигуры (конь, слон), тяжёлые фигуры (ладья, ферзь); центр, развитие, дебют, миттельшпиль, эндшпиль; вилка, связка, линейный удар, вскрытое нападение, вскрытый шах, двойной шах, уничтожение защиты, отвлечение; линейный мат, мат по последней горизонтали, спёртый мат, детский мат, дурацкий мат; проходная пешка, правило квадрата; материальный перевес.
+- In Russian, «фигуры» strictly means pieces other than pawns. Write «фигуры и пешки» where pawns are meant too.
+- Piece names decline: ладья, ладьи, ладье, ладью, ладьёй; ферзь, ферзя, ферзю, ферзя, ферзём; конь, коня, коню, коня, конём; слон, слона, слону, слона, слоном; король, короля, королю, короля, королём; пешка, пешки, пешке, пешку, пешкой.
+
+## The course
+
+Ids are fixed (they are the page addresses). Titles are fixed in both languages. The points under each lesson are what it must teach; how to teach it is the author's work. `puzzleTheme`, where given, goes into the lesson.
+
+### Level 0. The rules
+
+1. `the-board` — The board / Доска. 64 squares, light and dark; a light square in each player's right-hand corner; files a to h and ranks 1 to 8; how a square gets its name; diagonals; where the pieces start (the queen on her own colour); White moves first.
+2. `the-rook` — The rook / Ладья. Straight lines along files and ranks, any distance; cannot jump; captures by landing on an enemy piece.
+3. `the-bishop` — The bishop / Слон. Diagonals, any distance; cannot jump; stays on squares of one colour for the whole game, so each side has a light-squared and a dark-squared bishop; captures.
+4. `the-queen` — The queen / Ферзь. Moves like a rook and like a bishop; the strongest piece; captures.
+5. `the-king` — The king / Король. One square in any direction; the most important piece: lose it and the game is lost; it may never step onto a square an enemy piece attacks (check itself comes in lesson 10).
+6. `the-knight` — The knight / Конь. The L-shaped move, «буквой Г»; the only piece that jumps over others; every move changes the colour of its square; strong in the middle, weak in the corner.
+7. `the-pawn` — The pawn / Пешка. One square forward; two from its starting square; captures one square diagonally forward and only that way; never backward; blocked by anything in front of it. Say that two special pawn rules come later.
+8. `capturing` — Capturing / Взятие. To capture is to move onto an enemy piece's square; the piece leaves the board for good; capturing is never compulsory (unlike draughts, шашки); look for pieces that can be taken for nothing.
+9. `attack-and-defence` — Attack and defence / Нападение и защита. A piece attacks what it could capture next move. Four answers to an attack: move away, capture the attacker, block the line, defend the piece so that you can take back. A defended piece can still be lost to a cheaper attacker.
+10. `check` — Check / Шах. A king under attack is in check and must get out at once: move the king, capture the checking piece, or block. A move that leaves your own king in check is not allowed. The king is never captured.
+11. `checkmate` — Checkmate / Мат. Check with no way out ends the game: that is the aim of chess. How to test a mate: can the king move, can the checker be taken, can the check be blocked. `puzzleTheme: 'mateIn1'`.
+12. `mate-in-one` — Mate in one / Мат в один ход. Practice only: mates in one with the queen, the rook, the bishop, the knight and a pawn, from easy to hard, including one position where the obvious check is not mate. `puzzleTheme: 'mateIn1'`.
+13. `stalemate-and-draws` — Stalemate and draws / Пат и ничья. Stalemate: no legal move and no check is a draw, so take care when winning. Other draws: agreement, too little material to mate, the same position three times, fifty moves without a capture or a pawn move.
+14. `castling` — Castling / Рокировка. The king goes two squares towards a rook and the rook jumps over it; short and long. Allowed only if neither piece has moved, nothing stands between them, the king is not in check and does not cross or land on an attacked square. The rook may be attacked.
+15. `en-passant` — En passant / Взятие на проходе. A pawn that advances two squares and lands beside an enemy pawn can be captured by it as if it had gone one square; only on the very next move.
+16. `promotion` — Promotion / Превращение пешки. A pawn that reaches the last rank becomes a queen, rook, bishop or knight; almost always a queen; a second queen is allowed; one example where a knight is the right choice. `puzzleTheme: 'promotion'`.
+17. `piece-values` — Piece values and fair trades / Ценность фигур и размены. Pawn 1, knight 3, bishop 3, rook 5, queen 9, the king beyond price. Before a capture, count what you get and what you give. Equal trades, good trades, bad trades.
+18. `notation` — Reading and writing moves / Запись ходов. Piece letters (K, Q, R, B, N; in Russian Кр, Ф, Л, С, К), no letter for a pawn; a move is the piece and the square it goes to; x (in Russian a colon) for a capture; + for check, # for mate; 0-0 and 0-0-0; e8=Q; move numbers. The site shows piece pictures in move lists by default and the reader can switch to letters in the settings.
+
+### Level 1. First tactics and checkmates
+
+19. `two-rook-mate` — Two-rook mate / Линейный мат. Two rooks (or a queen and a rook) take the ranks from the king one by one, like a ladder; when the king comes close to a rook, swing it to the far side.
+20. `queen-mate` — King and queen mate / Мат ферзём. Shut the king in with the queen (a knight's move away from it), bring your own king, mate on the edge. The trap to avoid is stalemate.
+21. `rook-mate` — King and rook mate / Мат ладьёй. The rook cuts the king off, the kings face each other, a waiting move with the rook, mate on the edge. The king has to help.
+22. `back-rank-mate` — Back-rank mate / Мат по последней горизонтали. A king shut in by its own pawns is mated by a rook or queen on the last rank; how to defend (an escape square, «форточка», or a guard on the rank); one mate in two that first removes the guard. `puzzleTheme: 'backRankMate'`.
+23. `mating-patterns` — First mating patterns / Типичные маты. Four pictures to remember: the queen next to the king and protected; the smothered mate («спёртый мат»); rook and knight in the corner; queen and bishop on one diagonal aimed at h7. End with the smothered mate in two. `puzzleTheme: 'mateIn2'`.
+24. `hanging-pieces` — Hanging pieces / Незащищённые фигуры. A piece that is attacked and not defended is lost. Before every move: what of mine is attacked and what of theirs is undefended. Counting attackers and defenders on one square. `puzzleTheme: 'hangingPiece'`.
+25. `the-fork` — The fork / Вилка. One piece attacks two at once and only one can be saved: knight forks (above all king and queen), pawn forks, queen forks with check. `puzzleTheme: 'fork'`.
+26. `the-pin` — The pin / Связка. A bishop, rook or queen attacks a piece that cannot move without exposing something more valuable behind it. Pinned to the king, it may not move at all. Attack a pinned piece again; a pinned piece is a poor defender. `puzzleTheme: 'pin'`.
+27. `the-skewer` — The skewer / Линейный удар. A pin turned round: the more valuable piece is in front, has to move, and the one behind is taken. The commonest case is a check that wins a piece behind the king. `puzzleTheme: 'skewer'`.
+28. `discovered-attack` — Discovered attack / Вскрытое нападение. One piece moves out of the way and the piece behind it attacks; the piece that moved makes a second threat. With check («вскрытый шах») the moving piece can go almost anywhere. `puzzleTheme: 'discoveredAttack'`.
+29. `double-check` — Double check / Двойной шах. Two pieces give check at once; the only answer is to move the king; it often ends in mate. `puzzleTheme: 'doubleCheck'`.
+30. `removing-the-defender` — Removing the defender / Уничтожение защиты. When one piece holds something together, capture it, chase it away or lure it away, and take what it guarded. `puzzleTheme: 'capturingDefender'`.
+31. `control-the-centre` — Control the centre / Борьба за центр. The four central squares; pieces in the centre reach more squares; open with a centre pawn; aim pieces at the centre. `puzzleTheme: 'opening'`.
+32. `develop-your-pieces` — Develop your pieces / Развитие фигур. Knights and bishops out first; a new piece with every move; no second move with the same piece without a reason; the queen stays home early; castle and connect the rooks. `puzzleTheme: 'opening'`.
+33. `king-safety` — King safety / Безопасность короля. Castle early; keep the pawns in front of the castled king where they are; the squares f7 and f2 are guarded by the king alone; a king left in the centre is hit along open lines. `puzzleTheme: 'exposedKing'`.
+34. `opening-mistakes` — Common opening mistakes / Типичные ошибки в дебюте. The scholar's mate («детский мат»): how it works and how to stop it; the fool's mate («дурацкий мат»); copying the opponent's moves; moving the f-pawn early. `puzzleTheme: 'opening'`.
+35. `trade-when-ahead` — Trade when ahead / Размены при материальном перевесе. With extra material, exchange pieces: the extra piece counts for more with every trade. When behind, keep the pieces on. Do not trade into a draw. `puzzleTheme: 'endgame'`.
+36. `the-passed-pawn` — The passed pawn / Проходная пешка. A pawn with no enemy pawn ahead of it on its own or the neighbouring files; push it; the rule of the square («правило квадрата») tells whether the king catches it; the king escorts it; a breakthrough that makes a passed pawn. `puzzleTheme: 'advancedPawn'`.

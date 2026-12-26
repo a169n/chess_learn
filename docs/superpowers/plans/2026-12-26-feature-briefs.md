@@ -135,7 +135,7 @@ Report: board on the left with `EvalBar`; panel on the right with
 
 **Data.** `scripts/build-puzzles.mjs` streams `https://database.lichess.org/lichess_db_puzzle.csv.zst` (about 311 MB; `--file <path>` uses a local copy) through Node's built-in zstd decompressor, never holding the file in memory. It keeps rows with `Popularity ≥ 80`, `NbPlays ≥ 500`, `RatingDeviation ≤ 90` and rating 400 to 2399, and puts them into bands of 100 points. For `mixed` it keeps the best 400 per band; for each theme below the best 80 per band; "best" is highest popularity, then most plays, then id. Output under `public/data/puzzles/`: `mixed/<band>.json`, `<theme>/<band>.json`, each an array of `[id, fen, moves, rating, themes]`, and `index.json` with the bands, the count per theme and band, and the total. The output is deterministic, at most 8 MB, and is committed. The script prints a summary table.
 
-Themes: mateIn1, mateIn2, mateIn3, fork, pin, skewer, discoveredAttack, doubleCheck, hangingPiece, trappedPiece, deflection, attraction, sacrifice, backRankMate, smotheredMate, promotion, advancedPawn, capturingDefender, intermezzo, xRayAttack, quietMove, defensiveMove, zugzwang, clearance, interference, exposedKing, kingsideAttack, endgame, pawnEndgame, rookEndgame, opening, middlegame. Names and one-line descriptions in both languages are written fresh in the `puzzles` namespace.
+Themes (the list lives in `src/chess/puzzleThemes.ts`, from foundation Task 7): mateIn1, mateIn2, mateIn3, fork, pin, skewer, discoveredAttack, doubleCheck, hangingPiece, trappedPiece, deflection, attraction, sacrifice, backRankMate, smotheredMate, promotion, advancedPawn, capturingDefender, intermezzo, xRayAttack, quietMove, defensiveMove, zugzwang, clearance, interference, exposedKing, kingsideAttack, endgame, pawnEndgame, rookEndgame, opening, middlegame. Names and one-line descriptions in both languages are written fresh in the `puzzles` namespace.
 
 **Logic** (unit-tested, no DOM): rating update (Elo, K = 32; expected score from the difference between the learner's and the puzzle's rating; floor 100); choosing the next puzzle (the band nearest the learner's rating, widening outward when a band is used up, never a puzzle already attempted); the solving state machine (the opponent's first move is played automatically; each learner move is compared with the solution; on the final move any checkmating move is accepted; a wrong move fails the puzzle once, after which the learner may retry or see the solution).
 
@@ -154,7 +154,7 @@ Themes: mateIn1, mateIn2, mateIn3, fork, pin, skewer, discoveredAttack, doubleCh
 
 **Owns:** `src/features/learn/**`, `src/pages/[lang]/learn/index.astro`, `src/pages/[lang]/learn/[lesson].astro`, `src/i18n/{en,ru}/learn.ts`, `e2e/learn.spec.ts`.
 
-Lesson data, schema, validator and curriculum come from foundation Task 7 (`src/content/lessons/`). Lesson texts may contain `**bold**` and blank-line paragraph breaks, nothing else.
+Lesson data, schema, validator and curriculum come from foundation Task 7 (`src/content/lessons/`); `docs/lessons/writing-guide.md` says how lessons are written. Lesson texts may contain `**bold**` and blank-line paragraph breaks, nothing else, and are rendered without `dangerouslySetInnerHTML`.
 
 **Course map** `/{lang}/learn/`: levels, units and lesson cards (title, summary) rendered as static HTML, with a component that overlays saved progress (not started, in progress, done) and a "Continue" button to the first unfinished lesson. Units without lessons are not shown.
 
