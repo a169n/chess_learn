@@ -4,6 +4,17 @@ import { expect, type Page, test } from '@playwright/test';
 // and the UI kit page. The site is served under /chess_learn/ (see playwright.config.ts),
 // so every path here is relative to that base.
 
+/** Makes every use of localStorage fail, as in a browser that is set to block site data. */
+function blockStorage(page: Page) {
+  return page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', {
+      get() {
+        throw new DOMException('The operation is insecure.', 'SecurityError');
+      },
+    });
+  });
+}
+
 /** True when the page is not wider than the window, so nothing sticks out sideways. */
 function fitsTheWindow(page: Page) {
   return page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
@@ -30,6 +41,12 @@ test.describe('root page', () => {
   test('root keeps the query and the hash of the address', async ({ page }) => {
     await page.goto('./?from=share#top');
     await expect(page).toHaveURL(/\/chess_learn\/en\/\?from=share#top$/);
+  });
+
+  test('root still redirects when the browser blocks storage', async ({ page }) => {
+    await blockStorage(page);
+    await page.goto('./');
+    await expect(page).toHaveURL(/\/chess_learn\/en\/$/);
   });
 
   test.describe('in a Russian browser', () => {
@@ -94,6 +111,13 @@ test.describe('language switch', () => {
     await page.goto('./en/dev/ui/?tab=play#badge');
     await page.getByRole('link', { name: 'Русский' }).click();
     await expect(page).toHaveURL(/\/chess_learn\/ru\/dev\/ui\/\?tab=play#badge$/);
+  });
+
+  test('it still works when the browser blocks storage', async ({ page }) => {
+    await blockStorage(page);
+    await page.goto('./en/');
+    await page.getByRole('link', { name: 'Русский' }).click();
+    await expect(page).toHaveURL(/\/chess_learn\/ru\/$/);
   });
 
   test.describe('in a Russian browser', () => {
@@ -444,6 +468,56 @@ test.describe('touch targets', () => {
       expect(control.height, control.name).toBeGreaterThanOrEqual(44);
       expect(control.width, control.name).toBeGreaterThanOrEqual(44);
     }
+  });
+});
+
+test.describe('motion', () => {
+  test('animations and transitions stop when the visitor asks for reduced motion', async ({
+    page,
+  }) => {
+    await page.goto('./en/dev/ui/');
+    const spinner = page.getByTestId('ui-demo').getByRole('status').first().locator('svg');
+    const button = page.getByTestId('demo-primary');
+    /** A CSS time such as "0.8s" or "1e-05s", in milliseconds. */
+    const ms = (time: string) => parseFloat(time) * 1000;
+
+    expect(ms(await spinner.evaluate((el) => getComputedStyle(el).animationDuration))).toBe(800);
+    expect(ms(await button.evaluate((el) => getComputedStyle(el).transitionDuration))).toBe(120);
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+
+    expect(ms(await spinner.evaluate((el) => getComputedStyle(el).animationDuration))).toBeLessThan(
+      1,
+    );
+    expect(ms(await button.evaluate((el) => getComputedStyle(el).transitionDuration))).toBeLessThan(
+      1,
+    );
+  });
+});
+
+test.describe('in a window shorter than the page', () => {
+  test.use({ viewport: { width: 1280, height: 500 } });
+
+  test('the page scrolls, but not behind an open modal', async ({ page }) => {
+    await page.goto('./en/dev/ui/');
+    await expect(page.getByTestId('ui-demo')).toBeVisible();
+    const scrollY = () => page.evaluate(() => window.scrollY);
+    await page.mouse.move(640, 20);
+
+    await page.mouse.wheel(0, 200);
+    await expect.poll(scrollY).toBe(200);
+
+    await page.getByTestId('demo-open-modal').click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.mouse.move(640, 20);
+    await page.mouse.wheel(0, 200);
+    await page.waitForTimeout(300);
+    expect(await scrollY()).toBe(200);
+
+    // Closing the modal gives the page its scrolling back.
+    await page.keyboard.press('Escape');
+    await page.mouse.wheel(0, 100);
+    await expect.poll(scrollY).toBe(300);
   });
 });
 

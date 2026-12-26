@@ -485,6 +485,24 @@ describe('Modal', () => {
     expect(document.body.style.overflow).toBe('');
   });
 
+  test('pads the page by the width of the scrollbar it hides, so that nothing jumps', async () => {
+    // A page area 15px narrower than the window means a 15px scrollbar.
+    const root = document.documentElement;
+    Object.defineProperty(root, 'clientWidth', {
+      configurable: true,
+      value: window.innerWidth - 15,
+    });
+    try {
+      await openPage();
+      expect(document.body.style.paddingRight).toBe('15px');
+
+      await userEvent.keyboard('{Escape}');
+      expect(document.body.style.paddingRight).toBe('');
+    } finally {
+      Reflect.deleteProperty(root, 'clientWidth');
+    }
+  });
+
   test('Escape closes only the dialog on top', async () => {
     const closeOuter = vi.fn();
     const closeInner = vi.fn();
