@@ -750,6 +750,12 @@ describe('when the engine stops for good', () => {
     });
     await expect(engine.newGame()).rejects.toMatchObject({ name: 'AbortError' });
     expect(transport.terminated).toBe(true);
+
+    // Nothing more is sent to an engine that was stopped.
+    const sentBefore = transport.sent.length;
+    engine.setOption('Hash', 32);
+    engine.terminate();
+    expect(transport.sent).toHaveLength(sentBefore);
   });
 
   test('a transport failure rejects the running search and every later one', async () => {
