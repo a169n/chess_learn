@@ -82,6 +82,7 @@
   position: absolute;
   inset: 0;
   display: var(--over, none);
+  box-shadow: inset 0 0 0 4px rgb(255 255 255 / 0.7);
   box-shadow: inset 0 0 0 max(3px, 0.6cqw) rgb(255 255 255 / 0.7);
   pointer-events: none;
 }

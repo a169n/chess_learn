@@ -115,10 +115,7 @@ export interface BoardProps {
 }
 
 const NO_MOVES: ReadonlyMap<Square, Square[]> = new Map();
-const NO_MARKS: { placement: string; squares: Partial<Record<Square, DrawingTone>> } = {
-  placement: '',
-  squares: {},
-};
+const NO_MARKS: Partial<Record<Square, DrawingTone>> = {};
 
 /** The 64 squares, from a8 along each rank down to h1. */
 const SQUARES: Square[] = [8, 7, 6, 5, 4, 3, 2, 1].flatMap((rank) =>
@@ -228,15 +225,26 @@ export function Board({
   );
   const moves: ReadonlyMap<Square, Square[]> = dests ?? legalMoves;
 
-  // What the learner has done so far. Each is kept with the position it belongs to and is
-  // forgotten, without an effect, as soon as another position is shown.
-  const [selection, setSelection] = useState<{ fen: string; square: Square } | null>(null);
-  const [promotion, setPromotion] = useState<{ fen: string; from: Square; to: Square } | null>(
-    null,
-  );
+  // What the learner has done so far on this position: the piece in hand, the promotion
+  // that waits for its piece, the squares that are marked.
+  const [selection, setSelection] = useState<Square | null>(null);
+  const [promotion, setPromotion] = useState<{ from: Square; to: Square } | null>(null);
   const [marks, setMarks] = useState(NO_MARKS);
   // True for the one redraw in which a promotion is played: see `choose`.
   const [settling, setSettling] = useState(false);
+
+  // All of it belongs to the position it was done on and goes when another one is shown,
+  // for good: stepping back to the position must not bring it back. The marks go with the
+  // pieces, as the arrows the library keeps do; a FEN that says the same in other words
+  // leaves them. (State is set while rendering here, which React allows for exactly this:
+  // it draws again at once, before anything of the old state is shown.)
+  const [shown, setShown] = useState({ fen, placement });
+  if (shown.fen !== fen) {
+    setShown({ fen, placement });
+    setSelection(null);
+    setPromotion(null);
+    if (shown.placement !== placement) setMarks(NO_MARKS);
+  }
 
   // The press that is going on: on which square, and whether it picked the piece up.
   const pressed = useRef<{ square: Square; fresh: boolean } | null>(null);
@@ -281,13 +289,9 @@ export function Board({
     return rules.legal && color === rules.turn;
   };
 
-  const pending = promotion && promotion.fen === fen ? promotion : null;
-  const selected =
-    selection && selection.fen === fen && !pending && canPick(selection.square)
-      ? selection.square
-      : null;
-  const shownMarks =
-    userDrawing && marks.placement === placement ? marks.squares : NO_MARKS.squares;
+  const pending = promotion;
+  const selected = selection !== null && !pending && canPick(selection) ? selection : null;
+  const shownMarks = userDrawing ? marks : NO_MARKS;
   const canGo = (from: Square, to: Square): boolean => moves.get(from)?.includes(to) ?? false;
 
   // While the picker is open the pawn stands on the square it is promoting on.
@@ -335,7 +339,7 @@ export function Board({
     if (!isPromotion(fen, from, to)) return report({ from, to });
     if (settings.autoQueen) return report({ from, to, promotion: 'q' });
     setSelection(null);
-    setPromotion({ fen, from, to });
+    setPromotion({ from, to });
     return true;
   }
 
@@ -362,7 +366,7 @@ export function Board({
     }
     // A press on a square the held piece can go to is the second half of a move.
     if (selected !== null && canGo(selected, square)) return;
-    setSelection({ fen, square });
+    setSelection(square);
     pressed.current = { square, fresh: true };
   }
 
@@ -378,7 +382,7 @@ export function Board({
     } else if (selected !== null && canGo(selected, square)) {
       tryMove(selected, square);
     } else if (canPick(square)) {
-      setSelection({ fen, square });
+      setSelection(square);
     } else {
       setSelection(null);
     }
@@ -419,10 +423,10 @@ export function Board({
     if (!userDrawing || from !== square) return;
     const tone = drawingTone(event);
     setMarks((current) => {
-      const squares = current.placement === placement ? { ...current.squares } : {};
-      if (squares[square] === tone) delete squares[square];
-      else squares[square] = tone;
-      return { placement, squares };
+      const next = { ...current };
+      if (next[square] === tone) delete next[square];
+      else next[square] = tone;
+      return next;
     });
   }
 

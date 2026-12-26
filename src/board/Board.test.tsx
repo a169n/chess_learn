@@ -459,6 +459,18 @@ describe('Board: moving by clicks', () => {
     expect(dots()).toEqual([]);
   });
 
+  test('does not take the piece up again when the same position comes back', async () => {
+    const { update } = renderBoard({ movable: 'both' });
+    await click('e2');
+
+    // One move on in a game and back again, as when stepping through its moves.
+    update({ fen: AFTER_E4 });
+    update({ fen: START_FEN });
+
+    expect(selectedSquares()).toEqual([]);
+    expect(dots()).toEqual([]);
+  });
+
   test('works without an onMove: the click is simply not reported', async () => {
     renderBoard({ movable: 'both' });
 
@@ -714,6 +726,20 @@ describe('Board: promotion', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(onMove).not.toHaveBeenCalled();
   });
+
+  test('does not ask again when the position of an abandoned promotion comes back', async () => {
+    const onMove = vi.fn();
+    const { update } = renderBoard({ fen: WHITE_PROMOTES, movable: 'both', onMove });
+    await click('a7');
+    await click('a8');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    update({ fen: START_FEN });
+    update({ fen: WHITE_PROMOTES });
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(onMove).not.toHaveBeenCalled();
+  });
 });
 
 describe('Board: what its owner can show on it', () => {
@@ -878,6 +904,26 @@ describe('Board: marks and arrows drawn by the learner', () => {
     update({ fen: AFTER_E4 });
 
     expect(marked()).toEqual([]);
+  });
+
+  test('the marks do not come back with the position', () => {
+    const { update } = renderBoard();
+    rightClick('e4');
+
+    update({ fen: AFTER_E4 });
+    update({ fen: START_FEN });
+
+    expect(marked()).toEqual([]);
+  });
+
+  test('the marks stay when the position is given again in other words', () => {
+    const { update } = renderBoard();
+    rightClick('e4');
+
+    // The same pieces on the same squares: only the move counters differ.
+    update({ fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 4 3' });
+
+    expect(marked()).toEqual(['e4']);
   });
 
   test('pressing on one square and letting go on another draws an arrow and marks nothing', () => {
