@@ -1,0 +1,65 @@
+.tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.tab {
+  position: relative;
+  display: inline-flex;
+  flex: 1 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-md);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--text-dim);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background-color var(--transition),
+    color var(--transition);
+}
+
+/* The marker under the selected tab. */
+.tab::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: transparent;
+  transition: background-color var(--transition);
+}
+
+@media (hover: hover) {
+  .tab:hover {
+    background: var(--hover-overlay);
+    color: var(--text);
+  }
+}
+
+.tab:active {
+  background: var(--active-overlay);
+}
+
+/* The ring is drawn inside the tab, above the marker of the selected tab. */
+.tab:focus-visible {
+  outline-offset: -4px;
+}
+
+.active {
+  color: var(--text);
+}
+
+.active::after {
+  background: var(--accent);
+}

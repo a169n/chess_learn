@@ -1,0 +1,45 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 1px var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.neutral {
+  border-color: var(--border);
+  background: var(--surface-2);
+  color: var(--text-dim);
+}
+
+.ok {
+  --tone: var(--ok);
+}
+
+.warn {
+  --tone: var(--warn);
+}
+
+.danger {
+  --tone: var(--danger);
+}
+
+.info {
+  --tone: var(--info);
+}
+
+/* Coloured badges: a tint of the tone behind, a light shade of it for the text. */
+.ok,
+.warn,
+.danger,
+.info {
+  border-color: color-mix(in srgb, var(--tone) 50%, transparent);
+  background: color-mix(in srgb, var(--tone) 18%, transparent);
+  color: color-mix(in srgb, var(--tone) 45%, var(--text));
+}

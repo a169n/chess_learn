@@ -1,0 +1,26 @@
+---
+// A page for developers: every component of the UI kit in every state, in both languages.
+// It is not linked from the site and asks search engines to leave it out.
+import UiDemo from '@/features/dev/UiDemo';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { langStaticPaths } from '@/i18n';
+import type { Lang } from '@/i18n/config';
+
+export const getStaticPaths = langStaticPaths;
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+---
+
+<BaseLayout
+  lang={lang}
+  title="UI kit"
+  description="Every component of the UI kit, for developers."
+  path="dev/ui"
+  noindex
+>
+  <UiDemo lang={lang} client:only="react" />
+</BaseLayout>

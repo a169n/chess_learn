@@ -1,0 +1,97 @@
+---
+// The language switch: a link to the same page in the other language, labelled with that
+// language's own name. Clicking it also saves the choice, so that the root page of the
+// site goes straight to that language next time.
+import { Globe } from 'lucide-react';
+import { LANGUAGE_NAMES } from '@/i18n';
+import { LOCALES, type Lang } from '@/i18n/config';
+import { localePath } from '@/lib/paths';
+
+interface Props {
+  lang: Lang;
+  /** The page path without the language, as in BaseLayout. */
+  path: string;
+}
+
+const { lang, path } = Astro.props;
+const others = LOCALES.filter((other) => other !== lang);
+---
+
+{others.map((other) => (
+  <a
+    class="lang-switch"
+    href={localePath(other, path)}
+    hreflang={other}
+    lang={other}
+    data-lang-switch={other}
+  >
+    <Globe size={18} aria-hidden="true" />
+    <span>{LANGUAGE_NAMES[other]}</span>
+  </a>
+))}
+
+<script>
+  // Without this script the link still works; the choice is just not remembered.
+  document.addEventListener('click', (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    const link = target?.closest<HTMLAnchorElement>('a[data-lang-switch]');
+    if (!link) return;
+
+    try {
+      localStorage.setItem('cl.lang', link.dataset.langSwitch ?? '');
+    } catch {
+      // Storage is blocked or full: the choice is not remembered.
+    }
+
+    // Stay on the same view: pages keep their state in the query and the hash.
+    link.search = location.search;
+    link.hash = location.hash;
+  });
+</script>
+
+<style>
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-width: var(--control-md);
+    min-height: var(--control-md);
+    padding: 0 var(--space-3);
+    border-radius: var(--radius);
+    color: var(--text-dim);
+    font-size: 0.9375rem;
+    font-weight: 550;
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+      background-color var(--transition),
+      color var(--transition);
+  }
+
+  @media (hover: hover) {
+    .lang-switch:hover {
+      background: var(--hover-overlay);
+      color: var(--text);
+    }
+  }
+
+  .lang-switch:active {
+    background: var(--active-overlay);
+  }
+
+  .lang-switch :global(svg) {
+    flex: none;
+  }
+
+  /* On a narrow phone the name alone is enough. */
+  @media (max-width: 399px) {
+    .lang-switch {
+      padding-inline: var(--space-2);
+    }
+
+    .lang-switch :global(svg) {
+      display: none;
+    }
+  }
+</style>

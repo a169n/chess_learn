@@ -1,0 +1,31 @@
+---
+// The mark of the site: a castle tower with a doorway. Our own drawing, in the accent colour.
+// It is decoration: the site name next to it is what screen readers read.
+interface Props {
+  /** Width and height in pixels. Default 28. */
+  size?: number;
+}
+
+const { size = 28 } = Astro.props;
+---
+
+<svg
+  class="logo"
+  width={size}
+  height={size}
+  viewBox="0 0 32 32"
+  fill="currentColor"
+  fill-rule="evenodd"
+  aria-hidden="true"
+  focusable="false"
+>
+  <path d="M6.5 4.5h4.6v3.2h2.6V4.5h4.6v3.2h2.6V4.5h4.6v6.3c0 .6-.3 1.2-.7 1.6L22.5 15v6.5h-13V15l-2.3-2.6c-.4-.4-.7-1-.7-1.6zM13.8 21.5v-3.3a2.2 2.2 0 0 1 4.4 0v3.3z"></path>
+  <path d="M8.3 23.5h15.4c.5 0 .9.3 1.1.7l1.3 2.6c.3.7-.2 1.4-.9 1.4H6.8c-.7 0-1.2-.7-.9-1.4l1.3-2.6c.2-.4.6-.7 1.1-.7z"></path>
+</svg>
+
+<style>
+  .logo {
+    flex: none;
+    color: var(--accent);
+  }
+</style>

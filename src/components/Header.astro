@@ -1,0 +1,269 @@
+---
+// The bar at the top of every page: logo and site name, the five sections with the
+// current one marked, the language switch and the settings link.
+// From 900px it is one row, 56px high. Below that the sections move to a second row,
+// which scrolls sideways if a phone is too narrow for all five.
+import { Settings } from 'lucide-react';
+import { getDict } from '@/i18n';
+import type { Lang } from '@/i18n/config';
+import { localePath } from '@/lib/paths';
+import LangSwitch from './LangSwitch.astro';
+import Logo from './Logo.astro';
+import { SECTIONS, sectionOf } from './nav';
+
+interface Props {
+  lang: Lang;
+  /** The page path without the language, as in BaseLayout. */
+  path: string;
+}
+
+const { lang, path } = Astro.props;
+const t = getDict(lang).common;
+
+const page = path.split('/').filter(Boolean).join('/');
+const currentSection = sectionOf(path);
+
+/** `page` on the link to the page itself, `true` on the link to the section it is in. */
+function current(target: string): 'page' | 'true' | undefined {
+  if (page === target) return 'page';
+  return currentSection === target ? 'true' : undefined;
+}
+---
+
+<header class="header">
+  <a class="brand" href={localePath(lang)}>
+    <Logo size={28} />
+    <span class="name">{t.siteName}</span>
+  </a>
+
+  <nav class="sections" aria-label={t.header.sections}>
+    {SECTIONS.map((section) => (
+      <a class="section" href={localePath(lang, section)} aria-current={current(section)}>
+        {t.nav[section]}
+      </a>
+    ))}
+  </nav>
+
+  <div class="tools">
+    <LangSwitch lang={lang} path={path} />
+    <a class="settings" href={localePath(lang, 'settings')} aria-current={current('settings')}>
+      <Settings size={20} aria-hidden="true" />
+      <span class="settings-label">{t.nav.settings}</span>
+    </a>
+  </div>
+</header>
+
+<style>
+  .header {
+    display: grid;
+    grid-template-areas: 'brand sections tools';
+    grid-template-columns: auto 1fr auto;
+    align-items: stretch;
+    column-gap: var(--space-4);
+    height: var(--header-height);
+    padding-inline: var(--space-5);
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  /* ---------- Logo and name ---------- */
+
+  .brand {
+    grid-area: brand;
+    display: flex;
+    align-items: center;
+    justify-self: start;
+    gap: var(--space-2);
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .name {
+    font-size: var(--fs-lg);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+
+  /* ---------- Sections ---------- */
+
+  .sections {
+    grid-area: sections;
+    display: flex;
+    align-items: stretch;
+    min-width: 0;
+  }
+
+  .section {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    padding: 0 var(--space-3);
+    color: var(--text-dim);
+    font-size: 0.9375rem;
+    font-weight: 550;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color var(--transition);
+  }
+
+  /* The link is as high as the bar, so it is easy to hit; the hover background and
+     the focus ring are drawn smaller, as a rounded shape around the word. */
+  .section::before {
+    content: '';
+    position: absolute;
+    inset: var(--space-2) 0;
+    border-radius: var(--radius);
+    transition: background-color var(--transition);
+  }
+
+  @media (hover: hover) {
+    .section:hover {
+      color: var(--text);
+    }
+
+    .section:hover::before {
+      background: var(--hover-overlay);
+    }
+  }
+
+  .section:active::before {
+    background: var(--active-overlay);
+  }
+
+  .section:focus-visible {
+    outline: none;
+  }
+
+  .section:focus-visible::before {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+
+  /* The current section: bright text and an accent line along the bottom edge of the bar. */
+  .section[aria-current] {
+    color: var(--text);
+  }
+
+  .section[aria-current]::after {
+    content: '';
+    position: absolute;
+    right: var(--space-3);
+    bottom: 0;
+    left: var(--space-3);
+    height: 3px;
+    border-radius: 3px 3px 0 0;
+    background: var(--accent);
+  }
+
+  /* ---------- Language and settings ---------- */
+
+  .tools {
+    grid-area: tools;
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  .settings {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-width: var(--control-md);
+    min-height: var(--control-md);
+    padding: 0 var(--space-3);
+    border-radius: var(--radius);
+    color: var(--text-dim);
+    font-size: 0.9375rem;
+    font-weight: 550;
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+      background-color var(--transition),
+      color var(--transition);
+  }
+
+  @media (hover: hover) {
+    .settings:hover {
+      background: var(--hover-overlay);
+      color: var(--text);
+    }
+  }
+
+  .settings:active {
+    background: var(--active-overlay);
+  }
+
+  .settings[aria-current] {
+    background: var(--hover-overlay);
+    color: var(--text);
+  }
+
+  .settings :global(svg) {
+    flex: none;
+  }
+
+  /* ---------- Phones and narrow windows ---------- */
+
+  @media (max-width: 899px) {
+    .header {
+      grid-template-areas:
+        'brand tools'
+        'sections sections';
+      grid-template-columns: 1fr auto;
+      grid-template-rows: var(--header-height) auto;
+      height: auto;
+      padding-inline: var(--space-4);
+    }
+
+    /* The row of sections reaches both edges of the screen and scrolls sideways if it must. */
+    .sections {
+      margin-inline: calc(-1 * var(--space-4));
+      padding-inline: var(--space-2);
+      border-top: 1px solid var(--border);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .sections::-webkit-scrollbar {
+      display: none;
+    }
+
+    .section {
+      flex: 1 0 auto;
+      min-height: var(--control-md);
+      padding-inline: var(--space-2);
+    }
+
+    .section::before {
+      inset: var(--space-1) 0;
+    }
+
+    .section[aria-current]::after {
+      right: var(--space-2);
+      left: var(--space-2);
+    }
+
+    /* The gear alone; its name stays for screen readers. */
+    .settings {
+      padding: 0;
+    }
+
+    .settings-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .tools {
+      margin-right: calc(-1 * var(--space-2));
+    }
+  }
+</style>

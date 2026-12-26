@@ -1,0 +1,40 @@
+.card {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 48px;
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+
+.title {
+  min-width: 0;
+  padding-block: var(--space-2);
+  font-size: var(--fs-md);
+  font-weight: 650;
+  letter-spacing: 0;
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  margin-left: auto;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.body {
+  min-width: 0;
+}
+
+.padded {
+  padding: var(--space-4);
+}

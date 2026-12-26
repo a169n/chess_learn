@@ -1,0 +1,82 @@
+---
+// The quiet line at the bottom of every page: the promise, the about page, the source code.
+import { ExternalLink } from 'lucide-react';
+import { getDict } from '@/i18n';
+import type { Lang } from '@/i18n/config';
+import { localePath } from '@/lib/paths';
+import { SITE } from '@/site.config';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = getDict(lang).common;
+---
+
+<footer class="footer">
+  <p class="promise">{t.footer.promise}</p>
+  <ul class="links" role="list">
+    <li>
+      <a href={localePath(lang, 'about')}>{t.nav.about}</a>
+    </li>
+    <li>
+      <a href={SITE.repoUrl} rel="noopener">
+        {t.footer.sourceCode}
+        <ExternalLink size={14} aria-hidden="true" />
+      </a>
+    </li>
+  </ul>
+</footer>
+
+<style>
+  .footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 var(--space-5);
+    padding: var(--space-2) var(--space-5);
+    border-top: 1px solid var(--border);
+    color: var(--text-dim);
+    font-size: var(--fs-sm);
+  }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-1);
+    margin-inline: calc(-1 * var(--space-2));
+    padding: 0;
+    list-style: none;
+  }
+
+  .links a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: var(--control-md);
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-sm);
+    color: var(--text-dim);
+    text-decoration: none;
+    transition: color var(--transition);
+  }
+
+  @media (hover: hover) {
+    .links a:hover {
+      color: var(--text);
+      text-decoration: underline;
+    }
+  }
+
+  .links :global(svg) {
+    flex: none;
+  }
+
+  @media (max-width: 899px) {
+    .footer {
+      padding: var(--space-3) var(--space-4);
+    }
+  }
+</style>
