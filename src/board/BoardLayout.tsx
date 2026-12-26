@@ -7,13 +7,13 @@ import styles from './BoardLayout.module.css';
 export interface BoardLayoutProps {
   /** The `<Board>`. It ends up inside `[data-testid="board"]`, where the end-to-end tests look for it. */
   board: ReactNode;
-  /** The panel: the move list, the buttons, the text of a lesson. */
+  /** The panel: the move list, the buttons, the text of a lesson. It is `[data-testid="board-side"]`. */
   side: ReactNode;
-  /** An evaluation bar at the left of the board, as tall as the board. */
+  /** An evaluation bar at the left of the board, as tall as the board, in `[data-testid="board-eval"]`. */
   evalBar?: ReactNode;
-  /** A bar above the board: the player at the top. */
+  /** A bar above the board: the player at the top. It is `[data-testid="board-above"]`. */
   above?: ReactNode;
-  /** A bar below the board: the player at the bottom. */
+  /** A bar below the board: the player at the bottom. It is `[data-testid="board-below"]`. */
   below?: ReactNode;
 }
 
@@ -59,7 +59,7 @@ export function BoardLayout({ board, side, evalBar, above, below }: BoardLayoutP
     <div className={styles.layout} ref={layout}>
       <div className={cx(styles.stage, evalBar != null && styles.withEval)}>
         {hasAbove && (
-          <div className={styles.above} ref={aboveBar}>
+          <div className={styles.above} ref={aboveBar} data-testid="board-above">
             {above}
           </div>
         )}
@@ -72,12 +72,12 @@ export function BoardLayout({ board, side, evalBar, above, below }: BoardLayoutP
           {board}
         </div>
         {hasBelow && (
-          <div className={styles.below} ref={belowBar}>
+          <div className={styles.below} ref={belowBar} data-testid="board-below">
             {below}
           </div>
         )}
       </div>
-      <div className={styles.side}>
+      <div className={styles.side} data-testid="board-side">
         <div className={styles.panel}>{side}</div>
       </div>
     </div>

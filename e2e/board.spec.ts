@@ -779,7 +779,7 @@ test.describe('layout', () => {
     expect(board.x + board.width).toBeLessThanOrEqual(viewport.width);
     if (!isMobile) {
       // With the bar under it, the board ends above the lower edge of the window.
-      const below = (await page.getByText('White', { exact: true }).boundingBox())!;
+      const below = (await page.getByTestId('board-below').boundingBox())!;
       expect(board.y + board.height).toBeLessThanOrEqual(viewport.height);
       expect(below.y + below.height).toBeLessThanOrEqual(viewport.height);
       expect(await scrollY(page)).toBe(0);
@@ -796,13 +796,9 @@ test.describe('layout', () => {
       await openPage(page, boardPage());
       const board = (await page.getByTestId('board').boundingBox())!;
       const heading = (await page.getByRole('heading', { level: 1 }).boundingBox())!;
-      const above = (await page.getByText('Black', { exact: true }).boundingBox())!;
-      const below = (await page.getByText('White', { exact: true }).boundingBox())!;
-      const panel = await page
-        .getByRole('heading', { level: 1 })
-        .evaluate((element) =>
-          element.parentElement!.parentElement!.getBoundingClientRect().toJSON(),
-        );
+      const above = (await page.getByTestId('board-above').boundingBox())!;
+      const below = (await page.getByTestId('board-below').boundingBox())!;
+      const panel = (await page.getByTestId('board-side').boundingBox())!;
 
       expect(heading.x).toBeGreaterThan(board.x + board.width);
       expect(panel.width).toBe(380);

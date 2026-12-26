@@ -11,8 +11,9 @@ describe('BoardLayout', () => {
     render(<BoardLayout board={<p>the board</p>} side={<p>the panel</p>} />);
 
     expect(within(screen.getByTestId('board')).getByText('the board')).toBeInTheDocument();
-    expect(screen.getByText('the panel')).toBeInTheDocument();
+    expect(within(screen.getByTestId('board-side')).getByText('the panel')).toBeInTheDocument();
     expect(screen.getByTestId('board')).not.toContainElement(screen.getByText('the panel'));
+    expect(screen.getByTestId('board-side')).not.toContainElement(screen.getByText('the board'));
   });
 
   test('shows what goes above and below the board, in that order round it', () => {
@@ -25,6 +26,8 @@ describe('BoardLayout', () => {
       />,
     );
 
+    expect(within(screen.getByTestId('board-above')).getByText('the opponent')).toBeVisible();
+    expect(within(screen.getByTestId('board-below')).getByText('the learner')).toBeVisible();
     const texts = ['the opponent', 'the board', 'the learner', 'the panel'].map((text) =>
       screen.getByText(text),
     );
@@ -39,6 +42,9 @@ describe('BoardLayout', () => {
   test('has an evaluation bar only when it is given one', () => {
     const { rerender } = render(<BoardLayout board={<p>the board</p>} side={<p>the panel</p>} />);
     expect(screen.queryByTestId('board-eval')).toBeNull();
+    // Nor has it bars that it was not given.
+    expect(screen.queryByTestId('board-above')).toBeNull();
+    expect(screen.queryByTestId('board-below')).toBeNull();
 
     rerender(
       <BoardLayout board={<p>the board</p>} side={<p>the panel</p>} evalBar={<p>+0.3</p>} />,
