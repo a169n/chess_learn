@@ -13,6 +13,7 @@
 // A board never starts the engine and never decides what a move leads to.
 import { BookOpen } from 'lucide-react';
 import {
+  useEffect,
   useId,
   useMemo,
   useRef,
@@ -238,6 +239,31 @@ export function Board({
   // The press that is going on: on which square, and whether it picked the piece up.
   const pressed = useRef<{ square: Square; fresh: boolean } | null>(null);
   const rightPressed = useRef<Square | null>(null);
+
+  // The library makes every piece a stop of the Tab key, also the pieces that cannot be
+  // moved: 32 stops between the header and whatever follows the board. Only the pieces it
+  // marks as draggable stay stops here. It draws its pieces again whenever it likes, so
+  // this watches the board instead of following the renders of this component.
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const element = root.current;
+    if (!element) return;
+    const sync = () => {
+      for (const piece of element.querySelectorAll<HTMLElement>('[data-square] [role="button"]')) {
+        const tabIndex = piece.getAttribute('aria-disabled') === 'true' ? -1 : 0;
+        if (piece.tabIndex !== tabIndex) piece.tabIndex = tabIndex;
+      }
+    };
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(element, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['aria-disabled'],
+    });
+    return () => observer.disconnect();
+  }, []);
 
   const colorOn = (square: Square): Color | null => {
     const piece = pieces[square];
@@ -530,6 +556,7 @@ export function Board({
         interactive ? styles.interactive : styles.still,
         onSquareClick && styles.clickable,
       )}
+      ref={root}
       style={colors}
       role="group"
       aria-label={t.board.name}

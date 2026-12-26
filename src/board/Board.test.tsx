@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { START_FEN, type Square } from '@/chess';
@@ -947,6 +947,50 @@ describe('Board: marks and arrows drawn by the learner', () => {
 
     expect(selectedSquares()).toEqual([]);
     expect(marked()).toEqual(['e2']);
+  });
+});
+
+describe('Board: the Tab key', () => {
+  /** The squares whose piece the Tab key stops at. */
+  const tabStops = () =>
+    Array.from(document.querySelectorAll<HTMLElement>('[data-square] [role="button"]'))
+      .filter((piece) => piece.tabIndex === 0)
+      .map((piece) => piece.closest<HTMLElement>('[data-square]')!.dataset.square!)
+      .sort();
+
+  test('stops at no piece of a board that is only shown', () => {
+    renderBoard();
+
+    expect(document.querySelectorAll('[data-square] [role="button"]')).toHaveLength(32);
+    expect(tabStops()).toEqual([]);
+  });
+
+  test('stops at the pieces that can be moved, and at no others', async () => {
+    const { update } = renderBoard({ movable: 'both' });
+    const ranks = (...numbers: number[]) =>
+      numbers.flatMap((rank) => [...'abcdefgh'].map((file) => `${file}${rank}`)).sort();
+
+    expect(tabStops()).toEqual(ranks(1, 2));
+
+    // After 1. e4 it is Black's turn: the stops change sides, and the pawn that has
+    // arrived on e4 a moment later is no stop either.
+    update({ fen: AFTER_E4 });
+    await waitFor(() => expect(tabStops()).toEqual(ranks(7, 8)));
+    await waitFor(() => expect(pieceOn('e4')).toBe('wP'));
+    await waitFor(() => expect(tabStops()).toEqual(ranks(7, 8)));
+
+    update({ fen: AFTER_E4, movable: 'white' });
+    await waitFor(() => expect(tabStops()).toEqual([]));
+  });
+
+  test('stops only at the pieces its owner lets move', () => {
+    renderBoard({
+      fen: '8/8/8/3p4/3R4/8/8/8',
+      movable: 'both',
+      dests: new Map([['d4', ['d5']]]),
+    });
+
+    expect(tabStops()).toEqual(['d4']);
   });
 });
 

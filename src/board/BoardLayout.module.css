@@ -47,16 +47,21 @@
     'below below';
 }
 
+/* Where the board reaches the edges of the screen, what stands in the bars keeps a little
+   away from them. In a window wider than the widest board the bars end where the board
+   ends: the clamp is the space on a screen below 720px and nothing on a wider one. */
+.above,
+.below {
+  min-width: 0;
+  padding: var(--space-2) clamp(0px, calc((720px - 100vw) * 100), var(--space-3));
+}
+
 .above {
   grid-area: above;
-  min-width: 0;
-  padding: var(--space-2) var(--space-3);
 }
 
 .below {
   grid-area: below;
-  min-width: 0;
-  padding: var(--space-2) var(--space-3);
 }
 
 /* As tall as the board, whatever is put in it. */
@@ -71,9 +76,10 @@
   min-width: 0;
 }
 
+/* The panel is as wide as the window, and never wider than the widest board above it. */
 .side {
   min-width: 0;
-  padding: var(--space-4);
+  padding: var(--space-4) max(var(--space-4), calc((100% - 720px) / 2));
 }
 
 .panel {

@@ -339,6 +339,45 @@ test.describe('dragging with the mouse', () => {
   });
 });
 
+test.describe('with the keyboard', () => {
+  test.skip(({ isMobile }) => isMobile, 'a keyboard is needed');
+
+  test('the Tab key stops only at the pieces that can be moved', async ({ page }) => {
+    await openPage(page, boardPage());
+    await page.getByRole('link', { name: 'Settings' }).focus();
+
+    // It is White's turn: the first stop on the board is the first white piece.
+    await page.keyboard.press('Tab');
+    await expect(square(page, 'a2').getByRole('button')).toBeFocused();
+
+    // Sixteen white pieces, then the page goes on.
+    for (let i = 0; i < 16; i++) await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Flip board' })).toBeFocused();
+  });
+
+  test('the Tab key passes over a board that is only shown', async ({ page }) => {
+    await openPage(page, boardPage('?movable=none'));
+    await page.getByRole('link', { name: 'Settings' }).focus();
+
+    await page.keyboard.press('Tab');
+
+    await expect(page.getByRole('button', { name: 'Flip board' })).toBeFocused();
+  });
+
+  test('a piece can be carried with the arrow keys', async ({ page }) => {
+    await openPage(page, boardPage());
+    const board = (await page.getByTestId('board').boundingBox())!;
+
+    await square(page, 'e2').getByRole('button').focus();
+    await page.keyboard.press('Space');
+    // The drag library moves a piece 25 px for each press: two squares up.
+    for (let i = 0; i < Math.round(board.width / 4 / 25); i++) await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('Space');
+
+    await expect(page.getByTestId('fen')).toContainText('4P3');
+  });
+});
+
 test.describe('promotion', () => {
   test('promotion picker', async ({ page, baseURL }) => {
     const problems = watch(page, baseURL);
