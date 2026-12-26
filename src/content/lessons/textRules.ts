@@ -260,8 +260,9 @@ const spelling: Rule = (text, lang) => {
 // Russian
 
 // «ты» and its forms, and the one-person forms of the verbs that open most prompts.
+// Sayings keep theirs («Тронул — ходи»), so verbs that sayings use are not listed.
 const INFORMAL =
-  /(?<![а-яё])(?:ты|тебя|тебе|тобой|тобою|твой|твоя|твоё|твое|твои|твоего|твоей|твоему|твою|твоих|твоим|твоими|твоём|твоем|пойди|возьми|найди|отметь|выбери)(?![а-яё])/iu;
+  /(?<![а-яё])(?:ты|тебя|тебе|тобой|тобою|твой|твоя|твоё|твое|твои|твоего|твоей|твоему|твою|твоих|твоим|твоими|твоём|твоем|пойди|возьми|найди|отметь|выбери|собери|поставь|сделай|объяви|защити|сыграй)(?![а-яё])/iu;
 
 const informal: Rule = (text, lang) => {
   const found = lang === 'ru' ? INFORMAL.exec(text)?.[0] : null;
