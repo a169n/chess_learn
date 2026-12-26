@@ -31,7 +31,8 @@ export function localePath(lang: Lang, path = ''): string {
 }
 
 /**
- * URL of the same page in another language, given the current `location.pathname`.
+ * URL of the same page in another language. `pathname` is the current page as
+ * `Astro.url.pathname` or `location.pathname` gives it, base path included.
  * A page outside any language (the root page, the 404 page) leads to that language's home page.
  */
 export function switchLang(pathname: string, to: Lang): string {
