@@ -79,6 +79,7 @@ test.describe('root page', () => {
     test('root shows a link to each language', async ({ page }) => {
       await page.goto('./');
       await expect(page).toHaveURL(/\/chess_learn\/$/);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       await expect(page.getByRole('link', { name: 'English' })).toHaveAttribute(
         'href',
         '/chess_learn/en/',
