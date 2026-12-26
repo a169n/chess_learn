@@ -1,0 +1,44 @@
+.iconButton {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-md);
+  height: var(--control-md);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-dim);
+  transition:
+    background-color var(--transition),
+    color var(--transition),
+    transform var(--transition);
+}
+
+.iconButton > svg {
+  width: 20px;
+  height: 20px;
+}
+
+.iconButton:hover:not(:disabled) {
+  background: var(--hover-overlay);
+  color: var(--text);
+}
+
+.iconButton:active:not(:disabled) {
+  background: var(--active-overlay);
+  transform: translateY(1px);
+}
+
+.iconButton:disabled {
+  opacity: 0.45;
+}
+
+/* A toggle that is on: <IconButton aria-pressed={on}>. */
+.iconButton[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent-hover);
+}
+
+.iconButton[aria-pressed='true']:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 26%, transparent);
+}
