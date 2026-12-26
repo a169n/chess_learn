@@ -166,10 +166,10 @@ describe('IconButton', () => {
       </IconButton>,
     );
 
-    expect(screen.getByRole('button', { name: 'Flip board' })).toHaveAttribute(
-      'title',
-      'Flip board',
-    );
+    // The title alone would also give the button its name: check both attributes.
+    const button = screen.getByRole('button', { name: 'Flip board' });
+    expect(button).toHaveAttribute('aria-label', 'Flip board');
+    expect(button).toHaveAttribute('title', 'Flip board');
   });
 
   test('gives its element to a ref', () => {
