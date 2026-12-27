@@ -311,14 +311,16 @@ function Demo() {
   else if (status.isStalemate) statusText = 'Stalemate';
   else if (status.inCheck) statusText += ', in check';
 
-  // Who is to move, while the game is not over.
+  // Each side's bar: how far ahead in material the side is, and whether it is to move.
+  // Nobody is to move once the game is over, or where there are no turns.
   const balance = materialBalance(fen);
+  const toMove = playable && status.legalMoveCount > 0 ? status.turn : null;
   const playerBar = (color: 'white' | 'black') => (
     <PlayerBar
       name={color === 'white' ? 'White' : 'Black'}
       color={color}
       advantage={color === 'white' ? balance : -balance}
-      active={playable && status.legalMoveCount > 0 && status.turn === color[0]}
+      active={toMove === (color === 'white' ? 'w' : 'b')}
     />
   );
   const top = orientation === 'white' ? 'black' : 'white';

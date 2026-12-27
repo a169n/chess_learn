@@ -1235,6 +1235,40 @@ test.describe('the engine', () => {
     });
   });
 
+  test('the Tab key shows a move that the row has cut off, and the row goes back when it moves on', async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'a keyboard is needed');
+    await openPage(page, boardPage());
+    await analyse(page);
+    const line = engineLines(page).getByRole('listitem').first();
+    const moves = line.getByRole('button');
+    await expect(moves).toHaveCount(8);
+    const row = line.locator('[data-moves]');
+    const frame = (await row.boundingBox())!;
+    /** How much of a move lies inside the row, from 0 to 1. */
+    const shown = async (index: number) => {
+      const box = (await moves.nth(index).boundingBox())!;
+      const inside = Math.min(box.x + box.width, frame.x + frame.width) - Math.max(box.x, frame.x);
+      return Math.max(0, inside) / box.width;
+    };
+    // Eight moves do not fit a row of the panel: the last one is cut off.
+    expect(await shown(0)).toBe(1);
+    expect(await shown(7)).toBeLessThan(1);
+
+    await moves.nth(0).focus();
+    for (let i = 0; i < 7; i++) await page.keyboard.press('Tab');
+    await expect(moves.nth(7)).toBeFocused();
+    expect(await shown(7)).toBe(1);
+
+    // On to whatever follows the engine's lines: the row begins at its beginning again.
+    await page.keyboard.press('Tab');
+    await expect(moves.nth(7)).not.toBeFocused();
+    expect(await row.evaluate((element) => element.scrollLeft)).toBe(0);
+    expect(await shown(0)).toBe(1);
+  });
+
   test('the evaluation bar stands beside the board, as tall as the board, with the number inside it', async ({
     page,
   }) => {

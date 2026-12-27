@@ -92,6 +92,13 @@
   mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
 }
 
+/* The Tab key also reaches the moves that are cut off; the browser then scrolls the row
+   sideways to the move it is on. That move is shown whole, without the fade. */
+.moves:has(:focus-visible) {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
 /* Quieter than the moves, and a little brighter than --text-faint, which is too faint for
    small text on a panel. */
 .number {

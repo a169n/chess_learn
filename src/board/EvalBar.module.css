@@ -1,10 +1,12 @@
-/* The bar is Black's colour all over; White's part lies on top of it. It stretches to the
-   height of the row it stands in (the `evalBar` slot of BoardLayout is a flex row). */
+/* The bar is Black's colour all over; White's part lies on top of it. Its place gives it
+   its height: a flex row stretches it (the `evalBar` slot of BoardLayout is one), and a
+   box with a height of its own is filled by it. */
 .bar {
   position: relative;
   flex: none;
   align-self: stretch;
   width: 28px;
+  min-height: 100%;
   overflow: hidden;
   /* Its corners are those of the board beside it: square where the board reaches the
      edges of the screen (BoardLayout sets --board-radius). */

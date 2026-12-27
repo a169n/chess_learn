@@ -135,7 +135,18 @@ export function EngineLines({
               >
                 {formatScore(line.score)}
               </span>{' '}
-              <span className={styles.moves}>{spaced(written(moves))}</span>
+              <span
+                className={styles.moves}
+                data-moves=""
+                // The Tab key reaches moves that the row has cut off, and the browser scrolls
+                // the row sideways to show them. Left alone it would stay scrolled.
+                onBlur={(event) => {
+                  const row = event.currentTarget;
+                  if (!row.contains(event.relatedTarget)) row.scrollLeft = 0;
+                }}
+              >
+                {spaced(written(moves))}
+              </span>
             </li>
           ))}
           {/* The rows that wait for their lines. */}

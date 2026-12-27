@@ -148,6 +148,44 @@ describe('EngineLines: a line', () => {
   });
 });
 
+describe('EngineLines: a line too long for its row', () => {
+  // The row cuts off what does not fit. The Tab key still reaches the moves that are cut
+  // off, and the browser then scrolls the row sideways to show the one it is on.
+  const LONG = line(1, cp(30), 'e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4 g8f6');
+
+  /** The part of a row that holds the moves, scrolled sideways as the browser leaves it. */
+  function scrolledRow(): HTMLElement {
+    const moves = movesOf(rows()[0])[0].closest('[data-moves]');
+    if (!(moves instanceof HTMLElement)) throw new Error('the row has no box for its moves');
+    moves.scrollLeft = 60;
+    return moves;
+  }
+
+  test('goes back to its beginning when the focus leaves it', async () => {
+    renderLines({ analysis: found([LONG]) });
+    const row = scrolledRow();
+    movesOf(rows()[0])[7].focus();
+    expect(row.scrollLeft).toBe(60);
+
+    // The focus goes on, out of the row.
+    await userEvent.tab();
+
+    expect(row.contains(document.activeElement)).toBe(false);
+    expect(row.scrollLeft).toBe(0);
+  });
+
+  test('stays where it is while the focus goes from one of its moves to the next', async () => {
+    renderLines({ analysis: found([LONG]) });
+    const row = scrolledRow();
+    movesOf(rows()[0])[6].focus();
+
+    await userEvent.tab();
+
+    expect(movesOf(rows()[0])[7]).toHaveFocus();
+    expect(row.scrollLeft).toBe(60);
+  });
+});
+
 describe('EngineLines: the notation setting', () => {
   test('draws a figurine from the piece set, as the move list does', () => {
     renderLines();
