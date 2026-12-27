@@ -49,8 +49,8 @@ This is a **pin**: the knight is pinned to its king. Bishops, rooks and queens c
         ru: 'Проведите линии от ладьи, ферзя и слона к королю. На каких из них между ними стоит только одна чёрная фигура или пешка?',
       },
       success: {
-        en: 'The rook pins the knight and the queen pins the pawn. In front of the bishop stand two, the pawn on c6 and the bishop on d7: if one moves, the other still covers the king.',
-        ru: 'Ладья связала коня, а ферзь — пешку f7. На пути белого слона стоят двое, пешка c6 и слон d7: уйдёт один — короля прикроет другой.',
+        en: 'The rook pins the knight and the queen pins the pawn on f7, but on the third line there are two, on c6 and d7: if one moves, the other still covers the king.',
+        ru: 'Ладья связала коня, ферзь — пешку f7, а на третьей линии стоят сразу пешка c6 и слон d7: если уйдёт пешка, короля прикроет слон, и наоборот.',
       },
     },
     {
@@ -78,8 +78,8 @@ This is a **pin**: the knight is pinned to its king. Bishops, rooks and queens c
         ru: 'Ферзь и король стоят на одной диагонали. На каком её поле слон встанет под защиту?',
       },
       success: {
-        en: 'The queen cannot leave the diagonal, because the king is behind her. She can take the bishop, but the pawn on b3 takes back: a queen for a bishop.',
-        ru: 'Уйти с диагонали ферзь не может: за ним король. Он может взять слона, но пешка b3 возьмёт ферзя — слон отдан за ферзя.',
+        en: 'The queen cannot leave the diagonal, because the king is behind her, and if she takes the bishop, the pawn on b3 takes her.',
+        ru: 'Уйти с диагонали ферзь не может, потому что за ним король, а если он возьмёт слона, пешка b3 возьмёт его самого.',
       },
     },
     {
@@ -112,8 +112,8 @@ A piece pinned to its king is held by the rules: it may never expose the king. A
         ru: 'Ладья должна остаться между королём и чёрной ладьёй или взять ту фигуру, которая её связала.',
       },
       success: {
-        en: 'On the b-file the rook still covers the king, and it can even take the rook that pins it. A move along the rank would expose the king.',
-        ru: 'На вертикали b ладья по-прежнему прикрывает короля и может даже взять ладью, которая её связала. Ход по горизонтали открыл бы короля.',
+        en: 'On the b-file the rook still covers the king and can even take the rook that pins it, but a move along the rank would expose the king.',
+        ru: 'На вертикали b ладья по-прежнему прикрывает короля и может даже взять ладью, которая её связала, а ход по горизонтали открыл бы короля.',
       },
     },
     {
@@ -131,8 +131,8 @@ A piece pinned to its king is held by the rules: it may never expose the king. A
         {
           move: 'Rxe5+',
           text: {
-            en: 'The pawn on d6 takes back, and you have given a rook for a knight. The knight cannot run away, so there is no hurry.',
-            ru: 'Пешка d6 возьмёт ладью: вы отдали ладью за коня. Конь никуда не убежит, спешить незачем.',
+            en: 'The pawn on d6 takes back, and you have given a rook for a knight that cannot run away in any case.',
+            ru: 'Пешка d6 возьмёт ладью, и вы отдадите ладью за коня, который и так никуда не уйдёт.',
           },
         },
       ],
@@ -141,8 +141,8 @@ A piece pinned to its king is held by the rules: it may never expose the king. A
         ru: 'Конь не может уйти. Чем самым дешёвым можно на него напасть?',
       },
       success: {
-        en: 'The knight is pinned and cannot run from the pawn. If the king steps off the file, the pawn takes the knight at once.',
-        ru: 'Конь связан и не может уйти из-под боя пешки. Если король сойдёт с вертикали, пешка сразу возьмёт коня.',
+        en: 'The knight is pinned and cannot run from the pawn, and if the king steps off the file, the pawn takes the knight at once.',
+        ru: 'Конь связан и не может уйти из-под боя пешки, а если король сойдёт с вертикали, пешка сразу возьмёт коня.',
       },
     },
     {
@@ -182,8 +182,8 @@ When something looks defended, ask whether its defender is free to move.`,
         {
           move: 'Bxf7+',
           text: {
-            en: 'The king simply takes the bishop. The pawn is worth more to you where it is, pinned.',
-            ru: 'Король просто возьмёт слона. Пешка f7 вам полезнее на месте: она связана.',
+            en: 'The king simply takes the bishop, and the pawn on f7 was more useful to you where it stood, pinned.',
+            ru: 'Король просто возьмёт слона, а пешка f7 была вам полезнее на месте: она связана.',
           },
         },
       ],
@@ -192,8 +192,8 @@ When something looks defended, ask whether its defender is free to move.`,
         ru: 'Какая чёрная пешка стоит между вашим слоном и чёрным королём? Что она будто бы защищает?',
       },
       success: {
-        en: 'The pawn on f7 is pinned by your bishop, so it cannot take the rook. The knight was defended only in appearance.',
-        ru: 'Пешку f7 связал ваш слон, и взять ладью она не может. Конь был защищён только с виду.',
+        en: 'Your bishop pins the pawn on f7, so the pawn cannot take the rook: it only seemed to defend the knight.',
+        ru: 'Пешку f7 связал ваш слон, и взять ладью она не может: конь был защищён только с виду.',
       },
     },
     {
@@ -212,8 +212,8 @@ When something looks defended, ask whether its defender is free to move.`,
         ru: 'Сначала поставьте слона на диагональ, где стоят король и ферзь. Затем ищите шах конём.',
       },
       success: {
-        en: 'The pinned queen could do nothing better than take the bishop, and on b5 the knight reached her with a fork. You gave a bishop for a queen.',
-        ru: 'У связанного ферзя не было ничего лучше, чем взять слона, а на b5 его настигла вилка. Вы отдали слона за ферзя.',
+        en: 'The pinned queen could do nothing better than take the bishop, and on b5 the knight reached her with a fork of king and queen.',
+        ru: 'У связанного ферзя не было ничего лучше, чем взять слона, а на b5 его настигла вилка: конь напал на короля и ферзя.',
       },
     },
     {
@@ -234,15 +234,15 @@ When something looks defended, ask whether its defender is free to move.`,
         {
           move: 'Bxg2+',
           text: {
-            en: 'The king takes the bishop, and the pin is gone. The pawn on g2 helps you more while it is pinned.',
-            ru: 'Король возьмёт слона, и связки больше нет. Пока пешка g2 связана, она помогает вам.',
+            en: 'The king takes the bishop, and the pin that helped you is gone.',
+            ru: 'Король возьмёт слона, и связки, которая вам помогала, больше нет.',
           },
         },
         {
           move: 'Qc6',
           text: {
-            en: 'This threatens mate on g2, but White has time to defend. There is something stronger.',
-            ru: 'Это угроза мата на g2, но белые успеют защититься. Есть ход сильнее.',
+            en: 'This threatens mate on g2, but White has time to defend, and you have something stronger.',
+            ru: 'Это угроза мата на g2, но белые успеют защититься, а у вас есть ход сильнее.',
           },
         },
       ],
@@ -251,8 +251,8 @@ When something looks defended, ask whether its defender is free to move.`,
         ru: 'Слон b7 смотрит на белого короля через одну пешку. Что эта пешка больше не защищает?',
       },
       success: {
-        en: 'The pawn on g2 is pinned by the bishop on b7 and cannot take the queen. The other bishop guards g1 and the queen guards h2, so it is mate.',
-        ru: 'Пешку g2 связал слон b7, и взять ферзя она не может. Поле g1 держит под боем второй слон, поле h2 — сам ферзь: это мат.',
+        en: 'It is mate: the bishop on b7 pins the pawn on g2, so the pawn cannot take the queen, and the king has no square, because g1 and h2 are attacked.',
+        ru: 'Это мат: пешку g2 связал слон b7, и взять ферзя она не может, а уйти королю некуда, потому что поля g1 и h2 под боем.',
       },
     },
   ],

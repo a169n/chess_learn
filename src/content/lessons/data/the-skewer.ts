@@ -21,7 +21,7 @@ export const lesson: Lesson = {
       type: 'explain',
       title: { en: 'A pin turned round', ru: 'Связка наоборот' },
       text: {
-        en: `The white bishop gives check. The king has to leave the diagonal, and then the bishop takes the rook that stood behind him on b7.
+        en: `The white bishop gives check. The king has to leave the diagonal, and then the bishop takes the rook that stood behind it on b7.
 
 This is a **skewer**: an attack along a line on two pieces, with the more valuable one in front. In a pin the front piece must stay. In a skewer it must go, and the piece behind it is lost.
 
@@ -44,7 +44,7 @@ Bishops, rooks and queens can skewer.`,
       // black rook alone.
       board: { fen: '8/8/8/3k3r/8/R7/8/8' },
       prompt: {
-        en: 'The white rook can go to a square from which it skewers the black king and the rook behind him. Select that square.',
+        en: 'The white rook can go to a square from which it skewers the black king and the rook behind it. Select that square.',
         ru: 'С одного поля белая ладья нанесёт линейный удар: объявит шах королю, а за ним будет стоять чёрная ладья. Отметьте это поле.',
       },
       answer: ['a5'],
@@ -53,8 +53,8 @@ Bishops, rooks and queens can skewer.`,
         ru: 'Король и чёрная ладья стоят на одной линии. Вашей ладье нужно встать на неё со стороны короля.',
       },
       success: {
-        en: 'From a5 the rook gives check along the rank. When the king steps off the rank, the way to the rook on h5 is open.',
-        ru: 'С поля a5 ладья объявит шах по горизонтали. Король сойдёт с неё, и путь к ладье h5 откроется.',
+        en: 'From a5 the rook gives check along the rank, and when the king steps off it, the way to the rook on h5 is open.',
+        ru: 'С поля a5 ладья объявит шах по горизонтали, король сойдёт с неё, и путь к ладье h5 откроется.',
       },
     },
     {
@@ -70,15 +70,15 @@ Bishops, rooks and queens can skewer.`,
         {
           move: 'Rc5+',
           text: {
-            en: 'That is check, but nothing stands behind the king on this rank. He moves away, and you have won nothing.',
-            ru: 'Это шах, но за королём на этой горизонтали никого нет. Он уйдёт, и вы ничего не выиграете.',
+            en: 'That is check, but nothing stands behind the king on this rank: it moves away, and you have won nothing.',
+            ru: 'Это шах, но за королём на этой горизонтали никого нет: он уйдёт, и вы ничего не выиграете.',
           },
         },
         {
           move: 'f4+',
           text: {
-            en: 'That is check, but a pawn does not attack along a line: the king moves, and the rook is still safe.',
-            ru: 'Это шах, но пешка не бьёт по линии: король уйдёт, а ладья останется в безопасности.',
+            en: 'That is check, but nothing defends the pawn on f4, and the king simply takes it.',
+            ru: 'Это шах, но пешку f4 никто не защищает, и король просто возьмёт её.',
           },
         },
       ],
@@ -116,8 +116,8 @@ Bishops, rooks and queens can skewer.`,
     },
     {
       type: 'line',
-      // The king and the rook share the long diagonal, three empty squares apart. White has
-      // three other checks, and none of them wins anything.
+      // The king and the rook share the long diagonal, with two empty squares between
+      // them. White has four other checks, and none of them wins anything.
       board: { fen: '7r/1p3p2/rn4p1/4k2p/8/P7/5PPP/2BR2K1 w - - 0 1' },
       prompt: {
         en: 'You play White. Win a rook with a skewer.',
@@ -125,12 +125,12 @@ Bishops, rooks and queens can skewer.`,
       },
       moves: ['Bb2+', 'Ke6', 'Bxh8'],
       hint: {
-        en: 'Look along the diagonal from the king to the corner behind him.',
+        en: 'Look along the diagonal from the king to the corner behind it.',
         ru: 'Посмотрите на диагональ, которая ведёт от короля в угол за его спиной.',
       },
       success: {
-        en: 'The bishop gave check along the long diagonal. The king had to step aside, and the rook in the far corner was lost.',
-        ru: 'Слон объявил шах по большой диагонали. Королю пришлось отойти, и ладья в дальнем углу пропала.',
+        en: 'The bishop gave check along the long diagonal, the king had to step aside, and the rook in the corner behind it was lost.',
+        ru: 'Слон объявил шах по большой диагонали, королю пришлось отойти, и ладья в углу за ним пропала.',
       },
     },
     {
@@ -171,8 +171,8 @@ But a queen can hit back along the same line. So the bishop must be defended: if
         {
           move: 'Bf3',
           text: {
-            en: 'From f3 the bishop attacks a pawn that is defended enough or can move. It has to attack the queen.',
-            ru: 'С f3 слон напал только на пешку. А нужно напасть на ферзя.',
+            en: 'From f3 the bishop attacks only a pawn, and it has to attack the queen.',
+            ru: 'С f3 слон напал только на пешку, а нужно напасть на ферзя.',
           },
         },
       ],
@@ -181,8 +181,8 @@ But a queen can hit back along the same line. So the bishop must be defended: if
         ru: 'Какая ладья стоит с ферзём на одной диагонали? Найдите на этой диагонали защищённое поле.',
       },
       success: {
-        en: 'The queen has to leave, and the bishop takes the rook on c8. She cannot take the bishop, because the pawn on h3 defends it.',
-        ru: 'Ферзю придётся уйти, и слон возьмёт ладью c8. Взять слона ферзь не может: его защищает пешка h3.',
+        en: 'The queen has to leave, and the bishop takes the rook on c8; if she takes the bishop instead, the pawn on h3 takes her.',
+        ru: 'Ферзю придётся уйти, и слон возьмёт ладью c8, а если ферзь возьмёт слона, пешка h3 возьмёт ферзя.',
       },
     },
     {
@@ -201,8 +201,8 @@ But a queen can hit back along the same line. So the bishop must be defended: if
         ru: 'Взяв на h7, чёрная ладья встанет на одну горизонталь со своим королём. С какой стороны объявить шах по этой горизонтали?',
       },
       success: {
-        en: 'The pawn threatened to become a queen, so the rook had to take it. Then the check on a7 drove the king away, and the rook behind him was lost.',
-        ru: 'Пешка грозила стать ферзём, и ладье пришлось её взять. Потом шах с a7 прогнал короля, и ладья за ним пропала.',
+        en: 'The pawn threatened to become a queen, so the rook had to take it, and then the check from a7 won the rook behind the king.',
+        ru: 'Пешка грозила стать ферзём, ладье пришлось её взять, и шах с поля a7 выиграл ладью, которая встала за королём.',
       },
     },
     {
@@ -223,8 +223,8 @@ But a queen can hit back along the same line. So the bishop must be defended: if
         {
           move: 'Rxg1',
           text: {
-            en: 'A free bishop, but White keeps the queen. You can win something much bigger.',
-            ru: 'Слон достался даром, но у белых остался ферзь. Можно выиграть гораздо больше.',
+            en: 'The bishop is free, but White keeps the queen, and you can win something much bigger.',
+            ru: 'Слон достался даром, но у белых остался ферзь, а выиграть можно гораздо больше.',
           },
         },
         {
@@ -247,8 +247,8 @@ But a queen can hit back along the same line. So the bishop must be defended: if
         ru: 'Посмотрите, какие белые фигуры стоят на одной линии и какая из них впереди.',
       },
       success: {
-        en: 'The king has to leave the d-file, and the rook takes the queen behind him. That is worth far more than the bishop on g1.',
-        ru: 'Королю придётся уйти с вертикали d, и ладья возьмёт ферзя, который стоял за ним. Это намного ценнее слона g1.',
+        en: 'The king has to leave the d-file, and the rook takes the queen behind it, which is worth far more than the bishop on g1.',
+        ru: 'Королю придётся уйти с вертикали d, и ладья возьмёт ферзя, который стоял за ним: это намного ценнее слона g1.',
       },
     },
   ],
