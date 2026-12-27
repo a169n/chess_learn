@@ -22,10 +22,10 @@ export const lesson: Lesson = {
       text: {
         en: `A piece is undefended when nothing on its own side could capture back. If it is attacked as well, it is **hanging**: the opponent captures it for nothing.
 
-Here the bishop on g2 attacks the knight on c6, and no black piece or pawn defends the knight. White captures it and is a piece up.
+Here the bishop on g2 attacks the knight on c6, and no black piece or pawn defends the knight. White captures it and is a piece up: one piece more than Black.
 
 Most games between beginners are decided like this: one player leaves a piece hanging, and the other notices.`,
-        ru: `Фигура, которую ничто не защищает, — **незащищённая**. Если на неё ещё и напали, говорят, что она «висит»: соперник возьмёт её и ничего не отдаст взамен.
+        ru: `**Незащищённая** фигура — та, за которую нечем взять в ответ. Если на неё ещё и напали, говорят, что она **висит**: соперник возьмёт её и ничего не отдаст взамен.
 
 Здесь слон g2 нападает на коня c6, а коня не защищает ни одна чёрная фигура или пешка. Белые берут его и остаются с лишней фигурой.
 
@@ -40,12 +40,12 @@ Most games between beginners are decided like this: one player leaves a piece ha
       board: { fen: '3r2k1/p2b1ppp/np6/6b1/8/3Q1N2/1P3PPP/6K1' },
       prompt: {
         en: 'White is to move. Select every black piece that is hanging: a white piece attacks it, and nothing defends it.',
-        ru: 'Ход белых. Отметьте все чёрные фигуры, которые висят: белые на них нападают, а защиты нет.',
+        ru: 'Ход белых. Отметьте все чёрные фигуры и пешки, которые висят: белые на них нападают, а защитников у них нет.',
       },
       answer: ['a6', 'g5'],
       hint: {
         en: 'First find everything the white queen and the white knight attack. Then look for a defender of each of those pieces.',
-        ru: 'Сначала найдите всё, на что нападают белые ферзь и конь. Потом проверьте, есть ли у каждой из этих фигур защитник.',
+        ru: 'Сначала найдите всё, на что нападают белые ферзь и конь. Потом проверьте, есть ли защитник у каждой из этих фигур и пешек.',
       },
       success: {
         en: 'The knight on a6 and the bishop on g5 are attacked and undefended; the bishop on d7 and the pawn on h7 are attacked too, but the rook and the king defend them.',
@@ -73,7 +73,7 @@ Most games between beginners are decided like this: one player leaves a piece ha
       ],
       hint: {
         en: 'For each piece your queen attacks, look for a black piece or pawn that could capture back.',
-        ru: 'Для каждой фигуры, на которую нападает ферзь, поищите чёрную фигуру или пешку, которая возьмёт в ответ.',
+        ru: 'Для каждой фигуры, на которую нападает ферзь, поищите чёрную фигуру или пешку, которая сможет взять в ответ.',
       },
       success: {
         en: 'Nothing defended the knight on h5, so the queen captured it for nothing, and the material is level again.',
@@ -84,14 +84,14 @@ Most games between beginners are decided like this: one player leaves a piece ha
       type: 'explain',
       title: { en: 'Two questions before every move', ru: 'Два вопроса перед каждым ходом' },
       text: {
-        en: `Pieces are left hanging when a player moves without looking round. Ask two questions before every move.
+        en: `Pieces are left hanging when a player moves without looking at the whole board. Ask two questions before every move.
 
-First: what of mine is attacked? Look at what the opponent's last move attacks, and whether that piece is defended.
+First: what of mine is attacked? Look at what your opponent's last move attacks, and check whether that piece is defended.
 
 Second: what of theirs is undefended? If you attack such a piece, you can usually capture it. If not, look for a way to attack it.
 
 It takes a few seconds and saves many pieces.`,
-        ru: `Фигуры остаются под боем, когда ходят не глядя. Поэтому перед каждым ходом задавайте себе два вопроса.
+        ru: `Фигуры оставляют под боем, когда ходят не глядя. Поэтому перед каждым ходом задавайте себе два вопроса.
 
 Первый: что у меня под боем? Посмотрите, на что соперник напал последним ходом и защищена ли эта фигура.
 
@@ -124,16 +124,16 @@ It takes a few seconds and saves many pieces.`,
       type: 'explain',
       title: { en: 'Counting attackers and defenders', ru: 'Считаем нападающих и защитников' },
       text: {
-        en: `A defended piece can still be won. Count on its square: how many of your pieces attack it, and how many of theirs defend it?
+        en: `A defended piece can still be won. Count: how many of your pieces attack it, and how many of theirs defend it?
 
 Here the knight and the rook attack the pawn on e5, and only the knight on c6 defends it. Two against one: after Nxe5 Nxe5, Rxe5 White has won a pawn.
 
-More attackers than defenders usually wins what stands on the square. Capture with your cheapest piece first.`,
-        ru: `Защищённую фигуру или пешку тоже можно выиграть. Сосчитайте, сколько ваших фигур и пешек нападает на её поле и сколько чужих его защищает.
+If there are more attackers than defenders, you usually win what stands on the square. Capture with your cheapest piece first.`,
+        ru: `Защищённую фигуру или пешку тоже можно выиграть. Сосчитайте, сколько ваших фигур и пешек на неё нападает и сколько чужих её защищает.
 
 Здесь на пешку e5 нападают конь и ладья, а защищает её только конь c6. Двое против одного: после К:e5 К:e5, Л:e5 пешка выиграна.
 
-Если нападающих больше, чем защитников, вы обычно выигрываете то, что стоит на поле. Начинайте с самой дешёвой фигуры.`,
+Если нападающих больше, чем защитников, вы обычно выигрываете то, что стоит на поле. Первым должен брать самый дешёвый из нападающих.`,
       },
       board: {
         fen: 'r5k1/ppp2ppp/2n5/4p3/8/5N2/PPP2PPP/4R1K1',
@@ -193,8 +193,8 @@ More attackers than defenders usually wins what stands on the square. Capture wi
         },
       ],
       hint: {
-        en: 'Two white pieces attack d5. How many black pieces defend it? And which of your two attackers is worth less?',
-        ru: 'На поле d5 нападают две белые фигуры. А сколько чёрных его защищает? И какая из двух ваших фигур дешевле?',
+        en: 'Two white pieces attack the knight on d5. How many black pieces defend it? And which of your two attackers is worth less?',
+        ru: 'На коня d5 нападают две белые фигуры. А сколько чёрных его защищает? И какая из двух ваших фигур дешевле?',
       },
       success: {
         en: 'Two attackers are stronger than one defender: after Nxd5 Nxd5, Rxd5 you have given one knight and captured two, and the material is level.',
@@ -218,7 +218,7 @@ More attackers than defenders usually wins what stands on the square. Capture wi
           move: 'Bxb5',
           text: {
             en: 'You captured the hanging bishop, but with the wrong piece: your knight on d4 was hanging too, and now the rook captures it.',
-            ru: 'Вы взяли висевшего слона, но не той фигурой: ваш конь d4 тоже висел, и теперь его возьмёт ладья.',
+            ru: 'Слон действительно висел, но вы взяли его не той фигурой: ваш конь d4 тоже висел, и теперь его возьмёт ладья.',
           },
         },
         {
