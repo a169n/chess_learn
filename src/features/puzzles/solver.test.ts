@@ -9,6 +9,7 @@ import {
   learnerColor,
   movePlayed,
   positionOf,
+  resumePuzzle,
   solve,
   startPuzzle,
   waitsForStep,
@@ -254,5 +255,28 @@ describe('movePlayed', () => {
     expect(movePlayed(wrong, solve(wrong, retry))).toBeNull();
     expect(movePlayed(wrong, solve(wrong, solution))).toBeNull();
     expect(movePlayed(startPuzzle(TWO_MOVES), play(TWO_MATES, step))).toBeNull();
+  });
+});
+
+describe('resumePuzzle', () => {
+  const nothing = { hinted: false, result: null, end: null };
+
+  test('an unfinished puzzle starts again, with the hint and the result it had', () => {
+    expect(resumePuzzle(TWO_MOVES, nothing)).toEqual(startPuzzle(TWO_MOVES));
+    const state = resumePuzzle(TWO_MOVES, { hinted: true, result: FAILED, end: null });
+    expect(state).toMatchObject({ phase: 'intro', hinted: true, result: FAILED, moves: [] });
+    const solved = play(state, step, move('e2e8'), step, move('e1e8'));
+    expect(solved).toMatchObject({ phase: 'solved', result: FAILED });
+  });
+
+  test('a finished one stands at its end and can be tried again', () => {
+    const state = resumePuzzle(TWO_MOVES, { hinted: false, result: FULL, end: 'solved' });
+    expect(isOver(state)).toBe(true);
+    expect(positionOf(state)).toBe(state.solution.at(-1)?.fen);
+    expect(play(state, retry)).toMatchObject({ phase: 'intro', result: FULL });
+  });
+
+  test('an end without a result is not believed', () => {
+    expect(resumePuzzle(TWO_MOVES, { ...nothing, end: 'solved' }).phase).toBe('intro');
   });
 });

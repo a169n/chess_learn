@@ -120,6 +120,19 @@ export function startPuzzle(puzzle: Puzzle): SolverState {
   };
 }
 
+/**
+ * A puzzle that was on the board before the page was left. Its result and its hint still
+ * count. One that had ended stands at its end; any other starts again.
+ */
+export function resumePuzzle(
+  puzzle: Puzzle,
+  before: { hinted: boolean; result: PuzzleResult | null; end: 'solved' | 'shown' | null },
+): SolverState {
+  const { hinted, result, end } = before;
+  const start = { ...startPuzzle(puzzle), hinted, result };
+  return end && result ? { ...start, phase: end, moves: start.solution } : start;
+}
+
 export function solve(state: SolverState, event: SolverEvent): SolverState {
   switch (event.type) {
     case 'step':
