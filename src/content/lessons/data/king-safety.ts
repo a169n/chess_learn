@@ -230,7 +230,7 @@ Watch your own f-pawn and count the pieces that attack it. Castling helps here a
       text: {
         en: `After castling, the three pawns in front of the king are its **pawn shield**. While they stand on their starting squares, it is hard for enemy pieces to get near the king.
 
-A pawn never moves back. Once it has advanced, it no longer guards the squares it guarded before, and enemy pieces can settle there. So leave the pawns in front of your castled king where they are unless you have a good reason to move them.`,
+A pawn never moves back. Once it has advanced, it no longer guards the squares it guarded before, and enemy pieces can settle there. So leave the pawns in front of your castled king alone unless you have a good reason.`,
         ru: `После рокировки три пешки перед королём — его **пешечное прикрытие**. Пока они стоят на начальных полях, чужим фигурам трудно подобраться к королю.
 
 Назад пешка не ходит. Когда она продвинулась, поля, которые она защищала, остаются без её защиты, и там могут устроиться чужие фигуры. Поэтому не двигайте пешки перед рокированным королём без веской причины.`,
