@@ -216,9 +216,14 @@
 @media (max-width: 339px) {
   .levels .option {
     gap: var(--space-1);
+    padding-right: var(--space-1);
   }
 
   .levels .number {
     width: 1em;
+  }
+
+  .levels .name {
+    font-size: 0.8125rem;
   }
 }

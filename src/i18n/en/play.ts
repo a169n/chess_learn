@@ -52,7 +52,8 @@ export const play = {
     /** Beside the button `backToGame`: on a phone there is room for two short lines. */
     earlier: 'An earlier position',
     backToGame: 'Back to the game',
-    failed: 'The computer is not answering. The engine may not have loaded.',
+    /** Beside the button "Retry". */
+    failed: 'The computer is not answering',
   },
   noMoves: 'The moves of the game will be listed here.',
   actions: {
