@@ -745,6 +745,45 @@ test.describe('pieces and colours', () => {
   });
 });
 
+test.describe('in Russian', () => {
+  test('the parts round the board speak Russian on the Russian page', async ({ page }) => {
+    test.setTimeout(90_000);
+    await withSettings(page, { notation: 'russian' });
+    await openPage(page, './ru/dev/board/');
+    await clickMove(page, 'g1', 'f3');
+
+    // The move list, with the knight written as «К».
+    const moves = page.getByRole('group', { name: 'Ходы' });
+    await expect(moves.getByRole('button')).toHaveText(['Кf3']);
+    await expect(moves.getByRole('button')).toHaveAccessibleName('Ход 1, белые: Кf3');
+    // The buttons that step through the game.
+    const buttons = page.getByRole('group', { name: 'Навигация по партии' });
+    await expect(buttons.getByRole('button', { name: 'Предыдущий ход' })).toBeEnabled();
+    await expect(buttons.getByRole('button', { name: 'Перевернуть доску' })).toBeVisible();
+    // The players' colours, for screen readers.
+    await expect(page.getByTestId('board-below').getByRole('img', { name: 'Белые' })).toBeVisible();
+    await expect(
+      page.getByTestId('board-above').getByRole('img', { name: 'Чёрные' }),
+    ).toBeVisible();
+
+    // The engine: what it is doing, its line in Russian letters, and the bar.
+    const engine = page.getByRole('group', { name: 'Линии движка' });
+    await expect(engine.getByText('Движок выключен')).toBeVisible();
+    await page.getByRole('switch', { name: 'Engine' }).click();
+    await expect(engine.getByText('Глубина 16', { exact: true })).toBeVisible({ timeout: 45_000 });
+    await expect(engine.getByRole('listitem').first()).toHaveText(/^[+-]?\d\.\d\s?1…/);
+    await expect(page.getByTestId('board-eval').getByRole('img')).toHaveAttribute(
+      'aria-label',
+      /^Оценка: [+-]?\d\.\d$/,
+    );
+
+    // The labels.
+    await page.getByRole('switch', { name: 'Samples' }).click();
+    await expect(moves.getByRole('img', { name: 'Блестящий ход' })).toBeVisible();
+    await expect(page.getByTestId('label-samples').getByText('Зевок')).toBeVisible();
+  });
+});
+
 test.describe('sounds', () => {
   /** Counts the notes and knocks the page starts. */
   function countSounds(page: Page) {
