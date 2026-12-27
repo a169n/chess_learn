@@ -35,9 +35,8 @@ export const brand = {
   },
   rank: {
     title: 'Your rank',
-    /** In the bubble, at most two lines: 'Level 5, a new rank: qunan, the third year!' */
-    reached: (level: number, name: string, years: string) =>
-      `Level ${level}, a new rank: ${name}, ${years}!`,
+    /** In the bubble, at most two lines: the level it came with is on the badge above. */
+    reached: (name: string, years: string) => `New rank: ${name}, ${years}!`,
     next: (name: string, puzzles: number) =>
       `Next: ${name}, after ${puzzles} more ${plural('en', puzzles, { one: 'puzzle', other: 'puzzles' })}`,
     last: 'There is no higher rank.',
@@ -47,7 +46,7 @@ export const brand = {
   },
   about: {
     title: 'Meet Tai',
-    who: 'Tai is a young horse in round glasses and a green hoodie. Tai is learning chess as you are: says hello on the home page, gives you the puzzles and is glad when you solve one. You grow together.',
+    who: 'Tai is a young horse in round glasses and a green hoodie, who is learning chess as you are. Tai says hello on the home page, gives you the puzzles and is glad when you solve one. You grow together.',
     word: 'The word is Kazakh: a tai is a horse that is past one year and not yet two.',
     /** In Kazakh on every page. */
     definition: 'Тай\u00A0— бір жастан асқан, екі жасқа толмаған жылқы.',

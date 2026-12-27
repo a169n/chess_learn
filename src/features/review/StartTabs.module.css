@@ -92,11 +92,22 @@
 
 .tai {
   height: 112px;
+  margin-bottom: calc(-1 * var(--space-4));
 }
 
 @media (max-width: 479px) {
   .tai {
     height: 88px;
+  }
+}
+
+@media (max-width: 359px) {
+  .empty {
+    gap: var(--space-3);
+  }
+
+  .tai {
+    height: 72px;
   }
 }
 

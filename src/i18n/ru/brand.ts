@@ -26,7 +26,7 @@ export const brand: typeof en = {
   },
   rank: {
     title: 'Ваша ступень',
-    reached: (level, name, years) => `Уровень ${level}, новая ступень: ${name}, ${years}!`,
+    reached: (name, years) => `Новая ступень: ${name}, ${years}!`,
     next: (name, puzzles) =>
       `Дальше ${name}: ещё ${puzzles}\u00A0${plural('ru', puzzles, { one: 'задача', few: 'задачи', many: 'задач', other: 'задачи' })}`,
     last: 'Выше ступени нет.',

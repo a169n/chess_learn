@@ -19,11 +19,11 @@ export const brand: typeof en = {
     qunan: { name: 'құнан', years: 'үшінші жыл' },
     donen: { name: 'дөнен', years: 'төртінші жыл' },
     besti: { name: 'бесті', years: 'бесінші жыл' },
-    tulpar: { name: 'тұлпар', years: 'аңыздардағы қанатты жылқы' },
+    tulpar: { name: 'тұлпар', years: 'қанатты жылқы' },
   },
   rank: {
     title: 'Сіздің сатыңыз',
-    reached: (level, name, years) => `${level}-деңгей, жаңа саты: ${name}, ${years}!`,
+    reached: (name, years) => `Жаңа саты: ${name}, ${years}!`,
     next: (name, puzzles) => `Келесі саты\u00A0— ${name}: тағы ${puzzles}\u00A0есеп`,
     last: 'Бұдан жоғары саты жоқ.',
     more: 'Сатылар нені білдіреді',

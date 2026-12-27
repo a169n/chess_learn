@@ -37,7 +37,7 @@ describe.each(LOCALES)('the brand (%s)', (lang) => {
   test('the bubble that tells of a new rank keeps to two lines', () => {
     for (const rank of RANKS) {
       const { name, years } = brand.ranks[rank];
-      expect(brand.rank.reached(25, name, years).length).toBeLessThanOrEqual(62);
+      expect(brand.rank.reached(name, years).length).toBeLessThanOrEqual(48);
     }
   });
 });

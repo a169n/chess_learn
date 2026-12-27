@@ -256,7 +256,7 @@ const isElsewhere = (href: string) => href.startsWith('https:');
   .tai {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    gap: var(--space-5);
+    gap: 0 var(--space-5);
     align-items: end;
   }
 
@@ -264,8 +264,10 @@ const isElsewhere = (href: string) => href.startsWith('https:');
     height: 168px;
   }
 
+  /* Tai stands on the box with the proverb. */
   .tai-words {
     align-self: center;
+    padding-bottom: var(--space-4);
   }
 
   .tai-words > p + p {
@@ -299,11 +301,15 @@ const isElsewhere = (href: string) => href.startsWith('https:');
   @media (max-width: 599px) {
     .tai {
       grid-template-columns: minmax(0, 1fr);
-      gap: var(--space-4);
+    }
+
+    .tai-words {
+      order: -1;
     }
 
     .tai :global(.tai-picture) {
-      height: 128px;
+      height: 120px;
+      margin-left: var(--space-3);
     }
 
     .proverb {

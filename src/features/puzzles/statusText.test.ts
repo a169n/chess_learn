@@ -110,7 +110,7 @@ describe('statusText', () => {
     // Some levels bring a new rank with them.
     expect(after(5)).toEqual({
       ...end,
-      text: 'Level 2, a new rank: tai, the second year!',
+      text: 'New rank: tai, the second year!',
       rank: 'tai',
     });
     expect(after(50)).toMatchObject({ rank: 'qunan' });

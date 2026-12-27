@@ -13,9 +13,11 @@ interface Props {
   title: string;
   /** Ask search engines to leave the page out. */
   noindex?: boolean;
+  /** Without the face of the mark over the name, where Tai stands on the page already. */
+  hidesMark?: boolean;
 }
 
-const { title, noindex = false } = Astro.props;
+const { title, noindex = false, hidesMark = false } = Astro.props;
 ---
 
 <!doctype html>
@@ -33,7 +35,7 @@ const { title, noindex = false } = Astro.props;
   <body>
     <main class="bare">
       <div class="brand">
-        <Logo size={72} />
+        {!hidesMark && <Logo size={72} />}
         <div class="names">
           <SiteName lang="kk" full height={28} />
           <SiteName lang="en" full height={28} />

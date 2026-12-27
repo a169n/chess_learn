@@ -278,7 +278,7 @@ describe('PuzzlesPage', () => {
     expect(bar()).toHaveAccessibleName(words.stats.toLevel(2));
     expect(bar()).toHaveAttribute('aria-valuenow', '4');
     await move('a1', 'a8');
-    await says(brand.rank.reached(2, 'tai', 'the second year'));
+    await says(brand.rank.reached('tai', 'the second year'));
     expect(status().querySelector('img')).toHaveAttribute('src', '/ranks/tai.svg');
     expect(status()).toHaveTextContent(/^Tai says: Solved!/);
     expect(status()).toHaveTextContent(words.status.solved);

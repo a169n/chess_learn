@@ -1,8 +1,6 @@
-// The position on the home page and on the picture that link previews show. It is from the
-// most famous game of the 19th century: Paul Morphy against the Duke of Brunswick and Count
-// Isouard, at the opera in Paris, 1858. White gives up the queen and mates on the next move.
-//
-// scripts/build-og-image.mjs reads this file too, with Node alone. So it imports only types.
+// The position on the home page. It is from the most famous game of the 19th century: Paul
+// Morphy against the Duke of Brunswick and Count Isouard, at the opera in Paris, 1858. White
+// gives up the queen and mates on the next move.
 import type { Square } from '@/chess';
 import type { PieceCode } from '@/board';
 

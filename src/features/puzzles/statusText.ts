@@ -81,9 +81,9 @@ export function statusText(
       const level = levelReached(state);
       const rank = level === null ? null : rankAtLevel(level);
       const solved = { sign: 'right', title: t.solved, tone: 'right' } as const;
-      if (level !== null && rank) {
+      if (rank) {
         const { name, years } = brand.ranks[rank];
-        return { ...solved, text: brand.rank.reached(level, name, years), rank };
+        return { ...solved, text: brand.rank.reached(name, years), rank };
       }
       if (level !== null) return { ...solved, text: t.levelReached(level) };
       return { ...solved, text: solver.result?.hinted ? t.solvedWithHint : t.solvedText };

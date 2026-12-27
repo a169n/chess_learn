@@ -12,7 +12,7 @@ import { Tai } from '@/ui/Tai';
 const title = OFFERED_LOCALES.map((lang) => getDict(lang).common.notFound.title).join(' · ');
 ---
 
-<BareLayout title={title} noindex>
+<BareLayout title={title} noindex hidesMark>
   <div class="sign">
     <Tai mood="sorry" className="tai" />
     <h1 class="code">
@@ -52,7 +52,7 @@ const title = OFFERED_LOCALES.map((lang) => getDict(lang).common.notFound.title)
   }
 
   .sign :global(.tai) {
-    height: 104px;
+    height: 120px;
   }
 
   /* Three squares of a board, with a knight in the place of the zero. */
