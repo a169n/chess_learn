@@ -5,7 +5,14 @@
 //
 // The moves are written as the notation setting says (see MoveText.tsx): with figurines
 // the piece is drawn from the piece set of the settings, in front of the rest of the move.
-import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import { moveNumberLabel, type GameTree, type Label, type TreeNode } from '@/chess';
 import { useI18n } from '@/i18n/react';
 import { LabelBadge } from './LabelBadge';
@@ -187,11 +194,21 @@ export function MoveList({ tree, currentId, onSelect, labels, mode = 'mainline' 
   const currentMove = useRef<HTMLButtonElement>(null);
   /** Whether the current move could be seen when the list was last scrolled. */
   const inView = useRef(true);
+  /** Where the list itself has scrolled each box to. */
+  const scrolledTo = useRef(new WeakMap<HTMLElement, number>());
+
+  const show = useCallback(() => {
+    if (!currentMove.current) return;
+    reveal(currentMove.current);
+    for (const box of scrollBoxesOf(currentMove.current)) {
+      scrolledTo.current.set(box, box.scrollTop);
+    }
+  }, []);
 
   useLayoutEffect(() => {
-    if (currentMove.current) reveal(currentMove.current);
+    show();
     inView.current = true;
-  }, [currentId]);
+  }, [currentId, show]);
 
   // The box round the list gets smaller when something above or below it grows (the lines
   // of the engine, the name of the opening), and the lines of the list break elsewhere when
@@ -201,11 +218,19 @@ export function MoveList({ tree, currentId, onSelect, labels, mode = 'mainline' 
     const element = list.current;
     if (!element || typeof ResizeObserver === 'undefined') return;
     const boxes = scrollBoxesOf(element);
-    const scrolled = () => {
+    const scrolled = ({ currentTarget }: Event) => {
+      // The browser tells of a scroll a moment later. One of the list's own says nothing
+      // about the learner, and the box may have got smaller since: it is where the move was
+      // brought into view.
+      const box = currentTarget as HTMLElement;
+      if (box.scrollTop === scrolledTo.current.get(box)) {
+        inView.current = true;
+        return;
+      }
       inView.current = currentMove.current === null || isInView(currentMove.current);
     };
     const observer = new ResizeObserver(() => {
-      if (inView.current && currentMove.current) reveal(currentMove.current);
+      if (inView.current) show();
     });
     for (const part of [element, ...boxes]) observer.observe(part);
     for (const box of boxes) box.addEventListener('scroll', scrolled, { passive: true });
@@ -213,7 +238,7 @@ export function MoveList({ tree, currentId, onSelect, labels, mode = 'mainline' 
       observer.disconnect();
       for (const box of boxes) box.removeEventListener('scroll', scrolled);
     };
-  }, []);
+  }, [show]);
 
   const drawing: Drawing = {
     currentId,

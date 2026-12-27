@@ -485,6 +485,15 @@ describe('MoveList: keeping the current move in view', () => {
       expect(hidden()).toBeLessThanOrEqual(0);
     });
 
+    test('the list does not take its own scrolling for the learner’s', () => {
+      const { box, hidden, resize } = atTheEnd();
+      // The browser tells of a scroll a moment later. By then the box can have got smaller.
+      height = 60;
+      fireEvent.scroll(box);
+      resize(60);
+      expect(hidden()).toBeLessThanOrEqual(0);
+    });
+
     test('a list the learner has scrolled away from the move stays where it is', () => {
       const { box, resize } = atTheEnd();
       box.scrollTop = 0;

@@ -23,7 +23,7 @@ export const review = {
   },
 
   depth: {
-    label: 'Analysis depth',
+    label: 'Review depth',
     fast: 'Fast (10)',
     standard: 'Standard (14)',
     deep: 'Deep (18)',
@@ -113,9 +113,6 @@ export const review = {
     accuracy: 'Accuracy',
     result: 'Result',
     opening: 'Opening',
-    /** The data has American spelling. */
-    openingName: (name: string) =>
-      name.replaceAll('Defense', 'Defence').replaceAll('Center', 'Centre'),
     date: 'Date',
     engine: 'Engine',
     engineDepth: (depth: number) => `Depth ${depth}`,

@@ -3,6 +3,7 @@
 import { LabelBadge } from '@/board';
 import { LABELS } from '@/chess';
 import type { Color, Label } from '@/chess';
+import { openingName } from '@/i18n/openingName';
 import { useI18n } from '@/i18n/react';
 import { cx } from '@/lib/cx';
 import type { GameReview } from '@/review';
@@ -73,7 +74,7 @@ export function Summary({ game, review, side, onSide }: SummaryProps) {
       </div>
       {opening && (
         <p className={styles.opening}>
-          <span className={styles.caption}>{words.opening}:</span> {words.openingName(opening.name)}{' '}
+          <span className={styles.caption}>{words.opening}:</span> {openingName(opening.name, lang)}{' '}
           ({opening.eco})
         </p>
       )}
