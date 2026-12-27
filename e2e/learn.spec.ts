@@ -15,6 +15,28 @@ const count = (page: Page) => page.getByTestId('step-count');
 /** The card of the-rook on the course map. */
 const card = (page: Page) => page.locator('a', { has: page.locator('[data-lesson="the-rook"]') });
 
+/**
+ * How many steps of the-rook are saved as done. Saving takes a moment (some 50 ms here), and
+ * a test that reloads the page is quicker than that.
+ */
+const savedSteps = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<number>((resolve, reject) => {
+        const opening = indexedDB.open('chess-learn');
+        opening.onerror = () => reject(opening.error);
+        opening.onsuccess = () => {
+          const database = opening.result;
+          const reading = database.transaction('lessons').objectStore('lessons').get('the-rook');
+          reading.onerror = () => reject(reading.error);
+          reading.onsuccess = () => {
+            database.close();
+            resolve(reading.result?.stepIndex ?? 0);
+          };
+        };
+      }),
+  );
+
 async function pick(page: Page, ...names: string[]) {
   for (const name of names) await square(page, name).click();
 }
@@ -102,6 +124,7 @@ test('a lesson from its first step to its stars, and done on the course map', as
   await expect(result).toContainText('5 mistakes');
   await expect(result.locator('[data-stars="1"]')).toBeVisible();
 
+  await expect.poll(() => savedSteps(page)).toBe(9);
   await page.reload();
   await expect(result).toContainText('5 mistakes');
 
@@ -118,6 +141,7 @@ test('a lesson goes on where the learner left it, in the other language too', as
   await expect(feedback(page)).toContainText('Correct!');
 
   // The step is solved: it counts, also without "Continue".
+  await expect.poll(() => savedSteps(page)).toBe(2);
   await page.reload();
   await expect(count(page)).toHaveText('Step 3 of 9');
   await page.getByRole('link', { name: 'Русский' }).click();
