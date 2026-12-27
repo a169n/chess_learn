@@ -104,7 +104,7 @@ Here the king goes to g1 (the arrow) and the rook lands on f1 (the marked square
           move: 'O-O',
           text: {
             en: 'That was short castling; to castle long, the king goes the other way, two squares towards the rook on a8.',
-            ru: 'Это короткая рокировка, а при длинной король идёт в другую сторону: на два поля в сторону ладьи a8.',
+            ru: 'Это короткая рокировка, а при длинной король идёт к другой ладье: на два поля в сторону a8.',
           },
         },
         {
@@ -124,7 +124,7 @@ Here the king goes to g1 (the arrow) and the rook lands on f1 (the marked square
       ],
       hint: {
         en: 'Black castles the same way on the eighth rank: the king goes two squares towards the rook on a8.',
-        ru: 'Чёрные рокируют так же, только на восьмой горизонтали: король идёт на два поля в сторону ладьи a8.',
+        ru: 'Чёрные рокируются так же, только на восьмой горизонтали: король идёт на два поля в сторону ладьи a8.',
       },
       success: {
         en: 'The king went to c8, and the rook jumped over it to d8 and at once gave check to the white king: castling can attack as well as defend.',
@@ -142,7 +142,7 @@ The king and the rook you castle with have not moved earlier in the game. If eit
 No piece stands between the king and that rook, neither yours nor your opponent's.`,
         ru: `Рокировка возможна не всегда. Прежде всего нужны два условия.
 
-Ни король, ни ладья, с которой вы рокируете, ещё не ходили в этой партии. Если одна из этих фигур сделала ход, а потом вернулась на своё поле, право на рокировку с этой ладьёй всё равно потеряно. Но если ходила только одна ладья, можно рокировать с другой.
+Ни король, ни ладья, с которой вы рокируетесь, ещё не ходили в этой партии. Если одна из этих фигур сделала ход, а потом вернулась на своё поле, право на рокировку с этой ладьёй всё равно потеряно. Но если ходила только одна ладья, можно рокироваться с другой.
 
 Между королём и этой ладьёй нет других фигур — ни своих, ни чужих.`,
       },
@@ -153,7 +153,7 @@ No piece stands between the king and that rook, neither yours nor your opponent'
       board: { fen: '8/8/8/8/4P3/3P1N2/PPP1BPPP/RNBQK2R' },
       prompt: {
         en: 'Earlier in this game the white rook went from h1 to g1 and later came back to h1. The king and the other rook have not moved. Which way can White castle on this move?',
-        ru: 'Раньше в этой партии белая ладья ходила с h1 на g1, а потом вернулась на h1. Король и вторая ладья ещё не ходили. В какую сторону белые могут рокировать этим ходом?',
+        ru: 'Раньше в этой партии белая ладья ходила с h1 на g1, а потом вернулась на h1. Король и вторая ладья ещё не ходили. В какую сторону белые могут рокироваться этим ходом?',
       },
       options: [
         { en: 'Short', ru: 'В короткую' },
@@ -174,9 +174,9 @@ No piece stands between the king and that rook, neither yours nor your opponent'
         en: `Three more rules protect the king. You may not castle while your king is in check. The king may not cross an attacked square, and it may not land on one.
 
 So, on the side where you castle, only the marked squares matter: where the king stands, what it crosses and where it lands. The rook is free of these rules: it may be attacked, and in long castling it may cross b1 even when that square is attacked.`,
-        ru: `Ещё три правила берегут короля. Нельзя рокировать, когда вашему королю объявлен шах. Королю нельзя пройти через поле, которое находится под боем, и нельзя на такое поле встать.
+        ru: `Ещё три правила берегут короля. Нельзя рокироваться, когда вашему королю объявлен шах. Королю нельзя пройти через поле, которое находится под боем, и нельзя на такое поле встать.
 
-Значит, с той стороны, куда вы рокируете, важны только отмеченные поля: где король стоит, через какое проходит и куда встаёт. К ладье это не относится: она может быть под боем, а при длинной рокировке может пройти через b1, даже если это поле под боем.`,
+Значит, с той стороны, куда вы рокируетесь, важны только отмеченные поля: где король стоит, через какое проходит и куда встаёт. К ладье это не относится: она может быть под боем, а при длинной рокировке может пройти через b1, даже если это поле под боем.`,
       },
       board: {
         fen: '8/8/8/8/8/8/8/R3K2R',
@@ -188,7 +188,7 @@ So, on the side where you castle, only the marked squares matter: where the king
       board: { fen: '1k1r2r1/pp3p1p/2p1p3/5b2/3P4/2N1P3/PP3P1P/R3K2R' },
       prompt: {
         en: "White's king and rooks have not moved. Look at the squares that the black rook on g8 and the black bishop attack. Which way can White castle on this move?",
-        ru: 'Белые король и ладьи ещё не ходили. Посмотрите, какие поля держат под боем чёрная ладья g8 и чёрный слон. В какую сторону белые могут рокировать этим ходом?',
+        ru: 'Белые король и ладьи ещё не ходили. Посмотрите, какие поля держат под боем чёрная ладья g8 и чёрный слон. В какую сторону белые могут рокироваться этим ходом?',
       },
       options: [
         { en: 'Short', ru: 'В короткую' },
@@ -217,7 +217,7 @@ So, on the side where you castle, only the marked squares matter: where the king
           move: 'Kf1',
           text: {
             en: 'The king is out of check, but now it has moved, and White can never castle in this game.',
-            ru: 'От шаха король ушёл, но теперь он сделал ход, и рокировать в этой партии белые уже не смогут.',
+            ru: 'От шаха король ушёл, но теперь он сделал ход, и рокироваться в этой партии белые уже не смогут.',
           },
         },
         {
@@ -259,14 +259,14 @@ So, on the side where you castle, only the marked squares matter: where the king
           move: 'Rg1',
           text: {
             en: 'The rook is safe, but the king is still in the centre, and a rook that has moved cannot castle any more.',
-            ru: 'Ладья спасена, но король остался в центре, а с ладьёй, которая сделала ход, рокировать уже нельзя.',
+            ru: 'Ладья спасена, но король остался в центре, а с ладьёй, которая сделала ход, рокироваться уже нельзя.',
           },
         },
         {
           move: 'Rf1',
           text: {
             en: 'The rook is safe, but the king is still in the centre, and now this rook can never castle.',
-            ru: 'Ладья спасена, но король остался в центре, и рокировать с этой ладьёй теперь нельзя.',
+            ru: 'Ладья спасена, но король остался в центре, и рокироваться с этой ладьёй теперь нельзя.',
           },
         },
         {
