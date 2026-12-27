@@ -418,6 +418,31 @@ test.describe('with the keyboard', () => {
     await expect(engineSwitch(page)).toBeFocused();
   });
 
+  test('while a piece is carried the arrow keys move the piece, not the game', async ({ page }) => {
+    await openPage(page, boardPage());
+    await clickMove(page, 'e2', 'e4');
+    await clickMove(page, 'e7', 'e5');
+    const board = (await page.getByTestId('board').boundingBox())!;
+    const squares = (distance: number) => Math.round(((board.width / 8) * distance) / 25);
+
+    // The knight goes from g1 to f3: two squares up and one to the left.
+    await square(page, 'g1').getByRole('button').focus();
+    await page.keyboard.press('Space');
+    for (let i = 0; i < squares(2); i++) await page.keyboard.press('ArrowUp');
+    for (let i = 0; i < squares(1); i++) await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('Space');
+
+    // Had the keys stepped back through the game, the knight would have moved in another position.
+    await expect(page.getByTestId('fen')).toHaveText(
+      'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2',
+    );
+    await expect(listedMoves(page)).toHaveText(['e4', 'e5', '♘f3']);
+
+    // With the piece put down, the keys belong to the game again.
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.getByTestId('fen')).toHaveText(AFTER_E4_E5);
+  });
+
   test('a piece can be carried with the arrow keys', async ({ page }) => {
     await openPage(page, boardPage());
     const board = (await page.getByTestId('board').boundingBox())!;
@@ -1152,6 +1177,40 @@ test.describe('the engine', () => {
       timeout: 45_000,
     });
     expect(await places()).toEqual(whileLoading);
+  });
+
+  test('the board can be played on while the engine is at work', async ({ page, isMobile }) => {
+    await withSettings(page, { analysisLines: 3 });
+    await openPage(page, boardPage());
+    await engineSwitch(page).click();
+    // The engine has begun: from now on its lines arrive and the page is drawn again and again.
+    await expect(engineLines(page).getByText(/^Depth \d+$/)).toBeVisible({ timeout: 45_000 });
+
+    // A piece that was picked up stays in hand through it…
+    await square(page, 'e2').click();
+    await expect(square(page, 'e2').locator('[data-selected]')).toHaveCount(1);
+    await page.waitForTimeout(400);
+    await expect(square(page, 'e2').locator('[data-selected]')).toHaveCount(1);
+    await square(page, 'e4').click();
+    await expect(page.getByTestId('fen')).toHaveText(AFTER_E4);
+
+    // …and so does a piece that is dragged (with a mouse; a finger has its own tests).
+    if (!isMobile) {
+      const from = await centre(page, 'e7');
+      const to = await centre(page, 'e5');
+      await page.mouse.move(from.x, from.y);
+      await page.mouse.down();
+      // Slowly, so that the engine's lines change several times on the way.
+      for (let step = 1; step <= 10; step++) {
+        await page.mouse.move(from.x, from.y + ((to.y - from.y) * step) / 10);
+        await page.waitForTimeout(60);
+      }
+      await page.mouse.up();
+      await expect(page.getByTestId('fen')).toHaveText(AFTER_E4_E5);
+    }
+    await expect(engineLines(page).getByText('Depth 16', { exact: true })).toBeVisible({
+      timeout: 45_000,
+    });
   });
 
   test('the evaluation bar stands beside the board, as tall as the board, with the number inside it', async ({
