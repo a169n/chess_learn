@@ -64,4 +64,10 @@ describe('givenUp: what a side has lost in a row of moves, less what it has take
     expect(givenUp([first], 'w')).toBe(-8);
     expect(givenUp([first], 'b')).toBe(0);
   });
+
+  test('a queen that the opponent has just made and loses again was a pawn', () => {
+    const line = playLine('4k3/8/8/8/8/8/7p/R3K3 w - - 0 1', ['e1e2', 'h2h1q', 'a1h1'], 3);
+    expect(givenUp(line, 'w')).toBe(-1);
+    expect(givenUp(line, 'b')).toBe(1);
+  });
 });

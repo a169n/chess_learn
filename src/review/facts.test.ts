@@ -415,3 +415,176 @@ describe('what the line wins later', () => {
     ).toEqual(['better-move']);
   });
 });
+
+/** The facts about a move of a real game. Lines are in SAN, chances of winning White's. */
+function about(
+  fen: string,
+  move: string,
+  [winBefore, best]: [number, string],
+  [winAfter, line]: [number, string],
+): Fact[] {
+  const [, turn, , , , number] = fen.split(' ');
+  const moves = `${number}${turn === 'w' ? '.' : '...'} ${move}`;
+  return facts(moves, fen, [[win(winBefore), best]], [[win(winAfter), line]]);
+}
+
+describe('the reason that costs most', () => {
+  test('a pawn first, and with it a fork that wins the rook', () => {
+    expect(
+      about(
+        'r1b1kbnr/pppp1ppp/5q2/3Np3/2P5/3P1PP1/PP3P1P/R1BQKB1R b KQkq - 0 7',
+        'Qf5',
+        [58, 'Qd8 Qe2 d6 d4 c6 Nc3 Qe7 d5 Nf6'],
+        [90, 'Nxc7+ Kd8 Nxa8 b6 Bg2 Bb7 O-O Bxa8 Be3'],
+      ),
+    ).toEqual([{ kind: 'loses-next', piece: 'r', after: 'Nxc7+', then: 'Nxa8', isFork: true }]);
+  });
+
+  test('a pawn first, with an attack on a rook and on the knight that moved', () => {
+    expect(
+      about(
+        'r1bqk1nr/pppp1ppp/2n1p3/2b5/2P5/2Q4P/PP1PPPP1/RNB1KBNR b KQkq - 2 4',
+        'Nh6',
+        [46, 'Nf6 e3 O-O Nf3'],
+        [83, 'Qxg7 Rg8 Qxh6 Rg6 Qh5 d5 Nf3 e5 e3'],
+      ),
+    ).toEqual([{ kind: 'loses-next', piece: 'n', after: 'Qxg7', then: 'Qxh6', isFork: true }]);
+  });
+
+  test('a queen that was under attack, though a rook is lost in the best line as well', () => {
+    expect(
+      about(
+        'r1b1kb1r/pppp1ppp/5n2/3Npq2/2P3P1/3P1P2/PP1B1P1P/R2QKB1R b KQkq - 2 9',
+        'e4',
+        [91, 'Qg6 Nxc7+ Kd8 Nxa8 h5 g5 Nh7 Rg1 Bc5'],
+        [97, 'Nxc7+ Kd8 gxf5 Kxc7 fxe4 d5 cxd5 Bd7 Ba5+'],
+      ),
+    ).toEqual([{ kind: 'loses-next', piece: 'q', after: 'Nxc7+', then: 'gxf5', attackedOn: 'f5' }]);
+  });
+
+  test('a piece that was under attack, whatever the opponent plays first', () => {
+    expect(
+      about(
+        'rn2kb1r/1pq2p2/2p1B2n/p1p1p1p1/4P3/PPNP2P1/3Q1P1P/2RK2NR w - - 0 18',
+        'Nf3',
+        [45, 'Bc4 b5 Nxb5 cxb5 Bxb5+ Nd7 Qxg5 Rg8 Qh5'],
+        [16, 'g4 Ng5 fxe6 h3 Nf7 Nxe6'],
+      ),
+    ).toEqual([{ kind: 'loses-next', piece: 'b', after: 'g4', then: 'fxe6', attackedOn: 'e6' }]);
+  });
+
+  test('a piece is not said to be unsaved when the best move does not save it either', () => {
+    expect(
+      about(
+        'rn1qkb1B/1pp1pp2/7p/3p2N1/1Pb1P3/8/P1PP1PPP/R2Q1RK1 w q - 1 14',
+        'Bd4',
+        [90, 'd3 hxg5 dxc4 d4 c3 Nc6 Bxd4 Qd6 Re1'],
+        [39, 'dxe4 Re1 hxg5 Bb2 Qd5 d3 exd3 cxd3 Bb5'],
+      ),
+    ).toEqual([{ kind: 'loses-next', piece: 'n', after: 'dxe4', then: 'hxg5' }]);
+  });
+
+  test('a pawn first, and with it the knight that was missed', () => {
+    expect(
+      about(
+        'r1bqk2r/pppp1ppp/2n1p2n/2b5/2P5/2Q4P/PP1PPPP1/RNB1KBNR w KQkq - 3 5',
+        'a3',
+        [83, 'Qxg7 Rg8 Qxh6 Rg6 Qh5 d5 Nf3 e5 e3'],
+        [52, 'O-O Nf3 e5 Nxe5 Bd4 Nxc6 dxc6 Qb3 Nf5'],
+      ),
+    ).toEqual([{ kind: 'missed-win', piece: 'n', san: 'Qxg7', then: 'Qxh6' }]);
+  });
+});
+
+describe('a piece that falls behind a pawn', () => {
+  test('is no rook where it costs a bishop, whatever pawns come with it', () => {
+    expect(
+      about(
+        '4kr2/rp5p/6p1/2p1p3/P3n1pP/1NBb2P1/1PR2P2/2K4R b - - 6 29',
+        'b5',
+        [9, 'Rxa4 Re1 Bxc2 Kxc2 Rxf2+ Kd3 Rf3+ Kc2 Rxg3'],
+        [15, 'axb5 Bxc2 Kxc2 Nxc3 Kxc3 Rf3+ Kc2 Rxf2+ Kc3'],
+      ),
+    ).not.toContainEqual(expect.objectContaining({ kind: 'missed-win' }));
+  });
+
+  test('is said after the pawn that becomes a queen', () => {
+    expect(
+      about(
+        'r1b1k2r/pppP2pp/5p2/4p1B1/8/q2P1N2/Pb2PPPP/R3KB1R b Kkq - 0 16',
+        'Kf8',
+        [2, 'Bxd7 Rd1 fxg5 Nd2 Qxa2 Ne4 Qa5+ Rd2 Qa1+'],
+        [50, 'd8=Q+ Kf7 Qxc7+ Ke8 Qxg7 Rf8 Rd1 fxg5 Nd2'],
+      ),
+    ).toEqual([
+      { kind: 'lets-through', square: 'd7' },
+      { kind: 'missed-win', piece: 'b', san: 'Bxd7', then: 'fxg5' },
+    ]);
+  });
+
+  test('with the third move, where a rook is won by a check on the way', () => {
+    expect(
+      about(
+        'r3r3/8/2kp2pP/8/2Pp1P2/3K4/P6R/8 w - - 2 38',
+        'a3',
+        [9, 'Kxd4 Ra3 Rh4 Rf8 Ke4 Kc5 f5 gxf5+ Kf4'],
+        [3, 'Rxa3+ Kd2 Ra2+ Kd3 Rxh2 f5 Rh3+ Kd2 gxf5'],
+      ),
+    ).toEqual([
+      { kind: 'loses-later', piece: 'r', n: 3, line: ['Rxa3+', 'Kd2', 'Ra2+', 'Kd3', 'Rxh2'] },
+    ]);
+  });
+});
+
+describe('a piece that is only traded is not lost', () => {
+  test('the queens are traded, and then a bishop falls to a pawn', () => {
+    expect(
+      about(
+        '4k3/2r1p3/p1Pp1p2/P2P4/1qPP2PR/N4R2/1p2BK2/2B1Q3 w - - 4 38',
+        'Rh5',
+        [97, 'Qxb4 Rc8 Qxb2 Rd8 Rh8+ Kf7 Rxd8 Kg6 c7'],
+        [89, 'Qxe1+ Kxe1 bxc1=Q+ Kf2 Kf7 c5 Qd2 Nc4 Qxd4+'],
+      ),
+    ).toEqual([
+      { kind: 'missed-capture', piece: 'q', san: 'Qxb4' },
+      { kind: 'loses-next', piece: 'b', after: 'Qxe1+', then: 'bxc1=Q+' },
+    ]);
+  });
+
+  test('the queens are traded, and then the rook that was under attack is taken', () => {
+    expect(
+      about(
+        '2rk1br1/p4p1p/4p1P1/2p3P1/P1PPbq2/1Q3N2/nP1NBP2/1RB1K2R w K - 1 21',
+        'Qe3',
+        [95, 'gxf7 Nxc1 fxg8=Q Nxb3 Nxe4 Qxe4 Rd1 cxd4 Rxh7'],
+        [81, 'Qxe3 fxe3 Bxb1 Nxb1 Nxc1 gxh7 Rh8 Ne5 Rc7'],
+      ),
+    ).toEqual([
+      { kind: 'loses-next', piece: 'r', after: 'Qxe3', then: 'Bxb1', attackedOn: 'b1' },
+      { kind: 'missed-later', piece: null, n: 2, san: 'gxf7' },
+    ]);
+  });
+
+  test('a row of captures that ends with the piece gone is no trade', () => {
+    expect(
+      about(
+        'r2q1b1r/pbp2kpp/p5n1/3p3Q/8/2N1P3/PPPP1PPP/R1B2RK1 w - - 2 9',
+        'Nxd5',
+        [30, 'd3 Kg8 e4 dxe4 dxe4 Bd6 Be3 Qh4 Qxh4'],
+        [7, 'Qxd5 Qxd5+ Bxd5 f4 Rd8 f5 Ne5 d3 Ba8'],
+      ),
+    ).toEqual([{ kind: 'loses-material', piece: 'n', after: 'Qxd5' }]);
+  });
+
+  test('nor is a piece lost that the same line wins back, however much the move cost', () => {
+    // Black missed the queen. Nxb7 and Rxe6 win the bishop, and ...Nf4+ wins the rook for it.
+    expect(
+      about(
+        'r4k1r/pp2p2p/1R1Nb1pP/2n1bp2/Q1Ppp3/8/P3KPP1/7R b - - 0 20',
+        'Nd3',
+        [2, 'Nxa4 Rxb7 Bxd6 g4 Bxc4+ Kd1 Nc3+ Kc2 Kf7'],
+        [34, 'Nxb7 Kf7 Rxe6 Nf4+ Kd2 Nxe6 c5 Rhc8 c6'],
+      ),
+    ).toEqual([{ kind: 'missed-capture', piece: 'q', san: 'Nxa4' }]);
+  });
+});

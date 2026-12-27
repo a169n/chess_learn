@@ -31,7 +31,7 @@ function deed(done: Deed): string {
     case 'castles':
       return 'castles';
     case 'other-taker':
-      return 'takes with another piece';
+      return 'takes in another way';
     case 'other-promotion':
       return `makes ${done.piece === 'q' ? 'a queen' : `a ${PIECE[done.piece]}`} of the pawn`;
     case 'saves':
@@ -154,9 +154,12 @@ export const explain = {
   /** The piece on `square` could be taken with gain already before the move. */
   notSaved: (played: string, piece: PieceSymbol, square: Square, reply: string) =>
     `The ${PIECE[piece]} on ${square} was under attack, and ${played} does not save it: ${reply}.`,
-  /** `color` made the move and loses the piece. */
-  losesMaterial: (color: Color, played: string, piece: PieceSymbol, reply: string) =>
-    `After ${played} ${SIDE[OTHER[color]]} replies ${reply}: ${SIDE[color]} loses ${thePiece(piece)}${piece === 'p' ? '' : ' and does not get enough for it'}.`,
+  /** The same where the opponent plays another move first: the two moves are `line`. */
+  notSavedNext: (played: string, piece: PieceSymbol, square: Square, [reply, then]: string[]) =>
+    `The ${PIECE[piece]} on ${square} was under attack, and ${played} does not save it: ${reply}, and then ${then}.`,
+  /** `color` made the move and loses the piece, or material where it is null. */
+  losesMaterial: (color: Color, played: string, piece: PieceSymbol | null, reply: string) =>
+    `After ${played} ${SIDE[OTHER[color]]} replies ${reply}: ${SIDE[color]} loses ${theGain(piece)}${piece === null || piece === 'p' ? '' : ' and does not get enough for it'}.`,
   /** `color` replies `reply` and takes the piece with its next move. */
   losesNext: (color: Color, played: string, reply: string, piece: PieceSymbol, then: string) =>
     `After ${played} ${SIDE[color]} replies ${reply} and then takes the ${PIECE[piece]}: ${then}.`,
@@ -240,10 +243,13 @@ export const explain = {
     `${san === null ? 'There was a better move' : `The better move was ${san}`}: it ${deeds.map(deed).join(' and ')}.`,
   betterToCastle: (san: string | null) =>
     `It was better to castle${san === null ? '' : `: ${san}`}.`,
-  /** The played move took on the same square, with another piece, perhaps of the same kind. */
+  /**
+   * The played move took on the same square, with another piece, perhaps of the same kind.
+   * The hint names no piece: it may be a pawn, which is not called one.
+   */
   betterToTakeWith: (piece: PieceSymbol, isOtherKind: boolean, san: string | null) =>
     san === null
-      ? 'It was better to take with another piece.'
+      ? 'It was better to take in another way.'
       : `It was better to take with ${isOtherKind ? 'the' : 'the other'} ${PIECE[piece]}: ${san}.`,
   chances,
 

@@ -159,7 +159,11 @@ describe('what was wrong with a move', () => {
     const noFact = { ...queenTakes, facts: [{ kind: 'better-move' as const, san: 'dxe4' }] };
     expect(say('en', noFact)).toBe('It was better to take with the pawn: dxe4.');
     expect(explain(move(noFact), 'en', 'latin', { hidesBetter: true })).toBe(
-      'It was better to take with another piece.',
+      'It was better to take in another way.',
+    );
+    // The pawn is no «фигура», so the hint names none.
+    expect(explain(move(noFact), 'ru', 'latin', { hidesBetter: true })).toBe(
+      'Взять здесь лучше было по-другому.',
     );
     const sameKind = {
       deeds: [{ kind: 'other-taker' as const, piece: 'r' as const, isOtherKind: false }],
@@ -219,6 +223,18 @@ describe('what went wrong, and what the better move does', () => {
       [{ kind: 'loses-material', piece: 'n', after: 'dxe5', attackedOn: 'e5' }],
       'The knight on e5 was under attack, and a3 does not save it: dxe5.',
       'Конь на e5 был под ударом, и ход a3 его не спасает: dxe5.',
+    ],
+    [
+      'the same where the opponent has a move to play first',
+      [{ kind: 'loses-next', piece: 'q', after: 'Nxc7+', then: 'gxf5', attackedOn: 'f5' }],
+      'The queen on f5 was under attack, and a3 does not save it: Nxc7+, and then gxf5.',
+      'Ферзь на f5 был под ударом, и ход a3 его не спасает: Nxc7+, а затем gxf5.',
+    ],
+    [
+      'a piece is traded, and something else is lost',
+      [{ kind: 'loses-material', piece: null, after: 'Qxe3' }],
+      'After a3 Black replies Qxe3: White loses material.',
+      'После a3 чёрные отвечают Qxe3: белые теряют материал.',
     ],
     [
       'the defender has left',
@@ -523,6 +539,30 @@ describe('what went wrong, and what the better move does', () => {
     expect(hidden([{ kind: 'edge-pawn' }])).toBe(
       'A pawn move on the edge neither develops a piece nor takes a place in the centre. There was a better move: it puts a pawn in the centre.',
     );
+  });
+});
+
+describe('a line under a hidden answer', () => {
+  const said = (line: string[], hidesBetter: boolean) =>
+    explain(
+      move({
+        facts: [{ kind: 'loses-later', piece: 'p', n: 2, line }],
+        best: { uci: 'd7d5', san: 'Rad8', line: [] },
+      }),
+      'en',
+      'latin',
+      { hidesBetter },
+    );
+
+  test('is only begun where it has the best move in it', () => {
+    const line = ['Nf4', 'Rad8+', 'Nxh5'];
+    expect(said(line, true)).toBe('After a3 Black wins a pawn in 2 moves, starting with Nf4.');
+    expect(said(line, false)).toContain('in 2 moves: Nf4 Rad8+ Nxh5.');
+  });
+
+  test('is whole otherwise, also where the opponent has a move of that name', () => {
+    expect(said(['Nf4', 'Kg7', 'Nxh5'], true)).toContain('in 2 moves: Nf4 Kg7 Nxh5.');
+    expect(said(['Rad8', 'Kg7', 'Nxh5'], true)).toContain('in 2 moves: Rad8 Kg7 Nxh5.');
   });
 });
 

@@ -89,13 +89,23 @@ function isForced(line: MoveResult[], at: number, fenBefore: string, isCostly: b
   return !canSave(earlier?.fen ?? fenBefore, answer.to === to ? answer.from : to);
 }
 
-/** What the opponent takes with the first or the second reply and keeps, by the engine's line. */
+/** The captures on one square that a line begins with. */
+function rowOf(line: MoveResult[]): MoveResult[] {
+  const end = line.findIndex((move) => !move.isCapture || move.to !== line[0].to);
+  return end === -1 ? line : line.slice(0, end);
+}
+
+/**
+ * What the opponent takes with the first or the second reply and keeps, by the engine's line.
+ * `orWonBack`: a piece that falls with the second one is told even if it is not kept.
+ */
 function lostPiece(
   fenBefore: string,
   move: MoveResult,
   best: MoveResult[],
   after: PositionEval,
   isCostly: boolean,
+  orWonBack = false,
 ): Fact | null {
   const line = bestLine(after, READ_PLIES);
   const [reply, , second] = line;
@@ -103,56 +113,80 @@ function lostPiece(
   if (!reply || !reaches(line, 2)) return null;
   // Counted from before the move, so that a piece taken by the move itself is a trade.
   const lostAfter = (plies: number) => givenUp([move, ...untilQuiet(line, plies)], move.color);
-  // Nor is it lost where the line shows it won back later, unless the game is lost with it.
-  const isLasting =
-    isCostly || LONGER_PLIES.every((plies) => line.length < plies || lostAfter(plies) >= 1);
+  // Nor is it lost where the line shows it won back later.
+  const isLasting = LONGER_PLIES.every((plies) => line.length < plies || lostAfter(plies) >= 1);
 
-  if (reply.captured) {
-    const isPawn = reply.captured === 'p';
-    const isLost = isPawn
-      ? reaches(line, PAWN_PLIES) && Math.min(...[2, 4, PAWN_PLIES].map(lostAfter)) >= 1
-      : // The mover may win the piece back with the answer to the capture or with the move after it.
-        Math.min(...[2, COMPARED_PLIES].map(lostAfter)) >= WORTH_NAMING && isLasting;
-    if (isLost) {
-      const why = reply.isEnPassant ? null : whyLost(fenBefore, move, reply.to);
-      if (attackers(move.fen, reply.to, move.color).length === 0) {
-        const fact: Fact = {
-          kind: 'hangs-piece',
-          piece: reply.captured,
-          square: reply.to,
-          capturedBy: reply.san,
-        };
-        return why ? { ...fact, why } : fact;
-      }
-      const fact: Fact = { kind: 'loses-material', piece: reply.captured, after: reply.san };
-      return why === 'attacked' ? { ...fact, attackedOn: reply.to } : fact;
-    }
-  }
-  if (second?.captured && PIECE_VALUE[second.captured] >= 3 && reaches(line, COMPARED_PLIES)) {
-    // What is lost in the best line as well is not the fault of this move.
-    const anyway = Math.max(0, givenUp(untilQuiet(best, COMPARED_PLIES), move.color));
+  /** The piece that falls with the second reply. */
+  const lostNext = (): Fact | null => {
+    if (!second?.captured || PIECE_VALUE[second.captured] < 3) return null;
+    if (!reaches(line, COMPARED_PLIES)) return null;
+    const { captured: piece, to: square } = second;
+    const lost = lostAfter(COMPARED_PLIES);
     // Taken back at once it is a trade, whatever else is lost around it.
     const isTrade = givenUp([move, ...line.slice(0, COMPARED_PLIES)], move.color) < WORTH_NAMING;
-    const isLost = lostAfter(COMPARED_PLIES) - anyway >= WORTH_NAMING && isLasting && !isTrade;
-    if (isLost && isForced(line, 2, move.fen, isCostly)) {
-      const fact: Fact = {
-        kind: 'loses-next',
-        piece: second.captured,
-        after: reply.san,
-        then: second.san,
-      };
-      const forked = second.from === reply.to && isFork(reply, second.to);
-      return forked ? { ...fact, isFork: true } : fact;
+    if (lost < WORTH_NAMING || isTrade || !(isLasting || orWonBack)) return null;
+
+    const expected = untilQuiet(best, COMPARED_PLIES);
+    const taken = expected.filter(({ color, captured }) => captured && color !== move.color);
+    // It stood there in danger before the move, and the best move would have changed that.
+    const wasInDanger =
+      ![move.to, line[1].to].includes(square) &&
+      threatTo(fenBefore, square) >= WORTH_NAMING &&
+      !taken.some(({ to }) => to === square);
+    // What is lost in the best line as well is not the fault of this move. A piece that was
+    // in danger is, where the best line loses only cheaper ones.
+    const isNew = lost - Math.max(0, givenUp(expected, move.color)) >= WORTH_NAMING;
+    const isDearest = taken.every(({ captured }) => PIECE_VALUE[captured!] < PIECE_VALUE[piece]);
+    if (!isNew && !(wasInDanger && isDearest)) return null;
+    if (!wasInDanger && !isForced(line, 2, move.fen, isCostly)) return null;
+
+    const fact: Fact = { kind: 'loses-next', piece, after: reply.san, then: second.san };
+    if (wasInDanger) return { ...fact, attackedOn: square };
+    return second.from === reply.to && isFork(reply, square) ? { ...fact, isFork: true } : fact;
+  };
+
+  if (!reply.captured) return lostNext();
+  if (reply.captured === 'p') {
+    // A piece that falls behind the pawn is what there is to say.
+    const next = lostNext();
+    if (next) return next;
+    if (!reaches(line, PAWN_PLIES)) return null;
+    if (Math.min(...[2, 4, PAWN_PLIES].map(lostAfter)) < 1) return null;
+  } else {
+    // The mover may win the piece back with the answer to the capture or with the move after it.
+    const isLost = Math.min(...[2, COMPARED_PLIES].map(lostAfter)) >= WORTH_NAMING && isLasting;
+    if (!isLost) return lostNext();
+    // Of a piece that is taken back at once it is not said that it is lost: something else is.
+    if (givenUp(rowOf(line), move.color) < WORTH_NAMING) {
+      return lostNext() ?? { kind: 'loses-material', piece: null, after: reply.san };
     }
   }
-  return null;
+  const why = reply.isEnPassant ? null : whyLost(fenBefore, move, reply.to);
+  if (attackers(move.fen, reply.to, move.color).length === 0) {
+    const fact: Fact = {
+      kind: 'hangs-piece',
+      piece: reply.captured,
+      square: reply.to,
+      capturedBy: reply.san,
+    };
+    return why ? { ...fact, why } : fact;
+  }
+  const fact: Fact = { kind: 'loses-material', piece: reply.captured, after: reply.san };
+  return why === 'attacked' ? { ...fact, attackedOn: reply.to } : fact;
+}
+
+/** What a side wins with the move at a place in a line; no `piece`: it is no piece's worth. */
+interface Gain {
+  at: number;
+  amount: number;
+  piece: PieceSymbol | null;
 }
 
 /**
  * The first capture in a line that brings a lasting gain: at least a pawn, still there after
  * the other side's answer and at every quiet place to the end of what is known of the line.
- * `gain` counts for the moves up to a place. null when there is none, or when the line ends
- * too early to say.
+ * Where it is only a pawn and a piece falls behind it, it is that piece. `gain` counts for
+ * the moves up to a place. null when there is none, or when the line ends too early to say.
  */
 function lastingGain(
   line: MoveResult[],
@@ -160,11 +194,12 @@ function lastingGain(
   winner: MoveResult['color'],
   isCostly: boolean,
   gain: (moves: MoveResult[]) => number,
-): { at: number; amount: number; piece: PieceSymbol | null } | null {
+): Gain | null {
+  let pawn: Gain | null = null;
   for (let at = 0; at < Math.min(LATER_PLIES, line.length); at++) {
     if (line[at].color !== winner || !line[at].captured) continue;
     const quiet = untilQuiet(line, at + 1).length;
-    if (!reaches(line, quiet + KNOWN_BEHIND)) return null;
+    if (!reaches(line, quiet + KNOWN_BEHIND)) return pawn;
     const later = [];
     for (let end = quiet; end <= line.length; end++) {
       // In the middle of a row of captures the count says nothing.
@@ -172,16 +207,20 @@ function lastingGain(
     }
     const amount = Math.min(...later);
     // A capture that is answered with another is a trade: what wins comes after it.
-    if (amount < WORTH_NAMING && !reaches(line, PAWN_PLIES)) return null;
+    if (amount < WORTH_NAMING && !reaches(line, PAWN_PLIES)) return pawn;
     if (amount < 1 || gain(line.slice(0, at + 2)) < amount) continue;
-    if (!isForced(line, at, fenBefore, isCostly)) return null;
+    if (pawn && amount < pawn.amount + WORTH_NAMING) continue;
+    if (!isForced(line, at, fenBefore, isCostly)) return pawn;
     const captured = line[at].captured!;
     const worth = PIECE_VALUE[captured];
+    const byIt: number = amount - (pawn?.amount ?? 0);
     // A piece may cost a pawn and is still won. A pawn is one pawn.
-    const isPiece = amount <= worth && amount >= (captured === 'p' ? 1 : worth - 1);
-    return { at, amount, piece: isPiece ? captured : null };
+    const isPiece = byIt <= worth && byIt >= (captured === 'p' ? 1 : worth - 1);
+    const found: Gain = { at, amount, piece: isPiece ? captured : null };
+    if (pawn || found.piece !== 'p') return found;
+    pawn = found;
   }
-  return null;
+  return pawn;
 }
 
 /** What is lost later in the line than `lostPiece` looks, and would not be in the best line. */
@@ -254,12 +293,32 @@ function missedPiece(
     balance(best, plies) > start &&
     balance(best, plies) - balance(played, plies) >= by;
 
-  const isLasting =
-    isCostly || LONGER_PLIES.every((n) => best.length < n || balance(best, n) > start);
+  const isLasting = LONGER_PLIES.every((n) => best.length < n || balance(best, n) > start);
   if (!isLasting) return null;
 
+  const isPawn = first.captured === 'p';
+  /** The piece that would have fallen with the second move. */
+  const missedNext = (): Fact | null => {
+    if (!second?.captured || PIECE_VALUE[second.captured] < 3) return null;
+    if (!isAhead(COMPARED_PLIES, WORTH_NAMING)) return null;
+    if (-givenUp(best.slice(0, COMPARED_PLIES), first.color) < WORTH_NAMING) return null;
+    // In the game the same piece may have been taken at once.
+    if (played[0].isCapture && played[0].to === second.to) return null;
+    if (!isForced(best, 2, fenBefore, isCostly)) return null;
+    // A rook for a bishop is material, but no rook, whatever pawns come with it.
+    const worth = PIECE_VALUE[second.captured];
+    const byIt = -givenUp(best.slice(0, COMPARED_PLIES), first.color) - Number(isPawn);
+    const isWhole =
+      balance(best, COMPARED_PLIES) - start >= worth - 1 && (!isPawn || byIt >= worth - 1);
+    return isWhole
+      ? { kind: 'missed-win', piece: second.captured, san: first.san, then: second.san }
+      : { kind: 'missed-later', piece: null, n: 2, san: first.san };
+  };
+
+  const next = missedNext();
+  // A piece that falls behind a pawn is what there is to say.
+  if (isPawn && next) return next;
   if (first.captured) {
-    const isPawn = first.captured === 'p';
     const won = balance(best, COMPARED_PLIES) - start;
     if (
       // A piece that is only traded is not missed, even if the trade brings a pawn.
@@ -269,22 +328,7 @@ function missedPiece(
       return { kind: 'missed-capture', piece: first.captured, san: first.san };
     }
   }
-  if (
-    second?.captured &&
-    PIECE_VALUE[second.captured] >= 3 &&
-    isAhead(COMPARED_PLIES, WORTH_NAMING) &&
-    -givenUp(best.slice(0, COMPARED_PLIES), first.color) >= WORTH_NAMING &&
-    // In the game the same piece may have been taken at once.
-    !(played[0].isCapture && played[0].to === second.to) &&
-    isForced(best, 2, fenBefore, isCostly)
-  ) {
-    // A rook for a bishop is material, but no rook.
-    const isWhole = balance(best, COMPARED_PLIES) - start >= PIECE_VALUE[second.captured] - 1;
-    return isWhole
-      ? { kind: 'missed-win', piece: second.captured, san: first.san, then: second.san }
-      : { kind: 'missed-later', piece: null, n: 2, san: first.san };
-  }
-  return null;
+  return next;
 }
 
 /** What a fact costs, in pawns: the dearest is said first. */
@@ -341,28 +385,41 @@ export function factsOf(
   // What a pawn does later is not worth a word beside a piece that is lost or left now.
   const missed =
     tookIt || mateBefore > 0 ? null : missedPiece(before.fen, expected, played, isCostly);
-  const isPiece = [lost, missed].some((fact) => fact && costOf(fact) >= 3);
+  // A piece that the best move wins only behind a pawn is later than that, too.
+  const isPiece = [lost, best.captured === 'p' ? null : missed].some(
+    (fact) => fact && costOf(fact) >= 3,
+  );
   const theirs = hasMate || isPiece ? null : queening(reply, reply[0]?.color);
   const letsThrough = theirs !== null && !queening(expected, reply[0].color);
   if (letsThrough) add({ kind: 'lets-through', square: theirs });
   // Of two losses in one line the greater one is said.
   const later = hasMate || letsThrough ? null : lostLater(move, expected, after, isCostly);
-  if (later && (!lost || later.amount >= costOf(lost) + WORTH_NAMING)) {
+  const isVague = lost?.kind === 'loses-material' && !lost.piece;
+  if (later && (!lost || isVague || later.amount >= costOf(lost) + WORTH_NAMING)) {
     add(later.fact, later.amount);
   } else if (lost) {
     add(lost);
   }
 
   // Of a move that begins a forced mate there is something better to say than what it wins.
-  if (missed) add(missed);
+  let isMissed = missed !== null;
   if (!hasMate && !isPiece && !tookIt && mateBefore <= 0) {
     const ours = queening(expected, move.color);
     if (ours && !queening(played, move.color)) {
       add({ kind: 'missed-promotion', square: ours, san: best.san });
-    } else if (!missed && !lost) {
+    } else if (!lost) {
       const later = missedLater(before.fen, expected, played, isCostly);
-      if (later) add(later.fact, later.amount);
+      if (later && (!missed || later.amount >= costOf(missed) + WORTH_NAMING)) {
+        add(later.fact, later.amount);
+        isMissed = false;
+      }
     }
+  }
+  if (missed && isMissed) add(missed);
+  if (isCostly && facts.length === 0 && material.length === 0) {
+    // Nothing else explains so great a loss: the piece is taken, whatever comes after it.
+    const taken = lostPiece(before.fen, move, expected, after, isCostly, true);
+    if (taken?.kind === 'loses-next') add(taken);
   }
   material.sort((a, b) => b.amount - a.amount);
   // Beside a mate or a piece a pawn is not worth a word.

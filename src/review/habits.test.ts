@@ -46,14 +46,33 @@ describe('the reply', () => {
     ).toEqual({ kind: 'early-queen', after: 'Nc3' });
   });
 
-  test('is no fault of the move when the best one allows it as well', () => {
+  test('is no fault of the move when it attacks the same piece after the best one', () => {
+    // ...d4 hits the knight on c3 all the same.
+    expect(
+      habit(
+        'r1b1kb1r/1pqn1ppp/p1p2n2/3pp3/4P3/PPNB1N1P/1BPP1PP1/R2QK2R w KQkq - 2 9',
+        'O-O d4 Ne2 Nc5',
+        'Qe2 d4 Nd1 Nc5',
+      ),
+    ).toBeNull();
+  });
+
+  test('is one when the same reply attacks nothing after the best one', () => {
+    expect(
+      habit(
+        'r1bqkb1r/ppp1pppp/n2p3n/8/8/PPN2N2/2PPPPPP/R1BQKB1R b KQkq - 1 4',
+        'c6 e4 Nc7 d4 g6 Bb2',
+        'Bf5 e4 Bd7 d4 g6 Qd2',
+      ),
+    ).toEqual({ kind: 'loses-time', piece: 'b', after: 'e4' });
+    // After 1...Nf6 the queen is still at home.
     expect(
       habit(
         'rnbqkbnr/ppp1pppp/8/3P4/8/8/PPPP1PPP/RNBQKBNR b KQkq - 0 2',
         'Nf6 Nc3 Nxd5 Nf3',
         'Qxd5 Nc3 Qa5 d4',
       ),
-    ).toBeNull();
+    ).toEqual({ kind: 'early-queen', after: 'Nc3' });
   });
 
   test('gives check along a line that the move has opened', () => {
