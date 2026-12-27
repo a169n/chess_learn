@@ -76,7 +76,7 @@ Any piece can fork, but the knight does it best: the pieces it attacks cannot ca
         ru: 'Ищите шах конём. С того же поля конь должен нападать и на ферзя.',
       },
       success: {
-        en: 'From c7 the knight attacked the king and the queen at once, so the queen was lost, and once the rook has captured the knight, the forces will be level.',
+        en: 'From c7 the knight attacked the king and the queen at once, so the queen was lost. Once the rook has captured the knight, the forces will be level.',
         ru: 'С поля c7 конь напал сразу на короля и на ферзя, поэтому ферзь пропал, а когда ладья возьмёт коня, силы сравняются.',
       },
     },
@@ -265,7 +265,7 @@ A queen fork usually wins only an undefended piece: capturing a defended one wou
         ru: 'У вашего коня два шаха, и с каждым он нападает ещё на одну фигуру. После какого из них коня нечем взять?',
       },
       success: {
-        en: 'From e2 the knight attacks the king and the rook on c1, and nothing can capture it, while on f3, where it would fork the king and the queen, the pawn on g2 would capture it.',
+        en: 'From e2 the knight attacks the king and the rook on c1, and nothing can capture it. On f3 it would fork the king and the queen, but the pawn on g2 would capture it.',
         ru: 'С поля e2 конь напал на короля и на ладью c1, и взять его нечем, а с поля f3 он напал бы на короля и ферзя, но там его взяла бы пешка g2.',
       },
     },

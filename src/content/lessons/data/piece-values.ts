@@ -134,7 +134,7 @@ If you get more than you give, the trade is usually good for you. If you give mo
         ru: 'Когда белая фигура возьмёт чёрную, её саму возьмут в ответ. Сравните, сколько стоят эти две фигуры.',
       },
       success: {
-        en: 'The bishop captures a rook, 5 points for 3, and the knight makes an equal trade, 3 for 3, but on b4 White would give a rook, 5 points, for a bishop worth 3.',
+        en: 'The bishop captures a rook, 5 points for 3, and the knight makes an equal trade, 3 for 3. But on b4 White would give a rook, 5 points, for a bishop worth 3.',
         ru: 'Слон берёт ладью — 5 очков за 3, конь берёт коня — размен равноценный, 3 за 3, а вот за слона на b4, который стоит 3 очка, пришлось бы отдать ладью, то есть 5.',
       },
     },

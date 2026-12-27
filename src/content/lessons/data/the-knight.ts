@@ -212,7 +212,7 @@ The more squares a knight can reach, the more it can do. So the knight is strong
         ru: 'Конь берёт только то, до чего может дойти одним ходом буквой «Г», поэтому то, что стоит вплотную к нему, он взять не может.',
       },
       success: {
-        en: 'The knight in the middle attacks three black pieces at once, on three sides, while the knight in the corner reaches only two squares, and both are empty.',
+        en: 'The knight in the middle attacks three black pieces at once, on three sides. The knight in the corner reaches only two squares, and both are empty.',
         ru: 'Конь в середине доски держит под боем сразу три чёрные фигуры, с трёх сторон, а конь в углу достаёт только до двух полей, и оба пусты.',
       },
     },

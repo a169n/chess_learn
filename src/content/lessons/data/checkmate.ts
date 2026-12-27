@@ -82,7 +82,7 @@ Here it is no each time. The king's own pawns are in its way, and on f8 or h8 th
         ru: 'Королю нужно поле, которое не под боем. На восьмой горизонтали он останется под шахом ладьи, в какую бы сторону ни шагнул.',
       },
       success: {
-        en: 'The pawn has left h7 and no white piece attacks that square, so the king can go there and this is not mate, while on h8 the rook would still attack it.',
+        en: 'The pawn has left h7 and no white piece attacks that square, so the king can go there: this is not mate. On h8 the rook would still attack the king.',
         ru: 'Пешка освободила поле h7, а оно не под боем, поэтому король может туда уйти и мата нет, а вот на h8 он остался бы под шахом ладьи.',
       },
     },
@@ -220,7 +220,7 @@ Here it is no each time. The king's own pawns are in its way, and on f8 or h8 th
         ru: 'Одна ладья уже не пускает короля на седьмую горизонталь. Пусть она там и стоит.',
       },
       success: {
-        en: 'One rook attacks the seventh rank and the other gives check along the eighth, so the king has no square, and the black queen can neither capture the rook nor block the check.',
+        en: 'One rook attacks the seventh rank and the other gives check along the eighth, so the king has no square. The black queen can neither capture the rook nor block the check.',
         ru: 'Одна ладья держит под боем седьмую горизонталь, другая объявила шах по восьмой, поэтому королю некуда уйти, а чёрный ферзь не может ни взять ладью, ни закрыть от неё короля.',
       },
     },

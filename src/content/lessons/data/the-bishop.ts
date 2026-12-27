@@ -201,7 +201,7 @@ The marked squares are all the squares this bishop can move to.`,
         ru: 'Соберите обе звезды за три хода.',
       },
       success: {
-        en: 'The bishop could not jump over its own pawn on the way to c7, but it could capture the black pawn on the way to b6, and that opened the way to both stars.',
+        en: 'The bishop could not jump over its own pawn on the way to c7. But it could capture the black pawn on the way to b6, and that opened the way to both stars.',
         ru: 'Через свою пешку на пути к c7 слон перепрыгнуть не мог, зато взял чёрную пешку на пути к b6 — и путь к обеим звёздам открылся.',
       },
     },

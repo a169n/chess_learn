@@ -184,7 +184,7 @@ White always makes the first move.`,
         ru: 'Вспомните правило: ферзь любит свой цвет.',
       },
       success: {
-        en: 'The white queen starts on the light square d1 and the black queen on the dark square d8, and the kings take the squares beside them, e1 and e8.',
+        en: 'The white queen starts on the light square d1 and the black queen on the dark square d8. The kings take the squares beside them, e1 and e8.',
         ru: 'Белый ферзь встаёт на белое поле d1, чёрный — на чёрное поле d8, а королям остаются соседние поля e1 и e8.',
       },
     },

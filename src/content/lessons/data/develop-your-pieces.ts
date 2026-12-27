@@ -56,7 +56,7 @@ Begin with the knights and bishops. Once the centre pawns have moved, each of th
         ru: 'Кони начинают партию на b1, g1, b8 и g8, слоны — на c1, f1, c8 и f8.',
       },
       success: {
-        en: "Of White's knights and bishops only the bishop on c1 is still at home, while Black has made only pawn moves and has not brought out a single piece.",
+        en: "Of White's knights and bishops only the bishop on c1 is still at home. Black has made only pawn moves and has not brought out a single piece.",
         ru: 'Из белых коней и слонов дома остался только слон c1, а чёрные ходили одними пешками и не вывели ни одной фигуры.',
       },
     },

@@ -230,7 +230,7 @@ So before every trade, ask yourself what will be left on the board.`,
         ru: 'Вся атака чёрных держится на ферзе. Поищите шах, при котором под боем окажется и ферзь.',
       },
       success: {
-        en: 'The check attacked the queen on h3 as well, so Black had to trade, and now the threat of mate is gone and you are still a knight up.',
+        en: 'The check attacked the queen on h3 as well, so Black had to trade. Now the threat of mate is gone, and you are still a knight up.',
         ru: 'Вместе с шахом вы напали на ферзя h3, и чёрным пришлось меняться: угрозы мата больше нет, а лишний конь остался у вас.',
       },
     },

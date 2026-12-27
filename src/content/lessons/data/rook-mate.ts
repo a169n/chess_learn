@@ -129,7 +129,7 @@ Keep the rook far from the king, where the king cannot attack it. And bring your
         ru: 'Ваш король уже охраняет поля d6, e6 и f6. Какую горизонталь должна отнять у чёрного короля ладья?',
       },
       success: {
-        en: 'Your king barred the way forward, and the rook took the seventh rank, so the black king had to step back to the edge, and the wall moved up by one rank.',
+        en: 'Your king barred the way forward, and the rook took the seventh rank, so the black king had to step back to the edge. The wall moved up by one rank.',
         ru: 'Путь вперёд чёрному королю закрыл ваш, седьмую горизонталь отняла ладья, поэтому ему пришлось отступить на край доски, а стена продвинулась на одну горизонталь.',
       },
     },
@@ -224,7 +224,7 @@ So leave your king where it is and make a **waiting move**: slide the rook one s
         ru: 'Сначала поставьте своего короля напротив чёрного. Потом найдите тихий ход ладьёй, без шаха, после которого у чёрных останется только путь назад.',
       },
       success: {
-        en: 'The quiet move Rh5 took the fifth rank from the king and passed the move to Black, so the black king had to step back and face yours, and Ra5 was mate.',
+        en: 'The quiet move Rh5 took the fifth rank from the king and passed the move to Black. The black king had to step back and face yours, and Ra5 was mate.',
         ru: 'Тихий ход Лh5 отнял у чёрного короля пятую горизонталь и передал чёрным очередь хода: королю пришлось вернуться и встать напротив вашего, и ладья поставила мат на a5.',
       },
     },

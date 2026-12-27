@@ -202,7 +202,7 @@ But a queen can hit back along the same line. So the bishop must be defended: if
         ru: 'Взяв на h7, чёрная ладья встанет на одну горизонталь со своим королём. С какой стороны объявить шах по этой горизонтали?',
       },
       success: {
-        en: 'The pawn threatened to become a queen, so the black rook had to capture it, and then the check from a7 won that rook, because it stood behind the king.',
+        en: 'The pawn threatened to become a queen, so the black rook had to capture it. Then the check from a7 won that rook, because it stood behind the king.',
         ru: 'Пешка грозила стать ферзём, чёрной ладье пришлось её взять, и шах с поля a7 выиграл эту ладью, потому что она стояла за королём.',
       },
     },

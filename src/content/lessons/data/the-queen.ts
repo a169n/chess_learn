@@ -115,7 +115,7 @@ An enemy piece in its way can be captured. The queen moves onto its square, and 
         ru: 'Проверьте все восемь направлений. Белые фигуры и пешки останавливают ферзя, а чёрного коня можно взять.',
       },
       success: {
-        en: 'White pieces close four of the eight directions, the pawn on e4 leaves the queen only one square of the file, and on c4 it can capture the black knight but go no further.',
+        en: 'White pieces close four of the eight directions, and the pawn on e4 leaves the queen only one square of the file. On c4 the queen can capture the black knight, but it can go no further.',
         ru: 'Четыре направления из восьми закрыты белыми фигурами и пешками, пешка на e4 оставляет ферзю на вертикали только одно поле, а на c4 он может взять чёрного коня, но дальше не пройдёт.',
       },
     },
@@ -135,7 +135,7 @@ An enemy piece in its way can be captured. The queen moves onto its square, and 
         ru: 'Ферзь берёт по вертикали, горизонтали или диагонали — и только первую фигуру или пешку на своём пути.',
       },
       success: {
-        en: 'The rook on f7, the pawn on d5 and the knight on d1 are the first pieces the queen meets on its lines, while the others stand behind a pawn or, like the knight on g5, off its lines.',
+        en: "The rook on f7, the pawn on d5 and the knight on d1 are the first pieces the queen meets on its lines. The other rook and the bishop stand behind pawns, and the knight on g5 is not on any of the queen's lines.",
         ru: 'Ладья на f7, пешка на d5 и конь на d1 стоят на линиях ферзя первыми, а остальные либо спрятаны за пешками, либо, как конь на g5, вообще не стоят на его линиях.',
       },
     },
@@ -182,7 +182,7 @@ An enemy piece in its way can be captured. The queen moves onto its square, and 
         ru: 'Соберите обе звезды за три хода.',
       },
       success: {
-        en: "White's own pawn and bishop closed the file and the rank, but the black pawn on the diagonal could be captured, and from d4 the queen reaches both stars.",
+        en: "White's own pawn and bishop closed the file and the rank. But the queen could capture the black pawn on the diagonal, and from d4 the queen reaches both stars.",
         ru: 'Вертикаль и горизонталь ферзю закрывали белые пешка и слон, но чёрную пешку на диагонали можно было взять, а с поля d4 ферзь достаёт до обеих звёзд.',
       },
     },

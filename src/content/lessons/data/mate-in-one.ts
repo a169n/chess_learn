@@ -65,7 +65,7 @@ Here the queen can give check on f7 or on h7. On f7 the rook captures it. On h7 
         ru: 'Ферзю нужно поле вплотную к королю, на котором его защитит другая белая фигура.',
       },
       success: {
-        en: "The rook defends the queen on h7, so the king cannot capture it, and the queen attacks h8, while Black's own rook, bishop and pawn stand on f8, g7 and f7.",
+        en: "The rook defends the queen on h7, so the king cannot capture it, and the queen attacks h8. Black's own rook, bishop and pawn stand on f8, g7 and f7.",
         ru: 'На h7 ферзя защищает ладья, поэтому король не может его взять, поле h8 под боем ферзя, а на f8, g7 и f7 стоят чёрные ладья, слон и пешка.',
       },
     },
@@ -121,7 +121,7 @@ Here the queen can give check on f7 or on h7. On f7 the rook captures it. On h7 
         ru: 'Белый король стоит в углу — в конце одной из двух самых длинных диагоналей.',
       },
       success: {
-        en: "The bishop gives check along the diagonal that ends in the corner h1 and attacks g2 on the way, White's own bishop and pawn stand on g1 and h2, and nothing can capture your bishop or block the check.",
+        en: "The bishop gives check along the diagonal that ends in the corner h1, and on the way it attacks g2. White's own bishop and pawn stand on g1 and h2, and nothing can capture your bishop or block the check.",
         ru: 'Слон объявил шах по диагонали, которая ведёт в угол h1, и по пути держит под боем g2, на g1 и h2 стоят белые слон и пешка, а взять вашего слона или закрыться от него белым нечем.',
       },
     },
@@ -156,7 +156,7 @@ Here the queen can give check on f7 or on h7. On f7 the rook captures it. On h7 
         ru: 'Ваша ладья уже держит под боем всю вертикаль a. Найдите шах конём с такого поля, где чёрные не смогут его взять.',
       },
       success: {
-        en: "The rook attacks a7 and a8, Black's own rook and pawns stand on c8, b7 and c7, nothing can capture the knight, and a knight's check cannot be blocked.",
+        en: "The rook attacks a7 and a8, Black's own rook and pawns stand on c8, b7 and c7. Nothing can capture the knight, and a knight's check cannot be blocked.",
         ru: 'Ладья держит под боем a7 и a8, на c8, b7 и c7 стоят чёрные ладья и пешки, взять коня чёрным нечем, а закрыться от него нельзя.',
       },
     },
@@ -198,7 +198,7 @@ Here the queen can give check on f7 or on h7. On f7 the rook captures it. On h7 
         ru: 'Пешка берёт по диагонали вперёд, на соседнее поле. Какая пешка может встать так, чтобы напасть на короля?',
       },
       success: {
-        en: "The pawn gives check and your king defends it, while the pawn on f3 attacks g4, the bishop attacks g5, your king attacks h3, and Black's own pawn stands on h5.",
+        en: "The pawn gives check, and your king defends it. The pawn on f3 attacks g4, the bishop attacks g5, your king attacks h3, and Black's own pawn stands on h5.",
         ru: 'Пешка объявила шах под защитой вашего короля, пешка f3 держит под боем поле g4, слон — g5, король — h3, а на h5 стоит чёрная пешка.',
       },
     },
@@ -272,7 +272,7 @@ Here the queen can give check on f7 or on h7. On f7 the rook captures it. On h7 
         ru: 'Одна белая пешка не может уйти со своей вертикали: тогда её король оказался бы под шахом вашей ладьи.',
       },
       success: {
-        en: 'The pawn on h2 may not capture the knight, because that would leave the white king in check from your rook, and the king is shut in by its own rook and pawns.',
+        en: 'The pawn on h2 may not capture the knight, because that would leave the white king in check from your rook. The king has no square, because it is shut in by its own rook and pawns.',
         ru: 'Пешка h2 не может взять коня, потому что тогда белый король оказался бы под шахом вашей ладьи, а уйти королю мешают его же ладья и пешки.',
       },
     },

@@ -195,7 +195,7 @@ Keep both rooks far from the king and on different files, so that they do not bl
         ru: 'Ладья должна остаться на шестой горизонтали, но как можно дальше от короля.',
       },
       success: {
-        en: 'From h6 the rook still holds the sixth rank and the king cannot reach it, so the rook from g5 can take the seventh rank next, and then Rh8# is mate.',
+        en: 'From h6 the rook still holds the sixth rank and the king cannot reach it. The rook from g5 can take the seventh rank next, and then Rh8# is mate.',
         ru: 'С поля h6 ладья по-прежнему держит шестую горизонталь, а король до ладьи не дойдёт, поэтому ладья с g5 следующим ходом займёт седьмую, а затем будет мат: Лh8#.',
       },
     },

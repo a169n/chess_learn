@@ -241,7 +241,7 @@ If there are more attackers than defenders, you usually win what stands on the s
         ru: 'Задайте оба вопроса: что у вас под боем и что у соперника не защищено?',
       },
       success: {
-        en: 'Your knight on d4 and the black bishop on b5 were both hanging, and by capturing the bishop with the knight you saved one and won the other in a single move.',
+        en: 'Your knight on d4 and the black bishop on b5 were both hanging. By capturing the bishop with the knight you saved one and won the other in a single move.',
         ru: 'Висели и ваш конь d4, и чёрный слон b5: взяв слона конём, вы одним ходом спасли свою фигуру и выиграли чужую.',
       },
     },
