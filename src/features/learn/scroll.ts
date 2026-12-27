@@ -85,8 +85,8 @@ function restOf({ layout }: StepParts): number {
   });
 }
 
-/** Brings the board and the text of a new step into view. */
-export function showStep(parts: StepParts): void {
+/** Brings the board and the text of a new step into view, gliding there unless told otherwise. */
+export function showStep(parts: StepParts, smooth = true): void {
   if (isSideBySide()) return;
   const { content, dock } = parts;
   const to = scrollForStep({
@@ -95,7 +95,7 @@ export function showStep(parts: StepParts): void {
     rest: restOf(parts),
     need: Math.ceil(content.getBoundingClientRect().bottom + window.scrollY + dock.offsetHeight),
   });
-  scrollPage(to, true);
+  scrollPage(to, smooth);
 }
 
 /**

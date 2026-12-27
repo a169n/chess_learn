@@ -199,7 +199,8 @@
     padding-inline: var(--space-1);
   }
 
-  .tools svg {
+  /* The box of the picture as a whole: the gap after it goes with it. */
+  .tools > button > [aria-hidden='true'] {
     display: none;
   }
 }

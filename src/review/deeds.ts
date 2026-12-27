@@ -43,6 +43,8 @@ function keyOf(deed: Deed): string {
     case 'controls':
     case 'nears-pawn':
       return `${deed.kind} ${deed.square}`;
+    case 'trades':
+      return `${deed.kind} ${deed.own} ${deed.piece}`;
     case 'attacks':
       return `${deed.kind} ${deed.targets.map(({ square }) => square).join(' ')}`;
     case 'answers-check':
@@ -54,10 +56,27 @@ function keyOf(deed: Deed): string {
   }
 }
 
+/** Whether the piece that begins a line is taken within so many plies, before it takes one. */
+function isTaken(line: MoveResult[], plies: number): boolean {
+  let at = line[0].to;
+  for (const move of line.slice(1, plies)) {
+    if (move.color !== line[0].color && move.to === at) return true;
+    if (move.from === at) {
+      if (move.isCapture) return false;
+      at = move.to;
+    }
+  }
+  return false;
+}
+
 /** The piece in danger that is worth most and that the move brings out of it. */
-function saved(fen: string, move: MoveResult, line: MoveResult[]): Deed | null {
-  // What the line gives up all the same is not saved.
-  if (line.length < 4 || givenUp(untilQuiet(line, 4), move.color) >= 1) return null;
+function saved(
+  fen: string,
+  move: MoveResult,
+  line: MoveResult[],
+): Extract<Deed, { kind: 'saves' }> | null {
+  if (line.length < 4) return null;
+  const lost = givenUp(untilQuiet(line, 4), move.color);
   const rescued = piecesOf(fen)
     .filter(({ color, type }) => color === move.color && type !== 'k')
     .sort((a, b) => PIECE_VALUE[b.type] - PIECE_VALUE[a.type])
@@ -66,7 +85,11 @@ function saved(fen: string, move: MoveResult, line: MoveResult[]): Deed | null {
       if (square === move.from && (move.isCapture || type === 'p')) return false;
       // After a check the opponent has no time to take anything else, but only for a move.
       if (square !== move.from && move.isCheck) return false;
-      return threatTo(fen, square) >= 1 && threatTo(move.fen, now) < 1;
+      const threat = threatTo(fen, square);
+      if (threat < 1 || threatTo(move.fen, now) >= 1) return false;
+      // What the line gives up all the same is not saved. A piece that has gone to safety is,
+      // even if something cheaper falls elsewhere.
+      return lost < 1 || (square === move.from && lost < threat && !isTaken(line, 4));
     });
   if (!rescued) return null;
   const { type: piece, square } = rescued;
@@ -175,10 +198,14 @@ function placed(fen: string, move: MoveResult): Deed[] {
 function doneBy(fen: string, line: MoveResult[], previous?: MoveResult): Deed[] {
   const [move] = line;
   if (move.isCastle) return [{ kind: 'castles' }];
-  const deeds: Deed[] = [];
+  const deeds: Deed[] = captured(move, line, previous);
   const rescue = saved(fen, move, line);
-  if (rescue) deeds.push(rescue);
-  deeds.push(...captured(move, line, previous), ...attacked(fen, move, line));
+  if (rescue) {
+    // A piece that is taken goes before one that is saved, unless that one is worth more.
+    const isFirst = !move.captured || PIECE_VALUE[move.captured] < PIECE_VALUE[rescue.piece];
+    deeds.splice(isFirst ? 0 : deeds.length, 0, rescue);
+  }
+  deeds.push(...attacked(fen, move, line));
 
   const pinned = pinnedBy(move.fen, move.to);
   if (pinned && pinned.type !== 'p' && !(line[1]?.isCapture && line[1].to === move.to)) {
@@ -213,6 +240,19 @@ const passedPawnMoved = ({ fen, piece, from, to, color, isCapture, promotion }: 
     ? from
     : null;
 
+/** What the best move does about the capture or the check that answers the played move. */
+function keptFrom(fen: string, expected: MoveResult[], reply: MoveResult): Deed | null {
+  const [best] = expected;
+  if (reply.to === best.to || !(reply.isCapture || reply.isCheck)) return null;
+  // Possible already before the move, so that the best move takes it away.
+  const before = applyMove(asIfToMove(fen, reply.color), reply.uci);
+  if (before?.san !== reply.san || isLegal(best.fen, reply.uci)) return null;
+  if (!reply.isCapture || reply.to !== best.from) return { kind: 'prevents', san: reply.san };
+  // What would be taken is the piece or the pawn that moves: that is all there is to it.
+  const isSafe = threatTo(best.fen, best.to) < 1 && !isTaken(expected, 4);
+  return isSafe ? { kind: 'saves', piece: best.piece, square: best.from, how: 'moves' } : null;
+}
+
 /**
  * What the best move does and the played one does not, most important first, at most two.
  * `expected` is the engine's line from the position, `played` the played move with the
@@ -239,15 +279,14 @@ export function deedsOf(
     ({ kind }) => !COVERED_BY[kind]?.some((by) => deeds.some((deed) => deed.kind === by)),
   );
   const ahead = reply && passedPawnMoved(reply);
-  if (ahead && attackers(best.fen, reply.to, best.color).includes(best.to)) {
+  // A pawn that goes on in the line all the same, perhaps by taking the piece, is not stopped.
+  const goesOn = expected.some(({ from, color }) => from === ahead && color !== best.color);
+  if (ahead && !goesOn && attackers(best.fen, reply.to, best.color).includes(best.to)) {
     if (!attacks(fen, best.from, reply.to)) said.unshift({ kind: 'stops-pawn', square: ahead });
   }
-  if (said.length === 0 && reply && reply.to !== best.to) {
-    // Possible already before the move, so that the best move takes it away.
-    const before = applyMove(asIfToMove(fen, other(move.color)), reply.uci);
-    if (before?.san === reply.san && !isLegal(best.fen, reply.uci)) {
-      said.push({ kind: 'prevents', san: reply.san });
-    }
+  if (said.length === 0 && reply) {
+    const instead = keptFrom(fen, expected, reply);
+    if (instead) said.push(instead);
   }
   return said.slice(0, 2);
 }

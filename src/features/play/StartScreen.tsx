@@ -3,7 +3,9 @@
 //
 // On a computer the board stands there already and shows what is chosen; when the game
 // begins, nothing moves but the panel. A phone has no room for that: there the choices
-// have the screen to themselves, with the button in view.
+// have the screen to themselves, with the button in view. Held sideways it has the board as
+// well, and all the choices beside it: the tiles of the levels then say little more than their
+// number, and the name of the chosen one stands over them.
 import { Dices } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import {
@@ -50,6 +52,10 @@ export function StartScreen({ choices, onChange, onStart, focus }: StartScreenPr
   // On a phone the board comes only after "Start": its pictures are fetched before.
   useEffect(() => loadPieces(pieceSet), [pieceSet]);
 
+  /** The last level has no rating of its own: it is the engine at its best. */
+  const ratingOf = (level: number) =>
+    `${BOT_LEVELS[level - 1].approxRating}${level === BOT_LEVELS.length ? '+' : ''}`;
+
   const form = (
     <form
       className={styles.form}
@@ -64,9 +70,14 @@ export function StartScreen({ choices, onChange, onStart, focus }: StartScreenPr
 
       <div className={styles.choices}>
         <fieldset className={styles.group}>
-          <legend className={styles.legend}>{t.play.setup.level}</legend>
+          <legend className={styles.legend}>
+            {t.play.setup.level}
+            <span className={styles.chosen} aria-hidden="true">
+              {t.play.levels[choices.level - 1]}, {t.play.setup.rating(ratingOf(choices.level))}
+            </span>
+          </legend>
           <div className={styles.levels}>
-            {BOT_LEVELS.map(({ level, approxRating }) => (
+            {BOT_LEVELS.map(({ level }) => (
               <label className={styles.option} key={level}>
                 <input
                   type="radio"
@@ -81,11 +92,9 @@ export function StartScreen({ choices, onChange, onStart, focus }: StartScreenPr
                 </span>
                 <span className={styles.about}>
                   <span className={styles.name}>{t.play.levels[level - 1]}</span>{' '}
-                  <span className={styles.rating}>
-                    {/* The last level has no rating of its own: it is the engine at its best. */}
-                    {t.play.setup.rating(
-                      `${approxRating}${level === BOT_LEVELS.length ? '+' : ''}`,
-                    )}
+                  <span className={styles.rating}>{t.play.setup.rating(ratingOf(level))}</span>
+                  <span className={styles.short} aria-hidden="true">
+                    ~{ratingOf(level)}
                   </span>
                 </span>
               </label>
@@ -139,7 +148,7 @@ export function StartScreen({ choices, onChange, onStart, focus }: StartScreenPr
         </div>
       </div>
 
-      <Button type="submit" variant="primary" size="lg" fullWidth>
+      <Button type="submit" variant="primary" size="lg" fullWidth className={styles.start}>
         {t.play.setup.start}
       </Button>
     </form>
@@ -148,10 +157,15 @@ export function StartScreen({ choices, onChange, onStart, focus }: StartScreenPr
   if (!wide) return <div className={styles.narrow}>{form}</div>;
 
   const bottom = choices.color === 'black' ? 'black' : 'white';
+  const player = (name: string, color: 'white' | 'black') => (
+    <div className={styles.player}>
+      <PlayerBar name={name} color={color} />
+    </div>
+  );
   return (
     <BoardLayout
-      above={<PlayerBar name={t.play.players.computer(choices.level)} color={otherSide(bottom)} />}
-      below={<PlayerBar name={t.play.players.you} color={bottom} />}
+      above={player(t.play.players.computer(choices.level), otherSide(bottom))}
+      below={player(t.play.players.you, bottom)}
       evalBar={choices.evalBar ? <EvalBar score={null} orientation={bottom} /> : undefined}
       board={<Board fen={START_FEN} orientation={bottom} movable="none" userDrawing={false} />}
       side={form}

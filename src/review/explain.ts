@@ -45,6 +45,11 @@ export function explain(
   const opponent: Color = move.color === 'w' ? 'b' : 'w';
   const text = (san: string) => formatSan(san, notation);
 
+  const plain = (san: string) => san.replace(/[+#]/g, '');
+  /** Whether the mover plays the best move in this line, which the opponent begins. */
+  const givesAway = (line: string[]) =>
+    line.some((san, i) => i % 2 === 1 && move.best && plain(san) === plain(move.best.san));
+
   const written = (deed: Deed): Deed =>
     deed.kind === 'prevents' ? { ...deed, san: text(deed.san) } : deed;
 
@@ -76,11 +81,15 @@ export function explain(
           moved: t.hangsPiece,
         }[fact.why ?? 'moved'](text(move.san), fact.piece, fact.square, text(fact.capturedBy));
       case 'loses-material':
-        if (fact.attackedOn) {
+        if (fact.attackedOn && fact.piece) {
           return t.notSaved(text(move.san), fact.piece, fact.attackedOn, text(fact.after));
         }
         return t.losesMaterial(move.color, text(move.san), fact.piece, text(fact.after));
       case 'loses-next':
+        if (fact.attackedOn) {
+          const line = [fact.after, fact.then].map(text);
+          return t.notSavedNext(text(move.san), fact.piece, fact.attackedOn, line);
+        }
         return (fact.isFork ? t.losesToFork : t.losesNext)(
           opponent,
           text(move.san),
@@ -89,7 +98,8 @@ export function explain(
           text(fact.then),
         );
       case 'loses-later': {
-        const line = fact.line.length > READABLE_LINE ? fact.line.slice(0, 1) : fact.line;
+        const isShown = fact.line.length <= READABLE_LINE && !(hidesBetter && givesAway(fact.line));
+        const line = isShown ? fact.line : fact.line.slice(0, 1);
         return t.losesLater(opponent, text(move.san), fact.piece, fact.n, line.map(text));
       }
       case 'lets-through':

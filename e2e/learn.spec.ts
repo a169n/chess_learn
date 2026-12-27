@@ -1,6 +1,14 @@
 import { readdir } from 'node:fs/promises';
 import { expect, type Locator, type Page, test } from '@playwright/test';
-import { clickMove, drawnPieces, openPage, square, switchLanguage, watch } from './helpers';
+import {
+  clickMove,
+  drawnPieces,
+  offCentre,
+  openPage,
+  square,
+  switchLanguage,
+  watch,
+} from './helpers';
 import { puzzles as en } from '../src/i18n/en/puzzles';
 import { puzzles as ru } from '../src/i18n/ru/puzzles';
 
@@ -323,6 +331,14 @@ for (const [name, width, height] of [
     await expect.poll(() => inView(page.locator('[data-answer="right"]'))).toBe(true);
   });
 }
+
+test('"Hint" stands in the middle of its button where that has no lamp', async ({ page }) => {
+  await page.setViewportSize({ width: 667, height: 375 });
+  await openRookAt(page, 4);
+  const hint = page.getByRole('button', { name: 'Hint' });
+  await expect(hint.locator('svg')).toBeHidden();
+  expect(await offCentre(hint)).toBeLessThan(1.5);
+});
 
 test('a sign says that the text goes on under the buttons', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 664 });

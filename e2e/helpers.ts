@@ -206,3 +206,15 @@ export async function swipe(page: Page, from: Point, to: Point): Promise<void> {
   await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await client.detach();
 }
+
+/** How far the words of a button stand from its middle, in px. */
+export function offCentre(button: Locator): Promise<number> {
+  return button.evaluate((element) => {
+    const words = document.createRange();
+    words.selectNode(
+      [...element.childNodes].find((node) => node.nodeType === Node.TEXT_NODE && node.textContent)!,
+    );
+    const [text, box] = [words.getBoundingClientRect(), element.getBoundingClientRect()];
+    return Math.abs((text.left + text.right) / 2 - (box.left + box.right) / 2);
+  });
+}

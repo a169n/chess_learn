@@ -5,6 +5,7 @@ import {
   drag,
   drawnPieces,
   fenOf,
+  offCentre,
   openPage,
   recordedSites,
   square,
@@ -435,4 +436,16 @@ test('a game from Chess.com is loaded from the side of the learner', async ({ pa
     .first()
     .click();
   await expect(page).toHaveURL(/\/en\/review\/\?game=chesscom/);
+});
+
+test('on a narrow phone the words stand in the middle of the buttons without a picture', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await openPage(page, './ru/analysis/');
+  for (const name of ['Копировать PGN', 'Копировать FEN']) {
+    const button = page.getByRole('button', { name });
+    await expect(button.locator('svg')).toBeHidden();
+    expect(await offCentre(button), name).toBeLessThan(1.5);
+  }
 });

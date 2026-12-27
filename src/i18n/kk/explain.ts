@@ -213,9 +213,11 @@ export const explain: typeof en = {
     `${played} жүрісінен кейін ${on({ piece, square })} қорғаушысынан айырылады: қарсылас оны ${reply} жүрісімен алады.`,
   notSaved: (played, piece, square, reply) =>
     `${on({ piece, square })} шабуыл астында еді, ${played} жүрісі оны құтқармайды: қарсылас оны ${reply} жүрісімен алады.`,
+  notSavedNext: (played, piece, square, [reply, then]) =>
+    `${on({ piece, square })} шабуыл астында еді, ${played} жүрісі оны құтқармайды: әуелі ${reply}, содан кейін ${then}.`,
   losesMaterial: (color, played, piece, reply) =>
     set(
-      `${played} жүрісінен кейін ${SIDE[OTHER[color]].genitive} жауабы — ${reply}: ${SIDE[color].base} ${PIECE_CASES[piece].ablative} ${piece === 'p' ? 'айырылады' : 'айырылып, орнын толтыра алмайды'}.`,
+      `${played} жүрісінен кейін ${SIDE[OTHER[color]].genitive} жауабы — ${reply}: ${SIDE[color].base} ${piece === null ? 'материалдан айырылады' : `${PIECE_CASES[piece].ablative} ${piece === 'p' ? 'айырылады' : 'айырылып, орнын толтыра алмайды'}`}.`,
     ),
   losesNext: (color, played, reply, piece, then) =>
     `${played} жүрісінен кейін ${SIDE[color].base} ${reply} жүрісін жасап, содан кейін ${then} жүрісімен ${colored(OTHER[color], piece, 'accusative')} алады.`,
