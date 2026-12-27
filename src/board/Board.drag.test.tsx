@@ -303,6 +303,18 @@ describe('Board: the arrow keys while a piece is carried', () => {
     expect(ARROWS.map(press)).toEqual([true, true, true, true]);
   });
 
+  test('a carry that was given up leaves the piece in hand, and a tap puts it down', () => {
+    renderBoard();
+    startDrag('g1');
+    act(() => options.onPieceDragCancel!());
+    expect(isSelected('g1')).toBe(true);
+
+    // A tap comes with no press before it.
+    act(() => options.onSquareClick!({ piece: pieceOn('g1'), square: 'g1' }));
+
+    expect(isSelected('g1')).toBe(false);
+  });
+
   test('no other key is taken while a piece is carried', () => {
     renderBoard();
 

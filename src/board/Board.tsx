@@ -552,9 +552,11 @@ export function Board({
       carrying.current = false;
       return handleDrop(sourceSquare, targetSquare);
     },
-    // Given up with Escape: the piece is back on its square and nothing is reported.
+    // Given up with Escape: the piece is back on its square, still in hand, and nothing
+    // is reported.
     onPieceDragCancel: () => {
       carrying.current = false;
+      pressed.current = null;
     },
     squareRenderer: ({ square, children }) => renderSquare(square, children),
   };
