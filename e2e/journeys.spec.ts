@@ -287,12 +287,14 @@ test.describe('what the sections have in common', () => {
     for (const path of ['play', 'puzzles', 'analysis', 'learn/the-rook']) {
       await page.goto(`./ru/${path}/`);
       await expect(main(page).getByRole('heading', { level: 1 }).first()).toBeVisible();
-      const panel = page.locator('[data-testid="board-side"] > div').first();
-      if ((await panel.count()) === 0) continue; // The start of a game on a phone.
-      const scrolls = await panel.evaluate(
-        (box) =>
-          box.scrollWidth > box.clientWidth &&
-          ['auto', 'scroll'].includes(getComputedStyle(box).overflowX),
+      const panel = page.locator('[data-testid="board-side"] > div');
+      // There is none at the start of a game on a phone.
+      const scrolls = await panel.evaluateAll((boxes) =>
+        boxes.some(
+          (box) =>
+            box.scrollWidth > box.clientWidth &&
+            ['auto', 'scroll'].includes(getComputedStyle(box).overflowX),
+        ),
       );
       expect(scrolls, path).toBe(false);
     }

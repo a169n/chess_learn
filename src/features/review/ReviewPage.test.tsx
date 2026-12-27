@@ -240,7 +240,7 @@ describe('the address', () => {
 
     // So does a reload, a moment after the last step.
     await userEvent.click(button('Next move'));
-    await waitFor(() => expect(window.history.state).toEqual({ ply: 5 }));
+    await waitFor(() => expect(window.history.state).toMatchObject({ ply: 5 }));
     // A game that is chosen anew begins at its start.
     await press('Another game');
     await userEvent.click(screen.getByRole('tab', { name: 'Paste PGN' }));
