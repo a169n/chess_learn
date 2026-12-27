@@ -27,11 +27,11 @@ export const lesson: Lesson = {
 Here the white knight has jumped to c7. It gives check and attacks the rook on a8. Black must answer the check, and the knight captures the rook.
 
 Any piece can fork, but the knight does it best: the pieces it attacks cannot capture it, unless they are knights too.`,
-        ru: `**Вилка** — это нападение одной фигуры или пешки сразу на две чужие. У соперника всего один ход, и спасти он обычно успевает только одну.
+        ru: `**Вилка** — это нападение одной фигуры или пешки сразу на две чужие. У соперника один ход, и спасти он обычно успевает только одну.
 
 Здесь белый конь прыгнул на c7. Он объявил шах и напал на ладью a8. Чёрным придётся уходить от шаха, и конь возьмёт ладью.
 
-Вилку может сделать любая фигура и даже пешка, но лучше всех это умеет конь: фигуры, на которые он напал, сами взять его не могут, если только это не кони.`,
+Вилку может сделать любая фигура и даже пешка, но лучше всех это умеет конь: фигуры, на которые он напал, взять его не могут, если только это не кони.`,
       },
       board: {
         fen: 'r3k3/ppN2ppp/8/8/8/8/5PPP/6K1',
@@ -89,7 +89,7 @@ Any piece can fork, but the knight does it best: the pieces it attacks cannot ca
       board: { fen: 'r1q2rk1/pp3ppp/8/3N4/8/8/PP3PPP/3RR1K1 w - - 0 1' },
       prompt: {
         en: 'You play White. Your knight has two forks, but a black pawn guards one of the two squares. Play the fork from the safe square.',
-        ru: 'Вы играете белыми. У вашего коня есть две вилки, но одно из двух полей под боем чёрной пешки. Сделайте вилку с безопасного поля.',
+        ru: 'Вы играете белыми. У вашего коня есть две вилки, но одно из двух полей под боем у чёрной пешки. Сделайте вилку с безопасного поля.',
       },
       accept: ['Ne7+'],
       wrong: [
