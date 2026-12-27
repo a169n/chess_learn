@@ -7,27 +7,8 @@
 //   intro, solving, replying, wrong ──solution──▶ showing ──step──▶ showing … ──▶ shown
 //   solved, showing, shown ──retry──▶ intro
 //
-// How a screen uses it:
-//
-//     const [state, setState] = useState(() => startPuzzle(puzzle));
-//     function dispatch(event: SolverEvent) {
-//       const next = solve(state, event);
-//       const move = movePlayed(state, next);
-//       if (move) playSound(soundFor(move));
-//       // The puzzle has just been decided: record it, once (recordResult in rating.ts).
-//       if (!state.result && next.result && !used.has(puzzle.id)) …
-//       setState(next);
-//     }
-//     useEffect(() => {
-//       if (!waitsForStep(state)) return;
-//       const timer = window.setTimeout(() => dispatch({ type: 'step' }), STEP_DELAY_MS);
-//       return () => window.clearTimeout(timer);
-//     }, [state]);                                // any change of the state starts it anew
-//
-//     <Board fen={positionOf(state)} lastMove={lastMoveOf(state)} promotion="ask"
-//       orientation={learnerColor(puzzle)} dests={legalDests(positionOf(state))}
-//       movable={state.phase === 'solving' ? learnerColor(puzzle) : 'none'}
-//       onMove={(move) => dispatch({ type: 'move', move })} />
+// trainer.ts holds the state and passes the events on; PuzzleScreen.tsx shows it and sends
+// `step` after `stepDelay` for as long as `waitsForStep` says so.
 //
 // A wrong move stays on the board (phase `wrong`) until the learner takes it back with `retry`
 // or asks for the `solution`. The result is set once, by the first wrong move, the first look
@@ -49,6 +30,9 @@ import type { PuzzleResult } from './rating';
 
 /** How long a move that plays itself keeps the learner waiting. */
 export const STEP_DELAY_MS = 500;
+
+/** The same while the solution is shown: long enough to take each move in. */
+export const SHOW_DELAY_MS = 900;
 
 export type SolverPhase =
   /** The position before the opponent's first move, which a `step` plays. */
@@ -140,9 +124,12 @@ export function solve(state: SolverState, event: SolverEvent): SolverState {
     case 'move':
       return state.phase === 'solving' ? tryMove(state, event.move) : state;
     case 'hint': {
-      if (state.phase !== 'solving' || state.hintSquare) return state;
-      const { from } = state.solution[state.moves.length];
-      return { ...state, hintSquare: from, hinted: true };
+      const { phase } = state;
+      if (state.hintSquare || !['intro', 'solving', 'replying'].includes(phase)) return state;
+      // While the opponent's move is awaited the learner's is the one after it. That piece
+      // stands on its square already: it is there to move next.
+      const next = state.moves.length + (phase === 'solving' ? 0 : 1);
+      return { ...state, hintSquare: state.solution[next].from, hinted: true };
     }
     case 'retry':
       return retry(state);
@@ -196,9 +183,14 @@ function retry(state: SolverState): SolverState {
   return { ...state, phase: 'intro', moves: [], hintSquare: null };
 }
 
-/** Whether a move plays itself next: send `step` after STEP_DELAY_MS. */
+/** Whether a move plays itself next: send `step` after `stepDelay`. */
 export function waitsForStep({ phase }: SolverState): boolean {
   return phase === 'intro' || phase === 'replying' || phase === 'showing';
+}
+
+/** How long to wait before that `step`, in milliseconds. */
+export function stepDelay({ phase }: SolverState): number {
+  return phase === 'showing' ? SHOW_DELAY_MS : STEP_DELAY_MS;
 }
 
 /** Whether the puzzle has ended: time for its themes, its rating and "Next". */

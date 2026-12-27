@@ -66,7 +66,6 @@ describe('the start', () => {
   test("the learner cannot move before the opponent's move", () => {
     const state = startPuzzle(TWO_MOVES);
     expect(solve(state, move('e2e8'))).toBe(state);
-    expect(solve(state, hint)).toBe(state);
     expect(solve(state, retry)).toBe(state);
   });
 
@@ -159,6 +158,15 @@ describe('a wrong move', () => {
 });
 
 describe('the hint', () => {
+  test("can be asked for while the opponent's move is awaited", () => {
+    const early = play(TWO_MOVES, hint);
+    expect(early).toMatchObject({ phase: 'intro', hintSquare: 'e2', hinted: true });
+    expect(solve(early, step)).toMatchObject({ phase: 'solving', hintSquare: 'e2' });
+    const reply = play(TWO_MOVES, step, move('e2e8'), hint);
+    expect(reply).toMatchObject({ phase: 'replying', hintSquare: 'e1', hinted: true });
+    expect(solve(reply, step)).toMatchObject({ phase: 'solving', hintSquare: 'e1' });
+  });
+
   test('names the square of the piece to move until a move is made', () => {
     const state = play(TWO_MOVES, step, hint);
     expect(state.phase).toBe('solving');

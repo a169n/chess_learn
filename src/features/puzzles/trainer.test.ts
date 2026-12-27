@@ -16,7 +16,7 @@ const puzzle = (id: string, rating = 800): Puzzle => ({
 const RIGHT = { from: 'a1', to: 'a8' };
 const WRONG = { from: 'a1', to: 'a7' };
 
-type Pick = TrainerOptions['pick'];
+type Pick = NonNullable<TrainerOptions['pick']>;
 /** Serves the puzzles one after the other, leaving out the ones that are used. */
 const serve = (...puzzles: Puzzle[]) =>
   vi.fn<Pick>(async ({ used }) => puzzles.find(({ id }) => !used.has(id)) ?? null);

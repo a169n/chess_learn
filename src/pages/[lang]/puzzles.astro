@@ -1,0 +1,19 @@
+---
+import { PuzzlesPage } from '@/features/puzzles/PuzzlesPage';
+import { getDict, langStaticPaths } from '@/i18n';
+import type { Lang } from '@/i18n/config';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+
+export const getStaticPaths = langStaticPaths;
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = getDict(lang).puzzles;
+---
+
+<BaseLayout lang={lang} title={t.metaTitle} description={t.description} path="puzzles">
+  <PuzzlesPage lang={lang} client:only="react" />
+</BaseLayout>
