@@ -1944,6 +1944,94 @@ test.describe('layout', () => {
       });
     }
 
+    /** The lower edge of the board, and of the bar under it. */
+    const lowerEdges = async (page: Page) => {
+      const board = (await page.getByTestId('board').boundingBox())!;
+      const below = (await page.getByTestId('board-below').boundingBox())!;
+      return {
+        size: Math.round(board.width),
+        board: Math.round(board.y + board.height),
+        bar: Math.round(below.y + below.height),
+      };
+    };
+
+    for (const [width, height, size] of [
+      [1280, 800, 512], // 120 px less than without the title
+      [1366, 650, 362],
+      [1536, 730, 442],
+      [1920, 1080, 720], // room to spare, also with the title
+    ]) {
+      test(`under a title of 120 px, in a window of ${width} by ${height} the board is ${size} px and ends above the lower edge`, async ({
+        page,
+      }) => {
+        // What the page of a lesson has above its board: a title and a sentence, written
+        // into the page itself, before the component with the board is there.
+        await page.addInitScript(() => {
+          document.addEventListener('DOMContentLoaded', () => {
+            const title = document.createElement('div');
+            title.id = 'title';
+            title.style.cssText = 'height: 120px; padding: 16px 32px';
+            title.innerHTML = '<h1>The rook</h1><p>How the rook moves and takes.</p>';
+            document.querySelector('main')!.prepend(title);
+          });
+        });
+        await page.setViewportSize({ width, height });
+        await openPage(page, boardPage());
+
+        await expect.poll(async () => (await lowerEdges(page)).size).toBe(size);
+        const edges = await lowerEdges(page);
+        expect(edges.board).toBeLessThanOrEqual(height);
+        expect(edges.bar).toBeLessThanOrEqual(height);
+        // The panel is still as tall as the board with its bars.
+        const above = (await page.getByTestId('board-above').boundingBox())!;
+        const panel = (await page.getByTestId('board-side').boundingBox())!;
+        expect(Math.round(panel.y)).toBe(Math.round(above.y));
+        expect(Math.round(panel.y + panel.height)).toBe(edges.bar);
+        expect(await fitsTheWindow(page)).toBe(true);
+      });
+    }
+
+    test('the board makes room when something is put above it later, and takes it back', async ({
+      page,
+    }) => {
+      await openPage(page, boardPage());
+      expect((await lowerEdges(page)).size).toBe(632);
+
+      // A notice that appears above the board while the page is open.
+      await page.evaluate(() => {
+        const notice = document.createElement('p');
+        notice.id = 'notice';
+        notice.style.height = '60px';
+        notice.textContent = 'A notice';
+        document.querySelector('main')!.prepend(notice);
+      });
+      await expect.poll(async () => (await lowerEdges(page)).size).toBe(572);
+      expect((await lowerEdges(page)).bar).toBeLessThanOrEqual(800);
+
+      // It grows: a second line.
+      await page.evaluate(() => {
+        document.getElementById('notice')!.style.height = '100px';
+      });
+      await expect.poll(async () => (await lowerEdges(page)).size).toBe(532);
+      expect((await lowerEdges(page)).bar).toBeLessThanOrEqual(800);
+
+      await page.evaluate(() => document.getElementById('notice')!.remove());
+      await expect.poll(async () => (await lowerEdges(page)).size).toBe(632);
+    });
+
+    test('scrolling the page does not change the size of the board', async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 500 });
+      await openPage(page, boardPage());
+      const before = (await lowerEdges(page)).size;
+
+      await page.mouse.wheel(0, 200);
+      await expect.poll(() => scrollY(page)).toBeGreaterThan(0);
+      await page.setViewportSize({ width: 1281, height: 500 });
+      await page.waitForTimeout(200);
+
+      expect((await lowerEdges(page)).size).toBe(before);
+    });
+
     test('in a window too low for it the board keeps a usable size', async ({ page }) => {
       await page.setViewportSize({ width: 1280, height: 360 });
       await openPage(page, boardPage());

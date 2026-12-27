@@ -2,8 +2,9 @@
  * A narrow window (below 900px): the board from edge to edge, its bars above and below
  * it, and the panel underneath.
  *
- * --board-chrome is the height of the two bars together. BoardLayout.tsx measures it and
- * sets it on this element.
+ * --board-chrome is the height of the two bars together, and --board-top is how far below
+ * the top of the page the layout begins. BoardLayout.tsx measures both and sets them on
+ * this element.
  */
 .layout {
   --board-chrome: 0px;
@@ -93,12 +94,16 @@
  */
 @media (min-width: 900px) {
   .layout {
-    /* What the window leaves under the header, less the space round the layout and the bars. */
+    /* What the window leaves under whatever stands above the layout (the header, until
+       that is measured), less the space round the layout and the bars. */
     --board-limit: min(
       720px,
       max(
         280px,
-        calc(var(--window) - var(--header-height) - 2 * var(--space-4) - var(--board-chrome))
+        calc(
+          var(--window) - var(--board-top, var(--header-height)) - 2 * var(--space-4) -
+            var(--board-chrome)
+        )
       )
     );
     --board-radius: 4px;

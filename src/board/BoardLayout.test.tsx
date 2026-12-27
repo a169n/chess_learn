@@ -1,9 +1,10 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { BoardLayout } from './BoardLayout';
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe('BoardLayout', () => {
@@ -82,5 +83,90 @@ describe('BoardLayout', () => {
 
     rerender(<BoardLayout board={<p>the board</p>} side={<p>the panel</p>} />);
     expect(layout.style.getPropertyValue('--board-chrome')).toBe('0px');
+  });
+
+  describe('what stands above it on the page', () => {
+    /** Lays the page out for happy-dom: the layout begins `top` px below the top of the window. */
+    function layoutAt(top: () => number) {
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        const y = this.dataset.testid === 'board-layout' ? top() : 0;
+        return { x: 0, y, top: y, left: 0, right: 0, bottom: y, width: 0, height: 0 } as DOMRect;
+      });
+    }
+
+    test('tells its styles how far down the page it begins', () => {
+      // A header of 56 px and the title of a lesson, 120 px, stand above it.
+      layoutAt(() => 176);
+
+      render(<BoardLayout board={<p>the board</p>} side={<p>the panel</p>} />);
+
+      expect(screen.getByTestId('board-layout').style.getPropertyValue('--board-top')).toBe(
+        '176px',
+      );
+    });
+
+    test('reckons from the top of the page, however far the page is scrolled', () => {
+      // The page was scrolled down by 100 px before the layout appeared.
+      layoutAt(() => 76);
+      vi.spyOn(window, 'scrollY', 'get').mockReturnValue(100);
+
+      render(<BoardLayout board={<p>the board</p>} side={<p>the panel</p>} />);
+
+      expect(screen.getByTestId('board-layout').style.getPropertyValue('--board-top')).toBe(
+        '176px',
+      );
+    });
+
+    test('measures again when the window changes', async () => {
+      let top = 56;
+      layoutAt(() => top);
+      render(<BoardLayout board={<p>the board</p>} side={<p>the panel</p>} />);
+      const layout = screen.getByTestId('board-layout');
+      expect(layout.style.getPropertyValue('--board-top')).toBe('56px');
+
+      // Narrower than 900 px the header has two rows.
+      top = 102;
+      window.dispatchEvent(new Event('resize'));
+
+      await waitFor(() => expect(layout.style.getPropertyValue('--board-top')).toBe('102px'));
+    });
+
+    test('watches what stands above it, and what it stands in, for a change of size', () => {
+      const watched: Element[] = [];
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          observe(element: Element) {
+            watched.push(element);
+          }
+          disconnect() {}
+        },
+      );
+      render(
+        <main>
+          <header>the title of the lesson</header>
+          <div data-testid="island">
+            <p>a line above the layout</p>
+            <BoardLayout
+              board={<p>the board</p>}
+              side={<p>the panel</p>}
+              below={<p>the learner</p>}
+            />
+          </div>
+        </main>,
+      );
+
+      expect(watched).toContain(screen.getByText('the title of the lesson'));
+      expect(watched).toContain(screen.getByText('a line above the layout'));
+      expect(watched).toContain(screen.getByTestId('island'));
+      expect(watched).toContain(screen.getByRole('main'));
+      // And the bars, as before.
+      expect(watched).toContain(screen.getByTestId('board-below'));
+      // Nothing that stands inside the layout or after it.
+      expect(watched).not.toContain(screen.getByTestId('board'));
+      expect(watched).not.toContain(screen.getByTestId('board-layout'));
+    });
   });
 });
