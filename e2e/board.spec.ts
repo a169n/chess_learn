@@ -1356,7 +1356,7 @@ test.describe('pieces and colours', () => {
     await expect(highlight).toHaveCSS('background-color', 'rgba(255, 255, 0, 0.5)');
     await expect(square(page, 'e4').locator('[data-hint="move"]')).toHaveCSS(
       'background-color',
-      'rgba(0, 0, 0, 0.14)',
+      'rgba(0, 0, 0, 0.4)',
     );
 
     await square(page, 'e4').click();
@@ -1466,7 +1466,7 @@ test.describe('in Russian', () => {
     ).toBeVisible();
 
     // The engine: what it is doing, its line in Russian letters, and the bar.
-    const engine = page.getByRole('group', { name: 'Линии движка' });
+    const engine = page.getByRole('group', { name: 'Варианты движка' });
     await expect(engine.getByText('Движок выключен')).toBeVisible();
     await page.getByRole('switch', { name: 'Engine' }).click();
     await expect(engine.getByText('Глубина 16', { exact: true })).toBeVisible({ timeout: 45_000 });
