@@ -3,7 +3,9 @@
 //
 // The two buttons of an error keep their places while they change their meaning (the first
 // shows something, the second begins or ends a try), and "Next key moment" is always the
-// last: whoever presses it several times in a row finds it where it was.
+// last: whoever presses it several times in a row finds it where it was. What stands above
+// or below the card stays in place too: the card keeps room for the two buttons and for the
+// longest explanations also where it needs neither.
 import { ArrowRight } from 'lucide-react';
 import { Fragment } from 'react';
 import type { ReactNode } from 'react';
@@ -28,6 +30,8 @@ export interface CoachCardProps {
   mode: Mode;
   /** How many key moments the reviewed side has. */
   moments: number;
+  /** The game has errors, so that some of its moves have the two buttons of an error. */
+  hasErrors: boolean;
   /** Where "Next key moment" leads: on, or round to the first one. null: nowhere else. */
   next: 'on' | 'round' | null;
   onNext: () => void;
@@ -39,7 +43,7 @@ export interface CoachCardProps {
 }
 
 export function CoachCard(props: CoachCardProps) {
-  const { move, score, mode, moments, next } = props;
+  const { move, score, mode, moments, hasErrors, next } = props;
   const { lang, t } = useI18n();
   const words = t.review.coach;
   const [{ notation }] = useSettings();
@@ -75,7 +79,7 @@ export function CoachCard(props: CoachCardProps) {
     title = words.lineTitle;
     text = (
       <>
-        {words.lineText}{' '}
+        <span className={styles.lineText}>{words.lineText} </span>
         {mode.line.map(({ san, color }, index) => {
           const ply = move.ply + index;
           return (
@@ -135,7 +139,7 @@ export function CoachCard(props: CoachCardProps) {
           {text}
         </p>
       </div>
-      {buttons.length > 0 && (
+      {(hasErrors || buttons.length > 0) && (
         <div className={styles.buttons}>
           {buttons.map(({ label, onClick, main }, index) => (
             <Button size="sm" key={index} variant={main ? 'primary' : undefined} onClick={onClick}>

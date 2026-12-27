@@ -18,9 +18,11 @@ export interface GraphProps {
   /** How many moves have been played at the position on the board. */
   at: number;
   onGo: (moves: number) => void;
+  /** The pointer is lifted: the choice is made. Until then the graph must not move under it. */
+  onChosen: () => void;
 }
 
-export function Graph({ review, at, onGo }: GraphProps) {
+export function Graph({ review, at, onGo, onChosen }: GraphProps) {
   const { t } = useI18n();
   const words = t.review.graph;
   const [{ notation }] = useSettings();
@@ -71,7 +73,10 @@ export function Graph({ review, at, onGo }: GraphProps) {
         if (event.buttons & 1 && place !== at) onGo(place);
       }}
       onPointerLeave={() => setPointed(null)}
-      onPointerUp={(event) => event.pointerType !== 'mouse' && setPointed(null)}
+      onPointerUp={(event) => {
+        if (event.pointerType !== 'mouse') setPointed(null);
+        if (event.button === 0) onChosen();
+      }}
       onPointerCancel={() => setPointed(null)}
     >
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">

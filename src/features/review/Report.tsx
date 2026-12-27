@@ -118,6 +118,7 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
   const revealBoard = () => boardBox.current?.scrollIntoView({ block: 'nearest' });
 
   const moments = keyMoments(review, side);
+  const hasErrors = keyMoments(review, 'both').length > 0;
   const nextMoment = nextKeyMoment(review, side, move?.ply ?? 0);
   const round = nextMoment !== null && move !== undefined && nextMoment.ply <= move.ply;
 
@@ -259,6 +260,7 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
                 score={scoreAt(review.evals[at])}
                 mode={mode}
                 moments={moments.length}
+                hasErrors={hasErrors}
                 next={
                   !nextMoment || (nextMoment === move && mode.kind === 'game')
                     ? null
@@ -274,7 +276,7 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
               />
             </div>
             <div className={styles.graph}>
-              <Graph review={review} at={at} onGo={goTo} />
+              <Graph review={review} at={at} onGo={goTo} onChosen={revealBoard} />
             </div>
             <div className={styles.tabs}>
               <Tabs
@@ -297,7 +299,10 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
                   <MoveList
                     tree={tree.tree}
                     currentId={tree.currentId}
-                    onSelect={(id) => goTo(ids.indexOf(id))}
+                    onSelect={(id) => {
+                      goTo(ids.indexOf(id));
+                      revealBoard();
+                    }}
                     labels={labels}
                   />
                 )}
