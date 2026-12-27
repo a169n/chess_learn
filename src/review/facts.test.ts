@@ -49,7 +49,7 @@ describe('mates', () => {
       ),
     ).toEqual([
       { kind: 'missed-mate', n: 1, san: 'Qxf7#' },
-      { kind: 'hangs-piece', piece: 'q', square: 'h5', capturedBy: 'Nxh5' },
+      { kind: 'hangs-piece', piece: 'q', square: 'h5', capturedBy: 'Nxh5', why: 'attacked' },
     ]);
   });
 
@@ -103,9 +103,17 @@ describe('a piece that is lost', () => {
     ]);
   });
 
-  test('it need not be the piece that moved', () => {
+  test('it need not be the piece that moved: it was under attack before', () => {
     expect(lost('1. Kf1', '3rk3/8/8/8/3N4/8/8/4K3 w - - 0 1', 'd8d4 f1e2 e8e7 e2e3')).toEqual([
-      { kind: 'hangs-piece', piece: 'n', square: 'd4', capturedBy: 'Rxd4' },
+      { kind: 'hangs-piece', piece: 'n', square: 'd4', capturedBy: 'Rxd4', why: 'attacked' },
+    ]);
+  });
+
+  test('or the piece that moved was its defender', () => {
+    const fen = '3rk3/8/8/8/3N4/4K3/8/8 w - - 0 1';
+    const line = 'd8d4 f2e3 d4d1 e3e2 d1a1';
+    expect(facts('1. Kf2', fen, [[win(60), 'e3e4 e8e7']], [[win(30), line]])).toEqual([
+      { kind: 'hangs-piece', piece: 'n', square: 'd4', capturedBy: 'Rxd4', why: 'left' },
     ]);
   });
 
@@ -190,7 +198,7 @@ describe('a piece that is lost', () => {
     const moves = '1. Kf2';
     const fen = '3rk3/8/8/8/3P4/8/8/4K3 w - - 0 1';
     expect(lost(moves, fen, 'd8d4 f2e3 d4a4 e3e2 a4a3 e2e1')).toEqual([
-      { kind: 'hangs-piece', piece: 'p', square: 'd4', capturedBy: 'Rxd4' },
+      { kind: 'hangs-piece', piece: 'p', square: 'd4', capturedBy: 'Rxd4', why: 'attacked' },
     ]);
   });
 });
@@ -218,7 +226,7 @@ describe('a capture that was missed', () => {
         [[win(97), 'a1a8 g8h7 a8b8 h7g6']],
       ),
     ).toEqual([
-      { kind: 'hangs-piece', piece: 'r', square: 'a8', capturedBy: 'Rxa8+' },
+      { kind: 'hangs-piece', piece: 'r', square: 'a8', capturedBy: 'Rxa8+', why: 'attacked' },
       { kind: 'missed-capture', piece: 'r', san: 'Rxa1' },
     ]);
   });
@@ -303,4 +311,107 @@ test('there is nothing to say against the best move', () => {
   expect(
     facts('1. f3 e5 2. g4', undefined, [[win(45), 'g2g4 d8h4']], [[mate(-1), 'd8h4']]),
   ).toEqual([]);
+});
+
+describe('what the line wins later', () => {
+  test('material that the opponent wins move by move, named where it is won', () => {
+    // The knight for the bishop is a trade: the pawn on a5 is what is won.
+    expect(
+      facts(
+        '1. a5',
+        'r2qk2r/1b1p2p1/1pnPpp1p/2p1P1b1/Pp3n2/3B1N2/1BPN1PP1/R2Q1K1R w kq - 2 20',
+        [[win(32), 'f3g5 f6g5 d3e4 c8a6']],
+        [[win(20), 'f4d3 c2d3 c6a5 d2e4 b7e4 d3e4 e8g8 f3g5 f6g5']],
+      ),
+    ).toEqual([{ kind: 'loses-later', piece: 'p', n: 2, line: ['Nxd3', 'cxd3', 'Nxa5'] }]);
+  });
+
+  test('not a piece that could simply have gone away', () => {
+    // Nb5 attacks the rook on a7, which can go to a6.
+    expect(
+      facts(
+        '1... Ra7',
+        'rnbq1k1r/1p3p2/3Np1p1/p2nP2p/P2p3P/3P2P1/1PP2PB1/R1Q1K2R b KQ - 0 16',
+        [[win(14), 'b8c6 f2f4 c6e7 c2c4']],
+        [[win(27), 'd6b5 b8c6 b5a7 c6a7 c1g5 d8c7 e1g1 a7c6']],
+      ).map(({ kind }) => kind),
+    ).toEqual(['better-move']);
+  });
+
+  test('not a piece that goes to its end by itself', () => {
+    // 2...Qf4+ gives the queen away. It is not what 1...Ng3 has lost.
+    expect(
+      facts(
+        '1... Ng3',
+        '3Q4/6pk/1p6/p3p1pn/2N1P2q/1PP5/P1B3P1/5RK1 b - - 0 25',
+        [[win(91), 'b6b5 c4e3 h5f4 d8d2']],
+        [[win(98), 'f1f8 g3e2 g1f1 h4f4 f8f4 e2g3 f1e1 g5f4 c4e5']],
+      ).map(({ kind }) => kind),
+    ).toEqual(['better-move']);
+  });
+
+  test('the piece that wins it attacks the king and a rook: a fork', () => {
+    expect(
+      facts(
+        '1... Ke8',
+        'r1bk1b1r/1p2p3/p1n1N1p1/3p2B1/3p4/P4P1n/1PPK2PR/R1Q2BN1 b - - 1 16',
+        [[win(92), 'c8e6 h1h3 e6h3 g1h3']],
+        [[win(98), 'e6c7 e8f7 c7a8 h8h5 g1h3 c8h3 a8b6 h5g5']],
+      ),
+    ).toEqual([{ kind: 'loses-next', piece: 'r', after: 'Nc7+', then: 'Nxa8', isFork: true }]);
+  });
+
+  test('not a queen that is taken back at once', () => {
+    // 1.Nxb7+ Kc7 2.Qf3 Qxf3 3.Nxf3 Kxb7: the queens are traded, and the knight is lost.
+    expect(
+      facts(
+        '1. Nxb7+',
+        'r2k1b1r/1p1b2pp/3N4/p1PpP1p1/1n1PQ2P/6q1/PP1KB3/R5N1 w - - 1 24',
+        [[win(24), 'e4f3 g3f3 g1f3 f8e7 f3g5 d8c7']],
+        [[win(17), 'd8c7 e4f3 g3f3 g1f3 c7b7 e5e6 d7e6 f3g5 e6d7 g5f7']],
+      ).map((fact) => ('piece' in fact ? fact.piece : null)),
+    ).not.toContain('q');
+  });
+
+  test('a pawn that becomes a queen', () => {
+    expect(
+      facts(
+        '1. Ke2',
+        '8/2k5/7p/7P/pP4P1/8/8/4K3 w - - 0 44',
+        [[win(90), 'e1d2 c7d6 d2c3 a4a3 c3b3 d6e7 b3a3']],
+        [[win(10), 'a4a3 b4b5 a3a2 b5b6 c7b6 g4g5 a2a1q g5h6']],
+      ),
+    ).toEqual([{ kind: 'lets-through', square: 'a4' }]);
+    expect(
+      facts(
+        '1... Kc8',
+        '8/2k5/7p/7P/pP4P1/8/4K3/8 b - - 1 44',
+        [[win(10), 'a4a3 b4b5 a3a2 b5b6 c7b6 g4g5 a2a1q g5h6']],
+        [[win(91), 'e2d2 c8d7 d2c3 d7d6 c3b2 a4a3 b2a3 d6e5']],
+      ),
+    ).toEqual([{ kind: 'missed-promotion', square: 'a4', san: 'a3' }]);
+  });
+
+  test('a trade that brings a pawn is not a piece that was missed', () => {
+    expect(
+      facts(
+        '1... Be7',
+        'rn1qkbnr/p4ppp/Bp2p3/2pp4/3PP3/2P5/PP2NPPP/RNBQ1RK1 b kq - 2 8',
+        [[win(12), 'b8a6 d1a4 d8d7 a4a6 d5e4 a2a4']],
+        [[win(5), 'a6b7 b8d7 b7a8 d8a8 e4e5 c5d4 c3d4 h7h5']],
+      ).map(({ kind }) => kind),
+    ).not.toContain('missed-capture');
+  });
+
+  test('not a rook that the played move has taken', () => {
+    // 1...Bc3+ first, and then the rook: in the game it was taken at once.
+    expect(
+      facts(
+        '1... Rxa7',
+        'r5kr/R7/1p2N3/p3p2p/3bB1PP/4P3/5P2/4K1R1 b - - 1 33',
+        [[win(59), 'd4c3 e1e2 a8a7 g1c1 g8f7 e6g5 f7e7 c1c3']],
+        [[win(77), 'e3d4 g8f7 d4d5 h5g4 g1g4 h8g8 e6g5 f7e7']],
+      ).map(({ kind }) => kind),
+    ).toEqual(['better-move']);
+  });
 });

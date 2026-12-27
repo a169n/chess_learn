@@ -7,7 +7,7 @@ export const home = {
   description:
     'A free website for learning chess: lessons, puzzles, games against the computer, game review and an analysis board with a built-in engine. No ads, no accounts.',
   title: 'Learn chess for free',
-  lead: 'Short lessons on a real board, puzzles, games against the computer, and a review that shows your mistakes and the better moves.',
+  lead: 'Short lessons on a real board, puzzles, games against the computer, and a review that shows your mistakes, the better moves and, nearly always, why.',
   start: 'Start the first lesson',
   /** In place of `start` for a learner who has begun the course, and who has finished it. */
   goOn: 'Continue learning',

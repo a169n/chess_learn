@@ -4,9 +4,10 @@ import { GameTree, LABELS, legalDests } from '@/chess';
 import type { Label, MoveResult, OpeningBook, ParsedGame } from '@/chess';
 import { moveAccuracy, scoreWinPercent } from '@/engine';
 import { gameAccuracy } from './accuracy';
+import { deedsOf } from './deeds';
 import { factsOf } from './facts';
 import { labelOf } from './label';
-import { LINE_PLIES, bestLine, exchangeGain, givenUp } from './lines';
+import { LINE_PLIES, READ_PLIES, bestLine, exchangeGain, givenUp } from './lines';
 import { whiteWinAt } from './positions';
 import type { Fact, GameReview, MoveReview, PositionEval } from './types';
 
@@ -97,9 +98,19 @@ export function classifyGame(
       givesUpMaterial: () => isSacrifice(move, after),
     });
     // Of a move that is as good as the best one there is nothing to explain away.
+    const { isError } = LABELS[figured];
+    const deeds =
+      isError && best && best.uci !== move.uci
+        ? deedsOf(
+            before.fen,
+            bestLine(before, READ_PLIES),
+            [move, ...bestLine(after, READ_PLIES)],
+            previous,
+          )
+        : [];
     const explained =
-      LABELS[figured].isError || figured === 'good' || figured === 'excellent'
-        ? factsOf(move, before, after)
+      isError || figured === 'good' || figured === 'excellent'
+        ? factsOf(move, before, after, { deeds, history: game.moves.slice(0, i) })
         : [];
     const label = figured === 'inaccuracy' && explained.some(isPlainError) ? 'mistake' : figured;
     counts[move.color][label] += 1;
@@ -118,6 +129,7 @@ export function classifyGame(
       accuracy: moveAccuracy(winBefore, winAfter),
       best,
       facts: explained,
+      deeds,
     };
   });
 

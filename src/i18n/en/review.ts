@@ -11,7 +11,7 @@ export const review = {
   title: 'Game review',
   description:
     'Free, unlimited game review: paste a PGN or import a game from Lichess or Chess.com, see your accuracy, and find a better move for every mistake.',
-  lead: 'The engine looks at every move, shows where the game turned and which move was better. It is free, with no limit on the number of games.',
+  lead: 'The engine looks at every move, shows where the game turned and which move was better, and nearly always why. It is free, with no limit on the number of games.',
 
   /** The names of the players where a game does not give them. */
   unknownPlayer: SIDE,
