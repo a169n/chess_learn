@@ -5,7 +5,14 @@
 // the window with whatever was just said above them (scroll.ts). A text of another length
 // so never moves the board or the buttons.
 import { Check, ChevronLeft, Lightbulb, Star, X } from 'lucide-react';
-import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+} from 'react';
 import { BoardLayout } from '@/board';
 import type { ChoiceStep, Lesson, Text } from '@/content/lessons/schema';
 import { plainText } from '@/content/lessons/text';
@@ -89,11 +96,18 @@ function StepScreen({ state, step, isOpening, act }: StepScreenProps) {
     }
   }, [index, isOpening]);
 
+  const asksAgain = task.type === 'choice' && step.phase === 'ready';
   useEffect(() => {
-    if (step.said > 0 && dock.current) showFeedback(dock.current);
-  }, [step.said]);
+    if (step.said === 0 || !screen.current || !content.current || !dock.current) return;
+    showFeedback(
+      { layout: screen.current, content: content.current, dock: dock.current },
+      // A wrong answer leaves the other answers to choose from: they stay in view.
+      asksAgain,
+    );
+  }, [step.said, asksAgain]);
 
-  // "Check" and "Continue" share one place: there is only ever one next thing to do.
+  // "Check" and "Continue" are one button: there is only ever one next thing to do, and the
+  // focus of the keyboard stays on it.
   const mayGoOn = canContinue(state);
   const asksCheck =
     task.type === 'select' && step.phase !== 'solved' && !(mayGoOn && step.picked.length === 0);
@@ -164,27 +178,15 @@ function StepScreen({ state, step, isOpening, act }: StepScreenProps) {
                     </Button>
                   )}
                 </div>
-                {asksCheck ? (
-                  <Button
-                    key="check"
-                    variant="primary"
-                    className={styles.main}
-                    disabled={!canCheck(step)}
-                    onClick={() => act({ type: 'check' })}
-                  >
-                    {words.check}
-                  </Button>
-                ) : (
-                  <Button
-                    key="continue"
-                    variant="primary"
-                    className={styles.main}
-                    disabled={!mayGoOn}
-                    onClick={goOn}
-                  >
-                    {t.common.actions.continue}
-                  </Button>
-                )}
+                <Button
+                  variant="primary"
+                  className={styles.main}
+                  disabled={asksCheck ? !canCheck(step) : !mayGoOn}
+                  onClick={asksCheck ? () => act({ type: 'check' }) : goOn}
+                  onKeyDown={keepSinglePress}
+                >
+                  {asksCheck ? words.check : t.common.actions.continue}
+                </Button>
               </div>
             </div>
             <span className="visually-hidden" data-testid="fen">
@@ -195,6 +197,11 @@ function StepScreen({ state, step, isOpening, act }: StepScreenProps) {
       />
     </div>
   );
+}
+
+/** A key that is held down presses a button once: it must not run through the steps. */
+function keepSinglePress(event: KeyboardEvent): void {
+  if (event.repeat) event.preventDefault();
 }
 
 const FEEDBACK_ICONS = { right: Check, wrong: X, hint: Lightbulb };
@@ -217,9 +224,12 @@ function FeedbackLine({ step }: { step: StepState }) {
             <Icon aria-hidden="true" />
           </span>
           <div className={styles.said}>
-            <strong>{words[feedback.tone]}</strong>
-            {feedback.text && <LessonText text={feedback.text} />}
-            {feedback.say && <p>{words.remarks[feedback.say]}</p>}
+            {feedback.text && <LessonText text={feedback.text} lead={words[feedback.tone]} />}
+            {feedback.say && (
+              <p>
+                <strong>{words.remarks[feedback.say][0]}</strong> {words.remarks[feedback.say][1]}
+              </p>
+            )}
           </div>
         </div>
       )}

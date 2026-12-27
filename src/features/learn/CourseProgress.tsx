@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Lang } from '@/i18n/config';
 import { useI18n } from '@/i18n/react';
+import { cx } from '@/lib/cx';
 import { localePath } from '@/lib/paths';
 import { db, type LessonProgress } from '@/storage';
 import { AppShell, LinkButton, ProgressBar } from '@/ui';
@@ -57,7 +58,7 @@ function Overlay({ lessons }: { lessons: CourseLesson[] }) {
     };
   }, []);
 
-  if (!saved) return <ContinuePanel lessons={lessons} saved={[]} />;
+  if (!saved) return <ContinuePanel lessons={lessons} saved={[]} isPending />;
   return (
     <>
       <ContinuePanel lessons={lessons} saved={saved} />
@@ -73,13 +74,19 @@ function Overlay({ lessons }: { lessons: CourseLesson[] }) {
   );
 }
 
-/** Drawn into the page too when the site is built, for a learner who has not begun. */
-function ContinuePanel({ lessons, saved }: { lessons: CourseLesson[]; saved: LessonProgress[] }) {
+interface ContinuePanelProps {
+  lessons: CourseLesson[];
+  saved: LessonProgress[];
+  /** What is saved is not known yet: the panel holds its place and says nothing. */
+  isPending?: boolean;
+}
+
+function ContinuePanel({ lessons, saved, isPending = false }: ContinuePanelProps) {
   const { lang, t } = useI18n();
   const words = t.learn.map;
   const { done, begun, next } = courseProgress(lessons, saved);
   return (
-    <section className={styles.panel} aria-label={words.progress}>
+    <section className={cx(styles.panel, isPending && styles.pending)} aria-label={words.progress}>
       <div className={styles.text}>
         {next ? (
           <>

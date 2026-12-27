@@ -9,6 +9,10 @@
   background: var(--surface);
 }
 
+.pending > * {
+  visibility: hidden;
+}
+
 .label {
   color: var(--text-dim);
   font-size: var(--fs-sm);

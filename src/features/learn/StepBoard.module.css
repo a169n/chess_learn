@@ -11,9 +11,11 @@
   animation: appear 200ms ease-out;
 }
 
-/* A tick or a cross in the corner, beside the piece that may stand on the square. */
+/* A tick or a cross in the corner, above the piece that may stand on the square, where the
+   board puts the badge of a review (Board.module.css). */
 .mark {
   position: absolute;
+  z-index: 12;
   top: 3%;
   right: 3%;
   display: flex;
