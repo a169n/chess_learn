@@ -1,7 +1,7 @@
 // Where a review begins: four tabs to get a game from, and how deep the engine should look.
 // Lichess and Chess.com are asked only from their own tabs, when the button is pressed.
 import { FileUp, Swords } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { ReactNode, SubmitEvent } from 'react';
 import { useI18n } from '@/i18n/react';
 import { isAbortError } from '@/engine';
@@ -143,16 +143,15 @@ function PgnList({
   onChoose: (pgn: string) => void;
 }) {
   const { lang } = useI18n();
-  return (
-    <GameList
-      label={label}
-      items={games.map((pgn, index) => {
+  const items = useMemo(
+    () =>
+      games.map((pgn, index) => {
         const { date, event, ...tags } = tagsOf(pgn);
         return { id: String(index), learner: null, details: [dayOf(date, lang), event], ...tags };
-      })}
-      onChoose={(index) => onChoose(games[index])}
-    />
+      }),
+    [games, lang],
   );
+  return <GameList label={label} items={items} onChoose={(index) => onChoose(games[index])} />;
 }
 
 const SITES = {

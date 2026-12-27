@@ -5,6 +5,7 @@
 // shows something, the second begins or ends a try), and "Next key moment" is always the
 // last: whoever presses it several times in a row finds it where it was.
 import { ArrowRight } from 'lucide-react';
+import { Fragment } from 'react';
 import type { ReactNode } from 'react';
 import { LabelBadge, MoveText } from '@/board';
 import { LABELS, formatSan, moveNumberLabel } from '@/chess';
@@ -78,19 +79,21 @@ export function CoachCard(props: CoachCardProps) {
         {mode.line.map(({ san, color }, index) => {
           const ply = move.ply + index;
           return (
-            <span className={styles.item} key={index}>
-              {(index === 0 || color === 'w') && (
-                <span className={styles.number}>{moveNumberLabel(ply)}</span>
-              )}
-              <button
-                type="button"
-                className={styles.lineMove}
-                aria-current={mode.at === index + 1 ? 'true' : undefined}
-                onClick={() => props.onLineAt(index + 1)}
-              >
-                <MoveText san={san} />
-              </button>
-            </span>
+            <Fragment key={index}>
+              <span className={styles.item}>
+                {(index === 0 || color === 'w') && (
+                  <span className={styles.number}>{moveNumberLabel(ply)} </span>
+                )}
+                <button
+                  type="button"
+                  className={styles.lineMove}
+                  aria-current={mode.at === index + 1 ? 'true' : undefined}
+                  onClick={() => props.onLineAt(index + 1)}
+                >
+                  <MoveText san={san} />
+                </button>
+              </span>{' '}
+            </Fragment>
           );
         })}
       </>

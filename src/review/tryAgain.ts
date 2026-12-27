@@ -1,7 +1,7 @@
 // "Try again": is the move the learner found instead good enough?
 import { applyMove } from '@/chess';
 import type { MoveInput, MoveResult } from '@/chess';
-import type { Engine } from '@/engine';
+import type { Engine, Score } from '@/engine';
 import { outcomeAt, whiteWinAt } from './positions';
 import type { MoveReview } from './types';
 
@@ -17,6 +17,8 @@ export interface TryResult {
   isBest: boolean;
   /** The mover's chance of winning after it, 0 to 100. */
   winAfter: number;
+  /** The engine's score after it, from White's side; null where the engine was not asked. */
+  score: Score | null;
   /** What it loses against the best evaluation of the review; it can be below 0. */
   loss: number;
 }
@@ -39,9 +41,9 @@ export async function tryMove(
   if (!move) return null;
 
   const isBest = move.uci === reviewed.best?.uci;
-  const judge = (winAfter: number): TryResult => {
+  const judge = (winAfter: number, score: Score | null = null): TryResult => {
     const loss = reviewed.winBefore - winAfter;
-    return { move, accepted: isBest || loss <= ACCEPTED_LOSS, isBest, winAfter, loss };
+    return { move, accepted: isBest || loss <= ACCEPTED_LOSS, isBest, winAfter, score, loss };
   };
   if (isBest) return judge(reviewed.winBefore);
   if (move.uci === reviewed.uci) return judge(reviewed.winAfter);
@@ -50,5 +52,5 @@ export async function tryMove(
     ? { depth: 0, lines: [] }
     : await engine.analyse(move.fen, { depth: TRY_DEPTH, multipv: 1, signal });
   const whiteWin = whiteWinAt({ fen: move.fen, depth, lines });
-  return judge(move.color === 'w' ? whiteWin : 100 - whiteWin);
+  return judge(move.color === 'w' ? whiteWin : 100 - whiteWin, lines[0]?.score ?? null);
 }

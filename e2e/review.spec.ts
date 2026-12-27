@@ -73,7 +73,7 @@ test('a pasted game is analysed, and its errors are explained', async ({ page, b
     'White can now give checkmate in 1 move.',
   );
   // The badge stands on the square the move went to, and in the move list.
-  await expect(square(page, 'f6').getByRole('img', { name: 'Blunder' })).toBeVisible();
+  await expect(square(page, 'f6').locator('[data-badge="blunder"]')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Move 3, Black: Nf6, Blunder' })).toBeVisible();
   await fitsTheWindow(page);
   expect(problems).toEqual([]);

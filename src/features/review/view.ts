@@ -88,8 +88,15 @@ export function boardView(review: GameReview, index: number, mode: Mode): BoardV
   if (mode.phase === 'waiting') {
     return { ...before, movable: move.color === 'w' ? 'white' : 'black' };
   }
-  const tone = mode.phase === 'judged' && (mode.result.accepted ? 'correct' : 'wrong');
-  return { ...after(mode.move), tones: tone ? { [mode.move.to]: tone } : {} };
+  if (mode.phase !== 'judged') return after(mode.move);
+  const { accepted, score } = mode.result;
+  // Without a score of its own it is the best move, or the one from the game once more.
+  const known = mode.move.uci === move.uci ? scoreAt(review.evals[index + 1]) : before.score;
+  return {
+    ...after(mode.move),
+    score: score ?? known,
+    tones: { [mode.move.to]: accepted ? 'correct' : 'wrong' },
+  };
 }
 
 export interface GraphPoint {

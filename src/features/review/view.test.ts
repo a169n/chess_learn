@@ -83,12 +83,16 @@ describe('boardView of a try', () => {
 
   test('a judged try stands on the board and cannot be moved', () => {
     const [move] = betterLine(error);
-    const result = { move, accepted: true, isBest: true, winAfter: 47, loss: 0 };
+    const result = { move, accepted: true, isBest: true, winAfter: 47, score: null, loss: 0 };
     const view = boardView(review, 3, { kind: 'try', phase: 'judged', move, result });
     expect(view.fen).toBe(move.fen);
     expect(view.movable).toBe('none');
     expect(view.tones).toEqual({ c6: 'correct' });
-    const wrong = { ...result, accepted: false, isBest: false };
+    expect(view.score).toEqual(win(53)); // The best move keeps the evaluation.
+    const wrong = { ...result, accepted: false, isBest: false, score: win(90) };
+    expect(
+      boardView(review, 3, { kind: 'try', phase: 'judged', move, result: wrong }).score,
+    ).toEqual(win(90));
     expect(
       boardView(review, 3, { kind: 'try', phase: 'judged', move, result: wrong }).tones,
     ).toEqual({ c6: 'wrong' });

@@ -42,7 +42,9 @@ function Row({ item, onChoose }: { item: GameItem; onChoose: () => void }) {
   const outcome = learner && outcomeFor(result, learner);
   const opponent = learner === 'w' ? names.black : names.white;
   const rating = learner === 'w' ? blackRating : whiteRating;
-  const details = [learner && words.as[learner], ...item.details].filter(Boolean);
+  const known = [learner && words.as[learner], ...item.details].filter((part) => !!part);
+  // A line breaks only behind a dot, never inside a date.
+  const details = known.map((part) => String(part).replaceAll(' ', '\u00A0')).join('\u00A0· ');
   const ended = result === '1/2-1/2' ? '½–½' : result.replace('-', '–');
 
   return (
@@ -52,7 +54,7 @@ function Row({ item, onChoose }: { item: GameItem; onChoose: () => void }) {
           {learner ? opponent : names.players}
           {learner && rating !== undefined && <span className={styles.rating}> ({rating})</span>}
         </span>
-        {details.length > 0 && <span className={styles.details}>{details.join(' · ')}</span>}
+        {details && <span className={styles.details}>{details}</span>}
       </span>
       {outcome ? (
         <Badge tone={TONES[outcome]}>{words.outcome[outcome]}</Badge>

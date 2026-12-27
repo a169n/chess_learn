@@ -41,6 +41,13 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* On a phone the longest names of labels need the room; the bar beside the board says it too. */
+@media (max-width: 479px) {
+  .score {
+    display: none;
+  }
+}
+
 /* Room for three lines, so that the buttons under most explanations stay in one place. */
 .text {
   min-height: calc(3 * 1.45em);
@@ -74,7 +81,6 @@
 }
 
 .number {
-  padding-left: 3px;
   color: var(--text-dim);
 }
 

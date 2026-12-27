@@ -309,7 +309,13 @@ describe('what came of a move that was tried instead', () => {
     LOCALES.map((lang) =>
       explainTry(
         move(),
-        { move: applyMove(START, san)!, isBest: false, loss: 62.4 - changes.winAfter, ...changes },
+        {
+          move: applyMove(START, san)!,
+          isBest: false,
+          score: null,
+          loss: 62.4 - changes.winAfter,
+          ...changes,
+        },
         lang,
         'latin',
       ).replaceAll('\u00A0', ' '),
@@ -347,7 +353,7 @@ describe('what came of a move that was tried instead', () => {
     expect(
       explainTry(
         move(),
-        { move: mated, accepted: true, isBest: false, winAfter: 100, loss: -38 },
+        { move: mated, accepted: true, isBest: false, winAfter: 100, score: null, loss: -38 },
         'en',
       ),
     ).toBe('Checkmate: the game is over.');

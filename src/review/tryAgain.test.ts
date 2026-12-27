@@ -34,6 +34,7 @@ describe('tryMove', () => {
     expect(result).toMatchObject({ accepted: true, isBest: false, move: { san: 'd4' } });
     expect(result!.loss).toBeCloseTo(3.9, 6);
     expect(result!.winAfter).toBeCloseTo(51.1, 6);
+    expect(result!.score).toEqual(win(51.1));
     expect(engine.analyse).toHaveBeenCalledWith(
       'rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1',
       { depth: 14, multipv: 1, signal: undefined },
@@ -57,6 +58,7 @@ describe('tryMove', () => {
     expect(await tryMove(mistake, 'e4', engine)).toMatchObject({
       accepted: true,
       isBest: true,
+      score: null,
       loss: 0,
     });
     const again = await tryMove(mistake, 'g4', engine);
