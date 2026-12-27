@@ -374,7 +374,7 @@ function Demo() {
             />
           </section>
 
-          {!start.free && (
+          {playable && (
             <div className={styles.moves}>
               {game.tree.mainline().length === 0 && (
                 <p className={styles.hint}>The moves of the game will be listed here.</p>
@@ -396,14 +396,14 @@ function Demo() {
               onNext={stepForward}
               onLast={game.last}
               onFlip={() => setOrientation(orientation === 'white' ? 'black' : 'white')}
-              canPrev={!start.free && game.node.parentId !== null}
-              canNext={!start.free && game.node.children.length > 0}
+              canPrev={playable && game.node.parentId !== null}
+              canNext={playable && game.node.children.length > 0}
               keyboard
             />
           </div>
 
           <div className={styles.buttons}>
-            {!start.free && (
+            {playable && (
               <Button
                 size="sm"
                 icon={<Trash2 />}

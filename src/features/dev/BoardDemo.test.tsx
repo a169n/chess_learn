@@ -438,6 +438,15 @@ describe('BoardDemo: the game', () => {
     expect(fen()).toBe(START);
   });
 
+  test('a board that is not a legal position has no game to list either', () => {
+    open(`?fen=${encodeURIComponent('8/8/8/8/3R4/8/8/8')}`);
+
+    expect(screen.queryByRole('group', { name: 'Moves' })).toBeNull();
+    expect(screen.queryByText('The moves of the game will be listed here.')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Delete from here' })).toBeNull();
+    expect(button('Flip board')).toBeEnabled();
+  });
+
   test('a board whose pieces move freely has no game to list', async () => {
     open(`?fen=${encodeURIComponent('8/8/8/8/3R4/8/8/8')}&dests=free`);
     await play(['d4', 'd8']);
