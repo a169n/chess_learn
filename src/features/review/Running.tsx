@@ -59,7 +59,9 @@ export function Running({ game, depth, pool, onDone, onCancel }: RunningProps) {
       if (!signal.aborted) finish(classifyGame(game.parsed, evals, opened));
     };
     work().catch((error: unknown) => {
-      if (!signal.aborted && !isAbortError(error)) setFailed(true);
+      if (signal.aborted || isAbortError(error)) return;
+      pool.terminate(); // Another attempt begins with new engines, whatever ailed these.
+      setFailed(true);
     });
     return () => stopper.abort();
   }, [game, depth, pool, attempt]);

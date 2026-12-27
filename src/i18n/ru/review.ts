@@ -108,8 +108,7 @@ export const review: typeof en = {
   players: (white, black) => `${white}\u00A0— ${black}`,
 
   tabs: {
-    name: 'Откуда взять партию',
-    paste: 'Вставить PGN',
+    paste: 'PGN',
     lichess: 'Lichess',
     chesscom: 'Chess.com',
     mine: 'Мои партии',
@@ -198,13 +197,12 @@ export const review: typeof en = {
     title: (players) => `Разбор партии: ${players}`,
     another: 'Другая партия',
     openInAnalysis: 'Открыть в\u00A0анализе',
-    tabs: { name: 'Отчёт', summary: 'Итоги', moves: 'Ходы' },
+    tabs: { summary: 'Итоги', moves: 'Ходы' },
     youAre: 'Ваша сторона',
     side: { w: 'Белые', b: 'Чёрные', both: 'Обе' },
     accuracy: 'Точность',
     result: 'Результат',
     opening: 'Дебют',
-    openingUnknown: 'Без названия',
     openingName: (name) => {
       const family = name.split(/[:,]/)[0];
       return OPENINGS[family] ? tieShortWords(OPENINGS[family]) : name;
@@ -213,7 +211,6 @@ export const review: typeof en = {
     engine: 'Движок',
     engineDepth: (depth) => `Глубина ${depth}`,
     counts: 'Оценки ходов',
-    label: 'Оценка',
   },
 
   graph: {

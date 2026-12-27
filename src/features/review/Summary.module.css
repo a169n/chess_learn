@@ -7,7 +7,8 @@
 
 .players {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
   gap: var(--space-2);
 }
 
@@ -60,6 +61,16 @@
   line-height: 1.2;
 }
 
+.result {
+  min-width: 2.25rem;
+  font-weight: 650;
+  text-align: center;
+}
+
+.opening {
+  font-size: var(--fs-sm);
+}
+
 .caption {
   color: var(--text-dim);
   font-size: var(--fs-sm);
@@ -96,7 +107,7 @@
 
 .counts th + th,
 .counts td {
-  width: 4.5rem;
+  width: 3.75rem;
   text-align: center;
 }
 

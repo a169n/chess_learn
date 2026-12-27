@@ -16,7 +16,6 @@ export const review = {
   players: (white: string, black: string) => `${white} – ${black}`,
 
   tabs: {
-    name: 'Where the game comes from',
     paste: 'Paste PGN',
     lichess: 'Lichess',
     chesscom: 'Chess.com',
@@ -105,13 +104,12 @@ export const review = {
     title: (players: string) => `Game review: ${players}`,
     another: 'Another game',
     openInAnalysis: 'Open in analysis',
-    tabs: { name: 'Report', summary: 'Summary', moves: 'Moves' },
+    tabs: { summary: 'Summary', moves: 'Moves' },
     youAre: 'You are',
     side: { w: 'White', b: 'Black', both: 'Both' },
     accuracy: 'Accuracy',
     result: 'Result',
     opening: 'Opening',
-    openingUnknown: 'Not a named opening',
     /** The data has American spelling. */
     openingName: (name: string) =>
       name.replaceAll('Defense', 'Defence').replaceAll('Center', 'Centre'),
@@ -119,7 +117,6 @@ export const review = {
     engine: 'Engine',
     engineDepth: (depth: number) => `Depth ${depth}`,
     counts: 'Moves by label',
-    label: 'Label',
   },
 
   graph: {

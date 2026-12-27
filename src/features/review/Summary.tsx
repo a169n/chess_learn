@@ -44,26 +44,39 @@ export function Summary({ game, review, side, onSide }: SummaryProps) {
     (label) => LABELS[label].isError || counts.w[label] + counts.b[label] > 0,
   );
 
+  const player = (color: Color) => (
+    <div className={styles.player}>
+      <span className={styles.name}>
+        <span
+          className={cx(styles.chip, styles[color])}
+          role="img"
+          aria-label={words.side[color]}
+        />
+        <span className={styles.nameText}>{nameOf[color]}</span>
+      </span>
+      <strong className={styles.accuracy} data-testid={`accuracy-${color}`}>
+        {accuracyOf(color)}
+      </strong>
+      <span className={styles.caption}>{words.accuracy}</span>
+    </div>
+  );
+
   return (
     <div className={styles.summary}>
-      <div className={styles.players} role="group" aria-label={words.accuracy}>
-        {COLORS.map((color) => (
-          <div className={styles.player} key={color}>
-            <span className={styles.name}>
-              <span
-                className={cx(styles.chip, styles[color])}
-                role="img"
-                aria-label={words.side[color]}
-              />
-              <span className={styles.nameText}>{nameOf[color]}</span>
-            </span>
-            <strong className={styles.accuracy} data-testid={`accuracy-${color}`}>
-              {accuracyOf(color)}
-            </strong>
-            <span className={styles.caption}>{words.accuracy}</span>
-          </div>
-        ))}
+      <div className={styles.players}>
+        {player('w')}
+        <span className={styles.result}>
+          <span className="visually-hidden">{words.result}: </span>
+          {result === '1/2-1/2' ? '½–½' : result === '*' ? '–' : result.replace('-', '–')}
+        </span>
+        {player('b')}
       </div>
+      {opening && (
+        <p className={styles.opening}>
+          <span className={styles.caption}>{words.opening}:</span> {words.openingName(opening.name)}{' '}
+          ({opening.eco})
+        </p>
+      )}
 
       <div className={styles.side} role="group" aria-label={words.youAre}>
         <span className={styles.caption}>{words.youAre}</span>
@@ -115,18 +128,6 @@ export function Summary({ game, review, side, onSide }: SummaryProps) {
       </table>
 
       <dl className={styles.facts}>
-        <dt>{words.result}</dt>
-        <dd>
-          {result === '1/2-1/2'
-            ? '½–½'
-            : result === '*'
-              ? t.review.game.outcome.unfinished
-              : result.replace('-', '–')}
-        </dd>
-        <dt>{words.opening}</dt>
-        <dd>
-          {opening ? `${words.openingName(opening.name)} (${opening.eco})` : words.openingUnknown}
-        </dd>
         {date && (
           <>
             <dt>{words.date}</dt>
