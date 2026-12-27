@@ -9,12 +9,14 @@ export const LESSON_OF_TIP: Record<TipId, string | null> = {
   hanging: 'hanging-pieces',
   guard: 'removing-the-defender',
   attacked: 'attack-and-defence',
+  cheaper: 'hanging-pieces',
   count: 'piece-values',
   fork: 'the-fork',
   'two-steps': null,
-  captures: 'capturing',
+  captures: 'hanging-pieces',
   'their-checks': 'mating-patterns',
   'your-checks': 'mate-in-one',
+  'quiet-mate': 'mating-patterns',
   tempo: 'develop-your-pieces',
   'early-queen': 'opening-mistakes',
   develop: 'develop-your-pieces',
@@ -30,7 +32,7 @@ export const LESSON_OF_TIP: Record<TipId, string | null> = {
 /** What to do next about a kind of error. */
 export const NEXT_STEP: Record<ErrorGroup, { lesson: string; theme: PuzzleTheme }> = {
   left: { lesson: 'hanging-pieces', theme: 'hangingPiece' },
-  missed: { lesson: 'capturing', theme: 'hangingPiece' },
+  missed: { lesson: 'hanging-pieces', theme: 'hangingPiece' },
   'mate-allowed': { lesson: 'mating-patterns', theme: 'mateIn1' },
   'mate-missed': { lesson: 'mate-in-one', theme: 'mateIn2' },
   blow: { lesson: 'the-fork', theme: 'fork' },
@@ -41,18 +43,21 @@ export const NEXT_STEP: Record<ErrorGroup, { lesson: string; theme: PuzzleTheme 
 };
 
 /** The rule that would have helped against an error. null where none fits. */
-export function tipFor({ facts, deeds }: MoveReview, isStalemate: boolean): TipId | null {
+export function tipFor({ facts, deeds, answer }: MoveReview, isStalemate: boolean): TipId | null {
   if (isStalemate) return 'stalemate';
   const [fact] = facts;
+  // What the text says is the answer that was not seen, and not what else could be done.
+  if (answer) return 'two-steps';
   switch (fact?.kind) {
     case 'allows-mate':
       return 'their-checks';
     case 'missed-mate':
-      return 'your-checks';
+      // The first move of the mate may be a quiet one, and then the rule would mislead.
+      return fact.n === 1 || fact.san.includes('+') ? 'your-checks' : 'quiet-mate';
     case 'hangs-piece':
       return fact.why === 'attacked' ? 'attacked' : fact.why === 'left' ? 'guard' : 'hanging';
     case 'loses-material':
-      return fact.attackedOn ? 'attacked' : 'count';
+      return fact.attackedOn ? 'attacked' : fact.by ? 'cheaper' : 'count';
     case 'loses-next':
       return fact.attackedOn ? 'attacked' : fact.isFork ? 'fork' : 'two-steps';
     case 'loses-later':

@@ -3,7 +3,7 @@
 // frames are the same in every language. No ending is glued to a move or a square: a noun
 // behind it carries the ending (`жүрісі`, `шаршысы`).
 import type { Color, PieceSymbol, Square } from '@/chess';
-import type { Explain, Speaker, State, Who } from '@/review/speech';
+import type { Explain, Speaker, State, Who, Why } from '@/review/speech';
 import type { Deed } from '@/review/types';
 
 type Case = 'base' | 'genitive' | 'accusative' | 'dative' | 'ablative' | 'instrumental';
@@ -110,9 +110,9 @@ const NAME: Record<Who, Record<SideCase, string>> = {
   },
 };
 
-/** A square stays as it is at the head of a sentence: «e5 сарбазы…». */
+/** A square and a move stay as they are at the head of a sentence: «e5 сарбазы…», «dxe6 жүрісі…». */
 const cap = (text: string) =>
-  /^[a-h][1-8] /.test(text) ? text : text[0].toLocaleUpperCase('kk') + text.slice(1);
+  /^[a-h][1-8x:]/.test(text) ? text : text[0].toLocaleUpperCase('kk') + text.slice(1);
 const who = (side: Who, form: SideCase = 'base') => NAME[side][form];
 const Who = (side: Who, form: SideCase = 'base') => cap(who(side, form));
 /** The verb of a side: «сіз аласыз», «ақтар алады». The same for what belongs to it. */
@@ -145,6 +145,16 @@ const list = (targets: Target[], form: Case = 'base', and = ' және ') =>
 
 const traded = ({ own, piece }: { own: PieceSymbol; piece: PieceSymbol }) =>
   own === piece ? TWO[own] : `${PIECE_CASES[own].accusative} ${PIECE_CASES[piece].dative}`;
+
+/** The same as the subject: «екі жақтың пілдері». */
+const BOTH: Record<PieceSymbol, string> = {
+  k: 'патшалары',
+  q: 'уәзірлері',
+  r: 'туралары',
+  b: 'пілдері',
+  n: 'аттары',
+  p: 'сарбаздары',
+};
 
 /** «рокировка жасайды», «рокировка жасауға», «рокировка жасайтын» */
 type DeedForms = [does: string, toDo: string, doing: string];
@@ -225,10 +235,9 @@ function deed(done: Deed): DeedForms {
     case 'checks':
       return verb('шах', 'береді', 'беруге', 'беретін');
     case 'frees':
-      return verb(
-        `${PIECE_CASES[done.piece].dative} бұрынғы ${done.from} шаршының орнына ${done.to} шаршы`,
-        ...open,
-      );
+      return done.piece === 'n'
+        ? verb('атты ойынға', ...near)
+        : verb(`${PIECE_CASES[done.piece].dative} кеңістік`, ...open);
     case 'prevents':
       return verb(`${done.san} жүрісіне жол`, 'бермейді', 'бермеуге', 'бермейтін');
     case 'guards':
@@ -241,6 +250,71 @@ function deed(done: Deed): DeedForms {
       return verb('патшаға қашатын шаршы', ...open);
   }
 }
+
+/** What would be so after a move: «тағы бір тас ойынға шығар еді». */
+function wouldBe(done: Deed): string {
+  switch (done.kind) {
+    case 'castles':
+      return 'патша қауіпсіз жерде болар еді';
+    case 'other-taker':
+      return 'тас дұрысырақ алынар еді';
+    case 'other-promotion':
+    case 'promotes':
+      return `тақтада жаңа ${PIECE_CASES[done.piece].base} пайда болар еді`;
+    case 'saves':
+      if (done.how === 'moves') return `${PIECE_CASES[done.piece].base} шабуылдан құтылар еді`;
+      return `${on(done)} ${done.how === 'defends' ? 'қорғалған' : 'қауіпсіз'} болар еді`;
+    case 'takes':
+      return `${on(done)} тақтадан кетер еді`;
+    case 'takes-back':
+      return `${done.square} шаршысындағы соққы жауапсыз қалмас еді`;
+    case 'trades':
+      return done.own === done.piece
+        ? `екі жақтың ${BOTH[done.own]} тақтадан кетер еді`
+        : `${PIECE_CASES[done.own].base} ${PIECE_CASES[done.piece].dative} айырбасталар еді`;
+    case 'attacks':
+      return `${list(done.targets)} шабуыл астында қалар еді`;
+    case 'pins':
+      return `${on(done)} байланып қалар еді`;
+    case 'answers-check':
+      return done.how === 'king' ? 'патша шахтан кетер еді' : 'шахтың жолы жабылар еді';
+    case 'develops':
+      return 'тағы бір тас ойынға шығар еді';
+    case 'centre':
+      return 'сарбаз орталықта тұрар еді';
+    case 'controls':
+      return `сарбаз ${done.square} шаршысын бақылар еді`;
+    case 'opens-way':
+      return `${on(done, 'dative')} жол ашылар еді`;
+    case 'pushes-passed':
+      return 'өтетін сарбаз алға жылжыр еді';
+    case 'stops-pawn':
+      return `${done.square} шаршысындағы өтетін сарбаз әрі өте алмас еді`;
+    case 'nears-pawn':
+      return `патша ${done.square} шаршысындағы өтетін сарбазға жақындар еді`;
+    case 'king-to-centre':
+      return 'патша орталыққа жақындар еді';
+    case 'rook-to-file':
+      return `тура ${done.isOpen ? 'ашық тік жолға' : 'өз сарбаздары жоқ тік жолға'} шығар еді`;
+    case 'checks':
+      return 'тақтада шах болар еді';
+    case 'frees':
+      return done.piece === 'n'
+        ? 'ат ойынға жақынырақ тұрар еді'
+        : `${PIECE_CASES[done.piece].dative} кеңістік ашылар еді`;
+    case 'prevents':
+      return `${done.san} жүрісі мүмкін болмас еді`;
+    case 'guards':
+      return `${on(done)} қорғалған болар еді`;
+    case 'presses':
+      return `${on(done)} қысым астында қалар еді`;
+    case 'connects-rooks':
+      return 'туралар бірін-бірі қорғар еді';
+    case 'gives-air':
+      return 'патшаның қашатын шаршысы болар еді';
+  }
+}
+const would = (deeds: Deed[]) => deeds.map(wouldBe).join(', әрі ');
 
 const doing = (deeds: Deed[]) => deeds.map((done) => deed(done)[0]).join(' әрі ');
 /** «тасты өрістетуге», before «болады» */
@@ -285,13 +359,14 @@ const stood = (side: Who, state: State) =>
 const isBad = (state: State) => state === 'worse' || state === 'lost';
 
 /** The state a move leads to, behind the one it began with. */
-const NOW: Record<State, string> = {
-  winning: 'жеңіс әлі де жақын',
-  better: 'артықшылық бұрынғыдай емес',
-  level: 'күш тең',
-  worse: 'қарсы жақтың позициясы жақсырақ',
-  lost: 'партия жеңіліске жақын',
-};
+const now = (me: Who, foe: Who, state: State) =>
+  ({
+    winning: 'жеңіс әлі де жақын',
+    better: `${who(me, 'genitive')} ${v(me, 'артықшылығыңыз', 'артықшылығы')} бұрынғыдай емес`,
+    level: 'күш тең',
+    worse: `${who(foe, 'genitive')} ${v(foe, 'позицияңыз', 'позициясы')} жақсырақ`,
+    lost: `${who(foe)} жеңіске ${v(foe, 'жақынсыз', 'жақын')}`,
+  })[state];
 
 /** The same state on both sides of the move, only less of it. */
 const slipping = (me: Who, foe: Who, state: State) =>
@@ -304,7 +379,27 @@ const slipping = (me: Who, foe: Who, state: State) =>
   })[state];
 
 const change = (me: Who, foe: Who, from: State, to: State) =>
-  from === to ? slipping(me, foe, from) : `${stood(me, from)}, енді ${NOW[to]}`;
+  from === to ? slipping(me, foe, from) : `${stood(me, from)}, енді ${now(me, foe, to)}`;
+
+/** The same as something that has happened: to an advantage, and to whom it goes. */
+const shift = (me: Who, foe: Who, from: State, to: State) => {
+  if (from === to) return slipping(me, foe, from);
+  switch (to) {
+    case 'winning':
+    case 'better':
+      return `${who(me, 'genitive')} ${v(me, 'артықшылығыңыздың', 'артықшылығының')} бір бөлігі ғана қалды`;
+    case 'level':
+      return `${who(me, 'genitive')} ${v(me, 'артықшылығыңыз', 'артықшылығы')} қалмады`;
+    case 'worse':
+      return `артықшылық ${who(foe, 'dative')} ауысты`;
+    case 'lost':
+      return `партия ${who(foe, 'genitive')} ${v(foe, 'пайдаңызға', 'пайдасына')} бұрылды`;
+  }
+};
+
+/** «: Сxd4», «: Кc7+, содан кейін Кxa8» */
+const pair = (san: string | null, then: string | null) =>
+  san === null ? '' : `: ${then ? row([san, then]) : san}`;
 
 /** What is attacked: the piece on a square, or the one that has just moved. */
 const hit = (s: Speaker, piece: PieceSymbol, square: Square | null, form: Case) =>
@@ -315,8 +410,49 @@ const taker = (piece: PieceSymbol, isOtherKind: boolean) =>
 
 const answer = (s: Speaker) => `${who(s.foe, 'genitive')} ${v(s.foe, 'жауабыңыз', 'жауабы')}`;
 
-/** A particle that follows the last sound of the word: «ат та», «піл де». */
+/** A particle that follows the last sound of the word: «ат та», but «атыңыз да». */
 const TOO: Record<PieceSymbol, string> = { k: 'да', q: 'де', r: 'да', b: 'де', n: 'та', p: 'да' };
+const too = (s: Speaker) => (s.me === 'you' && s.piece === 'n' ? 'да' : TOO[s.piece]);
+
+/** «Ең жиі (3 рет)», «Екі рет» */
+const often = (n: number, isMost: boolean) =>
+  isMost ? `Ең жиі (${n}\u00A0рет)` : n === 2 ? 'Екі рет' : `${n}\u00A0рет`;
+
+/** «13. Лxd7 және 16. Фb8+», «13. Лxd7, 16. Фb8+ және тағы 2» */
+const andMore = (named: string[], more: number) =>
+  more > 0 ? `${named.join(', ')} және тағы ${more}` : named.join(' және ');
+
+/** Why a move was the dearest of the game. */
+function reasonOf(why: Why): string {
+  switch (why.kind) {
+    case 'lost':
+      return `ол ${gain(why.piece, (each) => PIECE_CASES[each].accusative)} берді`;
+    case 'missed':
+      return `мұнда ${gain(why.piece, (each) => PIECE_CASES[each].accusative)} ұтуға болатын еді`;
+    case 'blow':
+      return why.isSoon
+        ? `бір жүрістен кейін ${why.piece ? PIECE_CASES[why.piece].accusative : 'материалды'} құтқару мүмкін емес еді`
+        : `оның құны — ${gain(why.piece, (each) => PIECE_CASES[each].base)}, тек бірнеше жүрістен кейін`;
+    case 'mate-allowed':
+      return `одан кейін ${inMoves(why.n)} мат бар еді`;
+    case 'mate-missed':
+      return `мұнда ${inMoves(why.n)} мат бар еді`;
+    case 'opening':
+      return 'бұл әлі дебют болатын';
+    case 'king':
+      return 'патшаға қауіп көбейді';
+    case 'pawns':
+      return 'мәселе өтетін сарбазда еді';
+    case 'answer':
+      return `оған күшті жауап бар, ${why.reply}`;
+    case 'turned':
+      if (why.to === 'winning' || why.to === 'better') {
+        return 'артықшылықтың бір бөлігі ғана қалды';
+      }
+      if (why.to === 'level') return 'одан кейін күш теңесті';
+      return `артықшылық ${who(why.foe, 'dative')} ауысты`;
+  }
+}
 
 export const explain: Explain = {
   checkmate: [
@@ -443,6 +579,20 @@ export const explain: Explain = {
     (s, { piece, reply }) =>
       `Қорғаныс бар, бірақ ол құтқармайды: ${reply} жүрісі ${mine(s, piece, 'accusative')} арзанырақ тасқа ұтады.`,
   ],
+  walksInto: [
+    (s, { piece, square, by, reply }) =>
+      by.length > 1
+        ? `${square} шаршысында ${mine(s, piece, 'accusative')} ${PIECE_CASES[by[0]].base} ${TOO[by[0]]}, ${PIECE_CASES[by[1]].base} ${TOO[by[1]]} ала алады: ${reply}.`
+        : `${square} шаршысында ${mine(s, piece, 'accusative')} ${PIECE_CASES[by[0]].base} алады: ${reply}.`,
+    (s, { piece, square, by, reply }) =>
+      `${cap(mine(s, piece))} ${PIECE_CASES[by[0]].genitive} соққысына тұрды: ${square} шаршысында оны ${reply} күтіп тұр.`,
+    (s, { piece, by, reply }) =>
+      `${reply}, сонда ${mine(s, piece)} жоқ, ал ${who(s.foe)} тек ${PIECE_CASES[by[0]].accusative} қатерге ${v(s.foe, 'тігесіз', 'тігеді')}.`,
+    (_s, { piece, square, by }) =>
+      `${square} шаршысын ${PIECE_CASES[by[0]].base} бақылап тұр, ${PIECE_CASES[piece].dative} ол жер жарамайды.`,
+    (_s, { piece, by, reply }) =>
+      `${cap(PIECE_CASES[by[0]].base)} ${PIECE_CASES[piece].ablative} арзан, сондықтан қорғаныс болса да, ${reply} жүрісі тиімді.`,
+  ],
   losesPawn: [
     (s, { reply }) =>
       `${s.san} жүрісінен кейін ${answer(s)} — ${reply}: ${who(s.me)} сарбаздан ${v(s.me, 'айырыласыз', 'айырылады')}.`,
@@ -503,7 +653,7 @@ export const explain: Explain = {
     (s, { piece, n, line }) =>
       n === 1
         ? `${s.san} жүрісі ${gain(piece, (each) => mine(s, each, 'accusative'))} беріп қояды: ${line[0]}.`
-        : `Бәрі ${line[0]} жүрісінен басталады, ${n}\u00A0жүрістен кейін ${who(s.me, 'locative')} ${gain(piece, (each) => `бір ${PIECE_CASES[each].base}`)} кем болады.`,
+        : `Бәрі ${line[0]} жүрісінен басталады, ${n === 2 ? 'екінші' : n === 3 ? 'үшінші' : 'соңғы'} жүрісте ${who(s.me, 'locative')} ${gain(piece, (each) => `бір ${PIECE_CASES[each].base}`)} кем болады.`,
     (s, { piece, n, line }) =>
       `Енді ${who(s.foe, 'locative')} ${line[0]} жүрісі бар, ол ${n === 1 ? '' : `${inMoves(n)} `}${gain(piece, (each) => mine(s, each, 'accusative'))} ұтады.`,
   ],
@@ -636,7 +786,9 @@ export const explain: Explain = {
         ? `${cap(theirs(s, piece, 'dative'))} жетуге болатын еді: бір жүріс дайындыққа, келесісі алуға.`
         : `Алдымен ${san}, содан кейін ${then} жүрісі ${theirs(s, piece, 'accusative')} алады.`,
     (s, { piece, san, then }) =>
-      `${cap(theirs(s, piece))} тым жақын еді: ${san === null ? 'бір дайындық жүрісі ғана жетпеді.' : `${san}, келесі жүрісте ${then}.`}`,
+      san === null
+        ? `${cap(theirs(s, piece, 'accusative'))} ұтуға бір-ақ жүріс қалған еді.`
+        : `${cap(theirs(s, piece, 'accusative'))} ұтуға болатын еді: ${san}, келесі жүрісте ${then}.`,
     (s, { piece, san, then }) =>
       san === null
         ? `Бір жүріс әрі қараңыз: сонда ${theirs(s, piece, 'accusative')} ұтуға болады.`
@@ -675,17 +827,19 @@ export const explain: Explain = {
 
   better: [
     (_s, { san, deeds }) =>
-      `Бұдан ${san === null ? 'жақсы жүріс бар' : `${san} жүрісі жақсы`} еді: ол ${doing(deeds)}.`,
+      san === null
+        ? `${cap(that(deeds))} жүріс іздеп көріңіз.`
+        : `Оның орнына ${san} жүрісі ${doing(deeds)}.`,
+    (_s, { san, deeds }) =>
+      san === null
+        ? `Бұдан жақсы жүріс бар еді: ол ${doing(deeds)}.`
+        : `${san} жүрісінен кейін ${would(deeds)}.`,
     (_s, { san, deeds }) => `${cap(theDeed(deeds))} дұрысырақ еді${colon(san)}.`,
     (_s, { san, deeds }) =>
       san === null
         ? `Мұнда ${that(deeds)} күштірек жүріс бар еді.`
-        : `${san} жүрісі күштірек еді: ол ${doing(deeds)}.`,
+        : `${san} жүрісі күштірек еді: ${would(deeds)}.`,
     (s, { san, deeds }) => `${Who(s.me, 'dative')} ${toDo(deeds)} болатын еді${colon(san)}.`,
-    (_s, { san, deeds }) =>
-      san === null
-        ? `${cap(that(deeds))} жүріс іздеп көріңіз.`
-        : `Оның орнына ${san} жүрісі ${doing(deeds)}.`,
     (_s, { san, deeds }) =>
       `${cap(theDeed(deeds))} қалай?${san === null ? '' : ` Ол үшін ${san} жүрісі бар.`}`,
     (_s, { san, deeds }) =>
@@ -693,14 +847,14 @@ export const explain: Explain = {
     (_s, { san, deeds }) =>
       san === null
         ? `Шахмат бағдарламасы ${that(deeds)} жүрісті көріп тұр.`
-        : `Шахмат бағдарламасы ${san} жүрісін қалайды: ол ${doing(deeds)}.`,
+        : `Шахмат бағдарламасы ${san} жүрісін қалайды: ${would(deeds)}.`,
     (_s, { san, deeds }) => `${cap(toDo(deeds))} ең қолайлы сәт еді${colon(san)}.`,
     (s, { san, deeds }) =>
       `${san === null ? 'Дұрыс жүріспен' : `${san} жүрісімен`} ${who(s.me, 'dative')} ${toDo(deeds)} болар еді.`,
     (_s, { san, deeds }) =>
       san === null
         ? `${cap(that(deeds))} жүрісті іздеу керек еді.`
-        : `Іздейтін жүріс — ${san}: ол ${doing(deeds)}.`,
+        : `Іздейтін жүріс — ${san}: ${would(deeds)}.`,
     (_s, { san, deeds }) => `Мұнда ${theDeed(deeds)} керек еді${colon(san)}.`,
   ],
   betterPlain: [
@@ -722,6 +876,12 @@ export const explain: Explain = {
         : `Шахмат бағдарламасы ${san} жүрісін таңдайды.`,
     (_s, { san }) =>
       san === null ? 'Тағы бір қараңыз: бұдан жақсы жүріс бар.' : `Дұрыс жүріс — ${san}.`,
+  ],
+  savesFromMate: [
+    (_s, { san }) => `Маттан ${san === null ? 'басқа' : san} жүрісі құтқарар еді.`,
+    (_s, { san }) => `${san === null ? 'Басқа' : san} жүрісі мат қаупін жояр еді.`,
+    (_s, { san }) => `${san === null ? 'Басқа' : san} жүрісінен кейін мат болмас еді.`,
+    (_s, { san }) => `Патшаны ${san === null ? 'басқа' : san} жүрісі қорғар еді.`,
   ],
   betterToCastle: [
     (_s, { san }) => `Рокировка жасаған дұрыс еді${colon(san)}.`,
@@ -795,10 +955,25 @@ export const explain: Explain = {
   ],
   swing: [
     (s, { from, to }) => `${cap(change(s.me, s.foe, from, to))}.`,
-    (s, { from, to }) => `Бұл — маңызды сәт: ${change(s.me, s.foe, from, to)}.`,
+    (s, { from, to }) => `Бұл — маңызды сәт: ${shift(s.me, s.foe, from, to)}.`,
     (s, { from, to }) =>
-      `${s.san} жүрісінен кейін көрініс басқа: ${change(s.me, s.foe, from, to)}.`,
-    (s, { from, to }) => `${s.san} жүрісінің құны: ${change(s.me, s.foe, from, to)}.`,
+      `${s.san} жүрісінен кейін ${from === to ? slipping(s.me, s.foe, from) : now(s.me, s.foe, to)}.`,
+    (s, { from, to }) => `${s.san} жүрісі жағдайды өзгертеді: ${shift(s.me, s.foe, from, to)}.`,
+    (s, { from, to }) =>
+      from === to || isBad(from)
+        ? null
+        : `${s.san} жүрісінің құны — ${from === 'level' ? 'теңдік' : to === 'better' ? 'артықшылықтың бір бөлігі' : 'артықшылық'}.`,
+  ],
+  answer: [
+    (s, { reply, from, to }) => `Бұған қарсы ${reply} бар: ${shift(s.me, s.foe, from, to)}.`,
+    (s, { reply, takes, from, to }) =>
+      `Күшті жауап — ${reply}${takes ? `, ол ${mine(s, takes, 'accusative')} алады` : ''}: ${shift(s.me, s.foe, from, to)}.`,
+    (s, { reply, from, to }) =>
+      `${s.san} жүрісі ${reply} жауабына жол береді: ${shift(s.me, s.foe, from, to)}.`,
+    (s, { reply, takes }) =>
+      `${Who(s.foe)} қалай жауап ${v(s.foe, 'бересіз', 'береді')}? ${reply}, бұл — күшті жүріс${takes ? `: ол ${mine(s, takes, 'accusative')} алады` : ''}.`,
+    (s, { reply, takes }) =>
+      `${s.san} жүрісі ${reply} жауабын ескермейді${takes ? `: ол ${mine(s, takes, 'accusative')} алады` : ''}.`,
   ],
   aim: [
     (_s, { san, next, isSoon, deed: done }) =>
@@ -823,6 +998,43 @@ export const explain: Explain = {
         : `${san} жүрісінен кейін күтетін нәрсе бар: ${next} жүрісі ${doing([done])}.`,
   ],
 
+  aimAfter: [
+    (_s, { san, reply, next, deed: done }) =>
+      san === null
+        ? `Үздік жүріс келесі жүрісті дайындайды, ал ол ${doing([done])}.`
+        : `${san} жүрісі жақсырақ еді: ${reply} болса, ${next} жүрісі ${doing([done])}.`,
+    (_s, { san, reply, next, deed: done }) =>
+      san === null
+        ? `Шахмат бағдарламасы екі жүріс алға есептейді: екіншісі ${doing([done])}.`
+        : `Шахмат бағдарламасы ${san} жүрісін жасап, ${reply} жүрісіне жауап дайындайды: ${next} жүрісі ${doing([done])}.`,
+    (_s, { san, reply, next, deed: done }) =>
+      san === null
+        ? `Үздік жүрістің жауабын елестетіңіз: содан кейін ${toDo([done])} болады.`
+        : `${san} жүрісі күштірек еді. ${reply} жүрісіне жауап — ${next}: ${would([done])}.`,
+    (_s, { san, reply, next, deed: done }) =>
+      san === null
+        ? `Бір жүрістен кейін ${toDo([done])} бола ма? Алғашқы қадам дәл қазір керек.`
+        : `${san} жүрісі алысқа қарайды: ${reply} болса, ${next} дайын, ${would([done])}.`,
+  ],
+  tooSoon: [
+    (s, { san }) =>
+      san === null
+        ? 'Ой дұрыс, бірақ алдымен басқа жүріс керек.'
+        : `${s.san} — дұрыс ой, бірақ алдымен ${san}.`,
+    (s, { san }) =>
+      san === null
+        ? `${s.san} жүрісінің де кезегі келеді. Оған дейін не істеу керек?`
+        : `Жүрістің реті маңызды: алдымен ${san}, ал ${s.san} — сәл кейін.`,
+    (s, { san }) =>
+      san === null
+        ? `${s.san} жүрісі сәл ерте жасалды: одан маңыздырақ іс бар.`
+        : `${s.san} жүрісі сәл ерте жасалды. Шахмат бағдарламасы ${san} жүрісінен бастап, соған келеді.`,
+    (_s, { san }) =>
+      san === null
+        ? 'Жоспар жақсы, реті басқа. Неден бастау керек?'
+        : `Жоспар жақсы, реті басқа: алдымен ${san} керек еді.`,
+  ],
+
   done: {
     castles: [
       () => 'Патша қауіпсіз жерге кетеді, ал тура ойынға қосылады.',
@@ -834,10 +1046,15 @@ export const explain: Explain = {
     takes: [
       (s, f) => `${Who(s.me)} ${on(f, 'accusative')} ${v(s.me, 'аласыз', 'алады')}.`,
       (s, f) =>
-        `${cap(moved(s))} ${f.square} шаршысында алады: онда енді ${theirs(s, f.piece)} жоқ.`,
+        f.isWon
+          ? `${cap(theirs(s, f.piece, 'accusative'))} ${who(s.me)} ұтып ${v(s.me, 'алдыңыз', 'алды')}: ${s.san}.`
+          : `${cap(moved(s))} ${on(f, 'accusative')} алады: енді ол тақтада жоқ.`,
       (s, f) =>
         `${cap(on(f, 'accusative'))} алуға болатын еді, ${who(s.me)} мұны ${v(s.me, 'байқадыңыз', 'байқады')}.`,
-      (_s, f) => `${cap(on(f))} тақтадан кетеді.`,
+      (_s, f) =>
+        f.isWon
+          ? `${cap(on(f, 'accusative'))} тегін алуға болды.`
+          : `${cap(on(f))} тақтадан кетеді.`,
       (s, f) => `${Who(s.foe, 'locative')} бір ${PIECE_CASES[f.piece].base} кем.`,
       (s, f) => `${s.san} жүрісі ${on(f, 'accusative')} алады.`,
       (_s, f) => `Көзден таса қалмады: ${on(f)}.`,
@@ -847,9 +1064,9 @@ export const explain: Explain = {
     'takes-back': [
       (s, f) =>
         `${Who(s.me)} ${f.square} шаршысында жауап ретінде тас ${v(s.me, 'аласыз', 'алады')}.`,
-      (s, f) => `Жауапсыз қалған жоқ: ${moved(s)} ${f.square} шаршысында алады.`,
+      (s, f) => `Жауапсыз қалған жоқ: ${moved(s)} ${f.square} шаршысында қайтарып алады.`,
       (s, f) =>
-        `${Who(s.foe)} ${f.square} шаршысында ${v(s.foe, 'алдыңыз', 'алды')}, ${who(s.me, 'also')} ${v(s.me, 'алдыңыз', 'алды')}.`,
+        `${Who(s.foe)} ${f.square} шаршысында тас ${v(s.foe, 'алдыңыз', 'алды')}, ${who(s.me)} қайтарып ${v(s.me, 'аласыз', 'алады')}.`,
       (s, f) => `${s.san} жүрісі ${f.square} шаршысында есеп айырысады.`,
       (s, f) => `${cap(moved(s))} ${f.square} шаршысында қарымтасын алады.`,
     ],
@@ -918,7 +1135,7 @@ export const explain: Explain = {
           : `${s.san} жүрісі патшаны қалқалайды, ол орнында қала алады.`,
       (s, f) =>
         f.how === 'king'
-          ? `Патша бара алатын шаршылардың ішінде ${s.to} — жақсысы.`
+          ? `Патша ${s.to} шаршысын таңдайды.`
           : `Патшаға қашудың керегі жоқ: ${moved(s)} шахтың жолын жабады.`,
       (_s, f) =>
         f.how === 'king' ? 'Шах артта қалды: патша кетті.' : 'Жолда кедергі тұр, енді шах жоқ.',
@@ -979,19 +1196,20 @@ export const explain: Explain = {
     checks: [
       (s) => `Шах: ${who(s.foe, 'dative')} алдымен соған жауап беру керек.`,
       (s) => `${s.san} — шах, ${who(s.foe, 'dative')} патшаны құтқару керек.`,
-      (s) =>
-        `${Who(s.me)} шах беріп, ойынды өз ${v(s.me, 'қолыңызда ұстайсыз', 'қолында ұстайды')}.`,
+      (s) => `Шахты елемей қоюға болмайды: ${who(s.foe, 'dative')} патшаны қорғау керек.`,
       (s) => `${cap(theirs(s, 'k', 'dative'))} тыным жоқ: шах.`,
       (s) => `Шах ${who(s.foe, 'dative')} көп таңдау қалдырмайды.`,
       (s) =>
         `Шах. ${Who(s.foe, 'genitive')} басқа ${v(s.foe, 'жоспарыңыз', 'жоспары')} күте тұрады.`,
     ],
     frees: [
-      (s, f) => `${cap(moved(s))} енді ${f.to} шаршыға жетеді, бұрын ${f.from} шаршыға жететін.`,
       (s, f) =>
-        `Жақсырақ орын: осы жерден ${moved(s, 'dative')} ${f.to} шаршы ашық, бұрын ${f.from} еді.`,
+        f.piece === 'n'
+          ? `${s.to} шаршысында ${moved(s)} ойынға жақынырақ.`
+          : `${cap(moved(s))} кеңге шығады.`,
+      (s) => `${s.to} шаршысында ${moved(s)} бұрынғыдан жақсырақ тұр.`,
       (s) => `${s.san} жүрісі ${moved(s, 'dative')} кеңістік береді.`,
-      (s, f) => `${cap(moved(s, 'dative'))} ${f.from} шаршы ғана ашық еді. Енді ${f.to}.`,
+      (s) => `${cap(moved(s, 'dative'))} тар еді. ${s.to} шаршысында орын кең.`,
       (s) => `${s.to} шаршысында ${moved(s, 'genitive')} мүмкіндігі бұрынғыдан көп.`,
     ],
     promotes: [
@@ -1004,15 +1222,19 @@ export const explain: Explain = {
       (s, f) => `${s.san} жүрісі ${on(f, 'dative')} қорғаушы береді.`,
       (s, f) => `${cap(on(f))} қорғаусыз тұрған еді. Енді оны ${moved(s)} қорғайды.`,
       (s, f) => `${cap(moved(s))} енді ${on(f, 'accusative')} күзетеді.`,
-      (_s, f) => `Шабуылды күтпей қорғаған жақсы: енді ${on(f)} қорғалған.`,
+      (_s, f) =>
+        f.wasAttacked ? null : `Шабуылды күтпей қорғаған жақсы: енді ${on(f)} қорғалған.`,
       (_s, f) => `${cap(on(f, 'genitive'))} қорғаушысы жоқ еді, енді бар.`,
     ],
     presses: [
       (s, f) => `${cap(moved(s))} енді ${on(f, 'dative')} қарап тұр.`,
       (s, f) => `${s.san} жүрісі ${on(f, 'dative')} қысым жасайды.`,
-      (s, f) => `Енді ${who(s.foe, 'dative')} ${on(f, 'genitive')} қорғанысын ұмытуға болмайды.`,
-      (_s, f) => `${cap(on(f))} қорғалған, енді ол қорғаныссыз қалмауы керек.`,
-      (s, f) => `Енді ${on(f, 'dative')} ${moved(s)} ${TOO[s.piece]} қарап тұр.`,
+      (s, f) =>
+        f.isLoose
+          ? null
+          : `Енді ${who(s.foe, 'dative')} ${on(f, 'genitive')} қорғанысын ұмытуға болмайды.`,
+      (_s, f) => (f.isLoose ? null : `${cap(on(f))} қорғалған, енді ол қорғаныссыз қалмауы керек.`),
+      (s, f) => `Енді ${on(f, 'dative')} ${moved(s)} ${too(s)} қарап тұр.`,
     ],
     'connects-rooks': [
       () => 'Туралар енді бірін-бірі көреді, әрқайсысы екіншісін қорғайды.',
@@ -1033,7 +1255,7 @@ export const explain: Explain = {
     (_s, { deeds }) => `Бұл жүріс не үшін керек? Ол ${doing(deeds)}.`,
     (s, { deeds }) =>
       `${Who(s.me)} ${s.san} жүрісін ${v(s.me, 'жасайсыз', 'жасайды')}: ол ${doing(deeds)}.`,
-    (_s, { deeds }) => `Қарауға жағымды: бұл жүріс ${doing(deeds)}.`,
+    (_s, { deeds }) => `Көңілге қонымды жүріс: ол ${doing(deeds)}.`,
     (s, { deeds }) => `${s.san} жүрісінің мәні мынада: ол ${doing(deeds)}.`,
     (_s, { deeds }) =>
       `${deeds.length > 1 ? 'Бір жүріспен екі іс' : 'Бұл жүрістің пайдасы бар'}: ол ${doing(deeds)}.`,
@@ -1051,16 +1273,59 @@ export const explain: Explain = {
     (_s, { next, deed: done }) =>
       `Бұл — жоспардың бір бөлігі. Келесі ${next} жүрісі ${doing([done])}.`,
   ],
+  nextAfter: [
+    (_s, { reply, next, deed: done }) => `${reply} жүрісіне жауап — ${next}: ол ${doing([done])}.`,
+    (s, { reply, next, deed: done }) =>
+      `Егер ${who(s.foe)} ${reply} деп жауап ${v(s.foe, 'берсеңіз', 'берсе')}, ${next} жүрісі ${doing([done])}.`,
+    (_s, { reply, next, deed: done }) =>
+      `${reply} жауабына бәрі дайын: ${next} жүрісі ${doing([done])}.`,
+    (_s, { reply, next, deed: done }) =>
+      `Ең күшті жауап — ${reply}, сонда ${next} жүрісі ${doing([done])}.`,
+    (_s, { reply, next, deed: done }) =>
+      `Ал ${reply} болса ше? Онда ${next} жүрісі ${doing([done])}.`,
+  ],
   state: [
     (s, { state }) => `Сабырлы жүріс: бұрынғыдай, ${stands(s.me, state)}.`,
-    (s, { state }) => (isBad(state) ? null : `Мұнда ештеңе берілген жоқ: ${stands(s.me, state)}.`),
+    (s, { state }) => `Үлкен өзгеріс жоқ: ${stands(s.me, state)}.`,
     (s, { state }) => `${s.san} жүрісі бәрін сол күйінде қалдырады: ${stands(s.me, state)}.`,
     (s, { state }) => `${cap(stands(s.me, state))}, бұл жүріс ештеңені өзгертпейді.`,
-    (s, { state }) => (isBad(state) ? null : `Мұнда асығудың керегі жоқ: ${stands(s.me, state)}.`),
-    (s, { state }) => `Тыныш жүріс. ${cap(stands(s.me, state))}, бәрі бұрынғыдай.`,
-    (s, { state }) => `${s.san} жүрісінен кейін көрініс өзгерген жоқ: ${stands(s.me, state)}.`,
     (s, { state }) =>
-      `${isBad(state) ? 'Бұдан нашарлаған жоқ' : 'Позиция берік'}: ${stands(s.me, state)}.`,
+      state === 'level' ? 'Теңдік сақталады.' : `Есеп сол қалпында: ${stands(s.me, state)}.`,
+    (s, { state }) => `${s.san} жүрісінен кейін көрініс өзгерген жоқ: ${stands(s.me, state)}.`,
+  ],
+  quiet: [
+    () => 'Салдары жоқ жүріс.',
+    (s) => `${s.san} жүрісі ештеңені бүлдірмейді.`,
+    () => 'Тыныш жүріс.',
+    () => 'Бұлай да болады.',
+    () => 'Баға өзгерген жоқ дерлік.',
+    (s) => (s.takes || s.piece === 'p' ? null : `${cap(moved(s))} тек орнын ауыстырды.`),
+    () => 'Жоғалған да, табылған да ештеңе жоқ.',
+    () => 'Кәдімгі жұмыс жүрісі.',
+  ],
+  givesAnyway: [
+    (s, { piece, got, line, isLost, isBare }) =>
+      `${got ? `${cap(theirs(s, got))} үшін ${gain(piece, (each) => mine(s, each, 'accusative'))} беру қымбат` : `Бұл жүріс ${gain(piece, (each) => mine(s, each, 'accusative'))} береді`}: ${row(line)}.${isBare ? '' : isLost ? ' Партия онсыз да жеңіліске жақын еді.' : ' Артықшылық бәрібір өте үлкен.'}`,
+    (s, { piece, line, isLost, isBare }) =>
+      `${cap(gain(piece, (each) => mine(s, each)))} кетеді: ${row(line)}.${isBare ? '' : isLost ? ' Партияны құтқару онсыз да қиын еді.' : ' Қалған күш жеңіске жетеді.'}`,
+    (s, { piece, line, isLost, isBare }) =>
+      `${s.san} жүрісінің құны — ${gain(piece, (each) => mine(s, each))}: ${row(line)}.${isBare ? '' : isLost ? ' Бұл партияның соңын өзгертпейді дерлік.' : ' Бұл жеңіске кедергі емес.'}`,
+    (s, { piece, line, isLost, isBare }) =>
+      `${row(line)}, сонда ${gain(piece, (each) => mine(s, each))} жоқ.${isBare ? '' : isLost ? ' Бәрі бұрын шешілген.' : ' Жеңіс бәрібір жақын.'}`,
+    (s, { piece, line, isLost, isBare }) =>
+      `${cap(gain(piece, (each) => mine(s, each, 'accusative')))} сақтап қалуға болатын еді: енді ${row(line)}.${isBare ? '' : isLost ? ' Бірақ бұл партияны құтқармас еді.' : ' Бірақ артықшылық онсыз да үлкен.'}`,
+  ],
+  missedAnyway: [
+    (s, { piece, san, then, isLost, isBare }) =>
+      `${cap(theirs(s, piece, 'accusative'))} ${then ? 'ұтуға' : 'алуға'} болатын еді${pair(san, then)}.${isBare ? '' : isLost ? ' Партия жеңіліске жақын болса да, мұны әрқашан іздеген жөн.' : ' Жеңіс онсыз да жақын.'}`,
+    (s, { piece, san, then, isLost, isBare }) =>
+      `${cap(theirs(s, piece))} аман қалды, ал оны ${then ? 'ұтуға' : 'алуға'} болатын еді${pair(san, then)}.${isBare ? '' : isLost ? ' Бұл ойынға қайта оралу мүмкіндігі еді.' : ' Солай одан да оңай болар еді.'}`,
+    (s, { piece, san, then, isBare }) =>
+      `${s.san} жүрісі ${theirs(s, piece, 'genitive')} жанынан өтіп кетті${pair(san, then)}.${isBare ? '' : ' Нәтиже сол, бірақ әдет маңызды.'}`,
+    (s, { piece, san, then }) =>
+      `Мұнда ең құндысы не еді? ${cap(theirs(s, piece))}${pair(san, then)}.`,
+    (s, { piece, san, then }) =>
+      `${Who(s.me)} ${theirs(s, piece, 'dative')} ${v(s.me, 'тимедіңіз', 'тимеді')}, ал оны ${then ? 'ұтуға' : 'алуға'} болатын еді${pair(san, then)}.`,
   ],
   mating: [
     (_s, { n }) => `Маттан енді құтылу мүмкін емес: ең көбі ${n}\u00A0жүріс қалды.`,
@@ -1069,6 +1334,18 @@ export const explain: Explain = {
     (s, { n }) => `${s.san} жүрісі патшаны шығармайды: ${inMoves(n)} мат.`,
     (s, { n }) => `${Who(s.foe)} тек уақыт соза ${v(s.foe, 'аласыз', 'алады')}: ${inMoves(n)} мат.`,
   ],
+  matingOffer: [
+    (s, { n, piece, reply, then, isForced }) =>
+      n === 1
+        ? `${cap(mine(s, piece))} берілді, ${isForced ? 'оны алмасқа болмайды' : 'бірақ оны алу қауіпті'}: ${reply} жүрісіне жауап — ${then}, мат.`
+        : `${cap(mine(s, piece))} ${inMoves(n)} мат қою үшін берілді: ${reply} жүрісіне жауап — ${then}.`,
+    (s, { n, piece, reply, then }) =>
+      `${Who(s.me)} патша үшін ${mine(s, piece, 'accusative')} құрбан ${v(s.me, 'етесіз', 'етеді')}: ${reply}, содан кейін ${then}, ${n === 1 ? 'мат' : `${inMoves(n)} мат`}.`,
+    (s, { n, piece, reply, then }) =>
+      `${cap(mine(s, piece, 'accusative'))} не үшін беру керек? ${reply} жүрісінен кейін ${then} бар, ${n === 1 ? 'бұл — мат' : `сонда ${inMoves(n)} мат`}.`,
+    (s, { n, piece, reply, then }) =>
+      `${s.san} жүрісі ${mine(s, piece, 'accusative')} шабуыл астына қояды, бұл — ең жақсы жол: ${reply}, сосын ${then}, ${n === 1 ? 'мат' : `${inMoves(n)} мат`}.`,
+  ],
   mated: [
     () => 'Маттан енді құтылу мүмкін емес.',
     (_s, { n }) => `Енді шығар жол жоқ: ${inMoves(n)} мат. Бұл жүріс оны кешіктіреді ғана.`,
@@ -1076,6 +1353,14 @@ export const explain: Explain = {
       `Қандай жүріс жасалса да, ${who(s.foe)} ${inMoves(n)} мат ${v(s.foe, 'қоясыз', 'қояды')}.`,
     (s) => `${Who(s.me, 'dative')} енді ешбір жүріс көмектеспейді: мат жақын.`,
     (_s, { n }) => `Патша торда: матқа дейін ең көбі ${n}\u00A0жүріс қалды.`,
+  ],
+  hastens: [
+    (_s, { n, was }) =>
+      `Мат жақындады: енді ${n}\u00A0жүріс қалды, ал ${was}\u00A0жүріс шыдауға болатын еді.`,
+    (s, { n }) => `${s.san} жүрісі партияның соңын тездетеді: ${inMoves(n)} мат.`,
+    (_s, { n, was }) => `Енді ${inMoves(n)} мат. Ең берік қорғаныс ${was}\u00A0жүріс шыдар еді.`,
+    (s, { n }) =>
+      `${cap(mine(s, 'k', 'dative'))} аз уақыт қалды: ${inMoves(n)} мат, ал ұзағырақ шыдауға болатын еді.`,
   ],
   only: [
     () => 'Қалған жүрістердің бәрі бұдан әлдеқайда нашар.',
@@ -1088,12 +1373,12 @@ export const explain: Explain = {
         worse: 'Басқа жүрістерден кейін бұдан да қиын болар еді.',
         lost: 'Қалғандары бұдан да нашар еді.',
       })[state],
-    () => 'Оны табу керек еді: басқа жүрістерден кейін көп нәрсе жоғалады.',
+    () => 'Бұл жүрісті табу керек еді: басқаларынан кейін көп нәрсе жоғалады.',
     () => 'Жақсы жүріс біреу ғана еді, ол — осы.',
     () => 'Мұнда қырағы көз керек: қалғаны әлдеқайда әлсіз.',
   ],
   touchBetter: [
-    (_s, { san, deeds }) => `${san} жүрісі сәл жақсырақ еді: ол ${doing(deeds)}.`,
+    (_s, { san, deeds }) => `${san} жүрісі сәл жақсырақ еді: ${would(deeds)}.`,
     (_s, { san, deeds }) => `Мұнда тағы бір нәрсе істеуге болатын еді, ${theDeed(deeds)}: ${san}.`,
     (_s, { san, deeds }) =>
       `Шахмат бағдарламасына ${san} жүрісі сәл көбірек ұнайды: ол ${doing(deeds)}.`,
@@ -1123,20 +1408,46 @@ export const explain: Explain = {
     gives: [
       (s, { gives, got }) =>
         `Бриллиант жүріс! ${Who(s.me)} ${got ? `${theirs(s, got)} үшін ` : ''}${mine(s, gives, 'accusative')} ${v(s.me, 'бересіз', 'береді')}.`,
-      (s, { gives }) =>
-        `Міне, нағыз құрбан ету: ${who(s.me)} ${mine(s, gives, 'accusative')} ${v(s.me, 'аямайсыз', 'аямайды')}. Бриллиант жүріс!`,
+      (s, { gives, got }) =>
+        `Міне, нағыз құрбан ету: ${who(s.me)} ${got ? `${theirs(s, got)} үшін ` : ''}${mine(s, gives, 'accusative')} ${v(s.me, 'аямайсыз', 'аямайды')}. Бриллиант жүріс!`,
       (s, { gives, got }) =>
         got
           ? `${cap(theirs(s, got))} үшін ${mine(s, gives, 'accusative')} беру керек пе? Иә, ${s.san} — бриллиант жүріс!`
-          : `${s.san} жүрісі ${mine(s, gives, 'accusative')} шабуыл астында қалдырады, бұл — бриллиант жүріс!`,
+          : `${s.san} жүрісі ${mine(s, gives, 'accusative')} береді, бұл — бриллиант жүріс!`,
+      (s, { gives, got }) =>
+        `${Who(s.me)} ${got ? `${theirs(s, got)} үшін ` : ''}${mine(s, gives, 'accusative')} әдейі ${v(s.me, 'бересіз', 'береді')}. Міне, бриллиант жүріс!`,
+    ],
+    offers: [
       (s, { gives }) =>
-        `${Who(s.me)} ${mine(s, gives, 'accusative')} әдейі ${v(s.me, 'бересіз', 'береді')}. Міне, бриллиант жүріс!`,
+        `Бриллиант жүріс! ${s.san} жүрісі ${mine(s, gives, 'accusative')} шабуыл астында қалдырады.`,
+      (s, { gives }) =>
+        `${Who(s.me)} ${mine(s, gives, 'accusative')} ${v(s.me, 'ұсынасыз', 'ұсынады')}: батылы барғаны алсын. Бриллиант жүріс!`,
+      (s, { gives }) =>
+        `${cap(mine(s, gives, 'accusative'))} алуға болады, сонда да ${s.san} — бриллиант жүріс!`,
+      (s, { gives }) =>
+        `${cap(mine(s, gives))} шабуыл астында, бұл әдейі жасалған. Міне, бриллиант жүріс!`,
     ],
     mate: [
       (_s, { n }) => `Енді қалай жүрсе де, ең көбі ${inMoves(n)} мат болады.`,
       (s, { n }) => `${cap(theirs(s, 'k'))} енді құтыла алмайды: ${inMoves(n)} мат.`,
       (s, { n }) => `Тасты алу да ${who(s.foe, 'dative')} көмектеспейді: ${inMoves(n)} мат.`,
       (_s, { n }) => `Сыйы — патшаның өзі: ${inMoves(n)} мат.`,
+    ],
+    punishes: [
+      (s, { gives, n }) => `${cap(mine(s, gives, 'accusative'))} алса, ${inMoves(n)} мат болады.`,
+      (s, { gives, n }) =>
+        `${cap(mine(s, gives, 'accusative'))} алған бірден ұтылады: ${inMoves(n)} мат.`,
+      (s, { gives, n }) =>
+        `${cap(mine(s, gives, 'dative'))} тимеген жөн: алса, ${who(s.foe, 'dative')} ${inMoves(n)} мат.`,
+      (_s, { n }) => `Бұл — тұзақ: тасты алғанға ${inMoves(n)} мат.`,
+    ],
+    declined: [
+      (s, { gives, reply }) =>
+        `Бірақ ${mine(s, gives, 'accusative')} алу тиімсіз: ең жақсы жауап — ${reply}.`,
+      (s, { gives, reply }) => `Ең күштісі — ${reply}, ал ${mine(s, gives, 'dative')} тимеген жөн.`,
+      (_s, { reply }) => `Мұнда ашкөздік зиян: шахмат бағдарламасы ${reply} деп жауап береді.`,
+      (s, { reply }) =>
+        `${Who(s.foe, 'dative')} бас тартуға тура келеді: ${reply} жүрісі тасты алғаннан жақсы.`,
     ],
     winsBack: [
       (s, { san, piece, isMore }) =>
@@ -1146,7 +1457,7 @@ export const explain: Explain = {
       (s, { san, piece }) =>
         `Бұл — қарызға ғана: кейін ${san} жүрісі ${theirs(s, piece, 'accusative')} алады.`,
       (s, { san, piece }) =>
-        `Себебін нұсқа көрсетеді: соңында ${san} жүрісі ${theirs(s, piece, 'accusative')} ұтады.`,
+        `Мәні кейін көрінеді: ${san} жүрісі ${theirs(s, piece, 'accusative')} ұтады.`,
     ],
     promotes: [
       (_s, { san }) => `Есесіне сарбаз өтеді: ${san}.`,
@@ -1165,11 +1476,34 @@ export const explain: Explain = {
     ],
     keeps: [
       (s, { state }) => `Бұл ақталады: ${stands(s.me, state)}.`,
-      (s, { state }) => `Тас азайды, бірақ бәрібір ${stands(s.me, state)}.`,
+      (s, { state, isBehind }) =>
+        isBehind ? `Тас азайды, бірақ бәрібір ${stands(s.me, state)}.` : null,
       (s, { state }) => `Қалған тастар өз ісін істейді: ${stands(s.me, state)}.`,
-      (s, { state }) => `Санасаңыз, бұл — шығын, ал тақтада олай емес: ${stands(s.me, state)}.`,
+      (s, { state, isBehind }) =>
+        isBehind ? `Санасаңыз, бұл — шығын, ал тақтада олай емес: ${stands(s.me, state)}.` : null,
     ],
   },
+  teaser: [
+    (s, { isError }) =>
+      isError
+        ? `${Who(s.me)} ${v(s.me, 'қателестіңіз', 'қателесті')}. Мұны ${who(s.foe)} қалай ${v(s.foe, 'пайдалана аласыз', 'пайдалана алады')}?`
+        : `Кезек — ${who(s.foe, 'turn')}. Мұнда ең күшті жүріс қайсы?`,
+    (s, { isError }) =>
+      isError
+        ? `${s.san} жүрісі ${who(s.foe, 'dative')} мүмкіндік береді. Әрі қарай өтпей тұрып, оны таба аласыз ба?`
+        : `Сәл тоқтаңыз: ${s.san} жүрісіне қалай жауап берер едіңіз?`,
+    (s) => `${s.san} жүрісінен кейін не өзгерді? Жауабын өзіңіз тапқан жөн.`,
+    (s, { isError }) =>
+      isError
+        ? 'Бұл — қате. Қандай қате екенін ең жақсы жауап көрсетеді: соны іздеңіз.'
+        : `${s.san} жүрісіне жақсы жауап бар. Көріп тұрсыз ба?`,
+    (_s, { isError }) =>
+      isError
+        ? 'Бұл жүрістің осал жері бар. Нені алуға болады, шахтар қайда апарады?'
+        : 'Енді қай тасты алуға немесе шах беруге болады, соны қараңыз.',
+    (s) =>
+      `Бұл — ${who(s.foe, 'genitive')} ${v(s.foe, 'сәтіңіз', 'сәті')}. ${s.san} жүрісінен кейін қай жүріс сұранып тұр?`,
+  ],
 
   tryBest: [
     (s) => `Осы позицияда шахмат бағдарламасы да ${s.san} жүрісін таңдайды.`,
@@ -1208,25 +1542,61 @@ export const explain: Explain = {
   ],
 
   tips: {
-    hanging: 'Жүрер алдында өзіңізден сұраңыз: енді не шабуыл астында?',
-    guard: 'Тас кетсе, қорғаныс та кетеді. Ол нені қорғап тұр еді?',
-    attacked: 'Сізге шабуыл жасалса, алдымен соны шешіңіз.',
-    count: 'Айырбас алдында санаңыз: соңғы болып кім алады?',
-    fork: 'Бір тас екі тасқа шабуыл жасайтын шаршыларды іздеңіз.',
-    'two-steps': 'Бір жүріс әрі қараңыз: жауаптан кейін не болады?',
-    captures: 'Жүріс таңдамас бұрын алуға болатын тастың бәрін қараңыз.',
-    'their-checks': 'Жүрер алдында қарсыластың шахтарын қараңыз.',
-    'your-checks': 'Алдымен барлық шахты қараңыз: бірі мат болуы мүмкін.',
-    tempo: 'Тасты қоймас бұрын ойланыңыз: оған не қауіп төндіреді?',
-    'early-queen': 'Алдымен аттар мен пілдер, содан кейін уәзір.',
-    develop: 'Дебютте әр жүрісте жаңа тас шығаруға тырысыңыз.',
-    'king-safety': 'Рокировканы ертерек жасаңыз: патшаға да, тураға да жақсы.',
-    pin: 'Патшаңызға баратын сызықтағы тас байланып қалуы мүмкін.',
-    centre: 'Дебютте орталық үшін күресіңіз: d4, e4, d5, e5.',
-    'passed-pawn': 'Өз өтетін сарбазыңыз жүрсін, қарсыластікін тоқтатыңыз.',
-    stalemate: 'Жеңіп тұрсаңыз, қарсыласта жүріс бар ма, соны тексеріңіз.',
-    'king-endgame': 'Эндшпильде патша — күшті тас: оны пайдаланыңыз.',
-    'rook-file': 'Тураларға сарбазсыз тік жолдар керек.',
+    hanging: [
+      'Жүрер алдында өзіңізден сұраңыз: енді не шабуыл астында?',
+      'Тасты қойдыңыз ба? Оны кім қорғайтынын тексеріңіз.',
+      'Қарсыластың әр жүрісінен кейін қорғаусыз тасыңызды іздеңіз.',
+    ],
+    guard: [
+      'Тас кетсе, қорғаныс та кетеді. Ол нені қорғап тұр еді?',
+      'Қорғаушыны жылжытпас бұрын оның нені күзететінін қараңыз.',
+    ],
+    attacked: [
+      'Сізге шабуыл жасалса, алдымен соны шешіңіз.',
+      'Қарсыластың соңғы жүрісі не қалайды? Содан бастаңыз.',
+    ],
+    cheaper: [
+      'Жүрер алдында өзіңізден сұраңыз: енді не шабуыл астында?',
+      'Қымбат тасты сарбаз не ат бақылайтын шаршыға қоймаңыз.',
+    ],
+    count: [
+      'Айырбас алдында санаңыз: соңғы болып кім алады?',
+      'Алдымен шабуылшы мен қорғаушыны санаңыз, сосын айырбастаңыз.',
+    ],
+    fork: ['Бір тас екі тасқа шабуыл жасайтын шаршыларды іздеңіз.'],
+    'two-steps': [
+      'Бір жүріс әрі қараңыз: жауаптан кейін не болады?',
+      'Алдымен ең жағымсыз жауапты елестетіңіз, сосын жүріңіз.',
+      'Алдымен қарсыластың шахтары мен соққылары, сосын өз ойыңыз.',
+    ],
+    captures: [
+      'Қарсылас жүрді. Ол енді нені қорғамайды?',
+      'Жүріс таңдамас бұрын алуға болатын тастың бәрін қараңыз.',
+      'Қарсыластың ешкім қорғамайтын тастарын іздеңіз.',
+      'Қарсыластың қай тасы қорғаусыз? Осы сұрақтан бастаңыз.',
+    ],
+    'their-checks': [
+      'Жүрер алдында қарсыластың шахтарын қараңыз.',
+      'Шах берілсе, патшаңыз қайда барады? Алдын ала тексеріңіз.',
+    ],
+    'your-checks': [
+      'Алдымен барлық шахты қараңыз: бірі мат болуы мүмкін.',
+      'Қарсыластың патшасы қысылды ма? Әр шахты соңына дейін қараңыз.',
+    ],
+    'quiet-mate': ['Мат әрқашан шахтан басталмайды: патшаның шаршыларын алыңыз.'],
+    tempo: ['Тасты қоймас бұрын ойланыңыз: оған не қауіп төндіреді?'],
+    'early-queen': ['Алдымен аттар мен пілдер, содан кейін уәзір.'],
+    develop: [
+      'Дебютте әр жүрісте жаңа тас шығаруға тырысыңыз.',
+      'Қалай жүрерді білмейсіз бе? Орнында тұрған тасты шығарыңыз.',
+    ],
+    'king-safety': ['Рокировканы ертерек жасаңыз: патшаға да, тураға да жақсы.'],
+    pin: ['Патшаңызға баратын сызықтағы тас байланып қалуы мүмкін.'],
+    centre: ['Дебютте орталық үшін күресіңіз: d4, e4, d5, e5.'],
+    'passed-pawn': ['Өз өтетін сарбазыңыз жүрсін, қарсыластікін тоқтатыңыз.'],
+    stalemate: ['Жеңіп тұрсаңыз, қарсыласта жүріс бар ма, соны тексеріңіз.'],
+    'king-endgame': ['Эндшпильде патша — күшті тас: оны пайдаланыңыз.'],
+    'rook-file': ['Тураларға сарбазсыз тік жолдар керек.'],
   },
 
   sum: {
@@ -1235,36 +1605,36 @@ export const explain: Explain = {
         ? 'Бұл партияда қате табылмады.'
         : `${Who(side)} бұл партияда қате жіберген ${v(side, 'жоқсыз', 'жоқ')}.`,
     onlySmall: (n) => `Үлкен қате жоқ, тек ${n}\u00A0кішкентай дәлсіздік бар.`,
-    cost: {
-      left: (move) => `Ең қымбатқа түскені — ${move}: бұл жүріс материал берді.`,
-      missed: (move) => `Ең қымбатқа түскені — ${move}: материал ұтуға болатын еді.`,
-      'mate-allowed': (move) => `Ең қымбатқа түскені — ${move}: одан кейін мат бар еді.`,
-      'mate-missed': (move) => `Ең қымбатқа түскені — ${move}: мұнда мат бар еді.`,
-      blow: (move) => `Ең қымбатқа түскені — ${move}: соққы бір жүріс кейін келді.`,
-      opening: (move) => `Ең қымбатқа түскені — ${move}, бұл әлі дебют болатын.`,
-      king: (move) => `Ең қымбатқа түскені — ${move}: патшаға қауіп көбейді.`,
-      pawns: (move) => `Ең қымбатқа түскені — ${move}: мәселе өтетін сарбазда еді.`,
-      other: (move) => `Ең қымбатқа түскені — ${move}.`,
-    },
+    cost: (move, why) => `Ең қымбатқа түскені — ${move}: ${reasonOf(why)}.`,
     often: {
-      left: (n) => `Ең жиі (${n}\u00A0рет) бір тасты жай ғана алуға болатын еді.`,
-      missed: (n) => `Ең жиі (${n}\u00A0рет) материал ұту мүмкіндігі өтіп кетті.`,
-      'mate-allowed': (n) => `Ең жиі (${n}\u00A0рет) матқа жол ашылды.`,
-      'mate-missed': (n) => `Ең жиі (${n}\u00A0рет) мат байқалмай қалды.`,
-      blow: (n) => `Ең жиі (${n}\u00A0рет) қауіп бір жүріс тереңде болды.`,
-      opening: (n) =>
-        `Ең жиі (${n}\u00A0рет) мәселе партияның басында болды: тастар, орталық, уақыт.`,
-      king: (n) => `Ең жиі (${n}\u00A0рет) мәселе патшаның қауіпсіздігінде болды.`,
-      pawns: (n) => `Ең жиі (${n}\u00A0рет) мәселе өтетін сарбаздарда болды.`,
+      left: ({ n, isMost, who: side }) =>
+        `${often(n, isMost)} ${side === 'both' ? 'тастар' : `${who(side, 'genitive')} ${v(side, 'тастарыңыз', 'тастары')}`} шабуыл астында қалды.`,
+      missed: ({ n, isMost, who: side }) =>
+        side === 'both'
+          ? `${often(n, isMost)} материал ұту мүмкіндігі байқалмай қалды.`
+          : `${often(n, isMost)} ${who(side)} материал ұтуға болатынын ${v(side, 'байқамадыңыз', 'байқамады')}.`,
+      'mate-allowed': ({ n, isMost, who: side }) =>
+        side === 'both'
+          ? `${often(n, isMost)} матқа жол ашылды.`
+          : `${often(n, isMost)} ${who(side)} матқа жол ${v(side, 'бердіңіз', 'берді')}.`,
+      'mate-missed': ({ n, isMost, who: side }) =>
+        side === 'both'
+          ? `${often(n, isMost)} мат байқалмай қалды.`
+          : `${often(n, isMost)} ${who(side)} өз ${v(side, 'матыңызды байқамадыңыз', 'матын байқамады')}.`,
+      blow: ({ n, isMost }) => `${often(n, isMost)} қауіп жауап жүрістің артында тұрды.`,
+      opening: ({ n, isMost }) =>
+        `${often(n, isMost)} мәселе партияның басында болды: тастар, орталық, уақыт.`,
+      king: ({ n, isMost }) => `${often(n, isMost)} мәселе патшаның қауіпсіздігінде болды.`,
+      pawns: ({ n, isMost }) => `${often(n, isMost)} мәселе өтетін сарбаздарда болды.`,
     },
-    superb: (n, move) =>
-      n === 1
-        ? `Партияның ең жақсы сәті — ${move}, бриллиант жүріс.`
-        : `Партияның ең жақсы сәттері — ${n}\u00A0бриллиант жүріс, біріншісі ${move}.`,
-    strong: (n, move) =>
-      n === 1
-        ? `Жақсы шыққаны: күшті жүріс ${move}.`
-        : `Жақсы шыққаны: ${n}\u00A0күшті жүріс, біріншісі ${move}.`,
+    superb: (named, more) =>
+      named.length === 1
+        ? `Партияның ең жақсы сәті — бриллиант жүріс ${named[0]}.`
+        : `Партияның ең жақсы сәттері — бриллиант жүрістер: ${andMore(named, more)}.`,
+    strong: (named, more) =>
+      named.length === 1
+        ? `Жақсы шыққаны — күшті жүріс ${named[0]}.`
+        : `Жақсы шыққаны — күшті жүрістер: ${andMore(named, more)}.`,
     share: (good, all) => `Үздік немесе соған жақын жүріс: ${good} (барлығы ${all}).`,
   },
 };

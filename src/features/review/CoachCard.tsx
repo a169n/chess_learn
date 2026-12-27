@@ -38,13 +38,15 @@ export interface CoachCardProps {
   learner: Color | null;
   /** The move is an error whose better move the learner may look for: it is not named. */
   hidesBetter: boolean;
+  /** The next move is a question whose answer this text would give away. */
+  teases: boolean;
   /** Whose moves are reviewed; `you` where they are the learner's own. */
   whose: Who | 'both';
   /** The evaluation after it. */
   score: Score | null;
   mode: Mode;
   /** The key moments of the reviewed side: errors, and good moves worth a stop. */
-  moments: { errors: number; good: number };
+  moments: { errors: number; strong: number; superb: number };
   /** The game has errors, so that some of its moves have the two buttons of an error. */
   hasErrors: boolean;
   /** Some moves of the game come with a rule to remember: the card keeps room for it. */
@@ -69,7 +71,7 @@ export function CoachCard(props: CoachCardProps) {
     `${moveNumberLabel(ply)}\u00A0${formatSan(san, notation)}`;
 
   let title: ReactNode = words.start;
-  let text: ReactNode = words.moments(moments.errors, moments.good, whose);
+  let text: ReactNode = words.moments(moments.errors, moments.strong, moments.superb, whose);
   let buttons: { label: string; onClick: () => void; main?: boolean }[] = [];
   const showLine = { label: words.showLine, onClick: props.onShowLine };
   const answer = { label: words.showAnswer, onClick: props.onShowLine };
@@ -92,7 +94,7 @@ export function CoachCard(props: CoachCardProps) {
         {score && <span className={styles.score}>{formatScore(score)}</span>}
       </>
     );
-    text = told && say(hidesBetter ? told.hidden : told.text);
+    text = told && say((props.teases && told.teaser) || (hidesBetter ? told.hidden : told.text));
     if (hasAnswer(move)) buttons = [hidesBetter ? answer : showLine, tryAgain];
   } else if (move && mode.kind === 'line') {
     title = words.lineTitle;
@@ -179,7 +181,7 @@ export function CoachCard(props: CoachCardProps) {
           ))}
         </div>
       )}
-      {moments.errors + moments.good > 0 && (
+      {moments.errors + moments.strong + moments.superb > 0 && (
         <Button
           fullWidth
           variant={waiting ? 'secondary' : 'primary'}

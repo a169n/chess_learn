@@ -122,7 +122,7 @@ export const review: typeof en = {
     brilliant: {
       question: 'Когда ход называют бриллиантовым?',
       answer:
-        'Блестящий, или бриллиантовый, ход (!!) нарочно отдаёт фигуру, остаётся при этом лучшим и\u00A0не ухудшает вашу позицию. В\u00A0партии, которая и\u00A0так выиграна, это не считается. Такие ходы редки: в\u00A0большинстве партий их нет.',
+        'Блестящий, или бриллиантовый, ход (!!) нарочно отдаёт фигуру, остаётся при этом лучшим и\u00A0не ухудшает вашу позицию. В\u00A0партии, которая и\u00A0так выиграна, это не считается, и\u00A0размен тоже. Такие ходы редки: в\u00A0большинстве партий их нет.',
     },
   },
 
@@ -135,7 +135,7 @@ export const review: typeof en = {
   coach: {
     name: 'Об этом ходе',
     start: 'Начало партии',
-    moments: (errors, good, whose) => {
+    moments: (errors, strong, superb, whose) => {
       const side = {
         you: 'У вас',
         opponent: 'У соперника',
@@ -143,16 +143,34 @@ export const review: typeof en = {
         b: 'У чёрных',
         both: 'В партии',
       }[whose];
+      const good = strong + superb;
       const n = errors + good;
-      const goodMoves = `${good}\u00A0${plural('ru', good, { one: 'сильный ход', few: 'сильных хода', many: 'сильных ходов', other: 'сильного хода' })}`;
-      const kinds = `${errors}\u00A0${plural('ru', errors, { one: 'ошибка', few: 'ошибки', many: 'ошибок', other: 'ошибки' })} и ${goodMoves}`;
+      const forms = (one: string, few: string, many: string, other: string) => ({
+        ...{ one, few, many, other },
+      });
+      const count = (each: number, words: ReturnType<typeof forms>) =>
+        each === 0 ? [] : [`${each}\u00A0${plural('ru', each, words)}`];
+      const goodMoves = [
+        ...count(strong, forms('сильный ход', 'сильных хода', 'сильных ходов', 'сильного хода')),
+        ...count(
+          superb,
+          forms(
+            'бриллиантовый ход',
+            'бриллиантовых хода',
+            'бриллиантовых ходов',
+            'бриллиантового хода',
+          ),
+        ),
+      ];
       if (errors === 0) {
         return tieShortWords(
-          `${side} ошибок не нашлось. ${good === 0 ? 'Пройдите по ходам и посмотрите, что удалось.' : `Зато есть ${goodMoves}: взгляните на них.`}`,
+          `${side} ошибок не нашлось. ${good === 0 ? 'Пройдите по ходам и посмотрите, что удалось.' : `Зато есть ${goodMoves.join(' и ')}: взгляните на ${good === 1 ? 'него' : 'них'}.`}`,
         );
       }
+      const kinds = [...count(errors, forms('ошибка', 'ошибки', 'ошибок', 'ошибки')), ...goodMoves];
+      const listed = `${kinds.slice(0, -1).join(', ')} и ${kinds.at(-1)}`;
       return tieShortWords(
-        `${side} ${n}\u00A0${plural('ru', n, { one: 'ключевой момент', few: 'ключевых момента', many: 'ключевых моментов', other: 'ключевого момента' })}${good === 0 ? '' : `: ${kinds}`}. Перейдите к первому или просто листайте ходы.`,
+        `${side} ${n}\u00A0${plural('ru', n, { one: 'ключевой момент', few: 'ключевых момента', many: 'ключевых моментов', other: 'ключевого момента' })}${good === 0 ? '' : `: ${listed}`}. Перейдите к первому или просто листайте ходы.`,
       );
     },
     remember: 'Запомните:',

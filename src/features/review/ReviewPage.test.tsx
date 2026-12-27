@@ -201,7 +201,7 @@ describe('what a learner takes away', () => {
     await review();
     await press('Black');
     const story = within(screen.getByTestId('review-story'));
-    expect(story.getByText(/^What cost most was 2….*gave material away\./)).toBeVisible();
+    expect(story.getByText(/^What cost most was 2….*gave away the queen\./)).toBeVisible();
     expect(story.getByRole('link', { name: /^Puzzles: / })).toHaveAttribute(
       'href',
       '/en/puzzles/?theme=hangingPiece',
@@ -248,7 +248,7 @@ describe('a brilliant move', () => {
     open();
     await paste(sacrifice);
     await screen.findByTestId('coach');
-    expect(said()).toContain('No mistakes were found here. Look at 1 strong move instead.');
+    expect(said()).toContain('No mistakes were found here. Look at 1 brilliant move instead.');
     const [first] = within(screen.getByRole('table')).getAllByRole('rowheader');
     expect(first).toHaveTextContent('Superb');
     await press('Next key moment');

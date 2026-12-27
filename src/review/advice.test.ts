@@ -26,6 +26,13 @@ test('the rule belongs to the kind of error', () => {
   );
   expect(tipFor(move([{ kind: 'better-move', san: 'a4' }]), false)).toBeNull();
   expect(tipFor(move([next]), true)).toBe('stalemate');
+  // A queen that a pawn can take was not traded, and there is nothing to count.
+  const loses: Fact = { kind: 'loses-material', piece: 'q', after: 'dxc7' };
+  expect(tipFor(move([loses]), false)).toBe('count');
+  expect(tipFor(move([{ ...loses, on: 'c7', by: ['p'] }]), false)).toBe('cheaper');
+  // A mate that begins with a quiet move is not found by looking at the checks.
+  expect(tipFor(move([{ kind: 'missed-mate', n: 4, san: 'Bxf5' }]), false)).toBe('quiet-mate');
+  expect(tipFor(move([{ kind: 'missed-mate', n: 4, san: 'Qg7+' }]), false)).toBe('your-checks');
 });
 
 test('the group belongs to the kind of error', () => {

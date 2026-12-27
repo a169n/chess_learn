@@ -2,7 +2,7 @@
 // file first. The number and the order of the frames are the same in every language. No-break
 // spaces after short words are put in where the text is used (`typeset`).
 import type { Color, PieceSymbol, Square } from '@/chess';
-import type { Explain, Speaker, State, Who } from '@/review/speech';
+import type { Explain, Speaker, State, Who, Why } from '@/review/speech';
 import type { Deed } from '@/review/types';
 import { plural } from '../plural';
 
@@ -55,6 +55,16 @@ export const PIECE_CASES: Record<
   },
 };
 
+/** The same as the subject: «ушли бы слоны». */
+const BOTH: Record<PieceSymbol, string> = {
+  k: 'короли',
+  q: 'ферзи',
+  r: 'ладьи',
+  b: 'слоны',
+  n: 'кони',
+  p: 'пешки',
+};
+
 /** Two pieces of a kind, as they are traded: «меняет слонов». */
 const TWO: Record<PieceSymbol, string> = {
   k: 'королей',
@@ -83,9 +93,9 @@ const gen = (piece: PieceSymbol) => PIECE_CASES[piece].genitive;
 const dat = (piece: PieceSymbol) => PIECE_CASES[piece].dative;
 const acc = (piece: PieceSymbol) => PIECE_CASES[piece].accusative;
 const ins = (piece: PieceSymbol) => PIECE_CASES[piece].instrumental;
-/** «конь на e5», «коня на e5» */
+/** «конь e5», «коня e5» */
 const on = ({ piece, square }: Target, form: Case = 'nominative') =>
-  `${PIECE_CASES[piece][form]} на ${square}`;
+  `${PIECE_CASES[piece][form]} ${square}`;
 
 // «Белые», «чёрные» and «вы» are plural, «соперник» is not, and the verbs go with them.
 const NAME: Record<Who, { nom: string; gen: string; dat: string }> = {
@@ -150,6 +160,8 @@ const moves = (n: number) =>
 const mateIn = (n: number) => `мат в ${moves(n)}`;
 const inMoves = (n: number) => `за ${moves(n)}`;
 
+const BY_MOVE: Record<number, string> = { 2: 'ко второму ходу', 3: 'к третьему ходу' };
+
 /** «2 раза», «5 раз» */
 const times = (n: number) =>
   `${n}\u00A0${plural('ru', n, { one: 'раз', few: 'раза', many: 'раз', other: 'раза' })}`;
@@ -168,94 +180,180 @@ const starting = (san: string | null) => (san === null ? '' : `, начиная 
 /** «Сxd4» or «Кxc7+, а затем gxf5» */
 const row = ([first, then]: string[]) => (then ? `${first}, а затем ${then}` : first);
 
+/** «: Сxd4», «: Кc7+, а затем Кxa8» */
+const pair = (san: string | null, then: string | null) =>
+  san === null ? '' : `: ${then ? row([san, then]) : san}`;
+
 const traded = ({ own, piece }: { own: PieceSymbol; piece: PieceSymbol }) =>
   own === piece ? TWO[own] : `${acc(own)} на ${acc(piece)}`;
 
 const list = (targets: Target[], form: Case = 'nominative', and = ' и ') =>
   targets.map((target) => on(target, form)).join(and);
 
-/** What a move does: «развивает фигуру», and what one can do: «развить фигуру». */
-function deed(done: Deed): [does: string, toDo: string] {
-  const verb = (does: string, toDo: string, rest: string): [string, string] => [
-    `${does} ${rest}`,
-    `${toDo} ${rest}`,
-  ];
+/**
+ * What a move does: «развивает фигуру», what one can do: «развить фигуру», and what would be so
+ * after it: «вышла бы ещё одна фигура».
+ */
+function deed(done: Deed): [does: string, toDo: string, would: string] {
+  const verb = (
+    does: string,
+    toDo: string,
+    rest: string,
+    would: string,
+  ): [string, string, string] => [`${does} ${rest}`, `${toDo} ${rest}`, would];
   switch (done.kind) {
     case 'castles':
-      return ['прячет короля рокировкой', 'сделать рокировку'];
+      return ['прячет короля рокировкой', 'сделать рокировку', 'король был бы в безопасности'];
     case 'other-taker':
-      return verb('берёт', 'взять', 'по-другому');
+      return verb('берёт', 'взять', 'по-другому', 'взятие было бы удачнее');
     case 'other-promotion':
     case 'promotes':
-      return verb('превращает', 'превратить', `пешку в ${acc(done.piece)}`);
-    case 'saves':
-      if (done.how === 'moves') return verb('уводит', 'увести', `${acc(done.piece)} из-под удара`);
-      return done.how === 'defends'
-        ? verb('защищает', 'защитить', on(done, 'accusative'))
-        : verb('спасает', 'спасти', on(done, 'accusative'));
+      return verb(
+        'превращает',
+        'превратить',
+        `пешку в ${acc(done.piece)}`,
+        `на доске ${g(done.piece, 'появился бы новый', 'появилась бы новая')} ${nom(done.piece)}`,
+      );
+    case 'saves': {
+      const { piece, how } = done;
+      if (how === 'moves') {
+        return verb(
+          'уводит',
+          'увести',
+          `${acc(piece)} из-под удара`,
+          `${nom(piece)} ${g(piece, 'ушёл', 'ушла')} бы из-под удара`,
+        );
+      }
+      const would = `${on(done)} ${g(piece, 'был', 'была')} бы ${how === 'defends' ? 'под защитой' : 'в безопасности'}`;
+      return how === 'defends'
+        ? verb('защищает', 'защитить', on(done, 'accusative'), would)
+        : verb('спасает', 'спасти', on(done, 'accusative'), would);
+    }
     case 'takes':
-      return verb('берёт', 'взять', on(done, 'accusative'));
+      return verb(
+        'берёт',
+        'взять',
+        on(done, 'accusative'),
+        `${on(done)} ${g(done.piece, 'ушёл', 'ушла')} бы с доски`,
+      );
     case 'takes-back':
-      return verb('отвечает', 'ответить', `взятием на ${done.square}`);
+      return verb(
+        'отвечает',
+        'ответить',
+        `взятием на ${done.square}`,
+        `взятие на ${done.square} не осталось бы без ответа`,
+      );
     case 'trades':
-      return verb('меняет', 'разменять', traded(done));
-    case 'attacks':
+      return verb(
+        'меняет',
+        'разменять',
+        traded(done),
+        done.own === done.piece
+          ? `с доски ушли бы ${BOTH[done.own]}`
+          : `${nom(done.own)} ${g(done.own, 'ушёл', 'ушла')} бы в обмен на ${acc(done.piece)}`,
+      );
+    case 'attacks': {
+      const [first, second] = done.targets;
       return verb(
         'нападает',
         'напасть',
-        `${done.targets.length > 1 ? 'сразу ' : ''}на ${list(done.targets, 'accusative')}`,
+        `${second ? 'сразу ' : ''}на ${list(done.targets, 'accusative')}`,
+        `под ударом ${second ? 'оказались бы' : g(first.piece, 'оказался бы', 'оказалась бы')} ${list(done.targets)}`,
       );
+    }
     case 'pins':
-      return verb('связывает', 'связать', on(done, 'accusative'));
+      return verb(
+        'связывает',
+        'связать',
+        on(done, 'accusative'),
+        `${on(done)} ${g(done.piece, 'попал', 'попала')} бы в связку`,
+      );
     case 'answers-check':
       return done.how === 'king'
-        ? verb('уводит', 'увести', 'короля от шаха')
-        : verb('закрывает', 'закрыть', 'короля от шаха');
+        ? verb('уводит', 'увести', 'короля от шаха', 'король ушёл бы от шаха')
+        : verb('закрывает', 'закрыть', 'короля от шаха', 'король был бы закрыт от шаха');
     case 'develops':
-      return verb('развивает', 'развить', 'фигуру');
+      return verb('развивает', 'развить', 'фигуру', 'вышла бы ещё одна фигура');
     case 'centre':
-      return verb('занимает', 'занять', 'центр пешкой');
+      return verb('занимает', 'занять', 'центр пешкой', 'пешка стояла бы в центре');
     case 'controls':
-      return verb('берёт', 'взять', `пешкой под контроль поле ${done.square}`);
+      return verb(
+        'берёт',
+        'взять',
+        `пешкой под контроль поле ${done.square}`,
+        `пешка держала бы поле ${done.square}`,
+      );
     case 'opens-way':
-      return verb('открывает', 'открыть', `дорогу ${on(done, 'dative')}`);
+      return verb(
+        'открывает',
+        'открыть',
+        `дорогу ${on(done, 'dative')}`,
+        `у ${on(done, 'genitive')} появилась бы дорога`,
+      );
     case 'pushes-passed':
-      return verb('двигает', 'двинуть', 'вперёд проходную пешку');
+      return verb(
+        'двигает',
+        'двинуть',
+        'вперёд проходную пешку',
+        'проходная пешка шагнула бы вперёд',
+      );
     case 'stops-pawn':
-      return verb('останавливает', 'остановить', `проходную пешку на ${done.square}`);
+      return verb(
+        'останавливает',
+        'остановить',
+        `проходную пешку ${done.square}`,
+        `проходная пешка ${done.square} дальше бы не прошла`,
+      );
     case 'nears-pawn':
-      return verb('приближает', 'приблизить', `короля к проходной пешке на ${done.square}`);
+      return verb(
+        'приближает',
+        'приблизить',
+        `короля к проходной пешке ${done.square}`,
+        `король был бы ближе к проходной пешке ${done.square}`,
+      );
     case 'king-to-centre':
-      return verb('ведёт', 'повести', 'короля ближе к центру');
-    case 'rook-to-file':
-      return verb(
-        'ставит',
-        'поставить',
-        done.isOpen ? 'ладью на открытую линию' : 'ладью на линию, где нет своих пешек',
-      );
+      return verb('ведёт', 'повести', 'короля ближе к центру', 'король был бы ближе к центру');
+    case 'rook-to-file': {
+      const line = done.isOpen ? 'открытую линию' : 'линию, где нет своих пешек';
+      return verb('ставит', 'поставить', `ладью на ${line}`, `ладья встала бы на ${line}`);
+    }
     case 'checks':
-      return verb('даёт', 'дать', 'шах');
+      return verb('даёт', 'дать', 'шах', 'на доске был бы шах');
     case 'frees':
-      return verb(
-        'даёт',
-        'дать',
-        `${dat(done.piece)} больше полей (${done.to} вместо ${done.from})`,
-      );
+      return done.piece === 'n'
+        ? verb('ставит', 'поставить', 'коня поближе к делу', 'конь стоял бы ближе к делу')
+        : verb(
+            'выводит',
+            'вывести',
+            `${acc(done.piece)} на простор`,
+            `у ${gen(done.piece)} было бы больше простора`,
+          );
     case 'prevents':
-      return verb('не допускает', 'не допустить', done.san);
+      return verb('не допускает', 'не допустить', done.san, `${done.san} было бы невозможно`);
     case 'guards':
-      return verb('защищает', 'защитить', on(done, 'accusative'));
+      return verb(
+        'защищает',
+        'защитить',
+        on(done, 'accusative'),
+        `${on(done)} ${g(done.piece, 'был', 'была')} бы под защитой`,
+      );
     case 'presses':
-      return verb('давит', 'надавить', `на ${on(done, 'accusative')}`);
+      return verb(
+        'давит',
+        'надавить',
+        `на ${on(done, 'accusative')}`,
+        `${on(done)} ${g(done.piece, 'был', 'была')} бы под давлением`,
+      );
     case 'connects-rooks':
-      return verb('соединяет', 'соединить', 'ладьи');
+      return verb('соединяет', 'соединить', 'ладьи', 'ладьи защищали бы друг друга');
     case 'gives-air':
-      return verb('открывает', 'открыть', 'королю форточку');
+      return verb('открывает', 'открыть', 'королю форточку', 'у короля была бы форточка');
   }
 }
 
 const doing = (deeds: Deed[]) => deeds.map((done) => deed(done)[0]).join(' и ');
 const toDo = (deeds: Deed[]) => deeds.map((done) => deed(done)[1]).join(' и ');
+const would = (deeds: Deed[]) => deeds.map((done) => deed(done)[2]).join(' и ');
 
 /** How the game stands for a side, as half a sentence. */
 const stands = (side: Who, state: State) =>
@@ -279,26 +377,45 @@ const stood = (side: Who, state: State) =>
 const isBad = (state: State) => state === 'worse' || state === 'lost';
 
 /** The state a move leads to, behind the one it began with. */
-const NOW: Record<State, string> = {
-  winning: 'победа всё ещё близка',
-  better: 'перевес уже не тот',
-  level: 'игра равная',
-  worse: 'лучше стоит другая сторона',
-  lost: 'партия почти проиграна',
+const now = (me: Who, foe: Who, state: State) =>
+  ({
+    winning: 'победа всё ещё близка',
+    better: `перевес у ${NAME[me].gen} уже не тот`,
+    level: 'всё поровну',
+    worse: `лучше ${v(foe, 'стоите', 'стоят', 'стоит')} ${who(foe)}`,
+    lost: `${who(foe)} ${v(foe, 'близки', 'близки', 'близок')} к победе`,
+  })[state];
+
+/** The same as something that has happened: to an advantage, and to whom it goes. */
+const shift = (me: Who, foe: Who, from: State, to: State) => {
+  if (from === to) return slipping(me, foe, from);
+  switch (to) {
+    case 'winning':
+    case 'better':
+      return `от перевеса у ${NAME[me].gen} остаётся только часть`;
+    case 'level':
+      return `перевеса у ${NAME[me].gen} больше нет`;
+    case 'worse':
+      return `перевес переходит к ${NAME[foe].dat}`;
+    case 'lost':
+      return `партия склоняется в ${favour(foe)}`;
+  }
 };
+
+const favour = (side: Who) => (side === 'you' ? 'вашу пользу' : `пользу ${NAME[side].gen}`);
 
 /** The same state on both sides of the move, only less of it. */
 const slipping = (me: Who, foe: Who, state: State) =>
   ({
     winning: `перевес у ${NAME[me].gen} большой, но стал меньше`,
     better: `перевеса у ${NAME[me].gen} стало меньше`,
-    level: `чаша весов качнулась в ${foe === 'you' ? 'вашу сторону' : `сторону ${NAME[foe].gen}`}`,
+    level: `игра чуть склонилась в ${favour(foe)}`,
     worse: `${NAME[me].dat} становится ещё труднее`,
     lost: `у ${NAME[me].gen} остаётся всё меньше надежд`,
   })[state];
 
 const change = (me: Who, foe: Who, from: State, to: State) =>
-  from === to ? slipping(me, foe, from) : `${stood(me, from)}, а теперь ${NOW[to]}`;
+  from === to ? slipping(me, foe, from) : `${stood(me, from)}, а теперь ${now(me, foe, to)}`;
 
 /** What `attacks`: the piece on a square, or the one that has just moved. */
 const hit = (piece: PieceSymbol, square: Square | null) =>
@@ -306,6 +423,44 @@ const hit = (piece: PieceSymbol, square: Square | null) =>
 
 const another = (piece: PieceSymbol, isOtherKind: boolean) =>
   `${isOtherKind ? '' : g(piece, 'другим ', 'другой ')}${ins(piece)}`;
+
+/** «Чаще всего (3 раза)», «Дважды» */
+const often = (n: number, isMost: boolean) =>
+  isMost ? `Чаще всего (${times(n)})` : n === 2 ? 'Дважды' : cap(times(n));
+
+/** «13. Лxd7 и 16. Фb8+», «13. Лxd7, 16. Фb8+ и ещё 2» */
+const andMore = (named: string[], more: number) =>
+  more > 0 ? `${named.join(', ')} и ещё ${more}` : named.join(' и ');
+
+/** Why a move was the dearest of the game. */
+function reasonOf(why: Why): string {
+  switch (why.kind) {
+    case 'lost':
+      return `он отдал ${accGain(why.piece)}`;
+    case 'missed':
+      return `здесь можно было выиграть ${accGain(why.piece)}`;
+    case 'blow':
+      return why.isSoon
+        ? `ходом позже ${accGain(why.piece)} уже не спасти`
+        : `через несколько ходов он стоил ${genGain(why.piece)}`;
+    case 'mate-allowed':
+      return `после него был ${mateIn(why.n)}`;
+    case 'mate-missed':
+      return `здесь был ${mateIn(why.n)}`;
+    case 'opening':
+      return 'дело было ещё в дебюте';
+    case 'king':
+      return 'королю стало опаснее';
+    case 'pawns':
+      return 'дело было в проходной пешке';
+    case 'answer':
+      return `на него есть сильный ответ ${why.reply}`;
+    case 'turned':
+      if (why.to === 'winning' || why.to === 'better') return 'от перевеса осталась только часть';
+      if (why.to === 'level') return 'после него игра пошла на равных';
+      return `перевес перешёл к ${NAME[why.foe].dat}`;
+  }
+}
 
 export const explain: Explain = {
   checkmate: [
@@ -359,8 +514,8 @@ export const explain: Explain = {
   ],
   missedMate: [
     (s, { n, san }) => `У ${NAME[s.me].gen} был ${mateWith(n, san)}.`,
-    (_s, { n, san }) => `Партию можно было закончить, был ${mateWith(n, san)}.`,
-    (s, { n, san }) => `${cap(theirs(s, 'k'))} уже попался, был ${mateWith(n, san)}.`,
+    (_s, { n, san }) => `Партию можно было закончить. Был ${mateWith(n, san)}.`,
+    (s, { n, san }) => `${cap(theirs(s, 'k'))} уже попался в сеть, и был ${mateWith(n, san)}.`,
     (_s, { n, san }) => `Здесь был ${mateWith(n, san)}.`,
     (s, { n, san }) => `${s.san} проходит мимо главного шанса партии. Был ${mateWith(n, san)}.`,
   ],
@@ -425,6 +580,20 @@ export const explain: Explain = {
     (_s, { piece, reply }) =>
       `Защита есть, а безопасности нет: ${reply} выигрывает ${acc(piece)} за что-то подешевле.`,
   ],
+  walksInto: [
+    (_s, { piece, square, by, reply }) =>
+      by.length > 1
+        ? `На ${square} ${acc(piece)} берут и ${nom(by[0])}, и ${nom(by[1])}: ${reply}.`
+        : `На ${square} ${acc(piece)} берёт ${nom(by[0])}: ${reply}.`,
+    (s, { piece, square, by, reply }) =>
+      `${cap(mine(s, piece))} ${g(piece, 'встал', 'встала')} под удар ${gen(by[0])}: на ${square} ${g(piece, 'его', 'её')} ждёт ${reply}.`,
+    (s, { piece, by, reply }) =>
+      `${reply}, и ${gen(piece)} нет, а ${v(s.foe, 'рискуете вы', 'рискуют', 'рискует')} ${s.foe === 'you' ? '' : `${who(s.foe)} `}только ${ins(by[0])}.`,
+    (_s, { piece, square, by }) =>
+      `Поле ${square} бьёт ${nom(by[0])}, и ${dat(piece)} там не место.`,
+    (_s, { piece, by, reply }) =>
+      `${cap(nom(by[0]))} дешевле ${gen(piece)}, поэтому ${reply} выгодно при любой защите.`,
+  ],
   losesPawn: [
     (s, { reply }) =>
       `После ${s.san} ${who(s.foe)} ${v(s.foe, 'отвечаете', 'отвечают', 'отвечает')} ${reply}: ${who(s.me)} ${v(s.me, 'теряете', 'теряют', 'теряет')} пешку.`,
@@ -482,7 +651,7 @@ export const explain: Explain = {
     (s, { piece, n, line }) =>
       n === 1
         ? `${s.san} отдаёт ${accGain(piece)}: ${line[0]}.`
-        : `Всё начинается с ${line[0]}, а через ${moves(n)} ${NAME[s.me].dat} уже не хватает ${genGain(piece)}.`,
+        : `Всё начинается с ${line[0]}, а ${BY_MOVE[n] ?? `за ${moves(n)}`} ${NAME[s.me].dat} уже не хватает ${genGain(piece)}.`,
     (s, { piece, n, line }) =>
       `Теперь у ${NAME[s.foe].gen} есть ${line[0]}, и ${n === 1 ? '' : `через ${moves(n)} `}${accGain(piece)} не спасти.`,
   ],
@@ -502,8 +671,8 @@ export const explain: Explain = {
       `${reply} нападает на ${hit(piece, square)}, и следующий ход уходит на спасение.`,
     (s, { reply, piece, square }) =>
       `${cap(hit(piece, square))} можно гонять: ходом ${reply} ${who(s.foe)} ${v(s.foe, 'выигрываете', 'выигрывают', 'выигрывает')} время.`,
-    (s, { reply, piece, square }) =>
-      `Кто теперь нападёт на ${hit(piece, square)}? ${reply}, и ${NAME[s.me].dat} снова придётся ${g(piece, 'им', 'ею')} ходить.`,
+    (_s, { reply, piece, square }) =>
+      `Кто теперь нападёт на ${hit(piece, square)}? ${reply}, и ${dat(piece)} снова придётся уходить.`,
     (s, { reply, piece, square }) =>
       `${reply} с нападением на ${hit(piece, square)}: ${NAME[s.foe].dat} полезный ход, ${NAME[s.me].dat} потерянный.`,
   ],
@@ -590,7 +759,7 @@ export const explain: Explain = {
     (s, { piece, san }) =>
       san === null
         ? `Здесь был лёгкий выигрыш материала: ${prey(s, piece)}.`
-        : `Материал выигрывало ${san}: этот ход берёт ${prey(s, piece, 'accusative')}.`,
+        : `Материал выигрывало ${san}, взятие ${prey(s, piece, 'genitive')}.`,
     (s, { piece, san }) =>
       `${s.san} не трогает ${prey(s, piece, 'accusative')}, хотя ${g(piece, 'его', 'её')} можно было взять${san === null ? '' : ` ходом ${san}`}.`,
     (s, { piece, san }) =>
@@ -647,32 +816,27 @@ export const explain: Explain = {
 
   better: [
     (_s, { san, deeds }) =>
-      `${san === null ? 'Был ход лучше: он' : `Лучше было ${san}: этот ход`} ${doing(deeds)}.`,
-    (_s, { san, deeds }) => `Лучше было ${toDo(deeds)}${colon(san)}.`,
-    (_s, { san, deeds }) =>
-      san === null
-        ? `Здесь было кое-что посильнее: ход, который ${doing(deeds)}.`
-        : `Сильнее было ${san}: этот ход ${doing(deeds)}.`,
-    (s, { san, deeds }) => `${Who(s.me)} ${was(s.me, 'могли', 'мог')} ${toDo(deeds)}${colon(san)}.`,
-    (_s, { san, deeds }) =>
       san === null
         ? `Поищите ход, который ${doing(deeds)}.`
         : `Вместо этого ${san} ${doing(deeds)}.`,
     (_s, { san, deeds }) =>
+      `${san === null ? 'Есть ход, после которого' : `После ${san}`} ${would(deeds)}.`,
+    (_s, { san, deeds }) => `Лучше было ${toDo(deeds)}${colon(san)}.`,
+    (_s, { san, deeds }) =>
+      `${san === null ? 'Здесь было кое-что посильнее' : `Сильнее было ${san}`}: ${would(deeds)}.`,
+    (s, { san, deeds }) => `${Who(s.me)} ${was(s.me, 'могли', 'мог')} ${toDo(deeds)}${colon(san)}.`,
+    (_s, { san, deeds }) =>
       `Почему бы не ${toDo(deeds)}?${san === null ? '' : ` Для этого есть ${san}.`}`,
     (_s, { san, deeds }) =>
-      `${san === null ? 'Другой ход' : san} даёт больше: ${san === null ? 'он' : 'этот ход'} ${doing(deeds)}.`,
+      `Больше ${san === null ? 'давал другой ход' : `давало ${san}`}: ${would(deeds)}.`,
     (_s, { san, deeds }) =>
       san === null
         ? `Движок видит ход, который ${doing(deeds)}.`
-        : `Движок предпочитает ${san}: этот ход ${doing(deeds)}.`,
+        : `Движок предпочитает ${san}: так ${would(deeds)}.`,
     (_s, { san, deeds }) => `Самое время было ${toDo(deeds)}${colon(san)}.`,
     (s, { san, deeds }) =>
       `${san === null ? 'Верным ходом' : `Ходом ${san}`} ${who(s.me)} ${was(s.me, 'могли', 'мог')} бы ${toDo(deeds)}.`,
-    (_s, { san, deeds }) =>
-      san === null
-        ? `Искать стоило ход, который ${doing(deeds)}.`
-        : `Искать стоило ${san}: этот ход ${doing(deeds)}.`,
+    (_s, { san, deeds }) => `${san === null ? 'С верным ходом' : `С ${san}`} ${would(deeds)}.`,
     (_s, { san, deeds }) => `Здесь стоило ${toDo(deeds)}${colon(san)}.`,
   ],
   betterPlain: [
@@ -686,6 +850,12 @@ export const explain: Explain = {
     (_s, { san }) => (san === null ? 'У движка другая идея. Какая?' : `Движок выбирает ${san}.`),
     (_s, { san }) =>
       san === null ? 'Посмотрите ещё раз: есть ход лучше.' : `Правильный ход — ${san}.`,
+  ],
+  savesFromMate: [
+    (_s, { san }) => `От мата спасало ${san ?? 'только одно'}.`,
+    (_s, { san }) => `${san ?? 'Другой ход'} убирало угрозу мата.`,
+    (_s, { san }) => `После ${san ?? 'другого хода'} мата не было бы.`,
+    (_s, { san }) => `Короля выручало ${san ?? 'другое'}.`,
   ],
   betterToCastle: [
     (_s, { san }) => `Лучше была рокировка${colon(san)}.`,
@@ -759,15 +929,32 @@ export const explain: Explain = {
   ],
   swing: [
     (s, { from, to }) => `${cap(change(s.me, s.foe, from, to))}.`,
-    (s, { from, to }) => `Это важный момент: ${change(s.me, s.foe, from, to)}.`,
-    (s, { from, to }) => `После ${s.san} картина другая: ${change(s.me, s.foe, from, to)}.`,
-    (s, { from, to }) => `Цена хода ${s.san}: ${change(s.me, s.foe, from, to)}.`,
+    (s, { from, to }) => `Это важный момент: ${shift(s.me, s.foe, from, to)}.`,
+    (s, { from, to }) =>
+      from === to
+        ? `После ${s.san} ${slipping(s.me, s.foe, from)}.`
+        : `После ${s.san} ${now(s.me, s.foe, to)}.`,
+    (s, { from, to }) => `${s.san} меняет дело: ${shift(s.me, s.foe, from, to)}.`,
+    (s, { from, to }) =>
+      from === to || isBad(from)
+        ? null
+        : `Цена хода ${s.san} — ${from === 'level' ? 'равновесие' : to === 'better' ? 'часть перевеса' : 'перевес'}.`,
+  ],
+  answer: [
+    (s, { reply, from, to }) => `На это есть ${reply}, и ${shift(s.me, s.foe, from, to)}.`,
+    (s, { reply, takes, from, to }) =>
+      `Сильный ответ — ${reply}${takes ? ` со взятием ${gen(takes)}` : ''}: ${shift(s.me, s.foe, from, to)}.`,
+    (s, { reply, from, to }) => `${s.san} допускает ${reply}, и ${shift(s.me, s.foe, from, to)}.`,
+    (s, { reply, takes }) =>
+      `Что ответ${s.foe === 'you' ? 'ите вы' : s.foe === 'opponent' ? 'ит соперник' : `ят ${who(s.foe)}`}? ${reply}, и это сильный ход${takes ? `: он берёт ${acc(takes)}` : ''}.`,
+    (s, { reply, takes }) =>
+      `${s.san} не учитывает ответ ${reply}${takes ? `: он берёт ${acc(takes)}` : ''}.`,
   ],
   aim: [
     (_s, { san, next, isSoon, deed: done }) =>
       san === null
         ? `У лучшего хода есть продолжение: оно ${doing([done])}.`
-        : `Идея хода ${san}: ${isSoon ? 'следом' : 'чуть позже'} ${next}, и этот ход ${doing([done])}.`,
+        : `Идея хода ${san} в том, что ${isSoon ? 'следом' : 'чуть позже'} ${next} ${doing([done])}.`,
     (_s, { san, next, isSoon, deed: done }) =>
       san === null
         ? `Здесь был план: сначала ход получше, а ${isSoon ? 'следующий' : 'один из следующих'} ${doing([done])}.`
@@ -775,15 +962,51 @@ export const explain: Explain = {
     (_s, { san, next, isSoon, deed: done }) =>
       san === null
         ? `Движок думает дальше: ${isSoon ? 'его следующий ход' : 'его вариант'} ${doing([done])}.`
-        : `Движок играет ${san}, а ${isSoon ? 'затем' : 'вскоре'} ${next}: этот ход ${doing([done])}.`,
+        : `Движок играет ${san}, а ${isSoon ? 'затем' : 'вскоре'} и ${next}: так ${would([done])}.`,
     (_s, { san, next, isSoon, deed: done }) =>
       san === null
         ? `Подумайте ${isSoon ? 'на два хода' : 'на несколько ходов'} вперёд: как ${toDo([done])}?`
-        : `Лучше было ${san} с прицелом на ${next}: ${isSoon ? 'этот ход' : 'чуть позже он'} ${doing([done])}.`,
+        : `Лучше было ${san} с прицелом на ${next}: ${would([done])}.`,
     (_s, { san, next, isSoon, deed: done }) =>
       san === null
         ? `Лучший вариант ${isSoon ? 'вскоре' : 'в конце концов'} ${doing([done])}.`
         : `После ${san} есть чего ждать: ${next} ${doing([done])}.`,
+  ],
+  aimAfter: [
+    (_s, { san, reply, next, deed: done }) =>
+      san === null
+        ? `Лучший ход готовит следующий, и тот ${doing([done])}.`
+        : `Лучше было ${san}: если ${reply}, то ${next} ${doing([done])}.`,
+    (_s, { san, reply, next, deed: done }) =>
+      san === null
+        ? `Движок считает на два хода вперёд: второй из них ${doing([done])}.`
+        : `Движок играет ${san} и держит в запасе ответ на ${reply}: ${next} ${doing([done])}.`,
+    (_s, { san, reply, next, deed: done }) =>
+      san === null
+        ? `Представьте ответ на лучший ход: после него можно ${toDo([done])}.`
+        : `Сильнее было ${san}. На ${reply} последует ${next}: так ${would([done])}.`,
+    (_s, { san, reply, next, deed: done }) =>
+      san === null
+        ? `Как ${toDo([done])} через ход? Первый шаг нужен сейчас.`
+        : `${san} смотрит дальше: на ${reply} уже готово ${next}, и ${would([done])}.`,
+  ],
+  tooSoon: [
+    (s, { san }) =>
+      san === null
+        ? 'Мысль верная, но сначала нужен другой ход.'
+        : `${s.san} — верная мысль, но сначала ${san}.`,
+    (s, { san }) =>
+      san === null
+        ? `До ${s.san} ещё дойдёт. Что нужно сделать раньше?`
+        : `Порядок ходов важен: сначала ${san}, а ${s.san} чуть позже.`,
+    (s, { san }) =>
+      san === null
+        ? `${s.san} сыграно чуть рано: есть дело поважнее.`
+        : `${s.san} сыграно чуть рано. Движок начинает с ${san} и приходит к тому же.`,
+    (_s, { san }) =>
+      san === null
+        ? 'План хорош, порядок не тот. С чего начать?'
+        : `План хорош, порядок не тот: начинать стоило с ${san}.`,
   ],
 
   done: {
@@ -797,10 +1020,15 @@ export const explain: Explain = {
     takes: [
       (s, f) => `${Who(s.me)} ${v(s.me, 'берёте', 'берут', 'берёт')} ${on(f, 'accusative')}.`,
       (s, f) =>
-        `${cap(nom(s.piece))} бьёт на ${f.square}, и ${theirs(s, f.piece, 'genitive')} там больше нет.`,
+        f.isWon
+          ? `${cap(prey(s, f.piece))} ${s.me === 'you' ? g(f.piece, 'ваш', 'ваша') : g(f.piece, 'взят', 'взята')}: ${s.san}.`
+          : `${cap(nom(s.piece))} бьёт на ${f.square}, и ${theirs(s, f.piece, 'genitive')} там больше нет.`,
       (s, f) =>
-        `${cap(theirs(s, f.piece, 'accusative'))} на ${f.square} можно было взять, и ${who(s.me)} это ${was(s.me, 'заметили', 'заметил')}.`,
-      (_s, f) => `${cap(on(f))} уходит с доски.`,
+        `${cap(on(f, 'accusative'))} можно было взять, и ${who(s.me)} это ${was(s.me, 'заметили', 'заметил')}.`,
+      (s, f) =>
+        f.isWon
+          ? `Чистый выигрыш: ${on(f)} достаётся ${NAME[s.me].dat}.`
+          : `${cap(on(f))} уходит с доски.`,
       (s, f) => `У ${NAME[s.foe].gen} ${g(f.piece, 'одним', 'одной')} ${ins(f.piece)} меньше.`,
       (s, f) => `${s.san} забирает ${on(f, 'accusative')}.`,
       (_s, f) => `Взятие, которое стоило увидеть: ${on(f)}.`,
@@ -810,7 +1038,8 @@ export const explain: Explain = {
     'takes-back': [
       (s, f) => `${Who(s.me)} ${v(s.me, 'берёте', 'берут', 'берёт')} в ответ на ${f.square}.`,
       (s, f) => `Без ответа не осталось: ${nom(s.piece)} бьёт на ${f.square}.`,
-      (s, f) => `${Who(s.foe)} ${was(s.foe, 'взяли', 'взял')} на ${f.square}, и ${who(s.me)} тоже.`,
+      (s, f) =>
+        `${Who(s.foe)} ${was(s.foe, 'взяли', 'взял')} на ${f.square}, ${who(s.me)} ${v(s.me, 'берёте', 'берут', 'берёт')} в ответ.`,
       (s, f) => `${s.san} сводит счёты на ${f.square}.`,
       (s, f) => `${cap(nom(s.piece))} берёт своё на ${f.square}.`,
     ],
@@ -881,7 +1110,7 @@ export const explain: Explain = {
           : `${s.san} прикрывает короля, и он остаётся на месте.`,
       (s, f) =>
         f.how === 'king'
-          ? `Из полей, что есть у короля, ${s.to} — хорошее.`
+          ? `Король выбирает поле ${s.to}.`
           : `Королю не нужно бежать: ${nom(s.piece)} принимает шах на себя.`,
       (_s, f) =>
         f.how === 'king' ? 'Шах позади: король ушёл.' : 'Преграда на пути, и шаха больше нет.',
@@ -919,7 +1148,7 @@ export const explain: Explain = {
         left > 1
           ? `Ещё ${left}\u00A0${plural('ru', left, { one: 'шаг', few: 'шага', many: 'шагов', other: 'шага' })}, и пешка станет ферзём.`
           : 'Ещё шаг, и пешка станет ферзём.',
-      (s) => `Проходная пешка рвётся вперёд, и ${s.san} её не держит.`,
+      (s) => `Ход за ходом проходная ближе к цели: теперь она на ${s.to}.`,
       (s) => `${cap(NAME[s.foe].dat)} нельзя спускать глаз с пешки на ${s.to}.`,
       (s) => `Пешка уже на ${s.to}, и последняя горизонталь ближе.`,
     ],
@@ -947,16 +1176,20 @@ export const explain: Explain = {
     checks: [
       (s) => `Шах: сначала ${NAME[s.foe].dat} придётся ответить на него.`,
       (s) => `${s.san} — шах, и ${NAME[s.foe].dat} нужно спасать короля.`,
-      (s) => `Шахом ${who(s.me)} ${v(s.me, 'держите', 'держат', 'держит')} инициативу.`,
+      (s) =>
+        `На шах нельзя не ответить: ${who(s.foe)} ${v(s.foe, 'защищаете', 'защищают', 'защищает')} короля.`,
       (s) => `${cap(theirs(s, 'k', 'dative'))} нет покоя: шах.`,
       (s) => `Шах почти не оставляет ${NAME[s.foe].dat} выбора.`,
-      (s) => `Шах. Всё, что ${was(s.foe, 'задумали', 'задумал')} ${who(s.foe)}, подождёт.`,
+      (s) => `Шах. Всё, что ${who(s.foe)} ${was(s.foe, 'задумали', 'задумал')}, подождёт.`,
     ],
     frees: [
-      (_s, f) => `${cap(nom(f.piece))} теперь достаёт ${upTo(f.to)}, а раньше — ${upTo(f.from)}.`,
-      (_s, f) => `Место лучше прежнего: отсюда у ${gen(f.piece)} ${fields(f.to)}, а не ${f.from}.`,
+      (s, f) =>
+        f.piece === 'n'
+          ? `На ${s.to} конь ближе к делу, чем раньше.`
+          : `${cap(nom(f.piece))} выходит на простор.`,
+      (s, f) => `На ${s.to} ${nom(f.piece)} стоит заметно лучше прежнего.`,
       (s, f) => `${s.san} даёт ${dat(f.piece)} простор.`,
-      (_s, f) => `У ${gen(f.piece)} было ${fields(f.from)}. Теперь ${f.to}.`,
+      (s, f) => `${cap(dat(f.piece))} было тесно. На ${s.to} есть где развернуться.`,
       (s, f) => `На ${s.to} у ${gen(f.piece)} больше работы, чем раньше.`,
     ],
     promotes: [
@@ -970,15 +1203,18 @@ export const explain: Explain = {
       (s, f) =>
         `${cap(on(f))} ${g(f.piece, 'стоял', 'стояла')} без защиты. Теперь ${g(f.piece, 'его', 'её')} прикрывает ${nom(s.piece)}.`,
       (s, f) => `${cap(nom(s.piece))} теперь присматривает за ${on(f, 'instrumental')}.`,
-      (_s, f) => `Лучше до нападения, чем после: ${on(f)} под защитой.`,
+      (_s, f) => (f.wasAttacked ? null : `Лучше до нападения, чем после: ${on(f)} под защитой.`),
       (_s, f) => `У ${on(f, 'genitive')} не было защитника, теперь есть.`,
     ],
     presses: [
       (s, f) => `${cap(nom(s.piece))} теперь смотрит на ${on(f, 'accusative')}.`,
       (s, f) => `${s.san} давит на ${on(f, 'accusative')}.`,
-      (s, f) => `Теперь ${NAME[s.foe].dat} нельзя забывать о защите ${on(f, 'genitive')}.`,
-      (_s, f) => `${cap(on(f))} под защитой, и теперь без неё нельзя.`,
-      (s, f) => `На ${on(f, 'accusative')} смотрит ещё и ${nom(s.piece)}.`,
+      (s, f) =>
+        f.isLoose
+          ? null
+          : `Теперь ${NAME[s.foe].dat} нельзя забывать о защите ${on(f, 'genitive')}.`,
+      (_s, f) => (f.isLoose ? null : `${cap(on(f))} под защитой, и теперь без неё нельзя.`),
+      (s, f) => `${cap(nom(s.piece))} берёт ${on(f, 'accusative')} на заметку.`,
     ],
     'connects-rooks': [
       () => 'Ладьи теперь видят друг друга, и каждая защищает другую.',
@@ -998,32 +1234,73 @@ export const explain: Explain = {
     (_s, { deeds }) => `Полезный ход: он ${doing(deeds)}.`,
     (_s, { deeds }) => `Зачем этот ход? Он ${doing(deeds)}.`,
     (s, { deeds }) =>
-      `${Who(s.me)} ${v(s.me, 'играете', 'играют', 'играет')} ${s.san}: этот ход ${doing(deeds)}.`,
+      `${Who(s.me)} ${v(s.me, 'играете', 'играют', 'играет')} ${s.san}. Ход ${doing(deeds)}.`,
     (_s, { deeds }) => `Приятно посмотреть: ход ${doing(deeds)}.`,
     (s, { deeds }) => `Смысл хода ${s.san} в том, что он ${doing(deeds)}.`,
     (_s, { deeds }) =>
       `${deeds.length > 1 ? 'Одним ходом два дела: он' : 'Ход с пользой: он'} ${doing(deeds)}.`,
-    (s, { deeds }) => `${s.san} сыграно не просто так: этот ход ${doing(deeds)}.`,
+    (s, { deeds }) => `${s.san} сыграно не просто так: ход ${doing(deeds)}.`,
   ],
   next: [
     (_s, { next, deed: done }) => `Продолжение уже готово: ${next} ${doing([done])}.`,
-    (s, { next, deed: done }) => `Сначала ${s.san}, а следом ${next}: этот ход ${doing([done])}.`,
-    (_s, { next, deed: done }) => `Движок продолжил бы ${next}: этот ход ${doing([done])}.`,
+    (s, { next, deed: done }) => `Сначала ${s.san}, а следом ${next} ${doing([done])}.`,
+    (_s, { next, deed: done }) => `Движок продолжил бы так: ${next} ${doing([done])}.`,
     (_s, { next, deed: done }) => `Ход подходит к тому, что дальше: ${next} ${doing([done])}.`,
     (s, { next, deed: done }) =>
       `После этого ${who(s.me)} ${v(s.me, 'можете', 'могут', 'может')} ${toDo([done])}: ${next}.`,
     (_s, { next, deed: done }) => `Это часть плана. Следующий ход, ${next}, ${doing([done])}.`,
   ],
+  nextAfter: [
+    (_s, { reply, next, deed: done }) => `На ${reply} последует ${next}: ход ${doing([done])}.`,
+    (s, { reply, next, deed: done }) =>
+      `Если ${who(s.foe)} ${v(s.foe, 'ответите', 'ответят', 'ответит')} ${reply}, то ${next} ${doing([done])}.`,
+    (_s, { reply, next, deed: done }) => `К ответу ${reply} всё готово: ${next} ${doing([done])}.`,
+    (_s, { reply, next, deed: done }) =>
+      `Самый сильный ответ — ${reply}, и тогда ${next} ${doing([done])}.`,
+    (_s, { reply, next, deed: done }) => `А что на ${reply}? Тогда ${next} ${doing([done])}.`,
+  ],
   state: [
     (s, { state }) => `Спокойный ход: ${stands(s.me, state)}, как и раньше.`,
-    (s, { state }) => (isBad(state) ? null : `Здесь ничего не отдано: ${stands(s.me, state)}.`),
+    (s, { state }) => `По-крупному ничего не изменилось: ${stands(s.me, state)}.`,
     (s, { state }) => `${s.san} оставляет всё как было: ${stands(s.me, state)}.`,
     (s, { state }) => `${cap(stands(s.me, state))}, и этот ход ничего не меняет.`,
-    (s, { state }) => (isBad(state) ? null : `Фейерверк здесь не нужен: ${stands(s.me, state)}.`),
-    (s, { state }) => `Тихий ход. ${cap(stands(s.me, state))}, и всё осталось по-прежнему.`,
-    (s, { state }) => `После ${s.san} картина та же: ${stands(s.me, state)}.`,
     (s, { state }) =>
-      `${isBad(state) ? 'Хуже не стало' : 'Позиция держится'}: ${stands(s.me, state)}.`,
+      state === 'level' ? 'Равновесие держится.' : `Счёт прежний: ${stands(s.me, state)}.`,
+    (s, { state }) => `После ${s.san} картина та же: ${stands(s.me, state)}.`,
+  ],
+  quiet: [
+    () => 'Ход без последствий.',
+    (s) => `${s.san} ничего не портит.`,
+    () => 'Тихий ход.',
+    () => 'Можно и так.',
+    () => 'Оценка почти не сдвинулась.',
+    (s) => (s.takes || s.piece === 'p' ? null : `${cap(nom(s.piece))} меняет место, и только.`),
+    () => 'Ничего не потеряно и ничего не найдено.',
+    () => 'Обычный рабочий ход.',
+  ],
+  givesAnyway: [
+    (_s, { piece, got, line, isLost, isBare }) =>
+      `${got ? `${cap(accGain(piece))} за ${acc(got)} — дорого` : `Это отдаёт ${accGain(piece)}`}: ${row(line)}.${isBare ? '' : isLost ? ' Партия и так была проиграна.' : ' Перевес всё равно огромный.'}`,
+    (_s, { piece, line, isLost, isBare }) =>
+      `${cap(nomGain(piece))} уходит: ${row(line)}.${isBare ? '' : isLost ? ' Спасти партию было уже трудно.' : ' Запас такой, что хватит и без этого.'}`,
+    (s, { piece, line, isLost, isBare }) =>
+      `${s.san} стоит ${genGain(piece)}: ${row(line)}.${isBare ? '' : isLost ? ' На исход это почти не влияет.' : ' На победу это почти не влияет.'}`,
+    (s, { piece, line, isLost, isBare }) =>
+      `${row(line)}, и ${piece ? `${mine(s, piece)} ${g(piece, 'потерян', 'потеряна')}` : 'материал потерян'}.${isBare ? '' : isLost ? ' Всё решилось раньше.' : ' Выигрыш от этого не уходит.'}`,
+    (_s, { piece, line, isLost, isBare }) =>
+      `${cap(accGain(piece))} можно было и сохранить: теперь ${row(line)}.${isBare ? '' : isLost ? ' Правда, партию это уже не спасло бы.' : ' Но и так перевес велик.'}`,
+  ],
+  missedAnyway: [
+    (_s, { piece, san, then, isLost, isBare }) =>
+      `${cap(acc(piece))} можно было ${then ? 'выиграть' : 'забрать'}${pair(san, then)}.${isBare ? '' : isLost ? ' Партия уже была проиграна, но искать такое стоит всегда.' : ' Победа близка и без этого.'}`,
+    (s, { piece, san, then, isLost, isBare }) =>
+      `${cap(theirs(s, piece))} ${g(piece, 'уцелел', 'уцелела')}, а зря${pair(san, then)}.${isBare ? '' : isLost ? ' Это был шанс вернуться в игру.' : ' Так было бы ещё проще.'}`,
+    (s, { piece, san, then, isBare }) =>
+      `${s.san} проходит мимо ${theirs(s, piece, 'genitive')}${pair(san, then)}.${isBare ? '' : ' Исход прежний, а привычка важна.'}`,
+    (s, { piece, san, then }) =>
+      `Что здесь было самым ценным? ${cap(theirs(s, piece))}${pair(san, then)}.`,
+    (s, { piece, san, then }) =>
+      `${Who(s.me)} ${was(s.me, 'оставили', 'оставил')} ${acc(piece)} в покое, а ${g(piece, 'он', 'она')} ${then ? g(piece, 'выигрывался', 'выигрывалась') : g(piece, 'был', 'была') + ' под боем'}${pair(san, then)}.`,
   ],
   mating: [
     (_s, { n }) => `Мата уже не избежать: осталось не больше чем ${moves(n)}.`,
@@ -1033,6 +1310,18 @@ export const explain: Explain = {
     (s, { n }) =>
       `${Who(s.foe)} ${v(s.foe, 'можете', 'могут', 'может')} только тянуть время: ${mateIn(n)}.`,
   ],
+  matingOffer: [
+    (_s, { n, piece, reply, then, isForced }) =>
+      n === 1
+        ? `${cap(nom(piece))} ${g(piece, 'отдан', 'отдана')}, ${isForced ? `и взять ${g(piece, 'его', 'её')} придётся` : `но брать ${g(piece, 'его', 'её')} нельзя`}: на ${reply} следует ${then} мат.`
+        : `${cap(nom(piece))} ${g(piece, 'отдан', 'отдана')} ради мата в ${moves(n)}: на ${reply} последует ${then}.`,
+    (s, { n, piece, reply, then }) =>
+      `${Who(s.me)} ${v(s.me, 'жертвуете', 'жертвуют', 'жертвует')} ${acc(piece)} ради короля: ${reply}, и ${then}${n === 1 ? ' ставит мат' : ` ведёт к мату, осталось ${moves(n)}`}.`,
+    (_s, { n, piece, reply, then }) =>
+      `Зачем отдавать ${acc(piece)}? После ${reply} есть ${then}${n === 1 ? ', и это мат' : `, и скоро мат: ${moves(n)}`}.`,
+    (s, { n, piece, reply, then }) =>
+      `${s.san} ставит ${acc(piece)} под бой, и это лучший путь: ${reply}, потом ${then}${n === 1 ? ', мат' : `, всего ${moves(n)} до мата`}.`,
+  ],
   mated: [
     () => 'Мата уже не избежать.',
     (_s, { n }) => `Выхода больше нет: ${mateIn(n)}. Этот ход лишь оттягивает его.`,
@@ -1040,6 +1329,14 @@ export const explain: Explain = {
       `${Who(s.foe)} ${v(s.foe, 'ставите', 'ставят', 'ставит')} ${mateIn(n)} при любой игре.`,
     (s) => `${cap(NAME[s.me].dat)} уже не поможет ни один ход: мат близко.`,
     (_s, { n }) => `Король в сети: до мата не больше чем ${moves(n)}.`,
+  ],
+  hastens: [
+    (_s, { n, was: had }) =>
+      `Мат стал ближе: теперь ${moves(n)}, а продержаться можно было ${moves(had)}.`,
+    (s, { n }) => `${s.san} ускоряет развязку: ${mateIn(n)}.`,
+    (_s, { n, was: had }) => `Теперь ${mateIn(n)}. Самая упорная защита держалась ${moves(had)}.`,
+    (s, { n }) =>
+      `${cap(mine(s, 'k', 'dative'))} осталось недолго: ${mateIn(n)}, а можно было дольше.`,
   ],
   only: [
     () => 'Все остальные ходы заметно слабее.',
@@ -1052,21 +1349,21 @@ export const explain: Explain = {
         worse: 'С другими ходами было бы ещё труднее.',
         lost: 'Остальное было ещё хуже.',
       })[state],
-    () => 'Его нужно было найти: другие ходы многое отдают.',
+    () => 'Этот ход нужно было найти: другие многое отдают.',
     () => 'Хороший ход был один, и вот он.',
     () => 'Тут нужен острый глаз: остальное намного слабее.',
   ],
   touchBetter: [
-    (_s, { san, deeds }) => `Чуть лучше было ${san}: этот ход ${doing(deeds)}.`,
+    (_s, { san, deeds }) => `Чуть лучше было ${san}: ${would(deeds)}.`,
     (_s, { san, deeds }) => `Можно было и ${toDo(deeds)}: ${san}.`,
-    (_s, { san, deeds }) => `Движку чуть больше нравится ${san}: этот ход ${doing(deeds)}.`,
+    (_s, { san, deeds }) => `Движку чуть больше нравится ${san}: ход ${doing(deeds)}.`,
     (_s, { san, deeds }) => `Был и другой ход, ${san}: он ${doing(deeds)}.`,
   ],
   wonButMissedMate: [
     (s, { n, san }) =>
       `${Who(s.me)} по-прежнему ${v(s.me, 'выигрываете', 'выигрывают', 'выигрывает')}, но был ${mateWith(n, san)}.`,
     (_s, { n, san }) => `Победа никуда не делась. Быстрее был ${mateWith(n, san)}.`,
-    (_s, { n, san }) => `Этого хватает, хотя закончить можно было раньше, был ${mateWith(n, san)}.`,
+    (_s, { n, san }) => `Этого хватает, хотя закончить можно было раньше. Был ${mateWith(n, san)}.`,
     (s, { n, san }) => `${s.san} тоже выигрывает, только дольше. Был ${mateWith(n, san)}.`,
   ],
   lostAndAllowsMate: [
@@ -1082,14 +1379,21 @@ export const explain: Explain = {
     gives: [
       (s, { gives, got }) =>
         `Бриллиантовый ход! ${Who(s.me)} ${v(s.me, 'отдаёте', 'отдают', 'отдаёт')} ${acc(gives)}${got ? ` за ${acc(got)}` : ''}.`,
-      (s, { gives }) =>
-        `Жертва, и какая: ${who(s.me)} ${v(s.me, 'расстаётесь', 'расстаются', 'расстаётся')} ${gives === 'b' ? 'со' : 'с'} ${ins(gives)}. Бриллиантовый ход!`,
+      (s, { gives, got }) =>
+        `Жертва, и какая: ${who(s.me)} ${v(s.me, 'расстаётесь', 'расстаются', 'расстаётся')} ${gives === 'b' ? 'со' : 'с'} ${ins(gives)}${got ? ` за ${acc(got)}` : ''}. Бриллиантовый ход!`,
       (s, { gives, got }) =>
         got
           ? `${cap(acc(gives))} за ${acc(got)}? Да, и ${s.san} — бриллиантовый ход!`
-          : `${s.san} оставляет ${acc(gives)} под боем, и это бриллиантовый ход!`,
+          : `${s.san} отдаёт ${acc(gives)}, и это бриллиантовый ход!`,
+      (s, { gives, got }) =>
+        `${Who(s.me)} ${v(s.me, 'отдаёте', 'отдают', 'отдаёт')} ${acc(gives)}${got ? ` за ${acc(got)}` : ''} нарочно. Вот он, бриллиантовый ход!`,
+    ],
+    offers: [
+      (s, { gives }) => `Бриллиантовый ход! ${s.san} оставляет ${acc(gives)} под боем.`,
       (s, { gives }) =>
-        `${Who(s.me)} ${v(s.me, 'отдаёте', 'отдают', 'отдаёт')} ${acc(gives)} нарочно. Вот он, бриллиантовый ход!`,
+        `${Who(s.me)} ${v(s.me, 'предлагаете', 'предлагают', 'предлагает')} ${acc(gives)}: берите, если не страшно. Бриллиантовый ход!`,
+      (s, { gives }) => `${cap(acc(gives))} можно взять, и всё же ${s.san} — бриллиантовый ход!`,
+      (_s, { gives }) => `${cap(nom(gives))} под боем, и так задумано. Вот он, бриллиантовый ход!`,
     ],
     mate: [
       (_s, { n }) => `Что бы теперь ни сыграли, мат будет самое позднее через ${moves(n)}.`,
@@ -1097,13 +1401,27 @@ export const explain: Explain = {
       (s, { n }) => `И взятие ${NAME[s.foe].dat} не помогает: ${mateIn(n)}.`,
       (_s, { n }) => `Награда — сам король: ${mateIn(n)}.`,
     ],
+    punishes: [
+      (_s, { gives, n }) => `Если взять ${acc(gives)}, будет ${mateIn(n)}.`,
+      (_s, { gives, n }) => `Взятие ${gen(gives)} проигрывает сразу: ${mateIn(n)}.`,
+      (s, { gives, n }) =>
+        `${cap(gen(gives))} лучше не трогать: за это ${NAME[s.foe].dat} ${mateIn(n)}.`,
+      (_s, { n }) => `Это ловушка: кто берёт, тот получает ${mateIn(n)}.`,
+    ],
+    declined: [
+      (_s, { gives, reply }) => `Но брать ${acc(gives)} не стоит: лучший ответ — ${reply}.`,
+      (_s, { gives, reply }) => `Сильнее всего ${reply}, а ${acc(gives)} лучше не брать.`,
+      (_s, { reply }) => `Жадность здесь вредна: движок отвечает ${reply}.`,
+      (s, { reply }) =>
+        `${cap(NAME[s.foe].dat)} приходится отказаться: ${reply} лучше, чем взятие.`,
+    ],
     winsBack: [
       (_s, { san, piece, isMore }) =>
         `Затем ${san} забирает ${acc(piece)}, и ${isMore ? 'возвращается больше, чем было отдано' : 'материал возвращается'}.`,
       (s, { san, piece, isMore }) =>
         `Своё ${who(s.me)} ${v(s.me, 'вернёте', 'вернут', 'вернёт')} ходом ${san}: ${nom(piece)}${isMore ? ', а всего даже больше' : ''}.`,
       (_s, { san, piece }) => `Это только взаймы: позже ${san} забирает ${acc(piece)}.`,
-      (_s, { san, piece }) => `Вариант показывает зачем: в конце ${san} выигрывает ${acc(piece)}.`,
+      (_s, { san, piece }) => `Зачем это нужно, видно дальше: ${san} выигрывает ${acc(piece)}.`,
     ],
     promotes: [
       (_s, { san }) => `Взамен проходит пешка: ${san}.`,
@@ -1121,11 +1439,34 @@ export const explain: Explain = {
     ],
     keeps: [
       (s, { state }) => `И это работает: ${stands(s.me, state)}.`,
-      (s, { state }) => `Фигур меньше, и всё равно ${stands(s.me, state)}.`,
+      (s, { state, isBehind }) =>
+        isBehind ? `Фигур меньше, и всё равно ${stands(s.me, state)}.` : null,
       (s, { state }) => `Остальные фигуры делают своё дело: ${stands(s.me, state)}.`,
-      (s, { state }) => `По счёту это потеря, а на доске нет: ${stands(s.me, state)}.`,
+      (s, { state, isBehind }) =>
+        isBehind ? `По счёту это потеря, а на доске нет: ${stands(s.me, state)}.` : null,
     ],
   },
+  teaser: [
+    (s, { isError }) =>
+      isError
+        ? `${Who(s.me)} ${was(s.me, 'ошиблись', 'ошибся')}. Как ${s.foe === 'you' ? '' : `${who(s.foe)} ${v(s.foe, '', 'могут', 'может')} `}этим воспользоваться?`
+        : `Теперь ход ${s.foe === 'you' ? 'за вами' : `за ${s.foe === 'opponent' ? 'соперником' : s.foe === 'w' ? 'белыми' : 'чёрными'}`}. Что здесь самое сильное?`,
+    (s, { isError }) =>
+      isError
+        ? `${s.san} даёт ${NAME[s.foe].dat} шанс. Найдёте ответ, прежде чем листать дальше?`
+        : `Остановитесь на секунду: чем бы вы ответили на ${s.san}?`,
+    (s) =>
+      `Что изменилось после ${s.san}? Ответ${s.foe === 'you' ? '' : ` ${NAME[s.foe].gen}`} стоит найти самостоятельно.`,
+    (s, { isError }) =>
+      isError
+        ? `Это ошибка. Какая именно, подскажет лучший ответ: поищите его.`
+        : `На ${s.san} есть хороший ответ. Видите его?`,
+    (s, { isError }) =>
+      isError
+        ? `В этом ходе есть изъян. Посмотрите, что стоит под ударом и куда ведут шахи.`
+        : `Посмотрите на взятия и шахи, которые теперь есть у ${NAME[s.foe].gen}.`,
+    (s) => `Момент для ${NAME[s.foe].gen}. Какой ход просится после ${s.san}?`,
+  ],
 
   tryBest: [
     (s) => `В этой позиции движок тоже выбирает ${s.san}.`,
@@ -1162,25 +1503,61 @@ export const explain: Explain = {
   ],
 
   tips: {
-    hanging: 'Перед ходом спросите себя: что теперь под ударом?',
-    guard: 'Фигура ушла и перестала защищать. Что она держала?',
-    attacked: 'Если на вас напали, сначала разберитесь с этим.',
-    count: 'Перед разменом посчитайте, кто возьмёт последним.',
-    fork: 'Ищите поля, с которых одна фигура нападает на две.',
-    'two-steps': 'Смотрите на ход дальше: что будет после ответа?',
-    captures: 'Прежде чем выбрать ход, посмотрите на все взятия.',
-    'their-checks': 'Перед ходом проверьте, какие шахи есть у соперника.',
-    'your-checks': 'Сначала посмотрите на все шахи: один из них может быть матом.',
-    tempo: 'Прежде чем поставить фигуру, спросите: кто на неё нападёт?',
-    'early-queen': 'Сначала кони и слоны, потом ферзь.',
-    develop: 'В дебюте старайтесь каждым ходом выводить новую фигуру.',
-    'king-safety': 'Рокируйтесь пораньше: и королю, и ладье так лучше.',
-    pin: 'Следите за линиями к своему королю: фигуру на них могут связать.',
-    centre: 'В дебюте боритесь за центр: d4, e4, d5, e5.',
-    'passed-pawn': 'Свою проходную ведите вперёд, чужую останавливайте.',
-    stalemate: 'Когда выигрываете, проверяйте, есть ли у соперника ход.',
-    'king-endgame': 'В эндшпиле король — сильная фигура: пользуйтесь им.',
-    'rook-file': 'Ладьям нужны линии без пешек.',
+    hanging: [
+      'Перед ходом спросите себя: что теперь под ударом?',
+      'Поставили фигуру? Проверьте, кто её защищает.',
+      'После каждого хода соперника ищите свои фигуры без защиты.',
+    ],
+    guard: [
+      'Фигура ушла и перестала защищать. Что она держала?',
+      'Прежде чем увести защитника, посмотрите, кого он бережёт.',
+    ],
+    attacked: [
+      'Если на вас напали, сначала разберитесь с этим.',
+      'Чего хочет соперник своим последним ходом? Начните с этого.',
+    ],
+    cheaper: [
+      'Перед ходом спросите себя: что теперь под ударом?',
+      'Дорогую фигуру не ставят туда, где её бьёт пешка или конь.',
+    ],
+    count: [
+      'Перед разменом посчитайте, кто возьмёт последним.',
+      'Посчитайте нападающих и защитников, а потом меняйтесь.',
+    ],
+    fork: ['Ищите поля, с которых одна фигура нападает на две.'],
+    'two-steps': [
+      'Смотрите на ход дальше: что будет после ответа?',
+      'Представьте самый неприятный ответ, а потом ходите.',
+      'Сначала шахи и взятия соперника, потом свои планы.',
+    ],
+    captures: [
+      'Соперник сходил. Что он перестал защищать?',
+      'Прежде чем выбрать ход, посмотрите на все взятия.',
+      'Ищите фигуры соперника, которые никто не защищает.',
+      'Кто у соперника стоит без защиты? Начните с этого вопроса.',
+    ],
+    'their-checks': [
+      'Перед ходом проверьте, какие шахи есть у соперника.',
+      'Куда пойдёт ваш король, если дать ему шах? Проверьте заранее.',
+    ],
+    'your-checks': [
+      'Сначала посмотрите на все шахи: один из них может быть матом.',
+      'Король соперника стеснён? Проверьте каждый шах до конца.',
+    ],
+    'quiet-mate': ['Мат не всегда начинается с шаха: отнимите у короля поля.'],
+    tempo: ['Прежде чем поставить фигуру, спросите: кто на неё нападёт?'],
+    'early-queen': ['Сначала кони и слоны, потом ферзь.'],
+    develop: [
+      'В дебюте старайтесь каждым ходом выводить новую фигуру.',
+      'Не знаете, чем ходить? Выведите фигуру, которая ещё дома.',
+    ],
+    'king-safety': ['Рокируйтесь пораньше: и королю, и ладье так лучше.'],
+    pin: ['Следите за линиями к своему королю: фигуру на них могут связать.'],
+    centre: ['В дебюте боритесь за центр: d4, e4, d5, e5.'],
+    'passed-pawn': ['Свою проходную ведите вперёд, чужую останавливайте.'],
+    stalemate: ['Когда выигрываете, проверяйте, есть ли у соперника ход.'],
+    'king-endgame': ['В эндшпиле король — сильная фигура: пользуйтесь им.'],
+    'rook-file': ['Ладьям нужны линии без пешек.'],
   },
 
   sum: {
@@ -1189,38 +1566,38 @@ export const explain: Explain = {
         ? 'Ошибок в этой партии не нашлось.'
         : `У ${NAME[side].gen} в этой партии ошибок не нашлось.`,
     onlySmall: (n) =>
-      n === 1
-        ? 'Серьёзных ошибок нет, только одна небольшая неточность.'
-        : `Серьёзных ошибок нет, только небольшие неточности, их ${n}.`,
-    cost: {
-      left: (move) => `Дороже всего обошлось ${move}: этот ход отдал материал.`,
-      missed: (move) => `Дороже всего обошлось ${move}: можно было выиграть материал.`,
-      'mate-allowed': (move) => `Дороже всего обошлось ${move}: после него был мат.`,
-      'mate-missed': (move) => `Дороже всего обошлось ${move}: здесь был мат.`,
-      blow: (move) => `Дороже всего обошлось ${move}: удар пришёл на ход позже.`,
-      opening: (move) => `Дороже всего обошлось ${move}, ещё в дебюте.`,
-      king: (move) => `Дороже всего обошлось ${move}: королю стало опаснее.`,
-      pawns: (move) => `Дороже всего обошлось ${move}: дело было в проходной пешке.`,
-      other: (move) => `Дороже всего обошлось ${move}.`,
-    },
+      `Серьёзных ошибок нет, только ${n === 1 ? 'одна' : n} ${plural('ru', n, { one: 'небольшая неточность', few: 'небольшие неточности', many: 'небольших неточностей', other: 'небольшой неточности' })}.`,
+    cost: (move, why) => `Дороже всего обошёлся ход ${move}: ${reasonOf(why)}.`,
     often: {
-      left: (n) => `Чаще всего (${times(n)}) что-то можно было просто забрать.`,
-      missed: (n) => `Чаще всего (${times(n)}) мимо проходил шанс выиграть материал.`,
-      'mate-allowed': (n) => `Чаще всего (${times(n)}) открывалась дорога к мату.`,
-      'mate-missed': (n) => `Чаще всего (${times(n)}) оставался незамеченным мат.`,
-      blow: (n) => `Чаще всего (${times(n)}) опасность была на ход глубже.`,
-      opening: (n) => `Чаще всего (${times(n)}) дело было в начале партии: фигуры, центр, время.`,
-      king: (n) => `Чаще всего (${times(n)}) дело было в безопасности короля.`,
-      pawns: (n) => `Чаще всего (${times(n)}) дело было в проходных пешках.`,
+      left: ({ n, isMost, who: side }) =>
+        `${often(n, isMost)} ${side === 'you' ? 'ваши фигуры' : side === 'both' ? 'фигуры' : `фигуры ${NAME[side].gen}`} оставались под ударом.`,
+      missed: ({ n, isMost, who: side }) =>
+        side === 'both'
+          ? `${often(n, isMost)} незамеченным проходил шанс выиграть материал.`
+          : `${often(n, isMost)} ${who(side)} не ${was(side, 'замечали', 'замечал')}, что можно выиграть материал.`,
+      'mate-allowed': ({ n, isMost, who: side }) =>
+        side === 'both'
+          ? `${often(n, isMost)} открывалась дорога к мату.`
+          : `${often(n, isMost)} ${who(side)} ${was(side, 'допускали', 'допускал')} мат.`,
+      'mate-missed': ({ n, isMost, who: side }) =>
+        side === 'both'
+          ? `${often(n, isMost)} оставался незамеченным мат.`
+          : `${often(n, isMost)} ${who(side)} не ${was(side, 'замечали', 'замечал')} свой мат.`,
+      blow: ({ n, isMost }) => `${often(n, isMost)} опасность пряталась за ответным ходом.`,
+      opening: ({ n, isMost }) =>
+        `${often(n, isMost)} дело было в начале партии: фигуры, центр, время.`,
+      king: ({ n, isMost }) => `${often(n, isMost)} дело было в безопасности короля.`,
+      pawns: ({ n, isMost }) => `${often(n, isMost)} дело было в проходных пешках.`,
     },
-    superb: (n, move) =>
-      n === 1
-        ? `Лучшее в партии — ${move}, бриллиантовый ход.`
-        : `Лучшее в партии — бриллиантовые ходы, их ${n}. Первый из них ${move}.`,
-    strong: (n, move) =>
-      n === 1
-        ? `Что удалось: сильный ход ${move}.`
-        : `Что удалось: сильные ходы, их ${n}. Первый из них ${move}.`,
-    share: (good, all) => `Лучшие или почти лучшие ходы: ${good} из ${all}.`,
+    superb: (named, more) =>
+      named.length === 1
+        ? `Лучшее в партии — бриллиантовый ход ${named[0]}.`
+        : `Лучшее в партии — бриллиантовые ходы ${andMore(named, more)}.`,
+    strong: (named, more) =>
+      named.length === 1
+        ? `Удался сильный ход ${named[0]}.`
+        : `Удались сильные ходы ${andMore(named, more)}.`,
+    share: (good, all) =>
+      `${good} из ${all}\u00A0${plural('ru', all, { one: 'хода', other: 'ходов' })} — лучшие или почти лучшие.`,
   },
 };

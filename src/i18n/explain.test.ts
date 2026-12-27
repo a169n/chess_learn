@@ -3,7 +3,7 @@
 // about, said by and to everybody.
 import { describe, expect, test } from 'vitest';
 import type { PieceSymbol } from '@/chess';
-import type { Frame, Speaker, State } from '@/review/speech';
+import type { Frame, Speaker, State, TipId, Why } from '@/review/speech';
 import type { Deed } from '@/review/types';
 import { LOCALES } from './config';
 import { getExplain } from './explain';
@@ -89,6 +89,16 @@ const ABOUTS: Record<string, object[]> = {
     ...pieces({ square: 'd4', line: ['Yb2', 'Yb3'] }),
   ],
   losesPiece: pieces({ reply: 'Yb2' }),
+  walksInto: [
+    ...(['q', 'r', 'b', 'n'] as const).flatMap((piece) =>
+      [['p'], ['n'], ['b', 'p'], ['n', 'p']].map((by) => ({
+        piece,
+        square: 'c3',
+        by,
+        reply: 'Yb2',
+      })),
+    ),
+  ],
   losesNext: pieces({ reply: 'Yb2', then: 'Yb3' }),
   losesToFork: pieces({ reply: 'Yb2', then: 'Yb3' }),
   losesLater: [
@@ -106,6 +116,7 @@ const ABOUTS: Record<string, object[]> = {
   missedPromotion: named([{ square: 'a6' }]),
   better: named([...DEEDS.map((deed) => ({ deeds: [deed] })), { deeds: DEEDS.slice(0, 2) }]),
   betterPlain: named([{}]),
+  savesFromMate: named([{}]),
   betterToCastle: named([{}]),
   betterToTakeWith: named([...pieces({ isOtherKind: true }), ...pieces({ isOtherKind: false })]),
   small: named([{}]),
@@ -116,20 +127,45 @@ const ABOUTS: Record<string, object[]> = {
     ...withDeed({ next: 'Yb2', isSoon: true }),
     ...withDeed({ next: 'Yb2', isSoon: false }),
   ]),
+  answer: [
+    ...STATES.flatMap((from) => STATES.map((to) => ({ reply: 'Yb2', takes: null, from, to }))),
+    ...PIECES.map((takes) => ({ reply: 'Yb2', takes, from: 'level', to: 'worse' })),
+  ],
+  aimAfter: named(withDeed({ next: 'Yb2', reply: 'Yb3' })),
+  tooSoon: named([{}]),
   doneAny: [...DEEDS.map((deed) => ({ deeds: [deed] })), { deeds: DEEDS.slice(1, 3) }],
   next: withDeed({ next: 'Yb2' }),
+  nextAfter: withDeed({ next: 'Yb2', reply: 'Yb3' }),
   state: STATES.map((state) => ({ state })),
+  givesAnyway: [true, false].flatMap((isLost) => [
+    ...orNone({ got: null, line: ['Yb2'], isLost, isBare: isLost }),
+    ...orNone({ got: 'n', line: ['Yb2', 'Yb3'], isLost, isBare: false }),
+  ]),
+  missedAnyway: named(
+    [true, false].flatMap((isLost) => [
+      ...pieces({ then: null, isLost, isBare: false }),
+      ...pieces({ then: 'Yb3', isLost, isBare: isLost }),
+    ]),
+  ),
   mating: inN([{}]),
+  matingOffer: inN(
+    [true, false].flatMap((isForced) => pieces({ reply: 'Yb2', then: 'Yb3', isForced })),
+  ),
   mated: inN([{}]),
+  hastens: inN([{ was: 7 }]),
   only: STATES.map((state) => ({ state })),
   touchBetter: DEEDS.map((deed) => ({ san: 'Yb2', deeds: [deed] })),
-  wonButMissedMate: inN([{ san: 'Yb2' }]),
+  wonButMissedMate: named(inN([{}])),
   lostAndAllowsMate: inN([{}]),
   'superb.gives': PIECES.flatMap((gives) => [null, ...PIECES].map((got) => ({ gives, got }))),
+  'superb.offers': PIECES.map((gives) => ({ gives, got: null })),
+  'superb.punishes': inN(PIECES.map((gives) => ({ gives }))),
+  'superb.declined': PIECES.map((gives) => ({ gives, reply: 'Yb2' })),
   'superb.mate': inN([{}]),
   'superb.winsBack': [true, false].flatMap((isMore) => pieces({ san: 'Yb2', isMore })),
   'superb.checks': [{ sans: ['Yb2', 'Yb3'] }],
-  'superb.keeps': STATES.map((state) => ({ state })),
+  'superb.keeps': STATES.flatMap((state) => [true, false].map((isBehind) => ({ state, isBehind }))),
+  teaser: [{ isError: true }, { isError: false }],
   tryAsGood: [{ best: 'Yb2' }],
   tryGood: [{ best: 'Yb2' }],
   tryWorse: STATES.flatMap((state) => ['Yb2', null].map((reply) => ({ reply, state }))),
@@ -230,20 +266,68 @@ describe.each(LOCALES)('what the review can say (%s)', (lang) => {
 });
 
 test('Kazakh is typed with Kazakh letters, and no ending is glued to a move or a number', () => {
+  const words = new Set<string>();
   for (const { path, text, hint } of sentences('kk')) {
     for (const said of [text, hint ?? '']) {
-      expect(kazakhLetterProblem(said.replace(/[XYZ][a-h]\d/g, '')), path).toBeNull();
+      for (const word of said.replace(/[XYZ][a-h]\d/g, '').split(' ')) words.add(word);
       expect(kazakhQuoteProblem(said), path).toBeNull();
       expect(said, path).not.toMatch(/[a-h][1-8]-?\p{Script=Cyrillic}|\d-?\p{Script=Cyrillic}/u);
     }
   }
+  // Every word once: there are thousands of sentences, and few words.
+  expect(kazakhLetterProblem([...words].join(' '))).toBeNull();
+});
+
+describe.each(LOCALES)('the end of the review (%s)', (lang) => {
+  const { sum } = getExplain(lang);
+
+  test('always says why the dearest move was dear', () => {
+    const whys: Why[] = [
+      ...[null, ...PIECES].flatMap((piece): Why[] => [
+        { kind: 'lost', piece },
+        { kind: 'missed', piece },
+        { kind: 'blow', piece, isSoon: true },
+        { kind: 'blow', piece, isSoon: false },
+      ]),
+      ...counts.flatMap((n): Why[] => [
+        { kind: 'mate-allowed', n },
+        { kind: 'mate-missed', n },
+      ]),
+      ...[{ kind: 'opening' } as const, { kind: 'king' } as const, { kind: 'pawns' } as const],
+      { kind: 'answer', reply: 'Yb2' },
+      ...STATES.map((to): Why => ({ kind: 'turned', to, foe: 'you' })),
+    ];
+    for (const why of whys) {
+      const said = sum.cost('9…\u00A0Xa1', why);
+      expect(said).toMatch(/Xa1: .{8,}\.$/);
+      expect(said).not.toMatch(/undefined|null|\[object/);
+    }
+  });
+
+  test('says whose pieces and chances they were', () => {
+    for (const say of Object.values(sum.often)) {
+      const said = [2, 3].map((n) => say({ n, isMost: n > 2, who: 'you' }));
+      expect(new Set(said).size).toBe(2);
+      expect(said.join(' ')).not.toMatch(/undefined|null/);
+    }
+    const left = (who: 'you' | 'opponent') => sum.often.left({ n: 3, isMost: true, who });
+    expect(left('you')).not.toBe(left('opponent'));
+  });
+
+  test('names the moves that went well, and counts the rest', () => {
+    expect(sum.strong(['13. Xa1', '20. Yb2'], 3)).toMatch(/13\. Xa1, 20\. Yb2 .*3/);
+    expect(sum.strong(['13. Xa1'], 0)).toContain('13. Xa1.');
+  });
 });
 
 test('the rules to remember fit two lines of the card', () => {
   for (const lang of LOCALES) {
-    for (const [id, tip] of Object.entries(getExplain(lang).tips)) {
-      expect(tip.length, `${lang} ${id}`).toBeLessThanOrEqual(66);
-      expect(tip).toMatch(/[.?]$/);
+    for (const [id, tips] of Object.entries(getExplain(lang).tips)) {
+      expect(tips.length, id).toBe(getExplain('en').tips[id as TipId].length);
+      for (const tip of tips) {
+        expect(tip.length, `${lang} ${tip}`).toBeLessThanOrEqual(66);
+        expect(tip).toMatch(/[.?]$/);
+      }
     }
   }
 });

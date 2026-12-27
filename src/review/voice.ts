@@ -22,6 +22,8 @@ export interface Option {
   frames: (() => Said | null)[];
   /** How much less than the best option it is worth saying. 0 for the best. */
   cost: number;
+  /** What every frame of the list says, in whatever words: «the opponent is winning». */
+  clause?: string;
 }
 
 /** An option from the frames of a dictionary. `hidden`: what may be said while the answer is. */
@@ -30,11 +32,16 @@ export function option<About>(
   frames: Frames<About>,
   speaker: Speaker,
   about: About,
-  { hidden = about, cost = 0 }: { hidden?: About | null; cost?: number } = {},
+  {
+    hidden = about,
+    cost = 0,
+    clause,
+  }: { hidden?: About | null; cost?: number; clause?: string } = {},
 ): Option {
   return {
     slot,
     cost,
+    clause,
     frames: frames.map((frame) => () => {
       const shown = frame(speaker, about);
       if (shown === null) return null;
@@ -96,6 +103,8 @@ export interface GameVoice extends Voice {
 export function gameVoice(seed: string): GameVoice {
   const count = new Map<string, number>();
   const lastTurn = new Map<string, number>();
+  const clauses = new Map<string, number>();
+  const timesSaid = (clause?: string) => (clause ? (clauses.get(clause) ?? 0) : 0);
   /** How the texts in a row began: all the moves, the key moments of a side. */
   const rows = new Map<string, string[]>();
   /** What the text before this one said, in each of its rows, and what this one has said. */
@@ -124,8 +133,9 @@ export function gameVoice(seed: string): GameVoice {
     );
   }
 
-  function take(slot: string, at: number, said: Said) {
+  function take(slot: string, at: number, said: Said, clause?: string) {
     const frame = `${slot}/${at}`;
+    if (clause) clauses.set(clause, timesSaid(clause) + 1);
     count.set(frame, (count.get(frame) ?? 0) + 1);
     lastTurn.set(frame, turn);
     current.push(frame);
@@ -150,8 +160,12 @@ export function gameVoice(seed: string): GameVoice {
     },
 
     say(options, room = Infinity) {
-      let best: { slot: string; at: number; said: Said; price: number } | null = null;
-      for (const { slot, frames, cost } of options) {
+      let best: { slot: string; at: number; said: Said; clause?: string; price: number } | null =
+        null;
+      for (const { slot, frames, cost, clause } of options) {
+        // Said once, it is known; said more than twice, it is rubbed in.
+        const known = timesSaid(clause);
+        const worn = known >= MOST ? 100 + known * 10 : known * 6;
         // Another game begins with another frame of the list.
         const start = hashOf(seed + slot) % frames.length;
         frames.forEach((frame, at) => {
@@ -161,6 +175,7 @@ export function gameVoice(seed: string): GameVoice {
           const place = (at - start + frames.length) % frames.length;
           const price =
             cost +
+            worn +
             used * 5 +
             (used >= MOST ? 100 * used : 0) +
             sameness(said) +
@@ -168,20 +183,21 @@ export function gameVoice(seed: string): GameVoice {
             Math.max(0, said.shown.length - room, (said.hidden?.length ?? 0) - room) * 0.8 +
             (used ? (0.9 * (lastTurn.get(`${slot}/${at}`) ?? 0)) / turn : 0) +
             place * 0.01;
-          if (!best || price < best.price) best = { slot, at, said, price };
+          if (!best || price < best.price) best = { slot, at, said, clause, price };
         });
       }
       // The compiler does not see what the callback does.
-      const found = best as { slot: string; at: number; said: Said } | null;
-      return found && take(found.slot, found.at, found.said);
+      const found = best as { slot: string; at: number; said: Said; clause?: string } | null;
+      return found && take(found.slot, found.at, found.said, found.clause);
     },
 
-    add({ slot, frames }, room) {
+    add({ slot, frames, clause }, room) {
+      if (timesSaid(clause) >= MOST) return null;
       const start = hashOf(seed + slot) % frames.length;
       for (let step = 0; step < frames.length; step++) {
         const at = (start + step) % frames.length;
         const said = count.has(`${slot}/${at}`) ? null : frames[at]();
-        if (said && said.shown.length <= room) return take(slot, at, said);
+        if (said && said.shown.length <= room) return take(slot, at, said, clause);
       }
       return null;
     },

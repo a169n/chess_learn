@@ -17,7 +17,8 @@
 // `tellGame` words every move of the game so that a phrase does not come back before the others
 // were used (./voice.ts); `explain` tells one move by itself. With a `learner` the text speaks
 // to them ("you") and calls the other side the opponent. The words are in @/i18n/explain, their
-// shape in ./speech.ts. `sumUp` has the sentences for the end of the review.
+// shape in ./speech.ts. `sumUp` has the sentences for the end of the review. `Told.teaser` is said
+// in place of a text that names the answer to the next question, while that one is open.
 //
 // What is said of an error comes from two places: `facts`, what was wrong with the
 // played move (./facts.ts, and ./habits.ts where nothing is lost at once), and `deeds`, what

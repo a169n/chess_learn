@@ -103,11 +103,17 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
   // The errors of the side that is reviewed are questions: what was better is shown once the
   // learner asks for it or has found it.
   const [answered, setAnswered] = useState<ReadonlySet<number>>(new Set());
-  const hidesBetter =
-    move !== undefined &&
-    hasAnswer(move) &&
-    !answered.has(at) &&
-    (side === 'both' || side === move.color);
+  /** Whether the move after so many is a question that is still open. */
+  const isOpen = (moves: number) => {
+    const asked = review.moves[moves - 1];
+    return (
+      asked !== undefined &&
+      hasAnswer(asked) &&
+      !answered.has(moves) &&
+      (side === 'both' || side === asked.color)
+    );
+  };
+  const hidesBetter = isOpen(at);
 
   const view = useMemo(
     () => boardView(review, at - 1, mode, hidesBetter),
@@ -288,12 +294,14 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
                 told={told[at - 1]}
                 learner={learner}
                 hidesBetter={hidesBetter}
+                teases={isOpen(at + 1)}
                 whose={whoseMoves}
                 score={scoreAt(review.evals[at])}
                 mode={mode}
                 moments={{
                   errors: moments.filter(isError).length,
-                  good: moments.filter((moment) => !isError(moment)).length,
+                  strong: moments.filter(({ label }) => label === 'strong').length,
+                  superb: moments.filter(({ label }) => label === 'superb').length,
                 }}
                 hasErrors={hasErrors}
                 hasTips={hasTips}

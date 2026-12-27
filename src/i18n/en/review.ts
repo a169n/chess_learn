@@ -132,7 +132,7 @@ export const review = {
     brilliant: {
       question: 'When is a move brilliant?',
       answer:
-        'A move is called superb (a brilliant move, !!) when it gives up a piece on purpose, is the best move all the same, and does not leave you worse. In a game that is won anyway it does not count. Such moves are rare: most games have none.',
+        'A move is called superb (a brilliant move, !!) when it gives up a piece on purpose, is the best move all the same, and does not leave you worse. In a game that is won anyway it does not count, and a trade does not either. Such moves are rare: most games have none.',
     },
   },
 
@@ -146,8 +146,14 @@ export const review = {
     name: 'About this move',
     start: 'Start of the game',
     /** What waits for the learner: errors and good moves of the side that is reviewed. */
-    moments: (errors: number, good: number, whose: Whose) => {
-      const goodMoves = `${good} strong ${plural('en', good, { one: 'move', other: 'moves' })}`;
+    moments: (errors: number, strong: number, superb: number, whose: Whose) => {
+      const good = strong + superb;
+      const count = (n: number, one: string, other: string) =>
+        n === 0 ? [] : [`${n} ${plural('en', n, { one, other })}`];
+      const goodMoves = [
+        ...count(strong, 'strong move', 'strong moves'),
+        ...count(superb, 'brilliant move', 'brilliant moves'),
+      ];
       if (errors === 0) {
         const none = {
           you: 'You made no mistakes.',
@@ -156,11 +162,12 @@ export const review = {
           b: 'Black made no mistakes.',
           both: 'No mistakes were found here.',
         };
-        return `${none[whose]} ${good === 0 ? 'Step through the moves to see what was good.' : `Look at ${goodMoves} instead.`}`;
+        return `${none[whose]} ${good === 0 ? 'Step through the moves to see what was good.' : `Look at ${goodMoves.join(' and ')} instead.`}`;
       }
       const n = errors + good;
       const key = `${n} key ${plural('en', n, { one: 'moment', other: 'moments' })}`;
-      const kinds = `${errors} ${plural('en', errors, { one: 'mistake', other: 'mistakes' })} and ${goodMoves}`;
+      const each = [...count(errors, 'mistake', 'mistakes'), ...goodMoves];
+      const kinds = `${each.slice(0, -1).join(', ')} and ${each.at(-1)}`;
       const found = {
         you: `You have ${key} to look at`,
         opponent: `The opponent has ${key} to look at`,

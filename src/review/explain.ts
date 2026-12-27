@@ -5,7 +5,7 @@
 //
 // `explain` tells one move by itself; `tellGame` in ./tell.ts all moves of a game, in words
 // that change from one to the next.
-import { LABELS, formatSan, positionStatus } from '@/chess';
+import { LABELS, PIECE_VALUE, formatSan, pieceAt, positionStatus } from '@/chess';
 import type { Color, NotationStyle, PieceSymbol } from '@/chess';
 import type { Lang } from '@/i18n/config';
 import { getExplain } from '@/i18n/explain';
@@ -60,19 +60,41 @@ export interface TellingOptions {
   learner?: Color | null;
 }
 
-const whoIs = (color: Color, learner: Color | null | undefined): Who =>
+/** A move without the signs for check and mate. */
+export const plainSan = (san: string) => san.replace(/[+#]/g, '');
+
+/**
+ * What a sentence says of the game as a whole, in whatever words: «you are winning» and «the
+ * opponent's position is lost» are one verdict.
+ */
+function verdictOf(color: Color, state: State): string {
+  const other = color === 'w' ? 'b' : 'w';
+  switch (state) {
+    case 'level':
+      return state;
+    case 'winning':
+      return `won ${color}`;
+    case 'lost':
+      return `won ${other}`;
+    default:
+      return `ahead ${state === 'better' ? color : other}`;
+  }
+}
+
+export const whoIs = (color: Color, learner: Color | null | undefined): Who =>
   learner ? (color === learner ? 'you' : 'opponent') : color;
 
-function speakerOf(
+/** Who made a move, who answers it, and what it was. */
+export function speakerOf(
   { color, uci, san }: Pick<MoveReview, 'color' | 'uci' | 'san'>,
-  written: string,
+  notation: NotationStyle,
   learner: Color | null | undefined,
 ): Speaker {
   return {
     me: whoIs(color, learner),
     foe: whoIs(color === 'w' ? 'b' : 'w', learner),
     color,
-    san: written,
+    san: formatSan(san, notation),
     piece: PIECE_LETTERS[san[0]] ?? 'p',
     to: uci.slice(2, 4),
     takes: san.includes('x'),
@@ -86,20 +108,31 @@ const stepsLeft = (square: string, color: Color) =>
 /**
  * The sentences about a move, chosen and worded by `voice`. Each comes with what is said while
  * the learner may still look for the better move: that never names it.
+ *
+ * `secrets`: moves (`plainSan`) that the learner is asked to find next. A good move is told
+ * without them. `mentioned` takes up every move that may stand in the sentences.
  */
 export function sentencesFor(
   move: MoveReview,
   t: Explain,
   notation: NotationStyle,
   voice: Voice,
-  { learner }: TellingOptions = {},
+  {
+    learner,
+    secrets,
+    mentioned,
+  }: TellingOptions & { secrets?: ReadonlySet<string>; mentioned?: Set<string> } = {},
 ): Said[] {
-  const text = (san: string) => formatSan(san, notation);
-  const s = speakerOf(move, text(move.san), learner);
+  const text = (san: string) => {
+    mentioned?.add(plainSan(san));
+    return formatSan(san, notation);
+  };
+  const s = speakerOf(move, notation, learner);
   const { best, facts, label, deeds, later } = move;
   const [before, after] = [stateOf(move.winBefore), stateOf(move.winAfter)];
 
-  const plain = (san: string) => san.replace(/[+#]/g, '');
+  const plain = plainSan;
+  const isSecret = (san: string) => !LABELS[label].isError && secrets?.has(plain(san)) === true;
   /** Whether the mover plays the best move in this line, which the opponent begins. */
   const givesAway = (line: string[]) =>
     line.some((san, i) => i % 2 === 1 && best && plain(san) === plain(best.san));
@@ -114,11 +147,14 @@ export function sentencesFor(
     san: string,
     about: About,
     cost = 0,
-  ) =>
-    option(slot, frames, s, { ...about, san: text(san) } as About & { san: string | null }, {
-      hidden: { ...about, san: null },
-      cost,
+    clause?: string,
+  ) => {
+    const hidden = { ...about, san: null };
+    const shown = isSecret(san) ? hidden : { ...about, san: text(san) };
+    return option(slot, frames, s, shown as About & { san: string | null }, {
+      ...{ hidden, cost, clause },
     });
+  };
 
   /** Names the best move and says what it does. */
   const better = (san: string, said: Deed[]): Option[] => {
@@ -166,6 +202,10 @@ export function sentencesFor(
           });
         }
         if (piece === null) return option('losesMaterial', t.losesMaterial, s, { reply });
+        if (fact.on && fact.by) {
+          const about = { piece, square: fact.on, by: fact.by, reply };
+          return option('walksInto', t.walksInto, s, about);
+        }
         return piece === 'p'
           ? option('losesPawn', t.losesPawn, s, { reply })
           : option('losesPiece', t.losesPiece, s, { piece, reply });
@@ -251,27 +291,54 @@ export function sentencesFor(
     if (sentence) said.push(sentence);
   };
 
+  const swing = option(
+    'swing',
+    t.swing,
+    s,
+    { from: before, to: after },
+    { clause: verdictOf(move.color, after) },
+  );
+
   /** An error of which nothing is certain but that another move was better. */
   const withoutReason = (san: string) => {
-    const known = deeds.filter(({ kind }) => kind !== 'checks');
+    // More squares for a piece are a small thing: they are named where there is nothing else.
+    const known = deeds.filter(({ kind }) => kind !== 'checks' && kind !== 'frees');
+    const freed = deeds.filter(({ kind }) => kind === 'frees');
     const isSmall = label === 'inaccuracy';
-    const swing = option('swing', t.swing, s, { from: before, to: after });
-    if (known.length > 0) {
+    const { answer } = move;
+    if (answer && before !== 'lost' && after !== 'winning') {
+      const about = { reply: text(answer.san), takes: answer.takes, from: before, to: after };
+      begin(option('answer', t.answer, s, about));
+      say(...better(san, known.slice(0, 1)));
+    } else if (known.length > 0) {
       if (!isSmall && before !== after) add(swing, 80);
-      say(...better(san, deeds));
+      say(
+        ...better(
+          san,
+          deeds.filter(({ kind }) => kind !== 'frees'),
+        ),
+      );
     } else if (before === 'lost') {
-      say(naming('lostAnyway', t.lostAnyway, san, {}));
+      const clause = verdictOf(move.color, before);
+      say(naming('lostAnyway', t.lostAnyway, san, {}, 0, clause), ...better(san, []));
     } else if (after === 'winning') {
-      say(naming('wonAnyway', t.wonAnyway, san, {}));
+      const clause = verdictOf(move.color, after);
+      say(naming('wonAnyway', t.wonAnyway, san, {}, 0, clause), ...better(san, []));
+    } else if (move.tooSoon) {
+      if (!isSmall) add(swing, 80);
+      say(naming('tooSoon', t.tooSoon, san, {}));
     } else if (later) {
-      begin(isSmall ? option('slight', t.slight, s, {}) : swing);
-      const { isSoon, deed } = later;
-      say(naming('aim', t.aim, san, { next: text(later.san), isSoon, deed }));
+      if (isSmall) begin(option('slight', t.slight, s, {}));
+      else add(swing, 80);
+      const { isSoon, deed, reply } = later;
+      const next = text(later.san);
+      if (reply) say(naming('aimAfter', t.aimAfter, san, { next, deed, reply: text(reply) }));
+      else say(naming('aim', t.aim, san, { next, isSoon, deed }));
     } else if (isSmall) {
-      say(naming('small', t.small, san, {}));
+      say(freed.length > 0 ? better(san, freed)[0] : naming('small', t.small, san, {}));
     } else {
       begin(swing);
-      say(...better(san, deeds));
+      say(...better(san, []));
     }
     // How the game has changed is shown on the bar, too: the better move is worth more room.
     if (said.length > 1 && taken() > ROOM + 10) said.shift();
@@ -279,7 +346,7 @@ export function sentencesFor(
 
   const error = () => {
     if (!best) {
-      if (facts.length === 0) say(option('swing', t.swing, s, { from: before, to: after }));
+      if (facts.length === 0) say(swing);
       facts.forEach((fact) => say(factOption(fact)));
       return;
     }
@@ -296,18 +363,44 @@ export function sentencesFor(
     // that is hidden, what the played move loses is enough to go by.
     const namesBest = facts.some((fact) => 'san' in fact);
     if (facts.length > 1 || namesBest) return;
-    say(...better(best.san, deeds.filter(weighs).slice(0, 1)));
+    if (facts[0].kind === 'allows-mate') {
+      say(naming('savesFromMate', t.savesFromMate, best.san, {}));
+    } else {
+      say(...better(best.san, deeds.filter(weighs).slice(0, 1)));
+    }
     if (LOSSES.includes(facts[0].kind)) said[said.length - 1] = { ...said.at(-1)!, hidden: null };
+  };
+
+  /** What there is to say of a move that ends, or cannot stop, a forced mate. */
+  const mates = (): Option[] => {
+    const { mateIn, mateBefore, mateOffer } = move;
+    if (mateIn === null) return [];
+    if (mateIn > 0) {
+      const plainly = option('mating', t.mating, s, { n: mateIn }, { cost: mateOffer ? 9 : 0 });
+      if (!mateOffer || isSecret(mateOffer.then)) return [{ ...plainly, cost: 0 }];
+      const { piece, isForced } = mateOffer;
+      const [reply, then] = [mateOffer.reply, mateOffer.then].map(text);
+      const about = { n: mateIn, piece, isForced, reply, then };
+      return [option('matingOffer', t.matingOffer, s, about), plainly];
+    }
+    const n = -mateIn;
+    if (mateBefore === null || mateBefore > 0)
+      return [option('allowsMate', t.allowsMate, s, { n })];
+    // It was coming already. A move that brings it closer is not one that nothing depends on.
+    const was = -mateBefore;
+    // Nothing is held against the best move there was.
+    return was <= n + 1 || best?.uci === move.uci
+      ? [option('mated', t.mated, s, { n })]
+      : [option('hastens', t.hastens, s, { n, was })];
   };
 
   /** What a move that was no error does, or at least what it is for. */
   const doing = (cost = 0, hasState = true): Option[] => {
-    const { done, mateIn } = move;
-    const options: Option[] = [];
-    if (mateIn !== null && mateIn > 0) options.push(option('mating', t.mating, s, { n: mateIn }));
-    if (mateIn !== null && mateIn < 0) options.push(option('mated', t.mated, s, { n: -mateIn }));
+    const { done } = move;
+    const options = mates().map((each) => ({ ...each, cost: each.cost + cost }));
     // Beside a checkmate everything else matters less.
-    const base = cost + options.length;
+    const hasMate = options.length > 0;
+    const base = cost + (hasMate ? 1 : 0);
     done.forEach((deed, at) => {
       const frames = t.done[deed.kind as keyof Explain['done']] as
         ((s: Speaker, about: object) => string | null)[] | undefined;
@@ -323,15 +416,63 @@ export function sentencesFor(
         option('doneAny', t.doneAny, s, { deeds: done.slice(0, 1) }, { cost: base + 3 }),
       );
     }
-    if (later) {
+    if (later && !isSecret(later.san) && !(later.reply && isSecret(later.reply))) {
       const about = { next: text(later.san), deed: later.deed };
-      options.push(option('next', t.next, s, about, { cost: base + (done.length > 0 ? 4 : 0) }));
+      const cost = base + (done.length > 0 ? 4 : 0);
+      options.push(
+        later.reply
+          ? option('nextAfter', t.nextAfter, s, { ...about, reply: text(later.reply) }, { cost })
+          : option('next', t.next, s, about, { cost }),
+      );
     }
     if (!hasState) return options;
-    const rest = base + (done.length > 0 ? 7 : 2) + (mateIn === null ? 0 : 10);
+    const rest = base + (done.length > 0 ? 7 : 2) + (hasMate ? 10 : 0);
     // So little is lost that the game stands as it did, even where the words would change.
-    options.push(option('state', t.state, s, { state: before }, { cost: rest }));
+    const clause = verdictOf(move.color, before);
+    options.push(
+      option('state', t.state, s, { state: before }, { cost: rest, clause }),
+      option('quiet', t.quiet, s, {}, { cost: rest + 3 }),
+    );
     return options;
+  };
+
+  /** A piece that is given away or left standing in a game that is decided. */
+  const inPassing = (fact: Fact): Option[] => {
+    const isLost = before === 'lost';
+    if (!isLost && before !== 'winning') return [];
+    const isPiece = 'piece' in fact && fact.piece !== null && PIECE_VALUE[fact.piece] >= 3;
+    const clause = verdictOf(move.color, before);
+    const gone = (piece: PieceSymbol | null, line: string[]) => {
+      const got = s.takes ? (pieceAt(move.fenBefore, s.to)?.type ?? 'p') : null;
+      const about = { piece, got, line: line.map(text), isLost };
+      const frames = t.givesAnyway;
+      return [
+        option('givesAnyway', frames, s, { ...about, isBare: false }, { clause }),
+        option('givesAnyway', frames, s, { ...about, isBare: true }, { cost: 4 }),
+      ];
+    };
+    if (fact.kind === 'loses-material' && fact.piece === null) return gone(null, [fact.after]);
+    if (!isPiece) return [];
+    switch (fact.kind) {
+      case 'hangs-piece':
+        return gone(fact.piece, [fact.capturedBy]);
+      case 'loses-material':
+        return gone(fact.piece, [fact.after]);
+      case 'loses-next':
+        return gone(fact.piece, [fact.after, fact.then]);
+      case 'missed-capture':
+      case 'missed-win': {
+        const then = fact.kind === 'missed-win' ? text(fact.then) : null;
+        const about = { piece: fact.piece, then, isLost };
+        const frames = t.missedAnyway;
+        return [
+          naming('missedAnyway', frames, fact.san, { ...about, isBare: false }, 0, clause),
+          naming('missedAnyway', frames, fact.san, { ...about, isBare: true }, 4),
+        ];
+      }
+      default:
+        return [];
+    }
   };
 
   const good = () => {
@@ -340,16 +481,29 @@ export function sentencesFor(
     for (const fact of facts) {
       if (fact.kind === 'allows-mate') {
         const about = { n: fact.n };
-        say(option('lostAndAllowsMate', t.lostAndAllowsMate, s, about), ...doing(8));
-        if (best) add(naming('betterPlain', t.betterPlain, best.san, {}), ROOM - taken());
+        const clause = verdictOf(move.color, 'lost');
+        say(
+          option('lostAndAllowsMate', t.lostAndAllowsMate, s, about, { clause }),
+          option('allowsMate', t.allowsMate, s, about, { cost: 6 }),
+        );
+        if (best && !isSecret(best.san)) {
+          add(naming('savesFromMate', t.savesFromMate, best.san, {}), ROOM - taken());
+        }
         return;
       }
       if (fact.kind === 'missed-mate') {
-        const about = { n: fact.n, san: text(fact.san) };
-        say(option('wonButMissedMate', t.wonButMissedMate, s, about), ...doing(8));
+        const about = { n: fact.n };
+        const clause = verdictOf(move.color, 'winning');
+        say(
+          naming('wonButMissedMate', t.wonButMissedMate, fact.san, about, 0, clause),
+          naming('missedMate', t.missedMate, fact.san, about, 6),
+        );
         return;
       }
     }
+    const passing = move.mateIn === null ? facts.map(inPassing) : [];
+    const [first] = passing.filter((options) => options.length > 0);
+    if (first) return say(...first);
     // What the move gives away has cost next to nothing: only what was missed is named, and
     // then it is not said that nothing has changed.
     const missed = facts.find(({ kind }) => kind === 'missed-capture' || kind === 'missed-win');
@@ -357,7 +511,13 @@ export function sentencesFor(
     const taught = deeds.filter(({ kind }) => TEACHES.includes(kind)).slice(0, 1);
     const room = ROOM - taken();
     if (missed) say(factOption(missed));
-    else if (best && best.san !== later?.san && move.loss >= 2.5 && taught.length > 0) {
+    else if (
+      best &&
+      best.san !== later?.san &&
+      !isSecret(best.san) &&
+      move.loss >= 2.5 &&
+      taught.length > 0
+    ) {
       add(option('touchBetter', t.touchBetter, s, { san: text(best.san), deeds: taught }), room);
     }
   };
@@ -365,21 +525,32 @@ export function sentencesFor(
   const brilliant = () => {
     const { gift } = move;
     if (!gift) return say(...doing());
-    const { gives, got, gain } = gift;
-    say(option('superb.gives', t.superb.gives, s, { gives, got }));
+    const { gives, got, isTaken, gain } = gift;
+    const { superb } = t;
+    say(
+      isTaken
+        ? option('superb.gives', superb.gives, s, { gives, got })
+        : option('superb.offers', superb.offers, s, { gives, got }),
+    );
     switch (gain.kind) {
       case 'mate':
-        return say(option('superb.mate', t.superb.mate, s, gain));
+        return say(option('superb.mate', superb.mate, s, gain));
+      case 'punishes':
+        return say(option('superb.punishes', superb.punishes, s, { gives, n: gain.n }));
       case 'winsBack':
-        return say(
-          option('superb.winsBack', t.superb.winsBack, s, { ...gain, san: text(gain.san) }),
-        );
+        return say(option('superb.winsBack', superb.winsBack, s, { ...gain, san: text(gain.san) }));
       case 'promotes':
-        return say(option('superb.promotes', t.superb.promotes, s, { san: text(gain.san) }));
+        return say(option('superb.promotes', superb.promotes, s, { san: text(gain.san) }));
       case 'checks':
-        return say(option('superb.checks', t.superb.checks, s, { sans: gain.sans.map(text) }));
-      case 'keeps':
-        return say(option('superb.keeps', t.superb.keeps, s, { state: after }));
+        return say(option('superb.checks', superb.checks, s, { sans: gain.sans.map(text) }));
+      case 'declined':
+        return say(
+          option('superb.declined', superb.declined, s, { gives, reply: text(gain.reply) }),
+        );
+      case 'keeps': {
+        const about = { state: after, isBehind: gain.isBehind };
+        return say(option('superb.keeps', superb.keeps, s, about));
+      }
     }
   };
 
@@ -406,8 +577,12 @@ export function sentencesFor(
   } else if (label === 'superb') {
     brilliant();
   } else if (label === 'strong') {
-    say(...doing());
-    say(option('only', t.only, s, { state: after }));
+    // That it changes nothing would not go with what follows.
+    const what = doing(0, false);
+    if (what.length > 0) say(...what);
+    // To take a piece for nothing needs no sharp eye.
+    const [deed] = move.done;
+    if (deed?.kind !== 'takes' || !deed.isWon) say(option('only', t.only, s, { state: after }));
   } else {
     good();
   }
@@ -453,7 +628,7 @@ export function explainTry(
 ): string {
   const t = getExplain(lang);
   const text = (san: string) => formatSan(san, notation);
-  const s = speakerOf(move, text(move.san), learner);
+  const s = speakerOf(move, notation, learner);
   // The same try always reads the same; another one, in other words.
   const one = <About>(frames: ((s: Speaker, about: About) => string | null)[], about: About) =>
     typeset(frames[hashOf(`${reviewed.ply} ${move.san}`) % frames.length](s, about) ?? '', lang);

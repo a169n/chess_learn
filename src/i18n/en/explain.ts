@@ -1,7 +1,7 @@
 // What the review says, in English: the frames of src/review/speech.ts. Read the top of that
 // file first. The number and the order of the frames are the same in every language.
 import type { PieceSymbol, Square } from '@/chess';
-import type { Explain, State, Who } from '@/review/speech';
+import type { Explain, State, Who, Why } from '@/review/speech';
 import type { Deed } from '@/review/types';
 import { plural } from '../plural';
 
@@ -68,81 +68,144 @@ const starting = (san: string | null) => (san === null ? '' : `, starting with $
 /** `Qxd4`, or `Nxc7+, and then gxf5`. */
 const row = ([first, then]: string[]) => (then ? `${first}, and then ${then}` : first);
 
-/** What a move does, to go on with after «it» and after «to»: `develops`, `develop` (a piece). */
-function deed(done: Deed): [does: string, to: string] {
+/**
+ * What a move does, to go on with after «it» and after «to»: `develops`, `develop` (a piece), and
+ * what would be so after it: `one more piece would be out`.
+ */
+function deed(done: Deed): [does: string, to: string, would: string] {
   /** A verb with an -s, and what follows. */
-  const verb = (word: string, rest: string): [string, string] => [
+  const verb = (word: string, rest: string, would: string): [string, string, string] => [
     `${word}s ${rest}`,
     `${word} ${rest}`,
+    would,
   ];
   switch (done.kind) {
     case 'castles':
-      return ['brings the king to safety', 'castle'];
+      return ['brings the king to safety', 'castle', 'the king would be safe'];
     case 'other-taker':
-      return verb('take', 'in another way');
+      return verb('take', 'in another way', 'the capture would be a better one');
     case 'other-promotion':
     case 'promotes':
-      return verb('make', `a ${PIECE[done.piece]} of the pawn`);
+      return verb(
+        'make',
+        `a ${PIECE[done.piece]} of the pawn`,
+        `there would be a new ${PIECE[done.piece]}`,
+      );
     case 'saves':
-      if (done.how === 'moves') return verb('take', `the ${PIECE[done.piece]} out of danger`);
-      return verb(done.how === 'defends' ? 'defend' : 'save', the(done));
+      if (done.how === 'moves') {
+        return verb(
+          'take',
+          `the ${PIECE[done.piece]} out of danger`,
+          `the ${PIECE[done.piece]} would be out of danger`,
+        );
+      }
+      return done.how === 'defends'
+        ? verb('defend', the(done), `${the(done)} would be defended`)
+        : verb('save', the(done), `${the(done)} would be safe`);
     case 'takes':
-      return verb('take', the(done));
+      return verb('take', the(done), `${the(done)} would be gone`);
     case 'takes-back':
-      return verb('take', `back on ${done.square}`);
+      return verb(
+        'take',
+        `back on ${done.square}`,
+        `the capture on ${done.square} would be answered`,
+      );
     case 'trades':
-      return verb('trade', traded(done));
+      return verb(
+        'trade',
+        traded(done),
+        done.own === done.piece
+          ? `the ${PIECE[done.own]}s would come off`
+          : `the ${PIECE[done.own]} would go for the ${PIECE[done.piece]}`,
+      );
     case 'attacks':
-      return verb('attack', targets(done) + (done.targets.length > 1 ? ' at once' : ''));
+      return verb(
+        'attack',
+        targets(done) + (done.targets.length > 1 ? ' at once' : ''),
+        `${targets(done)} would be under attack`,
+      );
     case 'pins':
-      return verb('pin', `${the(done)} to the king`);
+      return verb('pin', `${the(done)} to the king`, `${the(done)} would be pinned to the king`);
     case 'answers-check':
       return done.how === 'king'
-        ? verb('move', 'the king out of check')
-        : verb('cover', 'the king from the check');
+        ? verb('move', 'the king out of check', 'the king would be out of check')
+        : verb('cover', 'the king from the check', 'the check would be blocked');
     case 'develops':
-      return verb('develop', 'a piece');
+      return verb('develop', 'a piece', 'one more piece would be out');
     case 'centre':
-      return verb('put', 'a pawn in the centre');
+      return verb('put', 'a pawn in the centre', 'a pawn would stand in the centre');
     case 'controls':
-      return verb('take', `control of ${done.square} with a pawn`);
+      return verb(
+        'take',
+        `control of ${done.square} with a pawn`,
+        `a pawn would hold ${done.square}`,
+      );
     case 'opens-way':
-      return verb('open', `the way for ${the(done)}`);
+      return verb('open', `the way for ${the(done)}`, `${the(done)} would have a way out`);
     case 'pushes-passed':
-      return ['pushes a passed pawn', 'push a passed pawn'];
+      return ['pushes a passed pawn', 'push a passed pawn', 'the passed pawn would be a step on'];
     case 'stops-pawn':
-      return verb('stop', `the passed pawn on ${done.square}`);
+      return verb(
+        'stop',
+        `the passed pawn on ${done.square}`,
+        `the passed pawn on ${done.square} would get no further`,
+      );
     case 'nears-pawn':
-      return verb('bring', `the king closer to the passed pawn on ${done.square}`);
+      return verb(
+        'bring',
+        `the king closer to the passed pawn on ${done.square}`,
+        `the king would be closer to the passed pawn on ${done.square}`,
+      );
     case 'king-to-centre':
-      return verb('bring', 'the king closer to the centre');
-    case 'rook-to-file':
       return verb(
-        'put',
-        `the rook on ${done.isOpen ? 'an open file' : 'a file free of its own pawns'}`,
+        'bring',
+        'the king closer to the centre',
+        'the king would be closer to the centre',
       );
+    case 'rook-to-file': {
+      const file = done.isOpen ? 'an open file' : 'a file free of its own pawns';
+      return verb('put', `the rook on ${file}`, `the rook would have ${file}`);
+    }
     case 'checks':
-      return verb('give', 'check');
+      return verb('give', 'check', 'there would be a check');
     case 'frees':
-      return verb(
-        'give',
-        `the ${PIECE[done.piece]} more squares (${done.to} instead of ${done.from})`,
-      );
+      return done.piece === 'n'
+        ? verb(
+            'bring',
+            'the knight closer to the action',
+            'the knight would be closer to the action',
+          )
+        : verb(
+            'give',
+            `the ${PIECE[done.piece]} more room`,
+            `the ${PIECE[done.piece]} would have more room`,
+          );
     case 'prevents':
-      return [`does not allow ${done.san}`, `prevent ${done.san}`];
+      return [
+        `does not allow ${done.san}`,
+        `prevent ${done.san}`,
+        `${done.san} would not be possible`,
+      ];
     case 'guards':
-      return verb('defend', the(done));
+      return verb('defend', the(done), `${the(done)} would be defended`);
     case 'presses':
-      return verb('put', `pressure on ${the(done)}`);
+      return verb('put', `pressure on ${the(done)}`, `${the(done)} would be under pressure`);
     case 'connects-rooks':
-      return verb('connect', 'the rooks');
+      return verb('connect', 'the rooks', 'the rooks would defend each other');
     case 'gives-air':
-      return verb('give', 'the king a square to step out to');
+      return verb('give', 'the king a square to step out to', 'the king would have a way out');
   }
 }
 
 const doing = (deeds: Deed[]) => deeds.map((done) => deed(done)[0]).join(' and ');
 const toDo = (deeds: Deed[]) => deeds.map((done) => deed(done)[1]).join(' and ');
+const would = (deeds: Deed[]) => deeds.map((done) => deed(done)[2]).join(' and ');
+
+/** `: Bxd4`, `: Nc7+, and then Nxa8` */
+const pair = (san: string | null, then: string | null) =>
+  san === null ? '' : `: ${then ? row([san, then]) : san}`;
+
+const forA = (piece: PieceSymbol | null) => (piece ? ` for a ${PIECE[piece]}` : '');
 
 const traded = ({ own, piece }: { own: PieceSymbol; piece: PieceSymbol }) =>
   own === piece ? `${PIECE[own]}s` : `the ${PIECE[own]} for the ${PIECE[piece]}`;
@@ -183,16 +246,71 @@ const slipping = (me: Who, foe: Who, state: State) =>
 const isBad = (state: State) => state === 'worse' || state === 'lost';
 
 /** The state a move leads to, behind the one it began with. */
-const NOW: Record<State, string> = {
-  winning: 'the win is still close',
-  better: 'the lead is not what it was',
-  level: 'the game is level',
-  worse: 'the other side is better',
-  lost: 'the game is as good as lost',
-};
+const now = (me: Who, foe: Who, state: State) =>
+  ({
+    winning: 'the win is still close',
+    better: `${OWN[me]} lead is not what it was`,
+    level: 'the game is level',
+    worse: `${NAME[foe]} ${v(foe, 'are', 'is')} better`,
+    lost: `${NAME[foe]} ${v(foe, 'are', 'is')} close to winning`,
+  })[state];
 
 const change = (me: Who, foe: Who, from: State, to: State) =>
-  from === to ? slipping(me, foe, from) : `${stood(me, from)}, and now ${NOW[to]}`;
+  from === to ? slipping(me, foe, from) : `${stood(me, from)}, and now ${now(me, foe, to)}`;
+
+/** The same as something that has happened: to an advantage, and to whom it goes. */
+const shift = (me: Who, foe: Who, from: State, to: State) => {
+  if (from === to) return slipping(me, foe, from);
+  switch (to) {
+    case 'winning':
+    case 'better':
+      return `only a part of ${OWN[me]} advantage is left`;
+    case 'level':
+      return `${OWN[me]} advantage is gone`;
+    case 'worse':
+      return `the advantage goes over to ${NAME[foe]}`;
+    case 'lost':
+      return `the game turns ${OWN[foe]} way`;
+  }
+};
+
+/** `Most often, 3 times,`, `Twice` */
+const often = (n: number, isMost: boolean) =>
+  isMost ? `Most often, ${n} times,` : n === 2 ? 'Twice' : `${n} times`;
+
+/** `13.Rxd7 and 16.Qb8+`, `13.Rxd7, 16.Qb8+ and 2 more` */
+const andMore = (named: string[], more: number) =>
+  more > 0 ? `${named.join(', ')} and ${more} more` : named.join(' and ');
+
+/** Why a move was the dearest of the game. */
+function reasonOf(why: Why): string {
+  switch (why.kind) {
+    case 'lost':
+      return `it gave away ${theGain(why.piece)}`;
+    case 'missed':
+      return `there was ${why.piece ? `a ${PIECE[why.piece]}` : 'material'} to win`;
+    case 'blow':
+      return why.isSoon
+        ? `${theGain(why.piece)} fell one move later`
+        : `some moves later it cost ${theGain(why.piece)}`;
+    case 'mate-allowed':
+      return `it allowed ${mateIn(why.n)}`;
+    case 'mate-missed':
+      return `there was ${mateIn(why.n)}`;
+    case 'opening':
+      return 'it was still about the opening';
+    case 'king':
+      return 'it left the king less safe';
+    case 'pawns':
+      return 'it was about a passed pawn';
+    case 'answer':
+      return `it has a strong answer, ${why.reply}`;
+    case 'turned':
+      if (why.to === 'winning' || why.to === 'better') return 'only part of the lead was left';
+      if (why.to === 'level') return 'after it the game was level';
+      return `the advantage went over to ${NAME[why.foe]}`;
+  }
+}
 
 export const explain: Explain = {
   checkmate: [
@@ -247,7 +365,7 @@ export const explain: Explain = {
   missedMate: [
     (s, { n, san }) => `${Name(s.me)} had ${mateWith(n, san)}.`,
     (_s, { n, san }) => `The game could have been over, with ${mateWith(n, san)}.`,
-    (s, { n, san }) => `${Own(s.foe)} king was caught, and it was ${mateWith(n, san)}.`,
+    (s, { n, san }) => `${Own(s.foe)} king was caught, with ${mateWith(n, san)}.`,
     (_s, { n, san }) => `There was ${mateWith(n, san)}.`,
     (s, { n, san }) => `${s.san} passes over the best chance of the game, ${mateWith(n, san)}.`,
   ],
@@ -309,6 +427,20 @@ export const explain: Explain = {
     (s, { piece, reply }) =>
       `Defended is not always safe: ${reply} wins the ${PIECE[piece]} for something cheaper.`,
   ],
+  walksInto: [
+    (_s, { piece, square, by, reply }) =>
+      by.length > 1
+        ? `On ${square} both a ${PIECE[by[0]]} and a ${PIECE[by[1]]} can take the ${PIECE[piece]}: ${reply}.`
+        : `On ${square} a ${PIECE[by[0]]} takes the ${PIECE[piece]}: ${reply}.`,
+    (s, { piece, square, by, reply }) =>
+      `${Own(s.me)} ${PIECE[piece]} walks into a ${PIECE[by[0]]} on ${square}: next comes ${reply}.`,
+    (s, { piece, by, reply }) =>
+      `${reply}, and the ${PIECE[piece]} is gone, while ${NAME[s.foe]} ${v(s.foe, 'risk', 'risks')} only a ${PIECE[by[0]]}.`,
+    (_s, { piece, square, by }) =>
+      `A ${PIECE[by[0]]} covers ${square}, so that is no place for a ${PIECE[piece]}.`,
+    (_s, { piece, by, reply }) =>
+      `A ${PIECE[by[0]]} is cheaper than a ${PIECE[piece]}, so ${reply} pays, defended or not.`,
+  ],
   losesPawn: [
     (s, { reply }) =>
       `After ${s.san} ${does(s.foe, 'play')} ${reply}: ${does(s.me, 'lose')} a pawn.`,
@@ -364,7 +496,7 @@ export const explain: Explain = {
     (s, { piece, n, line }) =>
       n === 1
         ? `${s.san} gives ${piece ? thePiece(piece) : 'material'} away: ${line[0]}.`
-        : `It begins with ${line[0]}, and ${inMoves(n)} later ${OWN[s.me]} side is ${piece ? thePiece(piece) : 'some material'} short.`,
+        : `It begins with ${line[0]}, and by the ${n === 2 ? 'second' : n === 3 ? 'third' : 'last'} move ${NAME[s.me]} ${v(s.me, 'are', 'is')} ${piece ? `a ${PIECE[piece]} down` : 'down in material'}.`,
     (s, { piece, n, line }) =>
       `${Name(s.foe)} now ${v(s.foe, 'have', 'has')} ${line[0]}, and it wins ${theGain(piece)}${n === 1 ? '' : ` in ${inMoves(n)}`}.`,
   ],
@@ -527,18 +659,16 @@ export const explain: Explain = {
 
   better: [
     (_s, { san, deeds }) =>
-      `${san === null ? 'There was a better move' : `The better move was ${san}`}: it ${doing(deeds)}.`,
+      san === null ? `Look for a move that ${doing(deeds)}.` : `Instead, ${san} ${doing(deeds)}.`,
+    (_s, { san, deeds }) =>
+      `${san === null ? 'There is a move after which' : `After ${san}`} ${would(deeds)}.`,
     (_s, { san, deeds }) => `It was better to ${toDo(deeds)}${colon(san)}.`,
     (_s, { san, deeds }) =>
-      san === null
-        ? `Something stronger was there: a move that ${doing(deeds)}.`
-        : `${san} was stronger: it ${doing(deeds)}.`,
+      `${san === null ? 'Something stronger was there' : `${san} was stronger`}: ${would(deeds)}.`,
     (s, { san, deeds }) => `${Name(s.me)} could ${toDo(deeds)}${colon(san)}.`,
-    (_s, { san, deeds }) =>
-      san === null ? `Look for a move that ${doing(deeds)}.` : `Instead, ${san} ${doing(deeds)}.`,
     (_s, { san, deeds }) => `Why not ${toDo(deeds)}?${san === null ? '' : ` ${san} does it.`}`,
     (_s, { san, deeds }) =>
-      `${san === null ? 'Another move' : san} does more here: it ${doing(deeds)}.`,
+      san === null ? `Another move does more: it ${doing(deeds)}.` : `${san} ${doing(deeds)}.`,
     (_s, { san, deeds }) =>
       san === null
         ? `The engine sees a move that ${doing(deeds)}.`
@@ -548,7 +678,7 @@ export const explain: Explain = {
     (_s, { san, deeds }) =>
       san === null
         ? `The move to find ${doing(deeds)}.`
-        : `${san} was the move to find: it ${doing(deeds)}.`,
+        : `The move to find was ${san}: ${would(deeds)}.`,
     (_s, { san, deeds }) => `The moment was right to ${toDo(deeds)}${colon(san)}.`,
   ],
   betterPlain: [
@@ -563,6 +693,12 @@ export const explain: Explain = {
       san === null ? 'The engine has another idea. Which one?' : `The engine’s choice is ${san}.`,
     (_s, { san }) =>
       san === null ? 'Take another look: there is a better one.' : `Better was ${san}.`,
+  ],
+  savesFromMate: [
+    (_s, { san }) => `${san ?? 'Another move'} kept the mate away.`,
+    (_s, { san }) => `What saved the king was ${san ?? 'another move'}.`,
+    (_s, { san }) => `After ${san ?? 'another move'} there would be no mate.`,
+    (_s, { san }) => `The defence was ${san ?? 'another move'}.`,
   ],
   betterToCastle: [
     (_s, { san }) => `It was better to castle${colon(san)}.`,
@@ -633,10 +769,27 @@ export const explain: Explain = {
   ],
   swing: [
     (s, { from, to }) => `${cap(change(s.me, s.foe, from, to))}.`,
-    (s, { from, to }) => `This move matters: ${change(s.me, s.foe, from, to)}.`,
+    (s, { from, to }) => `This move matters: ${shift(s.me, s.foe, from, to)}.`,
     (s, { from, to }) =>
-      `After ${s.san} the picture is another one: ${change(s.me, s.foe, from, to)}.`,
-    (s, { from, to }) => `The price of ${s.san}: ${change(s.me, s.foe, from, to)}.`,
+      from === to
+        ? `After ${s.san} ${slipping(s.me, s.foe, from)}.`
+        : `After ${s.san} ${now(s.me, s.foe, to)}.`,
+    (s, { from, to }) => `${s.san} changes things: ${shift(s.me, s.foe, from, to)}.`,
+    (s, { from, to }) =>
+      from === to || isBad(from)
+        ? null
+        : `The price of ${s.san} is ${from === 'level' ? 'the balance' : to === 'better' ? 'part of the lead' : 'the lead'}.`,
+  ],
+  answer: [
+    (s, { reply, from, to }) =>
+      `There is ${reply} against it, and ${shift(s.me, s.foe, from, to)}.`,
+    (s, { reply, takes, from, to }) =>
+      `The strong answer is ${reply}${takes ? `, which takes the ${PIECE[takes]}` : ''}: ${shift(s.me, s.foe, from, to)}.`,
+    (s, { reply, from, to }) => `${s.san} allows ${reply}, and ${shift(s.me, s.foe, from, to)}.`,
+    (s, { reply, takes }) =>
+      `What will ${NAME[s.foe]} answer? ${reply}, and that is strong${takes ? `: it takes the ${PIECE[takes]}` : ''}.`,
+    (s, { reply, takes }) =>
+      `${s.san} does not reckon with ${reply}${takes ? `, which takes the ${PIECE[takes]}` : ''}.`,
   ],
   aim: [
     (_s, { san, next, isSoon, deed: done }) =>
@@ -661,6 +814,43 @@ export const explain: Explain = {
         : `After ${san} there is ${next} to look forward to: it ${doing([done])}.`,
   ],
 
+  aimAfter: [
+    (_s, { san, reply, next, deed: done }) =>
+      san === null
+        ? `The best move prepares the next one, and that one ${doing([done])}.`
+        : `Better was ${san}: if ${reply}, then ${next} ${doing([done])}.`,
+    (_s, { san, reply, next, deed: done }) =>
+      san === null
+        ? `The engine counts two moves ahead: the second one ${doing([done])}.`
+        : `The engine plays ${san} and has an answer to ${reply}: ${next} ${doing([done])}.`,
+    (_s, { san, reply, next, deed: done }) =>
+      san === null
+        ? `Picture the answer to the best move: after it one can ${toDo([done])}.`
+        : `${san} was stronger. ${reply} is met by ${next}: ${would([done])}.`,
+    (_s, { san, reply, next, deed: done }) =>
+      san === null
+        ? `How to ${toDo([done])} one move from now? The first step belongs here.`
+        : `${san} looks ahead: ${next} waits for ${reply}, and ${would([done])}.`,
+  ],
+  tooSoon: [
+    (s, { san }) =>
+      san === null
+        ? 'The idea is right, but another move comes first.'
+        : `${s.san} is the right idea, but first ${san}.`,
+    (s, { san }) =>
+      san === null
+        ? `The time for ${s.san} will come. What has to be done before it?`
+        : `The order matters: first ${san}, and ${s.san} a little later.`,
+    (s, { san }) =>
+      san === null
+        ? `${s.san} comes a little early: something else is more urgent.`
+        : `${s.san} comes a little early. The engine begins with ${san} and gets to the same move.`,
+    (_s, { san }) =>
+      san === null
+        ? 'A good plan in the wrong order. What comes first?'
+        : `A good plan in the wrong order: ${san} was the way to begin.`,
+  ],
+
   done: {
     castles: [
       () => 'The king goes to safety, and the rook comes into play.',
@@ -671,10 +861,12 @@ export const explain: Explain = {
     takes: [
       (s, f) => `${Does(s.me, 'take')} ${the(f)}.`,
       (s, f) =>
-        `The ${PIECE[s.piece]} takes on ${f.square}, and ${OWN[s.foe]} ${PIECE[f.piece]} is gone.`,
+        f.isWon
+          ? `${Own(s.foe)} ${PIECE[f.piece]} is won: ${s.san}.`
+          : `The ${PIECE[s.piece]} takes on ${f.square}, and ${OWN[s.foe]} ${PIECE[f.piece]} is gone.`,
       (s, f) =>
         `${Own(s.foe)} ${PIECE[f.piece]} on ${f.square} could be taken, and ${NAME[s.me]} saw it.`,
-      (_s, f) => `${The(f)} leaves the board.`,
+      (_s, f) => `${The(f)} ${f.isWon ? 'comes for free' : 'leaves the board'}.`,
       (s, f) => `One ${PIECE[f.piece]} fewer for ${NAME[s.foe]}.`,
       (s, f) => `${s.san} picks up ${the(f)}.`,
       (_s, f) => `A capture to look at first, and a good one: ${the(f)}.`,
@@ -685,7 +877,7 @@ export const explain: Explain = {
       (s, f) => `${Does(s.me, 'take')} back on ${f.square}.`,
       (s, f) => `Nothing stays unanswered: the ${PIECE[s.piece]} takes back on ${f.square}.`,
       (s, f) =>
-        `${Name(s.foe)} took on ${f.square}, and so ${v(s.me, 'do', 'does')} ${NAME[s.me]}.`,
+        `${Name(s.foe)} took on ${f.square}, and ${NAME[s.me]} ${v(s.me, 'take', 'takes')} back.`,
       (s, f) => `${s.san} settles the account on ${f.square}.`,
       (s, f) => `The ${PIECE[s.piece]} recaptures on ${f.square}.`,
     ],
@@ -753,7 +945,7 @@ export const explain: Explain = {
           : `${s.san} covers the king, and it can stay where it is.`,
       (s, f) =>
         f.how === 'king'
-          ? `Of the squares the king has, ${s.to} is a good one.`
+          ? `The king chooses ${s.to}.`
           : `The king need not run: the ${PIECE[s.piece]} takes the check on itself.`,
       (_s, f) =>
         f.how === 'king'
@@ -819,18 +1011,20 @@ export const explain: Explain = {
     checks: [
       (s) => `Check: ${NAME[s.foe]} must answer it before anything else.`,
       (s) => `${s.san} gives check, and ${OWN[s.foe]} king has to react.`,
-      (s) => `With a check ${does(s.me, 'keep')} the lead in the game.`,
+      (s) =>
+        `A check cannot be ignored: ${NAME[s.foe]} ${v(s.foe, 'have', 'has')} to see to the king.`,
       (s) => `${Own(s.foe)} king gets no rest: check.`,
       (s) => `A check leaves ${NAME[s.foe]} little choice.`,
       (s) => `Check. Whatever ${NAME[s.foe]} had in mind has to wait.`,
     ],
     frees: [
-      (_s, f) => `The ${PIECE[f.piece]} now reaches ${f.to} squares; before it was ${f.from}.`,
-      (_s, f) =>
-        `A better square for the ${PIECE[f.piece]}: it sees ${f.to} squares from here, not ${f.from}.`,
+      (s, f) =>
+        f.piece === 'n'
+          ? `On ${s.to} the knight is closer to the action.`
+          : `The ${PIECE[f.piece]} comes out into the open.`,
+      (s, f) => `The ${PIECE[f.piece]} stands better on ${s.to} than before.`,
       (s, f) => `${s.san} gives the ${PIECE[f.piece]} room to move.`,
-      (_s, f) =>
-        `The ${PIECE[f.piece]} had ${f.from} ${f.from === 1 ? 'square' : 'squares'} to go to. Now it has ${f.to}.`,
+      (s, f) => `The ${PIECE[f.piece]} was cramped. On ${s.to} it can breathe.`,
       (s, f) => `On ${s.to} the ${PIECE[f.piece]} has more to do than before.`,
     ],
     promotes: [
@@ -843,14 +1037,18 @@ export const explain: Explain = {
       (s, f) => `${s.san} gives ${the(f)} a defender.`,
       (s, f) => `${The(f)} stood alone. Now the ${PIECE[s.piece]} is behind it.`,
       (s, f) => `The ${PIECE[s.piece]} now looks after ${the(f)}.`,
-      (_s, f) => `Better before the attack than after it: ${the(f)} is covered.`,
+      (_s, f) =>
+        f.wasAttacked ? null : `Better before the attack than after it: ${the(f)} is covered.`,
       (_s, f) => `${The(f)} had no defender, and now it has one.`,
     ],
     presses: [
       (s, f) => `The ${PIECE[s.piece]} now looks at ${the(f)}.`,
       (s, f) => `${s.san} puts pressure on ${the(f)}.`,
-      (s, f) => `${Name(s.foe)} ${v(s.foe, 'have', 'has')} to keep ${the(f)} defended from now on.`,
-      (_s, f) => `${The(f)} is defended, but now it has to stay so.`,
+      (s, f) =>
+        f.isLoose
+          ? null
+          : `${Name(s.foe)} ${v(s.foe, 'have', 'has')} to keep ${the(f)} defended from now on.`,
+      (_s, f) => (f.isLoose ? null : `${The(f)} is defended, but now it has to stay so.`),
       (s, f) =>
         s.piece === 'p' ? null : `One more piece bears on ${the(f)}: the ${PIECE[s.piece]}.`,
     ],
@@ -886,16 +1084,58 @@ export const explain: Explain = {
     (s, { next, deed: done }) => `After this ${NAME[s.me]} can ${toDo([done])}: ${next}.`,
     (_s, { next, deed: done }) => `One step of a plan. The next one, ${next}, ${doing([done])}.`,
   ],
+  nextAfter: [
+    (_s, { reply, next, deed: done }) => `${reply} is met by ${next}, which ${doing([done])}.`,
+    (s, { reply, next, deed: done }) =>
+      `If ${does(s.foe, 'answer')} ${reply}, ${next} ${doing([done])}.`,
+    (_s, { reply, next, deed: done }) => `Ready for ${reply}: then ${next} ${doing([done])}.`,
+    (_s, { reply, next, deed: done }) =>
+      `The strongest answer is ${reply}, and then ${next} ${doing([done])}.`,
+    (_s, { reply, next, deed: done }) => `And after ${reply}? Then ${next} ${doing([done])}.`,
+  ],
   state: [
     (s, { state }) => `A calm move: ${stands(s.me, state)}, as before.`,
-    (s, { state }) => (isBad(state) ? null : `Nothing is given away here: ${stands(s.me, state)}.`),
+    (s, { state }) => `Nothing big has changed: ${stands(s.me, state)}.`,
     (s, { state }) => `${s.san} keeps things as they were: ${stands(s.me, state)}.`,
     (s, { state }) => `${cap(stands(s.me, state))}, and this move leaves it so.`,
-    (s, { state }) => (isBad(state) ? null : `No fireworks needed: ${stands(s.me, state)}.`),
-    (s, { state }) => `A quiet step. ${cap(stands(s.me, state))}, and nothing has changed.`,
-    (s, { state }) => `After ${s.san} it is the same picture: ${stands(s.me, state)}.`,
     (s, { state }) =>
-      `${isBad(state) ? 'It gets no worse' : 'The position holds'}: ${stands(s.me, state)}.`,
+      state === 'level' ? 'The balance holds.' : `The verdict is the same: ${stands(s.me, state)}.`,
+    (s, { state }) => `After ${s.san} it is the same picture: ${stands(s.me, state)}.`,
+  ],
+  quiet: [
+    () => 'A move without consequences.',
+    (s) => `${s.san} does no harm.`,
+    () => 'A quiet move.',
+    () => 'This will do.',
+    () => 'The evaluation has hardly moved.',
+    (s) =>
+      s.takes || s.piece === 'p' ? null : `The ${PIECE[s.piece]} changes its place, no more.`,
+    () => 'Nothing lost and nothing found.',
+    () => 'An ordinary working move.',
+  ],
+  givesAnyway: [
+    (_s, { piece, got, line, isLost, isBare }) =>
+      `${got ? `${cap(theGain(piece))} for a ${PIECE[got]} is dear` : `This gives away ${theGain(piece)}`}: ${row(line)}.${isBare ? '' : isLost ? ' The game was lost before.' : ' The lead is still huge.'}`,
+    (_s, { piece, line, isLost, isBare }) =>
+      `${cap(theGain(piece))} goes: ${row(line)}.${isBare ? '' : isLost ? ' There was little left to save.' : ' There is enough left to win.'}`,
+    (s, { piece, line, isLost, isBare }) =>
+      `${s.san} costs ${theGain(piece)}: ${row(line)}.${isBare ? '' : isLost ? ' It hardly changes how this ends.' : ' It hardly makes the win harder.'}`,
+    (s, { piece, line, isLost, isBare }) =>
+      `${row(line)}, and ${piece ? `${OWN[s.me]} ${PIECE[piece]}` : 'material'} is gone.${isBare ? '' : isLost ? ' It was decided earlier.' : ' The win does not run away.'}`,
+    (_s, { piece, line, isLost, isBare }) =>
+      `${cap(theGain(piece))} could have been kept: now ${row(line)}.${isBare ? '' : isLost ? ' It would not have saved the game, though.' : ' The lead is big enough even so.'}`,
+  ],
+  missedAnyway: [
+    (_s, { piece, san, then, isLost, isBare }) =>
+      `The ${PIECE[piece]} could be ${then ? 'won' : 'taken'}${pair(san, then)}.${isBare ? '' : isLost ? ' The game was lost already, but this is always worth a look.' : ' The win is close without it, too.'}`,
+    (s, { piece, san, then, isLost, isBare }) =>
+      `${Own(s.foe)} ${PIECE[piece]} got away, and it need not have${pair(san, then)}.${isBare ? '' : isLost ? ' It was a chance to get back into the game.' : ' It would have been simpler still.'}`,
+    (s, { piece, san, then, isBare }) =>
+      `${s.san} walks past ${OWN[s.foe]} ${PIECE[piece]}${pair(san, then)}.${isBare ? '' : ' The end is the same, but the habit counts.'}`,
+    (s, { piece, san, then }) =>
+      `What was worth most here? ${Own(s.foe)} ${PIECE[piece]}${pair(san, then)}.`,
+    (s, { piece, san, then }) =>
+      `${Name(s.me)} left the ${PIECE[piece]} in peace, and it was ${then ? 'to be won' : 'free to take'}${pair(san, then)}.`,
   ],
   mating: [
     (_s, { n }) => `Checkmate can no longer be stopped: at most ${inMoves(n)} more.`,
@@ -904,12 +1144,31 @@ export const explain: Explain = {
     (s, { n }) => `${s.san} does not let the king out: mate in ${n}.`,
     (s, { n }) => `${Name(s.foe)} can only play for time: mate in ${n}.`,
   ],
+  matingOffer: [
+    (_s, { n, piece, reply, then, isForced }) =>
+      n === 1
+        ? `The ${PIECE[piece]} is given, and ${isForced ? 'it has to be taken' : 'taking it is fatal'}: ${reply} is met by ${then}, mate.`
+        : `The ${PIECE[piece]} is given for mate in ${n}: ${reply} is met by ${then}.`,
+    (s, { n, piece, reply, then }) =>
+      `${Does(s.me, 'sacrifice')} the ${PIECE[piece]} for the king: ${reply}, and ${then} ${n === 1 ? 'is mate' : `leads to mate in ${n}`}.`,
+    (_s, { n, piece, reply, then }) =>
+      `Why give the ${PIECE[piece]}? After ${reply} comes ${then}, ${n === 1 ? 'and that is mate' : `and it is mate in ${n}`}.`,
+    (s, { n, piece, reply, then }) =>
+      `${s.san} lets the ${PIECE[piece]} be taken, and it is the best way: ${reply}, then ${then}, ${n === 1 ? 'mate' : `mate in ${n}`}.`,
+  ],
   mated: [
     () => 'Checkmate can no longer be avoided.',
     (_s, { n }) => `There is no way out any more: mate in ${n}. The move only holds it up.`,
     (s, { n }) => `${Does(s.foe, 'mate')} in ${n} whatever is played here.`,
     (s) => `No move helps ${v(s.me, 'you', NAME[s.me])} now: the mate is coming.`,
     (_s, { n }) => `The king is in the net: at most ${inMoves(n)} left.`,
+  ],
+  hastens: [
+    (_s, { n, was: had }) =>
+      `The mate has come closer: ${inMoves(n)} now, where ${had} were possible.`,
+    (s, { n }) => `${s.san} makes it end sooner: mate in ${n}.`,
+    (_s, { n, was: had }) => `Now it is mate in ${n}. The best defence held out for ${had} moves.`,
+    (s, { n }) => `${Own(s.me)} king has little time left: mate in ${n}, and it could be longer.`,
   ],
   only: [
     () => 'Every other move was clearly worse.',
@@ -927,7 +1186,7 @@ export const explain: Explain = {
     () => 'That took a good eye: the rest is much weaker.',
   ],
   touchBetter: [
-    (_s, { san, deeds }) => `A touch better was ${san}: it ${doing(deeds)}.`,
+    (_s, { san, deeds }) => `A touch better was ${san}: ${would(deeds)}.`,
     (_s, { san, deeds }) => `One could also ${toDo(deeds)}: ${san}.`,
     (_s, { san, deeds }) => `The engine likes ${san} a shade more: it ${doing(deeds)}.`,
     (_s, { san, deeds }) => `There was also ${san}, which ${doing(deeds)}.`,
@@ -951,15 +1210,22 @@ export const explain: Explain = {
   superb: {
     gives: [
       (s, { gives, got }) =>
-        `A brilliant move! ${Does(s.me, 'give')} up the ${PIECE[gives]}${got ? ` for a ${PIECE[got]}` : ''}.`,
-      (s, { gives }) =>
-        `A sacrifice, and a brilliant one: ${does(s.me, 'let')} the ${PIECE[gives]} go.`,
+        `A brilliant move! ${Does(s.me, 'give')} up the ${PIECE[gives]}${forA(got)}.`,
+      (s, { gives, got }) =>
+        `A sacrifice, and a brilliant one: ${does(s.me, 'let')} the ${PIECE[gives]} go${forA(got)}.`,
       (s, { gives, got }) =>
         got
           ? `The ${PIECE[gives]} for a ${PIECE[got]}? Yes, and ${s.san} is brilliant!`
-          : `${s.san} leaves the ${PIECE[gives]} to be taken, and that is brilliant!`,
+          : `${s.san} gives the ${PIECE[gives]} away, and that is brilliant!`,
+      (s, { gives, got }) =>
+        `${Name(s.me)} ${v(s.me, 'part', 'parts')} with the ${PIECE[gives]}${forA(got)} on purpose. Brilliant!`,
+    ],
+    offers: [
+      (s, { gives }) => `A brilliant move! ${s.san} leaves the ${PIECE[gives]} to be taken.`,
       (s, { gives }) =>
-        `${Name(s.me)} ${v(s.me, 'part', 'parts')} with the ${PIECE[gives]} on purpose. Brilliant!`,
+        `${Does(s.me, 'offer')} the ${PIECE[gives]}: take it who dares. A brilliant move!`,
+      (s, { gives }) => `The ${PIECE[gives]} can be taken, and still ${s.san} is brilliant!`,
+      (_s, { gives }) => `The ${PIECE[gives]} stands there on purpose. Brilliant!`,
     ],
     mate: [
       (_s, { n }) => `Whatever comes now, it is ${mateIn(n)} at the latest.`,
@@ -967,13 +1233,28 @@ export const explain: Explain = {
       (s, { n }) => `Taking it does not help ${NAME[s.foe]}: ${mateIn(n)}.`,
       (_s, { n }) => `The reward is the king itself: ${mateIn(n)}.`,
     ],
+    punishes: [
+      (_s, { gives, n }) => `Whoever takes the ${PIECE[gives]} gets ${mateIn(n)}.`,
+      (_s, { gives, n }) => `Taking the ${PIECE[gives]} loses at once: ${mateIn(n)}.`,
+      (s, { gives, n }) =>
+        `${Name(s.foe)} had better leave the ${PIECE[gives]} alone: taking it means ${mateIn(n)}.`,
+      (_s, { n }) => `It is a trap: the price of taking is ${mateIn(n)}.`,
+    ],
+    declined: [
+      (_s, { gives, reply }) =>
+        `But taking the ${PIECE[gives]} does not pay: the best answer is ${reply}.`,
+      (_s, { gives, reply }) =>
+        `The strongest is ${reply}, which leaves the ${PIECE[gives]} alone.`,
+      (_s, { reply }) => `Greed does not pay here: the engine answers ${reply}.`,
+      (s, { reply }) => `${Name(s.foe)} must say no: ${reply} is better than taking.`,
+    ],
     winsBack: [
       (_s, { san, piece, isMore }) =>
         `Then ${san} takes the ${PIECE[piece]}, and ${isMore ? 'more comes back than was given' : 'the material is back'}.`,
       (s, { san, piece, isMore }) =>
         `${Name(s.me)} ${v(s.me, 'get', 'gets')} it back with ${san}: the ${PIECE[piece]}${isMore ? ', and more in all' : ''}.`,
       (_s, { san, piece }) => `It is a loan: ${san} takes the ${PIECE[piece]} later on.`,
-      (_s, { san, piece }) => `The line shows why: at its end ${san} wins the ${PIECE[piece]}.`,
+      (_s, { san, piece }) => `The point comes later: ${san} wins the ${PIECE[piece]}.`,
     ],
     promotes: [
       (_s, { san }) => `In return a pawn gets through: ${san}.`,
@@ -989,12 +1270,35 @@ export const explain: Explain = {
     ],
     keeps: [
       (s, { state }) => `And it works: ${stands(s.me, state)}.`,
-      (s, { state }) => `Fewer pieces, and still ${stands(s.me, state)}.`,
+      (s, { state, isBehind }) =>
+        isBehind ? `Fewer pieces, and still ${stands(s.me, state)}.` : null,
       (s, { state }) => `The pieces that are left do the work: ${stands(s.me, state)}.`,
-      (s, { state }) =>
-        `By the count it is a loss, on the board it is not: ${stands(s.me, state)}.`,
+      (s, { state, isBehind }) =>
+        isBehind
+          ? `By the count it is a loss, on the board it is not: ${stands(s.me, state)}.`
+          : null,
     ],
   },
+  teaser: [
+    (s, { isError }) =>
+      isError
+        ? `${Name(s.me)} went wrong here. How can ${NAME[s.foe]} use it?`
+        : `${Own(s.foe)} turn. What is strongest here?`,
+    (s, { isError }) =>
+      isError
+        ? `${s.san} gives ${NAME[s.foe]} a chance. Can you find it before you go on?`
+        : `Stop for a second: what would you answer to ${s.san}?`,
+    (s) => `What has changed after ${s.san}? The answer is worth finding by yourself.`,
+    (s, { isError }) =>
+      isError
+        ? 'This is a mistake. The best answer shows what kind: look for it.'
+        : `There is a good answer to ${s.san}. Do you see it?`,
+    (_s, { isError }) =>
+      isError
+        ? 'Something is wrong with this move. Look at what can be taken and where the checks lead.'
+        : 'Look at the captures and the checks there are now.',
+    (s) => `A moment for ${NAME[s.foe]}. Which move suggests itself after ${s.san}?`,
+  ],
 
   tryBest: [
     (s) => `${s.san} is the engine’s first choice in this position.`,
@@ -1033,25 +1337,61 @@ export const explain: Explain = {
   ],
 
   tips: {
-    hanging: 'Before you move, ask yourself: what can be taken now?',
-    guard: 'A piece that leaves stops guarding. What did it hold?',
-    attacked: 'When something of yours is attacked, see to that first.',
-    count: 'Before a trade, count who takes last.',
-    fork: 'Look for squares from which one piece attacks two.',
-    'two-steps': 'Look one move further: what comes after the reply?',
-    captures: 'Before you choose a move, look at every capture.',
-    'their-checks': 'Before you move, look at the checks your opponent has.',
-    'your-checks': 'Look at every check first: one of them may be mate.',
-    tempo: 'Before you place a piece, ask what can attack it there.',
-    'early-queen': 'First knights and bishops, then the queen.',
-    develop: 'In the opening, bring out a new piece with each move.',
-    'king-safety': 'Castle early: the king is safer, and the rook joins in.',
-    pin: 'A piece in front of your king can be pinned: watch those lines.',
-    centre: 'In the opening, fight for the centre: d4, e4, d5, e5.',
-    'passed-pawn': 'Push your own passed pawn, and stop the other one in time.',
-    stalemate: 'When you are winning, leave your opponent a move.',
-    'king-endgame': 'In the endgame the king is a strong piece: use it.',
-    'rook-file': 'Rooks need files without pawns.',
+    hanging: [
+      'Before you move, ask yourself: what can be taken now?',
+      'You have placed a piece? Check who defends it.',
+      'After every move of your opponent, look for your loose pieces.',
+    ],
+    guard: [
+      'A piece that leaves stops guarding. What did it hold?',
+      'Before a defender moves away, look at what it protects.',
+    ],
+    attacked: [
+      'When something of yours is attacked, see to that first.',
+      'What does your opponent’s last move want? Begin with that.',
+    ],
+    cheaper: [
+      'Before you move, ask yourself: what can be taken now?',
+      'Keep big pieces off squares that a pawn or a knight covers.',
+    ],
+    count: [
+      'Before a trade, count who takes last.',
+      'Count attackers and defenders first, and trade afterwards.',
+    ],
+    fork: ['Look for squares from which one piece attacks two.'],
+    'two-steps': [
+      'Look one move further: what comes after the reply?',
+      'Picture the most unpleasant reply, and only then move.',
+      'First your opponent’s checks and captures, then your own plans.',
+    ],
+    captures: [
+      'Your opponent has moved. What is no longer defended?',
+      'Before you choose a move, look at every capture.',
+      'Look for pieces of your opponent that nobody defends.',
+      'Which of their pieces stands alone? Begin with that question.',
+    ],
+    'their-checks': [
+      'Before you move, look at the checks your opponent has.',
+      'Where would your king go after a check? Find out in time.',
+    ],
+    'your-checks': [
+      'Look at every check first: one of them may be mate.',
+      'Is their king short of squares? Follow every check to its end.',
+    ],
+    'quiet-mate': ['Not every mate begins with a check: take squares away first.'],
+    tempo: ['Before you place a piece, ask what can attack it there.'],
+    'early-queen': ['First knights and bishops, then the queen.'],
+    develop: [
+      'In the opening, bring out a new piece with each move.',
+      'No idea what to play? Bring out a piece that is still at home.',
+    ],
+    'king-safety': ['Castle early: the king is safer, and the rook joins in.'],
+    pin: ['A piece in front of your king can be pinned: watch those lines.'],
+    centre: ['In the opening, fight for the centre: d4, e4, d5, e5.'],
+    'passed-pawn': ['Push your own passed pawn, and stop the other one in time.'],
+    stalemate: ['When you are winning, leave your opponent a move.'],
+    'king-endgame': ['In the endgame the king is a strong piece: use it.'],
+    'rook-file': ['Rooks need files without pawns.'],
   },
 
   sum: {
@@ -1061,35 +1401,36 @@ export const explain: Explain = {
         : `${Name(who)} made no mistakes in this game.`,
     onlySmall: (n) =>
       `No big mistakes, only ${n === 1 ? 'one small inaccuracy' : `${n} small inaccuracies`}.`,
-    cost: {
-      left: (move) => `What cost most was ${move}: it gave material away.`,
-      missed: (move) => `What cost most was ${move}: there was material to win.`,
-      'mate-allowed': (move) => `What cost most was ${move}: it allowed a checkmate.`,
-      'mate-missed': (move) => `What cost most was ${move}: there was a checkmate.`,
-      blow: (move) => `What cost most was ${move}: the blow came one move later.`,
-      opening: (move) => `What cost most was ${move}, still in the opening.`,
-      king: (move) => `What cost most was ${move}: it left the king less safe.`,
-      pawns: (move) => `What cost most was ${move}: it was about a passed pawn.`,
-      other: (move) => `What cost most was ${move}.`,
-    },
+    cost: (move, why) => `What cost most was ${move}: ${reasonOf(why)}.`,
     often: {
-      left: (n) => `Most often, ${n} times, something could simply be taken.`,
-      missed: (n) => `Most often, ${n} times, a chance to win material went by.`,
-      'mate-allowed': (n) => `Most often, ${n} times, a checkmate was allowed.`,
-      'mate-missed': (n) => `Most often, ${n} times, a checkmate was not seen.`,
-      blow: (n) => `Most often, ${n} times, the danger was one move deeper.`,
-      opening: (n) => `Most often, ${n} times, it was about the first moves: pieces, centre, time.`,
-      king: (n) => `Most often, ${n} times, it was about the safety of the king.`,
-      pawns: (n) => `Most often, ${n} times, it was about passed pawns.`,
+      left: ({ n, isMost, who }) =>
+        `${often(n, isMost)} ${who === 'both' ? '' : `${OWN[who]} `}pieces were left where they could be taken.`,
+      missed: ({ n, isMost, who }) =>
+        who === 'both'
+          ? `${often(n, isMost)} a chance to win material went by.`
+          : `${often(n, isMost)} ${NAME[who]} did not see that material could be won.`,
+      'mate-allowed': ({ n, isMost, who }) =>
+        who === 'both'
+          ? `${often(n, isMost)} a checkmate was allowed.`
+          : `${often(n, isMost)} ${NAME[who]} allowed a checkmate.`,
+      'mate-missed': ({ n, isMost, who }) =>
+        who === 'both'
+          ? `${often(n, isMost)} a checkmate was not seen.`
+          : `${often(n, isMost)} ${NAME[who]} did not see a checkmate.`,
+      blow: ({ n, isMost }) => `${often(n, isMost)} the danger was hidden behind the reply.`,
+      opening: ({ n, isMost }) =>
+        `${often(n, isMost)} it was about the first moves: pieces, centre, time.`,
+      king: ({ n, isMost }) => `${often(n, isMost)} it was about the safety of the king.`,
+      pawns: ({ n, isMost }) => `${often(n, isMost)} it was about passed pawns.`,
     },
-    superb: (n, move) =>
-      n === 1
-        ? `What went best: ${move}, a brilliant move.`
-        : `What went best: ${n} brilliant moves, the first of them ${move}.`,
-    strong: (n, move) =>
-      n === 1
-        ? `What went well: the strong move ${move}.`
-        : `What went well: ${n} strong moves, the first of them ${move}.`,
+    superb: (named, more) =>
+      named.length === 1
+        ? `What went best: the brilliant move ${named[0]}.`
+        : `What went best: the brilliant moves ${andMore(named, more)}.`,
+    strong: (named, more) =>
+      named.length === 1
+        ? `What went well: the strong move ${named[0]}.`
+        : `What went well: the strong moves ${andMore(named, more)}.`,
     share: (good, all) => `${good} of ${all} moves were the best ones or close to it.`,
   },
 };

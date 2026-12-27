@@ -40,6 +40,18 @@ interface Named {
 type DeedOf<K extends Deed['kind']> = Extract<Deed, { kind: K }>;
 export type EdgeKnight = Extract<Fact, { kind: 'edge-knight' }>;
 
+/** Why the dearest error of a game was dear. */
+export type Why =
+  /** A piece was lost, or could have been won; null: no piece's worth. */
+  | { kind: 'lost' | 'missed'; piece: PieceSymbol | null }
+  /** The same, but only some moves later: with the next one (`isSoon`) or behind that. */
+  | { kind: 'blow'; piece: PieceSymbol | null; isSoon: boolean }
+  | { kind: 'mate-allowed' | 'mate-missed'; n: number }
+  | { kind: 'opening' | 'king' | 'pawns' }
+  /** Nothing is known but the strong answer to it, or how the game stood after it. */
+  | { kind: 'answer'; reply: string }
+  | { kind: 'turned'; to: State; foe: Who };
+
 /** What a sacrifice gives: the piece, and what the move itself has taken for it. */
 export interface Given {
   gives: PieceSymbol;
@@ -51,12 +63,14 @@ export type TipId =
   | 'hanging'
   | 'guard'
   | 'attacked'
+  | 'cheaper'
   | 'count'
   | 'fork'
   | 'two-steps'
   | 'captures'
   | 'their-checks'
   | 'your-checks'
+  | 'quiet-mate'
   | 'tempo'
   | 'early-queen'
   | 'develop'
@@ -99,6 +113,8 @@ export interface Explain {
   /** `line`: the capture, or the opponent's move before it and the capture. */
   notSaved: Frames<{ piece: PieceSymbol; square: Square; line: string[] }>;
   losesPiece: Frames<{ piece: PieceSymbol; reply: string }>;
+  /** The piece has just moved to `square`, where cheaper pieces (`by`) take it. */
+  walksInto: Frames<{ piece: PieceSymbol; square: Square; by: PieceSymbol[]; reply: string }>;
   losesPawn: Frames<{ reply: string }>;
   losesMaterial: Frames<{ reply: string }>;
   losesNext: Frames<{ piece: PieceSymbol; reply: string; then: string }>;
@@ -127,6 +143,8 @@ export interface Explain {
   // The better move: named, or a hint for the one who looks for it (`san` is null).
   better: Frames<{ deeds: Deed[] } & Named>;
   betterPlain: Frames<Named>;
+  /** The only thing that counts beside a mate that was let in. */
+  savesFromMate: Frames<Named>;
   betterToCastle: Frames<Named>;
   betterToTakeWith: Frames<{ piece: PieceSymbol; isOtherKind: boolean } & Named>;
 
@@ -138,8 +156,14 @@ export interface Explain {
   lostAnyway: Frames<Named>;
   wonAnyway: Frames<Named>;
   swing: Frames<{ from: State; to: State }>;
+  /** The opponent's strong answer, which takes the piece `takes`, and how the game stands then. */
+  answer: Frames<{ reply: string; takes: PieceSymbol | null; from: State; to: State }>;
   /** What the best line does with its move `next`; `isSoon`: at once behind the better move. */
   aim: Frames<{ next: string; isSoon: boolean; deed: Deed } & Named>;
+  /** The same, where `next` is only possible after the opponent's move `reply`. */
+  aimAfter: Frames<{ next: string; reply: string; deed: Deed } & Named>;
+  /** The played move comes in the best line, too, only later. */
+  tooSoon: Frames<Named>;
 
   // Moves that were fine: what the played move does.
   done: {
@@ -171,29 +195,67 @@ export interface Explain {
   doneAny: Frames<{ deeds: Deed[] }>;
   /** The engine goes on with `next`. */
   next: Frames<{ next: string; deed: Deed }>;
+  /** The same, where `next` is only possible after the opponent's move `reply`. */
+  nextAfter: Frames<{ next: string; reply: string; deed: Deed }>;
   /** Nothing more can be said than how the game stands. */
   state: Frames<{ state: State }>;
+  /** The same where that has been said often enough: short, and without a verdict. */
+  quiet: Frames;
+  /**
+   * In a game that is decided: the move loses a piece all the same, or has left one standing.
+   * `isBare`: that the game is decided has been said often enough.
+   */
+  givesAnyway: Frames<{
+    piece: PieceSymbol | null;
+    got: PieceSymbol | null;
+    line: string[];
+    isLost: boolean;
+    isBare: boolean;
+  }>;
+  missedAnyway: Frames<
+    { piece: PieceSymbol; then: string | null; isLost: boolean; isBare: boolean } & Named
+  >;
   /** `me` gives checkmate in `n` moves whatever is played, or is checkmated. */
   mating: Frames<{ n: number }>;
+  /** The same with a piece that can be taken: `reply` takes it, and `then` comes behind. */
+  matingOffer: Frames<{
+    n: number;
+    piece: PieceSymbol;
+    reply: string;
+    then: string;
+    isForced: boolean;
+  }>;
   mated: Frames<{ n: number }>;
+  /** `me` was to be checkmated in `was` moves, and is now in only `n`. */
+  hastens: Frames<{ n: number; was: number }>;
   /** Behind what a strong move does: the others were clearly worse. */
   only: Frames<{ state: State }>;
   touchBetter: Frames<{ san: string; deeds: Deed[] }>;
-  wonButMissedMate: Frames<{ n: number; san: string }>;
+  wonButMissedMate: Frames<{ n: number } & Named>;
   lostAndAllowsMate: Frames<{ n: number }>;
 
   /** A sacrifice that works: what is given, and then what comes of it. */
   superb: {
     gives: Frames<Given>;
+    /** The piece can be taken, and it is better not to. */
+    offers: Frames<Given>;
     /** The opponent is checkmated in `n` moves at the latest. */
     mate: Frames<{ n: number }>;
+    /** Whoever takes the piece is checkmated in `n` moves. */
+    punishes: Frames<{ n: number; gives: PieceSymbol }>;
+    /** The best answer is `reply`, which leaves the piece alone. */
+    declined: Frames<{ reply: string; gives: PieceSymbol }>;
     /** `san` takes `piece`; `isMore`: with it more has come back than was given. */
     winsBack: Frames<{ san: string; piece: PieceSymbol; isMore: boolean }>;
     promotes: Frames<{ san: string }>;
     /** The line goes on with these checks. */
     checks: Frames<{ sans: string[] }>;
-    keeps: Frames<{ state: State }>;
+    /** `isBehind`: the piece is still missing at the end of the line. */
+    keeps: Frames<{ state: State; isBehind: boolean }>;
   };
+
+  /** In place of a text that has the answer to the next question in it. `foe` is to move. */
+  teaser: Frames<{ isError: boolean }>;
 
   // What came of a move tried in place of one from the game. `s.san` is the tried move.
   tryBest: Frames;
@@ -202,7 +264,8 @@ export interface Explain {
   /** `reply` is what the opponent would answer; null where the engine was not asked. */
   tryWorse: Frames<{ reply: string | null; state: State }>;
 
-  tips: Record<TipId, string>;
+  /** One of them is told in a game, not the same in every game. */
+  tips: Record<TipId, string[]>;
 
   /** The end of the review: a few sentences on the whole game. */
   sum: {
@@ -210,11 +273,18 @@ export interface Explain {
     /** All of them were small ones. */
     onlySmall: (n: number) => string;
     /** `move` is written with its number: `14.Qd3`. */
-    cost: Record<ErrorGroup, (move: string) => string>;
-    /** The kind that came most often, two times or more. */
-    often: Record<Exclude<ErrorGroup, 'other'>, (n: number) => string>;
-    superb: (n: number, move: string) => string;
-    strong: (n: number, move: string) => string;
+    cost: (move: string, why: Why) => string;
+    /**
+     * A kind of error that came two times or more. `isMost`: no other kind came as often. The
+     * pieces and chances are those of `who`.
+     */
+    often: Record<
+      Exclude<ErrorGroup, 'other'>,
+      (about: { n: number; isMost: boolean; who: Who | 'both' }) => string
+    >;
+    /** `more`: so many besides the moves that are named, one or two of them. */
+    superb: (moves: string[], more: number) => string;
+    strong: (moves: string[], more: number) => string;
     /** So many of all the moves were the best ones or nearly so. */
     share: (good: number, all: number) => string;
   };

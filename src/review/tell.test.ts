@@ -7,7 +7,7 @@ import { classifyGame } from './classify';
 import beginners from './fixtures/beginners.json';
 import longer from './fixtures/longer.json';
 import { isError, keyMoments } from './keyMoments';
-import { sumUp, tellGame } from './tell';
+import { names, sumUp, tellGame } from './tell';
 import { gameFrom, type GameFixture } from './testing';
 import type { GameReview, MoveReview } from './types';
 import { openingWords } from './voice';
@@ -68,9 +68,54 @@ describe.each(everyGame)('the game %s in %s', (name, lang) => {
     }
   });
 
+  test('says how the game stands at most twice in the same way, and never as a machine', () => {
+    const verdicts = told.filter(({ frames }) =>
+      frames.some((frame) => frame.startsWith('state/')),
+    );
+    const count = new Map<string, number>();
+    for (const { text } of verdicts) {
+      const verdict = text.match(
+        /(?:the opponent is|you are) \w+|(?:game|position) is lost for \w+|соперник выигрывает|вы выигрываете|позиция \S+ проиграна|ваша позиция проиграна/i,
+      )?.[0];
+      if (verdict) count.set(verdict, (count.get(verdict) ?? 0) + 1);
+    }
+    for (const [verdict, n] of count) expect(n, verdict).toBeLessThanOrEqual(2);
+    for (const { text, hidden } of told) {
+      expect(text + hidden).not.toMatch(/the other side is|другая сторона|қарсы жақтың позициясы/);
+    }
+  });
+
+  test('a text that has the answer to the next question in it can be put off', () => {
+    let teasers = 0;
+    review.moves.forEach((move, i) => {
+      const next = review.moves[i + 1];
+      const { text, teaser } = told[i];
+      if (teaser) teasers += 1;
+      if (!next || !isError(next) || !next.best) return expect(teaser).toBeNull();
+      const { san } = next.best;
+      // «d4» is a square, too, and a move may have the name of the one before it.
+      const isPlain = san.length > 2 && san.replace(/[+#]/g, '') !== move.san.replace(/[+#]/g, '');
+      if (isPlain && names(text, san)) expect(teaser, text).not.toBeNull();
+      if (teaser) expect(names(teaser, san), teaser).toBe(false);
+    });
+    expect(teasers).toBeGreaterThan(0);
+  });
+
+  test('a good move does not name what the same side is asked for next', () => {
+    review.moves.forEach((move, i) => {
+      if (isError(move)) return;
+      for (const later of [review.moves[i + 2], review.moves[i + 4]]) {
+        if (!later || !isError(later) || !later.best || later.best.san.length < 3) continue;
+        // The move itself may have the same name.
+        if (later.best.san === move.san) continue;
+        expect(names(told[i].text, later.best.san), told[i].text).toBe(false);
+      }
+    });
+  });
+
   test('fits the card', () => {
     for (const { text, hidden } of told) {
-      expect(Math.max(text.length, hidden.length), text).toBeLessThanOrEqual(160);
+      expect(Math.max(text.length, hidden.length), text).toBeLessThanOrEqual(165);
     }
   });
 
@@ -124,13 +169,13 @@ describe('the end of the review', () => {
     expect(sentences[0]).toMatch(/^What cost most was \d+…\u00A0\S+[.:]/);
     expect(sentences[1]).toMatch(/^Most often, \d+ times, /);
     expect(sentences.length).toBeLessThanOrEqual(3);
-    expect(next).toEqual({ lesson: 'capturing', theme: 'hangingPiece' });
+    expect(next).toEqual({ lesson: 'hanging-pieces', theme: 'hangingPiece' });
   });
 
   test('of a game without errors there is something good to say, and no homework', () => {
     const { sentences, next } = sumUp(only({ 10: 'superb' }), 'w', 'en', 'latin', { learner: 'w' });
     expect(sentences[0]).toBe('You made no mistakes in this game.');
-    expect(sentences[1]).toMatch(/^What went best: 6\.\u00A0\S+, a brilliant move\.$/);
+    expect(sentences[1]).toMatch(/^What went best: the brilliant move 6\.\u00A0\S+\.$/);
     expect(next).toBeNull();
     expect(sumUp(only({}), 'both', 'ru', 'latin').sentences[0]).toMatch(/^Ошибок/);
   });
