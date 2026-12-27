@@ -13,7 +13,7 @@ export const lesson: Lesson = {
   title: { en: 'Promotion', ru: 'Превращение пешки' },
   summary: {
     en: 'A pawn that reaches the last rank becomes a queen, a rook, a bishop or a knight. Almost always a queen, but not every time.',
-    ru: 'Пешка, дошедшая до последней горизонтали, превращается в ферзя, ладью, слона или коня. Почти всегда в ферзя, но не каждый раз.',
+    ru: 'Пешка, дошедшая до последней горизонтали, превращается в ферзя, ладью, слона или коня. Почти всегда в ферзя, но бывают исключения.',
   },
   puzzleTheme: 'promotion',
   steps: [
@@ -21,10 +21,10 @@ export const lesson: Lesson = {
       type: 'explain',
       title: { en: 'A reward for the pawn', ru: 'Награда для пешки' },
       text: {
-        en: `A pawn never moves backwards. So what happens when it reaches the far end of the board? In the same move it is taken off, and a queen, a rook, a bishop or a knight of its colour is put on that square. This is called **promotion**.
+        en: `A pawn never moves backwards. So what happens when it reaches the far end of the board? In the same move it is taken off the board, and a queen, a rook, a bishop or a knight of its colour is put on that square. This is called **promotion**.
 
 You choose the new piece yourself. The pawn cannot stay a pawn and cannot become a king. For White the last rank is the eighth; for Black it is the first.`,
-        ru: `Пешка не ходит назад. Что же будет, когда она дойдёт до края доски? Её ждёт награда. Тем же ходом пешку снимают с доски, а на это поле ставят ферзя, ладью, слона или коня того же цвета. Это **превращение пешки**.
+        ru: `Пешка никогда не ходит назад. Что же будет, когда она дойдёт до противоположного края доски? Тем же ходом пешку снимают с доски, а на её место ставят ферзя, ладью, слона или коня того же цвета. Это **превращение пешки**.
 
 Фигуру выбираете вы сами. Остаться пешкой или стать королём пешка не может. Для белых последняя горизонталь — восьмая, для чёрных — первая.`,
       },
@@ -79,7 +79,7 @@ You choose the new piece yourself. The pawn cannot stay a pawn and cannot become
       },
       success: {
         en: 'The pawn on a7 simply steps forward, and the pawn on e7 can capture the bishop on f8, because a capture on the last rank promotes too, while the other pawns are blocked or still too far away.',
-        ru: 'Пешка a7 просто идёт вперёд, а пешка e7 может взять слона f8 и тоже превратиться; остальным пешкам путь закрыт или идти ещё далеко.',
+        ru: 'Пешка a7 просто идёт вперёд, а пешка e7 может взять слона f8, ведь при взятии на последней горизонтали пешка тоже превращается; остальным путь закрыт или идти ещё далеко.',
       },
     },
     {
@@ -103,7 +103,7 @@ The pieces that are still on the board do not matter. If you still have your que
       },
       options: [
         {
-          en: 'Only a piece that White has lost earlier',
+          en: 'Only a piece that White has already lost',
           ru: 'Только в фигуру, которую белые уже потеряли',
         },
         {
@@ -117,7 +117,7 @@ The pieces that are still on the board do not matter. If you still have your que
       ],
       answer: 2,
       explain: {
-        en: 'Any of the four, whatever is on the board. Many people think that a pawn can only bring back a lost piece, but that is a mistake: two queens of one colour are quite legal.',
+        en: 'Any of the four, whatever is on the board. Many people think that a pawn can only bring back a lost piece, but that is a mistake: the rules allow two queens of one colour.',
         ru: 'В любую из четырёх фигур, что бы ни стояло на доске. Многие думают, что пешка может только вернуть потерянную фигуру, но это ошибка: два ферзя одного цвета правилами разрешены.',
       },
     },
@@ -156,10 +156,10 @@ The pieces that are still on the board do not matter. If you still have your que
       text: {
         en: `Once in a while a queen is not the best choice. A knight moves in a way that no queen can, so a new knight can attack a square that a new queen would not reach.
 
-Here a pawn has just promoted on b8. The new knight gives check to the king on d7; a queen on b8 would not. A rook or a bishop is chosen very rarely, usually when a new queen would give stalemate.`,
-        ru: `Изредка ферзь — не лучший выбор. Конь ходит так, как ферзь не умеет, поэтому новый конь может напасть на поле, до которого новый ферзь не достанет.
+Here a pawn has just reached b8 and become a knight. The new knight gives check to the king on d7; a queen on b8 would not. A rook or a bishop is chosen very rarely, usually when a new queen would give stalemate.`,
+        ru: `Изредка ферзь — не лучший выбор. Конь ходит так, как ферзь не умеет, поэтому новый конь может держать под боем поле, до которого новый ферзь не достал бы.
 
-Здесь пешка только что превратилась на b8. Новый конь объявляет шах королю d7, а ферзь с b8 шаха не объявил бы. Ладью или слона выбирают совсем редко — обычно тогда, когда с новым ферзём получился бы пат.`,
+Здесь пешка только что дошла до b8 и превратилась в коня. Новый конь объявляет шах королю d7, а ферзь с b8 шаха не объявил бы. Ладью или слона выбирают совсем редко — обычно тогда, когда с новым ферзём получился бы пат.`,
       },
       board: { fen: '1N6/3k4/8/8/8/8/8/8', arrows: [['b8', 'd7']] },
     },
@@ -196,7 +196,7 @@ Here a pawn has just promoted on b8. The new knight gives check to the king on d
       },
       success: {
         en: 'Only a knight gives check from f8, and the king has no square left, because the rook attacks the g-file and the bishop attacks h8.',
-        ru: 'Только конь объявляет шах с f8, а уйти королю некуда: ладья держит под боем вертикаль g, слон — поле h8.',
+        ru: 'Только конь объявляет шах с f8, а уйти королю некуда: ладья держит под боем вертикаль g, а слон — поле h8.',
       },
     },
     {
@@ -232,14 +232,14 @@ Here a pawn has just promoted on b8. The new knight gives check to the king on d
         {
           move: 'bxc1=N',
           text: {
-            en: 'A knight was the right choice in the last position, but here, on c1, it does not even give check.',
-            ru: 'В прошлой позиции конь был лучшим выбором, но здесь, на c1, он даже не объявляет шах.',
+            en: 'A knight was the right choice in the previous position, but here, on c1, it does not even give check.',
+            ru: 'В предыдущей позиции конь был верным выбором, но здесь, на c1, он даже не объявляет шах.',
           },
         },
       ],
       hint: {
         en: 'Your pawn on b2 cannot step forward, but it can capture. Which capture gives check, and which piece leaves the king no square?',
-        ru: 'Пешка b2 не может пойти вперёд, зато может взять. С каким взятием вы объявите шах и какая фигура не оставит королю ни одного поля?',
+        ru: 'Пешка b2 не может пойти вперёд, зато может взять. Каким взятием можно объявить шах и какая фигура не оставит королю ни одного поля?',
       },
       success: {
         en: 'The pawn captured the bishop on c1 and became a queen, which gives check along the first rank and attacks d2, so the white king has no way out.',
