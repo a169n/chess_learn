@@ -52,8 +52,8 @@ The pawn on d5 is passed: no black pawn stands on the marked squares. The pawns 
         ru: 'Для каждой белой пешки посмотрите вперёд по трём вертикалям: её собственной и двум соседним. Есть ли там чёрная пешка?',
       },
       success: {
-        en: 'No black pawn is ahead of a3 or b5 (the one on c5 stands beside b5), but the pawn on e6 is in the way of e4, and the pawn on h6 can capture on g5.',
-        ru: 'Впереди пешек a3 и b5 чёрных пешек нет (c5 стоит рядом с b5), а пешке e4 мешает пешка e6, пешке g4 — пешка h6: она возьмёт её на g5.',
+        en: 'No black pawn is ahead of a3 or b5 (the one on c5 stands beside b5), but the pawn on e6 is in the way of e4, and the pawn on h6 can capture the g-pawn when it steps to g5.',
+        ru: 'Впереди пешек a3 и b5 чёрных пешек нет (c5 стоит рядом с b5), а пешке e4 мешает пешка e6, пешке g4 — пешка h6: она сможет взять её на g5.',
       },
     },
     {
@@ -70,15 +70,15 @@ The pawn on d5 is passed: no black pawn stands on the marked squares. The pawns 
         {
           move: 'Kc2',
           text: {
-            en: 'Too slow: the black king comes one step nearer, and now it catches the pawn.',
-            ru: 'Слишком медленно: чёрный король подойдёт на шаг ближе и догонит пешку.',
+            en: 'Too slow: the black king comes one step nearer, and now it is in time to stop the pawn.',
+            ru: 'Слишком медленно: чёрный король подойдёт на шаг ближе и успеет остановить пешку.',
           },
         },
         {
           move: 'Kb2',
           text: {
-            en: 'Too slow: the black king comes one step nearer, and now it catches the pawn.',
-            ru: 'Слишком медленно: чёрный король подойдёт на шаг ближе и догонит пешку.',
+            en: 'Too slow: the black king comes one step nearer, and now it is in time to stop the pawn.',
+            ru: 'Слишком медленно: чёрный король подойдёт на шаг ближе и успеет остановить пешку.',
           },
         },
       ],
@@ -95,16 +95,16 @@ The pawn on d5 is passed: no black pawn stands on the marked squares. The pawns 
       type: 'explain',
       title: { en: 'The rule of the square', ru: 'Правило квадрата' },
       text: {
-        en: `Will the king catch the pawn? The **rule of the square** tells you without counting every move. Picture a square: the pawn stands in its corner, and one side is the pawn's path to the last rank.
+        en: `A pawn runs and an enemy king chases it, with no other piece near. The **rule of the square** tells you who wins the race.
 
-If the enemy king is inside, or steps inside on its move, it catches the pawn. If not, the pawn promotes.
+Picture a square that reaches towards the king. One side is the pawn's path, from the pawn to the last rank. If the king is inside, or steps inside on its move, it catches the pawn. If not, the pawn promotes.
 
-This is the last position again, with the king outside. With White to move, the pawn runs away. With Black to move, the king steps to e6 and catches it.`,
-        ru: `Догонит ли король пешку? Ответит **правило квадрата**: считать все ходы не нужно. Представьте квадрат: в его углу стоит пешка, а одна сторона — её путь до последней горизонтали.
+Here the king is outside the marked square. With White to move, the pawn runs away. With Black to move, the king steps to e6 and catches it.`,
+        ru: `Пешка бежит, чужой король за ней гонится, других фигур рядом нет. Кто успеет, подскажет **правило квадрата**.
 
-Если чужой король стоит в квадрате или своим ходом входит в него, он догонит пешку. Если нет — пешка превратится.
+Представьте квадрат в сторону короля: одна его сторона — путь пешки от её поля до последней горизонтали. Если король стоит в квадрате или своим ходом входит в него, он догонит пешку. Если нет — пешка превратится.
 
-Это снова прошлая позиция, король вне квадрата. При ходе белых пешка убегает. При ходе чёрных король встаёт на e6 и догоняет её.`,
+Здесь король вне отмеченного квадрата. При ходе белых пешка убегает. При ходе чёрных король встаёт на e6 и догоняет её.`,
       },
       board: {
         fen: '8/8/5k2/1P6/8/8/8/1K6',
@@ -134,8 +134,8 @@ This is the last position again, with the king outside. With White to move, the 
       // fits on the board only to the left: the corners are g5, g8, d8 and d5.
       board: { fen: '8/8/1k6/6P1/8/8/8/6K1' },
       prompt: {
-        en: "Select the four corners of the white pawn's square.",
-        ru: 'Отметьте четыре угла квадрата белой пешки.',
+        en: 'Picture the square for the white pawn, as in the rule of the square, and select its four corners.',
+        ru: 'Представьте квадрат белой пешки по правилу квадрата и отметьте четыре его угла.',
       },
       answer: ['g5', 'g8', 'd8', 'd5'],
       hint: {
