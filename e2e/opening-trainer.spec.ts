@@ -1,5 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
-import { boardReady, clickMove, fenOf, openPage, switchLanguage, watch } from './helpers';
+import {
+  boardReady,
+  clickMove,
+  fenOf,
+  movesOfTai,
+  openPage,
+  square,
+  switchLanguage,
+  underTai,
+  watch,
+} from './helpers';
 
 // The openings: the list, one opening with its overview, a line learnt and played from memory, and
 // the ways to and from them.
@@ -240,4 +250,79 @@ test('every language has it, and the smallest phone has the room', async ({ page
   }
   await page.goto('kk/openings/');
   await noOverflow(page);
+});
+
+test('Tai stands behind the buttons at every size and covers no word and no control', async ({
+  page,
+  isMobile,
+}) => {
+  test.setTimeout(120_000);
+  const sizes = isMobile
+    ? [
+        [320, 568],
+        [375, 553],
+        [390, 664],
+        [390, 844],
+        [667, 375],
+        [844, 390],
+      ]
+    : [
+        [1280, 800],
+        [1024, 640],
+        [768, 1024],
+      ];
+  const tai = page.getByTestId('drill-tai');
+  for (const [width, height] of sizes) {
+    const size = `${width}x${height}`;
+    await page.setViewportSize({ width, height });
+    await page.goto('en/404/');
+    await openPage(page, 'kk/openings/london-system/#learn/main');
+    let seen = 0;
+    const steps = 12;
+    for (let ply = 0; ply < steps; ply += 1) {
+      await expect.poll(() => underTai(tai), `${size}, move ${ply}`).toEqual([]);
+      seen += (await tai.isVisible()) ? 1 : 0;
+      await page.locator('[data-dock]').getByRole('button').last().click();
+    }
+    // Only the smallest windows are too full for Tai now and then.
+    expect(seen, size).toBeGreaterThanOrEqual(height < 620 && width < 560 ? steps / 2 : steps);
+
+    await page.goto('en/404/');
+    await openPage(page, 'kk/openings/pirc-defence/#practise/main');
+    await expect(turn(page)).toBeVisible();
+    await clickMove(page, 'e7', 'e5');
+    await expect(feedback(page)).toBeInViewport({ ratio: 0.99 });
+    await expect(tai).toBeInViewport({ ratio: 1 });
+    await expect.poll(() => underTai(tai), `${size}, an answer`).toEqual([]);
+    await noOverflow(page);
+  }
+});
+
+test('Tai feels a wrong move, is still with the next press, and the board answers', async ({
+  page,
+}) => {
+  await openPage(page, TRAP);
+  const tai = page.getByTestId('drill-tai').getByTestId('tai');
+  for (const [from, to] of MOVES.slice(0, 3)) {
+    await expect(turn(page)).toBeVisible();
+    await clickMove(page, from, to);
+  }
+  // The opponent walks into a trap: there is a chance, and the board says so with its sign.
+  await expect(tai).toHaveAttribute('data-mood', 'sly');
+  await clickMove(page, 'f3', 'e5');
+  await expect(feedback(page)).toContainText('This is the trap.');
+  await expect(tai).toHaveAttribute('data-mood', 'sorry');
+  await expect.poll(() => movesOfTai(tai)).toBeGreaterThan(2);
+  await expect(square(page, 'e5').locator('[data-tone="wrong"]')).toBeAttached();
+  // A piece can be taken at once, whatever Tai and the board are at.
+  await square(page, 'f3').click();
+  expect(await movesOfTai(tai)).toBe(0);
+  await square(page, 'd4').click();
+  await expect(page.getByTestId('card')).toContainText('xd4');
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(turn(page)).toBeVisible();
+  await clickMove(page, 'a2', 'a3');
+  await expect(feedback(page).locator('[data-tone="wrong"]')).toBeVisible();
+  expect(await movesOfTai(tai)).toBe(0);
 });

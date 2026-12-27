@@ -15,8 +15,8 @@ export type Way = 'learn' | 'practise';
 
 /** What was said last. */
 export type Said =
-  /** The move is that of the line. */
-  | { kind: 'right' }
+  /** The move is that of the line. `isLate`: found after a mistake, or with a hint. */
+  | { kind: 'right'; isLate: boolean }
   /** Another move, about which the author has written. */
   | { kind: 'remark'; isGood: boolean; san: string; text: OpeningText; opens: string | null }
   /** Another move, about which only the engine knows; null: not even that. */
@@ -132,7 +132,10 @@ function tryMove(drill: Drill, input: MoveInput): Drill {
   if (!isLearnersTurn(drill) || !next) return drill;
   const move = applyMove(next.before, input);
   if (!move) return drill;
-  if (move.san === next.played.san) return moved(drill, drill.at + 1, { kind: 'right' });
+  if (move.san === next.played.san) {
+    const isLate = drill.misses > 0 || drill.hint > 0;
+    return moved(drill, drill.at + 1, { kind: 'right', isLate });
+  }
 
   const { also = [], wrong = [] } = next.move;
   const good = also.find(({ san }) => san === move.san);

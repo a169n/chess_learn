@@ -9,8 +9,9 @@ import { localePath } from '@/lib/paths';
 import { playFromPath } from '@/lib/playFrom';
 import { GameTree } from '@/chess';
 import { daysUntil, useOpeningRows } from '@/storage';
-import { Button, LinkButton } from '@/ui';
+import { Button, ComingTai, LinkButton } from '@/ui';
 import { fenOf } from './drill';
+import { feltAtEnd } from './feels';
 import styles from './LineEnd.module.css';
 import panel from './Panel.module.css';
 import { dueTasks, hashOf, nextTask, type OpeningCard } from './plan';
@@ -60,12 +61,19 @@ export function LineEnd({ opening, side, control, cards }: LineEndProps) {
   return (
     <div className={panel.panel} data-testid="line-end">
       <div className={panel.body}>
-        <h2 className={styles.title} ref={heading} tabIndex={-1}>
-          {isLearnt ? words.read : slips === 0 ? words.clean : words.slips(slips)}
-        </h2>
-        <p className={styles.back}>
-          {isLearnt ? words.readText : slips === 0 ? words.comesBack(inDays) : words.comesBackSoon}
-        </p>
+        <div className={styles.head}>
+          <h2 className={styles.title} ref={heading} tabIndex={-1}>
+            {isLearnt ? words.read : slips === 0 ? words.clean : words.slips(slips)}
+          </h2>
+          <p className={styles.back}>
+            {isLearnt
+              ? words.readText
+              : slips === 0
+                ? words.comesBack(inDays)
+                : words.comesBackSoon}
+          </p>
+          <ComingTai {...feltAtEnd(drill)} facesLeft words={() => heading.current} />
+        </div>
         <h3 className={styles.aim}>{words.aim}</h3>
         <Prose text={line.line.end.text} />
         <div className={styles.more}>

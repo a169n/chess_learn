@@ -33,7 +33,7 @@ describe('from memory', () => {
   test('begins at the first move, and the right move goes on', () => {
     expect(isLearnersTurn(start)).toBe(true);
     const after = run(start, move('e2', 'e4'));
-    expect(after).toMatchObject({ at: 1, slips: 0, said: { kind: 'right' } });
+    expect(after).toMatchObject({ at: 1, slips: 0, said: { kind: 'right', isLate: false } });
     expect(isLearnersTurn(after)).toBe(false);
     expect(isLearnersTurn(second)).toBe(true);
   });
