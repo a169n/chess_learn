@@ -149,16 +149,25 @@ function pieceOn(square: Square) {
   return position[square];
 }
 
+/**
+ * What the library keeps of the moment a drag began: the piece, and the handler of the drop
+ * that it had then. It calls that one at the end of the drag, whatever it has been given
+ * in between.
+ */
+let begun: { pieceType: string; onPieceDrop: ChessboardOptions['onPieceDrop'] };
+
 function startDrag(square: Square): void {
+  const { pieceType } = pieceOn(square);
   act(() => options.onPieceDrag!({ isSparePiece: false, piece: pieceOn(square), square }));
+  begun = { pieceType, onPieceDrop: options.onPieceDrop };
 }
 
 /** Ends a drag; `to` is null when the piece is let go outside the board. */
 function drop(from: Square, to: Square | null): boolean {
   let answer = false;
   act(() => {
-    answer = options.onPieceDrop!({
-      piece: { isSparePiece: false, position: from, pieceType: pieceOn(from).pieceType },
+    answer = begun.onPieceDrop!({
+      piece: { isSparePiece: false, position: from, pieceType: begun.pieceType },
       sourceSquare: from,
       targetSquare: to,
     });
@@ -389,6 +398,110 @@ describe('Board: the end of a drag', () => {
 
     expect(onMove).toHaveBeenCalledTimes(1);
     expect(onMove).toHaveBeenCalledWith({ from: 'd4', to: 'd8' });
+  });
+});
+
+describe('Board: when something changes while a piece is in the air', () => {
+  // Any redraw will do: a hint that arrives, a game that ends, a move that is taken back.
+  // The piece is put down on the board as it is then, and reported to the owner of then.
+  const said = () => screen.getByRole('status').textContent;
+
+  test('a board that can no longer be moved reports nothing', () => {
+    const onMove = vi.fn();
+    const { update } = renderBoardWith({ onMove });
+    startDrag('e2');
+
+    update({ movable: 'none' });
+    drop('e2', 'e4');
+
+    expect(onMove).not.toHaveBeenCalled();
+    expect(playSound).not.toHaveBeenCalled();
+    expect(said()).toBe('Put back on e2.');
+  });
+
+  test('neither does one whose owner has taken the moves away', () => {
+    const onMove = vi.fn();
+    const rook = { fen: '8/8/8/8/3R4/8/8/8', onMove };
+    const { update } = renderBoardWith({ ...rook, dests: new Map([['d4', ['a4']]]) });
+    startDrag('d4');
+
+    update({ dests: new Map() });
+    drop('d4', 'a4');
+
+    expect(onMove).not.toHaveBeenCalled();
+  });
+
+  test('the move goes to the owner as it is now, not as it was when the piece was picked up', () => {
+    const before = vi.fn();
+    const now = vi.fn(() => false);
+    const { update } = renderBoardWith({ onMove: before });
+    startDrag('e2');
+
+    update({ onMove: now });
+    drop('e2', 'e4');
+
+    expect(before).not.toHaveBeenCalled();
+    expect(now.mock.calls).toEqual([[{ from: 'e2', to: 'e4' }]]);
+    expect(said()).toBe('It cannot go there. Put back on e2.');
+  });
+
+  test('a piece that is gone, or has become another one, is not put down', () => {
+    const onMove = vi.fn();
+    const { update } = renderBoardWith({ onMove });
+
+    startDrag('e2');
+    update({ fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPP1PPP/RNBQKBNR w KQkq - 0 1' });
+    drop('e2', 'e4');
+
+    update({ fen: START_FEN });
+    startDrag('e2');
+    update({ fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPQPPP/RNB1KBNR w KQkq - 0 1' });
+    // The queen can go to e3 as well: it is not the piece in the learner's hand.
+    drop('e2', 'e3');
+
+    expect(onMove).not.toHaveBeenCalled();
+  });
+
+  test('a move that the position of now does not allow is not reported', () => {
+    const onMove = vi.fn();
+    const { update } = renderBoardWith({ onMove });
+    startDrag('e2');
+
+    // A black pawn stands on e4 now.
+    update({ fen: 'rnbqkbnr/pppp1ppp/8/8/4p3/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1' });
+    drop('e2', 'e4');
+
+    expect(onMove).not.toHaveBeenCalled();
+  });
+
+  test('a piece carried with the keyboard is put down on the position of now', () => {
+    const onMove = vi.fn();
+    const { update } = renderBoardWith({ onMove });
+    pickUp('e2');
+    press('ArrowUp', 'e2');
+    press('ArrowUp', 'e2');
+
+    update({ fen: 'rnbqkbnr/pppp1ppp/8/8/4p3/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1' });
+    press(' ', 'e2');
+    drop('e2', 'e2');
+
+    expect(onMove).not.toHaveBeenCalled();
+    expect(carriedOver()).toBeNull();
+  });
+
+  test('a finger that slips on a piece in hand puts it down, also where the hand is newer than the position', () => {
+    // The library begins a drag with the handler it had when the position last changed: the
+    // piece was not in hand then. A tap comes with no press before it.
+    renderBoard();
+    const { onPieceDrag } = options;
+    act(() => options.onSquareClick!({ piece: pieceOn('e2'), square: 'e2' }));
+    expect(isSelected('e2')).toBe(true);
+
+    act(() => onPieceDrag!({ isSparePiece: false, piece: pieceOn('e2'), square: 'e2' }));
+    begun = { pieceType: 'wP', onPieceDrop: options.onPieceDrop };
+    drop('e2', 'e2');
+
+    expect(isSelected('e2')).toBe(false);
   });
 });
 

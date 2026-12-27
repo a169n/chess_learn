@@ -12,8 +12,10 @@
 //
 // A board never starts the engine and never decides what a move leads to.
 import {
+  useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -222,10 +224,12 @@ interface Touching {
 
 /**
  * A piece that is being carried, from the start of a drag to its end: the square it came
- * from, the square it is over, and whether the keyboard carries it (see `handleKeyDown`).
+ * from, which piece it is, the square it is over, and whether the keyboard carries it (see
+ * `handleKeyDown`).
  */
 interface Carried {
   from: Square;
+  piece: string | undefined;
   over: Square;
   keys: boolean;
 }
@@ -283,6 +287,21 @@ function useReducedMotion(): boolean {
     () => window.matchMedia?.(REDUCED_MOTION).matches ?? false,
     () => false,
   );
+}
+
+/**
+ * A function that stays the same one from render to render and does what the one of the
+ * newest render does. It is for whoever keeps a function longer than a render: the drag
+ * library ends a drag with the handler it was given when the drag began.
+ */
+function useNewest<Args extends unknown[], Result>(
+  handler: (...args: Args) => Result,
+): (...args: Args) => Result {
+  const newest = useRef(handler);
+  useLayoutEffect(() => {
+    newest.current = handler;
+  });
+  return useCallback((...args: Args) => newest.current(...args), []);
 }
 
 export function Board({
@@ -666,10 +685,29 @@ export function Board({
     }
   }
 
-  /** The end of a drag. A piece that may go where it was dropped is put down there. */
-  function handleDrop(from: Square, to: Square | null): void {
+  /** The start of a drag, by hand or with the keyboard. */
+  const pickUp = useNewest((square: Square): void => {
+    // Space on a piece that has the focus starts a carry as a press of the mouse does.
+    const keys = byKeyboard.current;
+    carried.current = { from: square, piece: pieces[square]?.pieceType, over: square, keys };
+    if (keys) setKeyCarry({ from: square, over: square });
+    say(t.board.carry.pickedUp(named(square)));
+    // A drag by mouse starts with a press that is already known; a drag by touch does not.
+    if (pressed.current?.square !== square) press(square);
+  });
+
+  /**
+   * The end of a drag. A piece that may go where it was dropped is put down there. The
+   * board can have changed while the piece was in the air: what counts is how it is now.
+   */
+  const putDown = useNewest((from: Square, target: Square | null): void => {
+    const carry = carried.current;
     const began = pressed.current;
+    carried.current = null;
     pressed.current = null;
+    setKeyCarry(null);
+    if (!carry) return;
+    const to = carry.keys ? carry.over : target;
     if (to === null) {
       // Let go outside the board: the piece goes back and stays in hand.
       say(t.board.carry.putBack(from));
@@ -677,6 +715,9 @@ export function Board({
       // A press that slipped a little is a drag for the library and a click for the
       // learner: it puts down a piece that was already held.
       if (!(began?.square === from && began.fresh)) setSelection(null);
+      say(t.board.carry.putBack(from));
+    } else if (!canPick(from) || pieces[from]?.pieceType !== carry.piece) {
+      // It may no longer be moved, or is no longer the piece on its square.
       say(t.board.carry.putBack(from));
     } else if (!canGo(from, to)) {
       playSound('illegal');
@@ -694,7 +735,7 @@ export function Board({
       say('');
       if (outcome === 'played' && byKeyboard.current) focusPieceOn(to);
     }
-  }
+  });
 
   /**
    * A piece that has the focus is picked up with Space, carried with the arrow keys and
@@ -945,14 +986,7 @@ export function Board({
     onSquareMouseUp: ({ square }, event) => handleMouseUp(square, event),
     onPieceDrag: ({ square }) => {
       // (The library has pieces that come from beside the board, with no square. Not here.)
-      if (square === null) return;
-      // Space on a piece that has the focus starts a carry as a press of the mouse does.
-      const keys = byKeyboard.current;
-      carried.current = { from: square, over: square, keys };
-      if (keys) setKeyCarry({ from: square, over: square });
-      say(t.board.carry.pickedUp(named(square)));
-      // A drag by mouse starts with a press that is already known; a drag by touch does not.
-      if (pressed.current?.square !== square) press(square);
+      if (square !== null) pickUp(square);
     },
     // The library reports the square a carried piece is over, and every square the mouse
     // passes over. Only the first is news, and only when the square is another one. A
@@ -964,10 +998,7 @@ export function Board({
       say(square === carry.from ? square : named(square));
     },
     onPieceDrop: ({ sourceSquare, targetSquare }) => {
-      const carry = carried.current;
-      carried.current = null;
-      setKeyCarry(null);
-      handleDrop(sourceSquare, carry?.keys ? carry.over : targetSquare);
+      putDown(sourceSquare, targetSquare);
       // For the library every piece goes back to where it was: where it stands now is
       // for the board to say, with the position it passes (see `place`).
       return false;
