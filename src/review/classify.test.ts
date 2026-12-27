@@ -47,6 +47,21 @@ describe('the label of a move', () => {
     expect(label(70)).toBe('blunder');
   });
 
+  test('a piece given away or a mate let in is at least a mistake, also in a bad position', () => {
+    expect(
+      lastLabel('1. f3 e5 2. g4', undefined, {
+        2: [[win(8), 'e2e4 b8c6']],
+        3: [[mate(-1), 'd8h4']],
+      }),
+    ).toBe('mistake');
+    expect(
+      lastLabel('1. Nd4', '3rk3/8/8/8/8/5N2/8/4K3 w - - 0 1', {
+        0: [[win(14), 'e1e2 e8e7']],
+        1: [[win(6), 'd8d4 e1e2 e8e7 e2e3']],
+      }),
+    ).toBe('mistake');
+  });
+
   test('best: the engine’s first choice, whatever the next search says', () => {
     expect(
       lastLabel('1. e4', undefined, { 0: [[win(55), 'e2e4 e7e5']], 1: [[win(48), 'e7e5']] }),

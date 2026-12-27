@@ -7,7 +7,7 @@ export const home = {
   description:
     'A free website for learning chess: lessons, puzzles, games against the computer, game review and an analysis board with a built-in engine. No ads, no accounts.',
   title: 'Learn chess for free',
-  lead: 'Short lessons on a real board, puzzles, games against the computer, and a review that explains your mistakes in plain words.',
+  lead: 'Short lessons on a real board, puzzles, games against the computer, and a review that shows your mistakes and the better moves.',
   start: 'Start the first lesson',
   /** In place of `start` for a learner who has begun the course, and who has finished it. */
   goOn: 'Continue learning',
@@ -30,12 +30,15 @@ export const home = {
   continue: {
     title: 'Pick up where you left off',
     lesson: 'Next lesson',
+    /** In place of `lesson` when it was begun and is not done. */
+    lessonBegun: 'Lesson in progress',
     puzzles: 'Puzzles',
     rating: (rating: number) => `Your rating: ${rating}`,
     game: 'Last game',
-    /** `score` is empty for a game without a result. */
-    players: (white: string, black: string, score: string) =>
-      `${white} – ${black}${score && `, ${score}`}`,
+    /** In place of `game` when a game against the computer waits to be played on. */
+    inPlay: 'Game in progress',
+    /** How the game ended for the learner: 'You against the computer (level 1): won'. */
+    outcome: { won: 'won', lost: 'lost', draw: 'a draw', unfinished: 'unfinished' },
   },
   cards: {
     title: 'What you can do here',

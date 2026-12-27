@@ -21,6 +21,7 @@ export const learn: typeof en = {
     done: (done, all) => `Пройдено уроков: ${done} из ${all}`,
     first: 'Начните отсюда',
     next: 'Следующий урок',
+    begun: 'Начатый урок',
     start: 'Начать',
     allDone: 'Вы прошли все уроки. Отличная работа!',
     toPuzzles: 'Решать задачи',

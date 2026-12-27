@@ -212,7 +212,7 @@ function StepScreen({ state, step, isOpening, act }: StepScreenProps) {
                 </Button>
               </div>
             </div>
-            <span className="visually-hidden" data-testid="fen">
+            <span className="visually-hidden" data-testid="fen" aria-hidden="true">
               {step.fen}
             </span>
           </div>

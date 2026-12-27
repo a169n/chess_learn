@@ -25,8 +25,12 @@ export type Fact =
   | { kind: 'hangs-piece'; piece: PieceSymbol; square: Square; capturedBy: string }
   /** The reply `after` takes a defended piece, and the mover does not get enough for it. */
   | { kind: 'loses-material'; piece: PieceSymbol; after: string }
+  /** The opponent plays `after` and takes the piece with the move behind it, `then`. */
+  | { kind: 'loses-next'; piece: PieceSymbol; after: string; then: string }
   /** `san` would have taken a piece and won material. */
   | { kind: 'missed-capture'; piece: PieceSymbol; san: string }
+  /** `san` would have won a piece with the move behind it, `then`. */
+  | { kind: 'missed-win'; piece: PieceSymbol; san: string; then: string }
   /** Nothing more is confirmed than that `san` was better. */
   | { kind: 'better-move'; san: string };
 

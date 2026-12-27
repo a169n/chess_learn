@@ -1,14 +1,13 @@
 // @vitest-environment node
 import { describe, expect, test } from 'vitest';
+import { learnerOf } from '@/storage';
 import type { StoredGame } from '@/storage';
 import {
   MAX_PGN_LENGTH,
   dayOf,
   decodePgn,
-  learnerOf,
   moveCountOf,
   momentText,
-  outcomeFor,
   readPgnText,
   sideOfReview,
   storedFromImport,
@@ -142,14 +141,6 @@ describe('the learner’s side of a saved game', () => {
     expect(sideOfReview({ ...game, meta: { learner: 'white', reviewSide: 'both' } })).toBe('both');
     expect(sideOfReview({ ...game, meta: { learner: 'white', reviewSide: 'junk' } })).toBe('w');
   });
-});
-
-test('outcomeFor', () => {
-  expect(outcomeFor('1-0', 'w')).toBe('won');
-  expect(outcomeFor('1-0', 'b')).toBe('lost');
-  expect(outcomeFor('0-1', 'b')).toBe('won');
-  expect(outcomeFor('1/2-1/2', 'b')).toBe('draw');
-  expect(outcomeFor('*', 'w')).toBe('unfinished');
 });
 
 test('moveCountOf counts the moves of both sides as one, without reading the game', () => {

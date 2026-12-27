@@ -23,7 +23,7 @@ import { handOver } from '@/lib/handOver';
 import { localePath } from '@/lib/paths';
 import { keyMoments, nextKeyMoment, scoreAt, tryMove } from '@/review';
 import type { GameReview } from '@/review';
-import { db } from '@/storage';
+import { db, learnerOf } from '@/storage';
 import { Button, Tabs } from '@/ui';
 import { CoachCard } from './CoachCard';
 import { Graph } from './Graph';
@@ -88,7 +88,16 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
   const [chosenTab, setChosenTab] = useState<'summary' | 'moves' | null>(null);
   const tab = chosenTab ?? (at === 0 ? 'summary' : 'moves');
 
-  const view = useMemo(() => boardView(review, at - 1, mode), [review, at, mode]);
+  // The errors of the side that is reviewed are questions: what was better is shown once the
+  // learner asks for it or has found it.
+  const [answered, setAnswered] = useState<ReadonlySet<number>>(new Set());
+  const hidesBetter =
+    move !== undefined && !answered.has(at) && (side === 'both' || side === move.color);
+
+  const view = useMemo(
+    () => boardView(review, at - 1, mode, hidesBetter),
+    [review, at, mode, hidesBetter],
+  );
 
   // --- Going through the game ---
 
@@ -116,6 +125,7 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
   const revealBoard = () => boardBox.current?.scrollIntoView({ block: 'nearest' });
 
   const moments = keyMoments(review, side);
+  const whoseMoves = side === learnerOf(stored) ? 'you' : side;
   const hasErrors = keyMoments(review, 'both').length > 0;
   const nextMoment = nextKeyMoment(review, side, move?.ply ?? 0);
   const round = nextMoment !== null && move !== undefined && nextMoment.ply <= move.ply;
@@ -130,6 +140,7 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
 
   function showLine() {
     if (!move) return;
+    setAnswered(new Set(answered).add(at));
     show({ kind: 'line', line: betterLine(move), at: 0, playing: true });
     revealBoard();
   }
@@ -171,6 +182,7 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
     tryMove(move, input, engine, { signal }).then(
       (result) => {
         if (signal.aborted || !result) return;
+        if (result.accepted) setAnswered((before) => new Set(before).add(at));
         setMode({ kind: 'try', phase: 'judged', move: tried, result });
       },
       () => {
@@ -251,6 +263,8 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
             <div className={styles.coach}>
               <CoachCard
                 move={move}
+                hidesBetter={hidesBetter}
+                whose={whoseMoves}
                 score={scoreAt(review.evals[at])}
                 mode={mode}
                 moments={moments.length}
@@ -310,9 +324,10 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
                 {words.openInAnalysis}
               </Button>
             </div>
-            <output className="visually-hidden" aria-live="off" data-testid="fen">
+            {/* For the end-to-end tests: see e2e/helpers.ts. */}
+            <span className="visually-hidden" data-testid="fen" aria-hidden="true">
               {view.fen}
-            </output>
+            </span>
           </div>
         }
       />

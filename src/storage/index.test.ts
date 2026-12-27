@@ -22,6 +22,8 @@ test('the module offers what the other parts of the site use', () => {
     'exportBackup',
     'getSettings',
     'importBackup',
+    'learnerOf',
+    'outcomeFor',
     'subscribeSettings',
     'updateSettings',
     'useSettings',

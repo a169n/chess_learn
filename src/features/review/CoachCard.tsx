@@ -19,12 +19,17 @@ import type { MoveReview } from '@/review';
 import { useSettings } from '@/storage';
 import { Button, Spinner } from '@/ui';
 import styles from './CoachCard.module.css';
+import type { ReviewSide } from './games';
 import { MoveWords } from './MoveWords';
 import type { Mode } from './view';
 
 export interface CoachCardProps {
   /** The move the game stands on; undefined before the first one. */
   move: MoveReview | undefined;
+  /** The move is an error whose better move the learner may look for: it is not named. */
+  hidesBetter: boolean;
+  /** Whose moves are reviewed; `you` where the game says that they are the learner's own. */
+  whose: ReviewSide | 'you';
   /** The evaluation after it. */
   score: Score | null;
   mode: Mode;
@@ -43,7 +48,7 @@ export interface CoachCardProps {
 }
 
 export function CoachCard(props: CoachCardProps) {
-  const { move, score, mode, moments, hasErrors, next } = props;
+  const { move, hidesBetter, whose, score, mode, moments, hasErrors, next } = props;
   const { lang, t } = useI18n();
   const words = t.review.coach;
   const [{ notation }] = useSettings();
@@ -52,7 +57,7 @@ export function CoachCard(props: CoachCardProps) {
     `${moveNumberLabel(ply)}\u00A0${formatSan(san, notation)}`;
 
   let title: ReactNode = words.start;
-  let text: ReactNode = words.moments(moments);
+  let text: ReactNode = words.moments(moments, whose);
   let buttons: { label: string; onClick: () => void; main?: boolean }[] = [];
   const showLine = { label: words.showLine, onClick: props.onShowLine };
   const answer = { label: words.showAnswer, onClick: props.onShowLine };
@@ -75,7 +80,7 @@ export function CoachCard(props: CoachCardProps) {
         {score && <span className={styles.score}>{formatScore(score)}</span>}
       </>
     );
-    text = say(explain(move, lang, notation));
+    text = say(explain(move, lang, notation, { hidesBetter }));
     if (LABELS[move.label].isError && move.best) buttons = [showLine, tryAgain];
   } else if (move && mode.kind === 'line') {
     title = words.lineTitle;

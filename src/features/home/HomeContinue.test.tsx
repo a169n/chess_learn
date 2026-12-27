@@ -37,6 +37,7 @@ async function saveWork() {
     result: '1-0',
     source: 'play',
     createdAt: 5,
+    meta: { level: 3, learner: 'white' },
   });
 }
 
@@ -60,7 +61,7 @@ describe('"Continue" on the home page', () => {
       (await screen.findByRole('link', { name })).getAttribute('href');
     expect(await link(/Next lesson.*The rook/)).toBe('/en/learn/the-rook/');
     expect(await link(/Puzzles.*Your rating: 845/)).toBe('/en/puzzles/');
-    expect(await link(/Last game.*You – Computer \(level 3\), 1–0/)).toBe(
+    expect(await link(/Last game.*You against the computer \(level 3\): won/)).toBe(
       '/en/review/?game=game%201',
     );
   });
@@ -110,6 +111,20 @@ describe('"Continue" on the home page', () => {
     const { continue: words } = getDict('ru').home;
     expect(await screen.findByText(words.rating(845))).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: words.title })).toBeInTheDocument();
+  });
+
+  test('a game without names, and a game that is not finished', async () => {
+    const game = { id: 'g', pgn: '1. e4 *', white: '', black: '', result: '*', createdAt: 9 };
+    await db.games.put({ ...game, source: 'pgn' });
+    const { unmount } = render(<HomeContinue lang="en" lessons={LESSONS} />);
+    expect(await screen.findByRole('link', { name: 'Last game White – Black' })).toBeVisible();
+    unmount();
+
+    localStorage.setItem('cl.play.current', '{"id":"x","level":2,"learner":"black","moves":[]}');
+    render(<HomeContinue lang="en" lessons={LESSONS} />);
+    const link = await screen.findByRole('link', { name: /Game in progress.*level 2/ });
+    expect(link).toHaveAttribute('href', '/en/play/');
+    expect(screen.queryByText('Last game')).toBeNull();
   });
 
   test('it is up to date when the visitor comes back to the page', async () => {

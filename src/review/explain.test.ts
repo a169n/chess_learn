@@ -93,6 +93,24 @@ describe('what was wrong with a move', () => {
       'Белые упустили взятие коня: ход Rxd5 выигрывал материал.',
     ],
     [
+      'a piece is lost with the second move',
+      { facts: [{ kind: 'loses-next', piece: 'r', after: 'Qxg2', then: 'Qxh1+' }] },
+      'After a3 Black replies Qxg2 and then takes the rook: Qxh1+. The better move was Nf3.',
+      'После a3 чёрные отвечают Qxg2, а следующим ходом забирают ладью: Qxh1+. Лучше было Nf3.',
+    ],
+    [
+      'a piece could have been won in two moves',
+      { facts: [{ kind: 'missed-win', piece: 'n', san: 'Qa4+', then: 'Qxg4' }] },
+      'White could have won the knight: Qa4+, and then Qxg4.',
+      'Белые могли выиграть коня: Qa4+, а затем Qxg4.',
+    ],
+    [
+      'a pawn is lost',
+      { facts: [{ kind: 'loses-material', piece: 'p', after: 'Bxe4' }] },
+      'After a3 Black replies Bxe4: White loses a pawn and does not get enough for it. The better move was Nf3.',
+      'После a3 чёрные отвечают Bxe4: белые теряют пешку без достаточной компенсации. Лучше было Nf3.',
+    ],
+    [
       'two facts make two sentences',
       {
         facts: [
@@ -185,7 +203,7 @@ describe('moves that were fine', () => {
     [
       'superb',
       { label: 'superb' },
-      'The sacrifice works: White offers material and keeps the winning chances.',
+      'The sacrifice works: White gives up material and still keeps the better chances.',
       'Жертва себя оправдывает: белые отдают материал, но сохраняют шансы на победу.',
     ],
     [
@@ -342,7 +360,7 @@ describe('the words', () => {
     const taken = (lang: Lang, piece: 'p' | 'n' | 'b' | 'r' | 'q') =>
       say(lang, { facts: [{ kind: 'missed-capture', piece, san: 'Rxd5' }] });
     for (const [piece, en, ru] of [
-      ['p', 'the pawn', 'взятие пешки'],
+      ['p', 'a pawn', 'взятие пешки'],
       ['n', 'the knight', 'взятие коня'],
       ['b', 'the bishop', 'взятие слона'],
       ['r', 'the rook', 'взятие ладьи'],
@@ -351,6 +369,26 @@ describe('the words', () => {
       expect(taken('en', piece)).toContain(en);
       expect(taken('ru', piece)).toContain(ru);
     }
+  });
+
+  test('the better move is not named where the learner is to look for it', () => {
+    const hidden = (lang: Lang, facts: MoveReview['facts']) =>
+      explain(move({ facts }), lang, 'latin', { hidesBetter: true }).replaceAll('\u00A0', ' ');
+    expect(hidden('en', [{ kind: 'better-move', san: 'Nf3' }])).toBe(
+      'White’s winning chances fell from 62% to 48%.',
+    );
+    expect(hidden('en', [{ kind: 'allows-mate', n: 1 }])).toBe(
+      'Black can now give checkmate in 1 move.',
+    );
+    expect(hidden('ru', [{ kind: 'missed-mate', n: 3, san: 'Qg7+' }])).toBe(
+      'У белых был мат в 3 хода.',
+    );
+    expect(hidden('ru', [{ kind: 'missed-capture', piece: 'n', san: 'Rxd5' }])).toBe(
+      'Белые упустили взятие коня.',
+    );
+    expect(hidden('en', [{ kind: 'missed-win', piece: 'n', san: 'Qa4+', then: 'Qxg4' }])).toBe(
+      'White could have won the knight.',
+    );
   });
 
   test('moves are written in the reader’s notation', () => {

@@ -32,23 +32,21 @@ const game = (id: string): StoredGame => ({
   source: 'play',
   createdAt: 1,
 });
-const nothing = { lessons: [], profile: profile(), games: [] };
+const nothing = { lessons: [], profile: profile(), games: [], inPlay: null };
 
 describe('what the learner can go on with', () => {
   test('nothing is saved: nothing is offered', () => {
     const items = continueFrom(LESSONS, nothing);
-    expect(items).toEqual({ lesson: null, rating: null, game: null });
+    expect(items).toEqual({ lesson: null, rating: null, inPlay: null, game: null });
     expect(countOf(items)).toBe(0);
   });
 
-  test('the first lesson that is not done, as on the course map', () => {
-    const saved = [lesson('the-board', true), lesson('the-bishop', true)];
-    expect(continueFrom(LESSONS, { ...nothing, lessons: saved }).lesson?.id).toBe('the-rook');
-  });
-
-  test('a lesson that was begun and not finished comes first', () => {
-    const saved = [lesson('the-board', false)];
-    expect(continueFrom(LESSONS, { ...nothing, lessons: saved }).lesson?.id).toBe('the-board');
+  test('the lesson that was begun, wherever it stands in the course', () => {
+    const saved = [lesson('the-bishop', false)];
+    expect(continueFrom(LESSONS, { ...nothing, lessons: saved }).lesson).toEqual({
+      lesson: LESSONS[2],
+      isBegun: true,
+    });
   });
 
   test('no lesson when all are done, or when what is saved is no lesson of the course', () => {
@@ -68,6 +66,12 @@ describe('what the learner can go on with', () => {
   test('the newest game: the list comes newest first', () => {
     const items = continueFrom(LESSONS, { ...nothing, games: [game('new'), game('old')] });
     expect(items.game?.id).toBe('new');
+    expect(countOf(items)).toBe(1);
+  });
+
+  test('a game that is not finished comes in the place of the last one', () => {
+    const items = continueFrom(LESSONS, { ...nothing, games: [game('old')], inPlay: 2 });
+    expect(items).toMatchObject({ inPlay: 2, game: null });
     expect(countOf(items)).toBe(1);
   });
 });

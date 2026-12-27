@@ -35,6 +35,8 @@ export const play = {
   players: {
     you: 'You',
     computer: (level: number) => `Computer (level ${level})`,
+    /** Both of them, as the title of a game. */
+    against: (level: number) => `You against the computer (level ${level})`,
   },
   status: {
     yourMove: 'Your move',

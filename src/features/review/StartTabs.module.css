@@ -17,6 +17,11 @@
   padding: var(--space-4);
 }
 
+/* Which tab comes first is known a moment later: nothing is seen that would then change. */
+.panels[data-pending] {
+  visibility: hidden;
+}
+
 .form {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

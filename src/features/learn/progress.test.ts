@@ -78,12 +78,20 @@ describe('statusOf', () => {
 
 describe('courseProgress', () => {
   test('begins with the first lesson', () => {
-    expect(courseProgress(lessons, [])).toEqual({ done: 0, begun: false, next: lessons[0] });
+    expect(courseProgress(lessons, [])).toEqual({
+      done: 0,
+      begun: false,
+      next: { lesson: lessons[0], isBegun: false },
+    });
   });
 
-  test('goes on with the first lesson that is not done', () => {
+  test('goes on with the lesson that was begun', () => {
     const rows = [row('one', 5, true), row('three', 2)];
-    expect(courseProgress(lessons, rows)).toEqual({ done: 1, begun: true, next: lessons[1] });
+    expect(courseProgress(lessons, rows)).toEqual({
+      done: 1,
+      begun: true,
+      next: { lesson: lessons[2], isBegun: true },
+    });
   });
 
   test('has nothing to go on with when every lesson is done', () => {

@@ -30,6 +30,7 @@ export const play: typeof en = {
   players: {
     you: 'Вы',
     computer: (level) => `Компьютер (уровень ${level})`,
+    against: (level) => `Вы против компьютера (уровень ${level})`,
   },
   status: {
     yourMove: 'Ваш ход',

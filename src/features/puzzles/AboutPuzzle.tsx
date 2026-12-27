@@ -27,10 +27,7 @@ export function AboutPuzzle({ puzzle, source, onRetry }: AboutPuzzleProps) {
         <Button icon={<RotateCcw />} onClick={onRetry}>
           {t.common.actions.retry}
         </Button>
-        <LinkButton
-          icon={<Microscope />}
-          href={`${localePath(lang, 'analysis')}?${position}`}
-        >
+        <LinkButton icon={<Microscope />} href={`${localePath(lang, 'analysis')}?${position}`}>
           {words.actions.analyse}
         </LinkButton>
       </div>

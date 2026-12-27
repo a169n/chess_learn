@@ -80,7 +80,10 @@ describe('chooseStart', () => {
   });
 
   test('a game handed over that cannot be read is told', () => {
-    expect(choose({ handed: handed('1. e4 Ke3'), saved: saved() })).toEqual({ ...FRESH, problem: 'pgn' });
+    expect(choose({ handed: handed('1. e4 Ke3'), saved: saved() })).toEqual({
+      ...FRESH,
+      problem: 'pgn',
+    });
   });
 
   const AS_LEFT = { ...FRESH, moves: ['d4', 'd5'], at: 'd4', orientation: 'black' };
@@ -142,7 +145,8 @@ describe('chooseStart', () => {
 
   describe('the game of this tab, when another one is shown', () => {
     const beforeOf = (opening: Partial<Opening>) =>
-      chooseStart({ search: '', handed: null, saved: saved(), returning: false, ...opening }).before;
+      chooseStart({ search: '', handed: null, saved: saved(), returning: false, ...opening })
+        .before;
 
     test('can be brought back', () => {
       const { game } = saved();

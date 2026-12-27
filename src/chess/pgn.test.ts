@@ -139,6 +139,10 @@ describe('parseGame', () => {
     expect(parseGame('1. e4 e5 *')?.result).toBe('*');
     expect(parseGame('[Result "*"]\n\n1. e4 e5 1/2-1/2')?.result).toBe('1/2-1/2');
     expect(parseGame('[Result "1-0"]\n\n1. e4 e5 *')?.result).toBe('1-0');
+    // A game that is over on the board has its result, whatever is written.
+    expect(parseGame('1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7#')?.result).toBe('1-0');
+    expect(parseGame('1. f3 e5 2. g4 Qh4# *')?.result).toBe('0-1');
+    expect(parseGame('[FEN "7k/8/6K1/8/8/8/8/5Q2 w - - 0 1"]\n\n1. Qf7 *')?.result).toBe('1/2-1/2');
     expect(parseGame('[Result "1-0"]\n\n1. e4 e5')?.headers.Result).toBe('1-0');
   });
 

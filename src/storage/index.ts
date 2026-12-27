@@ -14,5 +14,8 @@ export type { Settings } from './settings';
 export { DEFAULT_PUZZLE_PROFILE, db } from './db';
 export type { LessonProgress, PuzzleAttempt, PuzzleProfile, StoredGame, StoredReview } from './db';
 
+export { learnerOf, outcomeFor } from './games';
+export type { Outcome } from './games';
+
 export { exportBackup, importBackup } from './backup';
 export type { Backup } from './backup';

@@ -67,8 +67,12 @@ export function Summary({ game, review, side, onSide }: SummaryProps) {
       <div className={styles.players}>
         {player('w')}
         <span className={styles.result}>
-          <span className="visually-hidden">{words.result}: </span>
-          {result === '1/2-1/2' ? '½–½' : result === '*' ? '–' : result.replace('-', '–')}
+          {result !== '*' && (
+            <>
+              <span className="visually-hidden">{words.result}: </span>
+              {result === '1/2-1/2' ? '½–½' : result.replace('-', '–')}
+            </>
+          )}
         </span>
         {player('b')}
       </div>
@@ -79,8 +83,8 @@ export function Summary({ game, review, side, onSide }: SummaryProps) {
         </p>
       )}
 
-      <div className={styles.side} role="group" aria-label={words.youAre}>
-        <span className={styles.caption}>{words.youAre}</span>
+      <div className={styles.side} role="group" aria-label={words.whoseMistakes}>
+        <span className={styles.caption}>{words.whoseMistakes}</span>
         <span className={styles.choices}>
           {SIDES.map((choice) => (
             <Button
@@ -89,7 +93,7 @@ export function Summary({ game, review, side, onSide }: SummaryProps) {
               aria-pressed={side === choice}
               onClick={() => onSide(choice)}
             >
-              {words.side[choice]}
+              {words.whose[choice]}
             </Button>
           ))}
         </span>
