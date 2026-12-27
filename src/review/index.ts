@@ -13,6 +13,10 @@
 //     const review = classifyGame(game, evals, book);
 //     explain(review.moves[3], lang, settings.notation);   // "The better move was …"
 //
+// What `explain` says of an error comes from two places: `facts`, what was wrong with the
+// played move (./facts.ts, and ./habits.ts where nothing is lost at once), and `deeds`, what
+// the best move does and the played one does not (./deeds.ts).
+//
 // `reviewGame` does the work in one call where nothing is kept.
 //
 // - Cancel: `cancel.abort()` stops the engines within moments and rejects with an
@@ -27,7 +31,7 @@
 //   undefined} />`; for the graph: `whiteWinAt(e)`.
 // - `move.best.line` is played on the board from `move.fenBefore` with `applyMove` ("Show the
 //   better line"); `tryMove` judges a try ("Try again") and `explainTry` puts it in words; `nextKeyMoment` finds the next error.
-export type { Fact, GameReview, MoveReview, PositionEval } from './types';
+export type { Deed, Fact, GameReview, MoveReview, PositionEval } from './types';
 export { classifyGame } from './classify';
 export { evaluateGame, reviewGame } from './evaluate';
 export type { EvaluateOptions } from './evaluate';
