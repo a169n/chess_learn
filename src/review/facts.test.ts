@@ -221,6 +221,29 @@ describe('a capture that was missed', () => {
     ).toEqual([{ kind: 'better-move', san: 'Rxd5' }]);
   });
 
+  test('not when the played move takes the same piece with the wrong one', () => {
+    // 6.Qxe4 takes the knight and loses the queen; 6.dxe4 just wins the knight.
+    expect(
+      facts(
+        '1. e4 e5 2. Nf3 Nf6 3. Nxe5 Nxe4 4. d3 d5 5. Qe2 Be7 6. Qxe4',
+        undefined,
+        [[win(90), 'd3e4 e8g8 e4d5 e7f6']],
+        [[win(10), 'd5e4 d3e4 e8g8 b1c3']],
+      ),
+    ).toEqual([{ kind: 'loses-material', piece: 'q', after: 'dxe4' }]);
+  });
+
+  test('not when the played move takes it and promotes to the wrong piece', () => {
+    expect(
+      facts(
+        '1. e4 d5 2. exd5 c6 3. dxc6 Nf6 4. cxb7 Nbd7 5. bxa8=N',
+        undefined,
+        [[win(99), 'b7a8q e7e6 g1f3 f8d6']],
+        [[win(90), 'e7e6 g1f3 f8d6 d2d4']],
+      ),
+    ).toEqual([{ kind: 'better-move', san: 'bxa8=Q' }]);
+  });
+
   test('not when a line is too short to tell', () => {
     expect(facts('1. h3', FREE_KNIGHT, [[win(95), 'd1d5']], [[win(70), 'd5f6 e1e2 e8e7']])).toEqual(
       [{ kind: 'better-move', san: 'Rxd5' }],

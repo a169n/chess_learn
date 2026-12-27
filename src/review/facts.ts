@@ -72,8 +72,11 @@ export function factsOf(move: MoveResult, before: PositionEval, after: PositionE
   const lost = lostPiece(move, after);
   if (lost) facts.push(lost);
 
+  // The piece may have been taken after all, only with the wrong piece or for the wrong
+  // promotion: then no chance to take it was missed.
+  const tookIt = move.isCapture && move.to === best.to;
   // Of a move that begins a forced mate there is something better to say than what it takes.
-  if (best.captured && mateBefore <= 0) {
+  if (best.captured && !tookIt && mateBefore <= 0) {
     const played = [move, ...bestLine(after, COMPARED_PLIES - 1)];
     if (winsMaterial(before.fen, expected, played)) {
       facts.push({ kind: 'missed-capture', piece: best.captured, san: best.san });

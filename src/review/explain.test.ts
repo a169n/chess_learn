@@ -41,14 +41,14 @@ describe('what was wrong with a move', () => {
     [
       'another move was better, and by how much',
       {},
-      'The better move was Nf3: White’s winning chances fell from 62% to 48%.',
-      'Лучше было Nf3: шансы белых на победу упали с 62% до 48%.',
+      'White’s winning chances fell from 62% to 48%. The better move was Nf3.',
+      'Шансы белых на победу упали с 62% до 48%. Лучше было Nf3.',
     ],
     [
       'the same for Black, from 100%',
       { color: 'b', winBefore: 100, winAfter: 71 },
-      'The better move was Nf3: Black’s winning chances fell from 100% to 71%.',
-      'Лучше было Nf3: шансы чёрных на победу упали со 100% до 71%.',
+      'Black’s winning chances fell from 100% to 71%. The better move was Nf3.',
+      'Шансы чёрных на победу упали со 100% до 71%. Лучше было Nf3.',
     ],
     [
       'it allows mate in 1',
@@ -77,14 +77,14 @@ describe('what was wrong with a move', () => {
     [
       'a piece hangs',
       { facts: [{ kind: 'hangs-piece', piece: 'r', square: 'd4', capturedBy: 'Bxd4' }] },
-      'This leaves the rook on d4 undefended, and Bxd4 wins it. The better move was Nf3.',
-      'Этот ход оставляет ладью на d4 без защиты: Bxd4 — и фигура потеряна. Лучше было Nf3.',
+      'After a3 the rook on d4 is undefended, and Bxd4 wins it. The better move was Nf3.',
+      'После a3 ладья на d4 остаётся без защиты: Bxd4 — и фигура потеряна. Лучше было Nf3.',
     ],
     [
       'a defended piece is lost',
       { facts: [{ kind: 'loses-material', piece: 'q', after: 'Bxd4' }] },
-      'After Bxd4 White loses the queen and does not get enough for it. The better move was Nf3.',
-      'После Bxd4 белые теряют ферзя без достаточной компенсации. Лучше было Nf3.',
+      'After a3 Black replies Bxd4: White loses the queen and does not get enough for it. The better move was Nf3.',
+      'После a3 чёрные отвечают Bxd4: белые теряют ферзя без достаточной компенсации. Лучше было Nf3.',
     ],
     [
       'a capture was missed',
@@ -100,8 +100,8 @@ describe('what was wrong with a move', () => {
           { kind: 'hangs-piece', piece: 'q', square: 'h5', capturedBy: 'Nxh5' },
         ],
       },
-      'White had checkmate in 3 moves, starting with Qg7+. This leaves the queen on h5 undefended, and Nxh5 wins it.',
-      'У белых был мат в 3 хода, начиная с Qg7+. Этот ход оставляет ферзя на h5 без защиты: Nxh5 — и фигура потеряна.',
+      'White had checkmate in 3 moves, starting with Qg7+. After a3 the queen on h5 is undefended, and Nxh5 wins it.',
+      'У белых был мат в 3 хода, начиная с Qg7+. После a3 ферзь на h5 остаётся без защиты: Nxh5 — и фигура потеряна.',
     ],
     [
       'nothing is known but the numbers',
@@ -116,6 +116,43 @@ describe('what was wrong with a move', () => {
       expect(say('en', { ...changes, label })).toBe(en);
       expect(say('ru', { ...changes, label })).toBe(ru);
     }
+  });
+
+  test('the right capture with the wrong piece', () => {
+    // 6.Qxe4 takes the knight, and dxe4 wins the queen for it.
+    const queenTakes: Partial<MoveReview> = {
+      san: 'Qxe4',
+      uci: 'e2e4',
+      fenBefore: 'rnbqk2r/ppp1bppp/8/3pN3/4n3/3P4/PPP1QPPP/RNB1KB1R w KQkq - 2 6',
+      fenAfter: 'rnbqk2r/ppp1bppp/8/3pN3/4Q3/3P4/PPP2PPP/RNB1KB1R b KQkq - 0 6',
+      label: 'blunder',
+      best: { uci: 'd3e4', san: 'dxe4', line: ['dxe4'] },
+      facts: [{ kind: 'loses-material', piece: 'q', after: 'dxe4' }],
+    };
+    expect(say('en', queenTakes)).toBe(
+      'After Qxe4 Black replies dxe4: White loses the queen and does not get enough for it. It was better to take with the pawn: dxe4.',
+    );
+    expect(say('ru', queenTakes)).toBe(
+      'После Qxe4 чёрные отвечают dxe4: белые теряют ферзя без достаточной компенсации. Брать лучше было пешкой: dxe4.',
+    );
+    const noFact = { ...queenTakes, facts: [{ kind: 'better-move' as const, san: 'dxe4' }] };
+    expect(say('en', noFact)).toBe(
+      'White’s winning chances fell from 62% to 48%. It was better to take with the pawn: dxe4.',
+    );
+  });
+
+  test('the wrong promotion piece is not the wrong piece to take with', () => {
+    const underpromotion: Partial<MoveReview> = {
+      san: 'bxa8=N',
+      uci: 'b7a8n',
+      fenBefore: 'r1bqkb1r/pP1npppp/5n2/8/8/8/PPPP1PPP/RNBQKBNR w KQkq - 1 5',
+      fenAfter: 'N1bqkb1r/p2npppp/5n2/8/8/8/PPPP1PPP/RNBQKBNR b KQk - 0 5',
+      best: { uci: 'b7a8q', san: 'bxa8=Q', line: ['bxa8=Q'] },
+      facts: [{ kind: 'better-move', san: 'bxa8=Q' }],
+    };
+    expect(say('en', underpromotion)).toBe(
+      'White’s winning chances fell from 62% to 48%. The better move was bxa8=Q.',
+    );
   });
 
   test('stalemate is named', () => {
@@ -201,14 +238,48 @@ describe('moves that were fine', () => {
     [
       'good',
       { label: 'good', winAfter: 59 },
-      'A good move. Slightly better was Nf3: White’s winning chances fell from 62% to 59%.',
-      'Хороший ход. Чуть лучше было Nf3: шансы белых на победу упали с 62% до 59%.',
+      'A good move, though White’s winning chances fell from 62% to 59%. Slightly better was Nf3.',
+      'Хороший ход, хотя шансы белых на победу упали с 62% до 59%. Чуть лучше было Nf3.',
     ],
     [
-      'good, though there was a mate',
-      { label: 'good', facts: [{ kind: 'missed-mate', n: 2, san: 'Qg7+' }] },
-      'A good move. White had checkmate in 2 moves, starting with Qg7+.',
-      'Хороший ход. У белых был мат в 2 хода, начиная с Qg7+.',
+      'labelled good, though there was a mate',
+      {
+        label: 'good',
+        winBefore: 100,
+        winAfter: 97,
+        facts: [{ kind: 'missed-mate', n: 2, san: 'Qg7+' }],
+      },
+      'White is still winning, but there was checkmate in 2 moves, starting with Qg7+.',
+      'Белые по-прежнему выигрывают, но у них был мат в 2 хода, начиная с Qg7+.',
+    ],
+    [
+      'the same for Black, with a mate in 1',
+      {
+        color: 'b',
+        label: 'good',
+        winBefore: 100,
+        winAfter: 97,
+        facts: [{ kind: 'missed-mate', n: 1, san: 'Qxf2#' }],
+      },
+      'Black is still winning, but there was checkmate in 1 move: Qxf2#.',
+      'Чёрные по-прежнему выигрывают, но у них был мат в 1 ход: Qxf2#.',
+    ],
+    [
+      'labelled good, though it walks into a mate: the game was lost',
+      {
+        label: 'good',
+        winBefore: 2.5,
+        winAfter: 0,
+        facts: [{ kind: 'allows-mate', n: 1 }],
+      },
+      'White was already losing, and now Black can give checkmate in 1 move. The better move was Nf3.',
+      'Позиция белых уже была проиграна, а теперь чёрные могут поставить мат в 1 ход. Лучше было Nf3.',
+    ],
+    [
+      'good, though a piece could be taken',
+      { label: 'good', facts: [{ kind: 'missed-capture', piece: 'n', san: 'Rxd5' }] },
+      'A good move. White missed a chance to take the knight: Rxd5 was winning material.',
+      'Хороший ход. Белые упустили взятие коня: ход Rxd5 выигрывал материал.',
     ],
     [
       'good, and what it gives up is not held against it',
@@ -217,8 +288,8 @@ describe('moves that were fine', () => {
         winAfter: 59,
         facts: [{ kind: 'hangs-piece', piece: 'r', square: 'd4', capturedBy: 'Bxd4' }],
       },
-      'A good move. Slightly better was Nf3: White’s winning chances fell from 62% to 59%.',
-      'Хороший ход. Чуть лучше было Nf3: шансы белых на победу упали с 62% до 59%.',
+      'A good move, though White’s winning chances fell from 62% to 59%. Slightly better was Nf3.',
+      'Хороший ход, хотя шансы белых на победу упали с 62% до 59%. Чуть лучше было Nf3.',
     ],
     [
       'checkmate',
@@ -283,12 +354,12 @@ describe('the words', () => {
   });
 
   test('moves are written in the reader’s notation', () => {
-    const better = (lang: Lang) => explain(move(), lang).split(':')[0];
-    expect(better('en')).toBe('The better move was ♘f3');
+    const better = (lang: Lang) => explain(move(), lang).split('. ')[1];
+    expect(better('en')).toBe('The better move was ♘f3.');
     updateSettings({ notation: 'latin' });
-    expect(better('en')).toBe('The better move was Nf3');
+    expect(better('en')).toBe('The better move was Nf3.');
     updateSettings({ notation: 'russian' });
-    expect(better('ru')).toBe('Лучше было Кf3');
+    expect(better('ru')).toBe('Лучше было Кf3.');
     // A component passes the setting it is drawn with.
     expect(explain(move(), 'ru', 'figurine')).toContain('♘f3');
   });

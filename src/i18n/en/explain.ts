@@ -18,6 +18,15 @@ const percent = (value: number) => `${Math.round(value)}%`;
 const chances = (color: Color, from: number, to: number) =>
   `${SIDE[color]}’s winning chances fell from ${percent(from)} to ${percent(to)}.`;
 
+const OTHER: Record<Color, Color> = { w: 'b', b: 'w' };
+
+const mateIn = (n: number) =>
+  `checkmate in ${n} ${plural('en', n, { one: 'move', other: 'moves' })}`;
+
+/** `checkmate in 1 move: Qxf7#`, `checkmate in 3 moves, starting with Qg7+` */
+const mateWith = (n: number, san: string) =>
+  n === 1 ? `${mateIn(n)}: ${san}` : `${mateIn(n)}, starting with ${san}`;
+
 /**
  * What the game review says about a move: whole sentences, put together in `src/review/explain.ts`.
  * `color` is always the side the sentence speaks of. Moves come as text, written in the
@@ -47,27 +56,33 @@ export const explain = {
     `Checkmate can no longer be avoided. The engine’s first choice was ${san}.`,
   excellent: (san: string) => `Almost as good as the best move, ${san}.`,
   good: 'A good move.',
-  slightlyBetter: (color: Color, san: string, from: number, to: number) =>
-    `Slightly better was ${san}: ${chances(color, from, to)}`,
+  goodThough: (color: Color, from: number, to: number) =>
+    `A good move, though ${chances(color, from, to)}`,
+  slightlyBetter: (san: string) => `Slightly better was ${san}.`,
+  /** `color` made the move, in a position that was lost, and can now be checkmated. */
+  lostAndAllowsMate: (color: Color, n: number) =>
+    `${SIDE[color]} was already losing, and now ${SIDE[OTHER[color]]} can give ${mateIn(n)}.`,
+  /** `color` made the move and let a checkmate go, but not the win. */
+  wonButMissedMate: (color: Color, n: number, san: string) =>
+    `${SIDE[color]} is still winning, but there was ${mateWith(n, san)}.`,
 
   // What was wrong with a move.
   /** `color` is the side that can now give checkmate. */
-  allowsMate: (color: Color, n: number) =>
-    `${SIDE[color]} can now give checkmate in ${n} ${plural('en', n, { one: 'move', other: 'moves' })}.`,
+  allowsMate: (color: Color, n: number) => `${SIDE[color]} can now give ${mateIn(n)}.`,
   /** `color` is the side that had the checkmate. */
-  missedMate: (color: Color, n: number, san: string) =>
-    n === 1
-      ? `${SIDE[color]} had checkmate in 1 move: ${san}.`
-      : `${SIDE[color]} had checkmate in ${n} moves, starting with ${san}.`,
-  hangsPiece: (piece: PieceSymbol, square: Square, san: string) =>
-    `This leaves the ${PIECE[piece]} on ${square} undefended, and ${san} wins it.`,
-  losesMaterial: (color: Color, piece: PieceSymbol, san: string) =>
-    `After ${san} ${SIDE[color]} loses the ${PIECE[piece]} and does not get enough for it.`,
+  missedMate: (color: Color, n: number, san: string) => `${SIDE[color]} had ${mateWith(n, san)}.`,
+  /** `played` is the move that is explained, `reply` the one that takes the piece. */
+  hangsPiece: (played: string, piece: PieceSymbol, square: Square, reply: string) =>
+    `After ${played} the ${PIECE[piece]} on ${square} is undefended, and ${reply} wins it.`,
+  /** `color` made the move and loses the piece. */
+  losesMaterial: (color: Color, played: string, piece: PieceSymbol, reply: string) =>
+    `After ${played} ${SIDE[OTHER[color]]} replies ${reply}: ${SIDE[color]} loses the ${PIECE[piece]} and does not get enough for it.`,
   missedCapture: (color: Color, piece: PieceSymbol, san: string) =>
     `${SIDE[color]} missed a chance to take the ${PIECE[piece]}: ${san} was winning material.`,
   betterMove: (san: string) => `The better move was ${san}.`,
-  betterMoveBy: (color: Color, san: string, from: number, to: number) =>
-    `The better move was ${san}: ${chances(color, from, to)}`,
+  /** The played move took on the same square, with another piece. */
+  betterToTakeWith: (piece: PieceSymbol, san: string) =>
+    `It was better to take with the ${PIECE[piece]}: ${san}.`,
   chances,
 
   // What came of a move tried in place of one from the game ("Try again").

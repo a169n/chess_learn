@@ -22,12 +22,18 @@ const SIDE: Record<Color, { nominative: string; genitive: string }> = {
   b: { nominative: 'чёрные', genitive: 'чёрных' },
 };
 
+const OTHER: Record<Color, Color> = { w: 'b', b: 'w' };
+
 const capital = (text: string) => text[0].toUpperCase() + text.slice(1);
 const percent = (value: number) => `${Math.round(value)}%`;
 
 /** «мат в 3 хода»: the number stays with its word. */
 const mateIn = (n: number) =>
   `мат в ${n}\u00A0${plural('ru', n, { one: 'ход', few: 'хода', many: 'ходов', other: 'хода' })}`;
+
+/** «мат в 1 ход: Фxf7#», «мат в 3 хода, начиная с Фg7+» */
+const mateWith = (n: number, san: string) =>
+  n === 1 ? `${mateIn(n)}: ${san}` : `${mateIn(n)}, начиная с ${san}`;
 
 /** «упали с 62% до 48%», but «упали со 100%»: the preposition goes with the number as it is read. */
 const dropped = (color: Color, from: number, to: number, verb = 'упали') =>
@@ -55,32 +61,36 @@ export const explain: typeof en = {
   matedAnyway: (san) => tieShortWords(`Мата уже не избежать. Движок выбирает ${san}.`),
   excellent: (san) => tieShortWords(`Почти не уступает лучшему ходу: ${san}.`),
   good: 'Хороший ход.',
-  slightlyBetter: (color, san, from, to) =>
-    tieShortWords(`Чуть лучше было ${san}: ${dropped(color, from, to)}`),
+  goodThough: (color, from, to) => tieShortWords(`Хороший ход, хотя ${dropped(color, from, to)}`),
+  slightlyBetter: (san) => tieShortWords(`Чуть лучше было ${san}.`),
+  lostAndAllowsMate: (color, n) =>
+    tieShortWords(
+      `Позиция ${SIDE[color].genitive} уже была проиграна, а теперь ${SIDE[OTHER[color]].nominative} могут поставить ${mateIn(n)}.`,
+    ),
+  wonButMissedMate: (color, n, san) =>
+    tieShortWords(
+      `${capital(SIDE[color].nominative)} по-прежнему выигрывают, но у них был ${mateWith(n, san)}.`,
+    ),
 
   allowsMate: (color, n) =>
     tieShortWords(`Теперь ${SIDE[color].nominative} могут поставить ${mateIn(n)}.`),
   missedMate: (color, n, san) =>
+    tieShortWords(`У ${SIDE[color].genitive} был ${mateWith(n, san)}.`),
+  hangsPiece: (played, piece, square, reply) =>
     tieShortWords(
-      n === 1
-        ? `У ${SIDE[color].genitive} был ${mateIn(n)}: ${san}.`
-        : `У ${SIDE[color].genitive} был ${mateIn(n)}, начиная с ${san}.`,
+      `После ${played} ${PIECE_CASES[piece].nominative} на ${square} остаётся без защиты: ${reply} — и фигура потеряна.`,
     ),
-  hangsPiece: (piece, square, san) =>
+  losesMaterial: (color, played, piece, reply) =>
     tieShortWords(
-      `Этот ход оставляет ${PIECE_CASES[piece].accusative} на ${square} без защиты: ${san} — и фигура потеряна.`,
-    ),
-  losesMaterial: (color, piece, san) =>
-    tieShortWords(
-      `После ${san} ${SIDE[color].nominative} теряют ${PIECE_CASES[piece].accusative} без достаточной компенсации.`,
+      `После ${played} ${SIDE[OTHER[color]].nominative} отвечают ${reply}: ${SIDE[color].nominative} теряют ${PIECE_CASES[piece].accusative} без достаточной компенсации.`,
     ),
   missedCapture: (color, piece, san) =>
     tieShortWords(
       `${capital(SIDE[color].nominative)} упустили взятие ${PIECE_CASES[piece].genitive}: ход ${san} выигрывал материал.`,
     ),
   betterMove: (san) => tieShortWords(`Лучше было ${san}.`),
-  betterMoveBy: (color, san, from, to) =>
-    tieShortWords(`Лучше было ${san}: ${dropped(color, from, to)}`),
+  betterToTakeWith: (piece, san) =>
+    tieShortWords(`Брать лучше было ${PIECE_CASES[piece].instrumental}: ${san}.`),
   chances: (color, from, to) => tieShortWords(capital(dropped(color, from, to))),
 
   tryBest: (san) => tieShortWords(`В этой позиции движок тоже выбирает ${san}.`),
