@@ -18,7 +18,7 @@ export const lesson: Lesson = {
   title: { en: 'Back-rank mate', ru: 'Мат по последней горизонтали' },
   summary: {
     en: 'A king shut in behind its own pawns can be mated by a rook or a queen on the back rank. Learn to give this mate and to prevent it.',
-    ru: 'Королю, запертому своими пешками, ладья или ферзь ставят мат по последней горизонтали. Научитесь ставить такой мат и защищаться от него.',
+    ru: 'Королю, запертому своими пешками, ладья или ферзь может поставить мат по последней горизонтали. Научитесь ставить его и защищаться.',
   },
   puzzleTheme: 'backRankMate',
   steps: [
@@ -149,7 +149,7 @@ Players also call this square luft, the German word for air. The best time to ma
       ],
       hint: {
         en: 'Your king needs an escape square. The g-pawn may not move: it shields the king from the bishop on b7.',
-        ru: 'Королю нужна форточка. Пешка g ходить не может: она закрывает короля от слона b7.',
+        ru: 'Вашему королю нужна форточка. Пешка g ходить не может: она закрывает короля от слона b7.',
       },
       success: {
         en: 'Now h2 is free for the king, so Rd1+ is only a check, and Black still has to save the bishop on b7.',
@@ -176,8 +176,8 @@ Players also call this square luft, the German word for air. The best time to ma
       ],
       answer: 1,
       explain: {
-        en: 'The black rook stands on the back rank and simply captures on d8. A rook or queen kept on the back rank is a **guard**: the second defence against this mate. Do not send your last guard away while your king has no escape square.',
-        ru: 'Чёрная ладья стоит на последней горизонтали и просто возьмёт на d8. Ладья или ферзь на последней горизонтали — её **защитник**: это вторая защита от такого мата. Не уводите последнего защитника, пока у короля нет форточки.',
+        en: 'The black rook stands on the back rank and simply captures the white rook on d8. A rook or queen kept on the back rank is a **guard**: the second defence against this mate. Do not send your last guard away while your king has no escape square.',
+        ru: 'Чёрная ладья стоит на последней горизонтали и просто возьмёт белую ладью на d8. Ладья или ферзь на последней горизонтали — её **защитник**: это вторая защита от такого мата. Не уводите последнего защитника, пока у короля нет форточки.',
       },
     },
     {
@@ -187,7 +187,7 @@ Players also call this square luft, the German word for air. The best time to ma
       board: { fen: '2r3k1/5ppp/p7/8/4n1Q1/1P6/Pb3PPP/6K1 w - - 0 1' },
       prompt: {
         en: 'You play White. Now a black rook guards the back rank. Give checkmate all the same.',
-        ru: 'Вы играете белыми. Теперь последнюю горизонталь охраняет чёрная ладья. Всё равно поставьте мат.',
+        ru: 'Вы играете белыми. Теперь последнюю горизонталь охраняет чёрная ладья. И всё-таки поставьте мат.',
       },
       accept: ['Qxc8#'],
       anyMate: true,
@@ -196,7 +196,7 @@ Players also call this square luft, the German word for air. The best time to ma
           move: 'Qxe4',
           text: {
             en: 'You have won a knight, but you had checkmate in one move, and now Black gives checkmate on your own back rank, starting with Rc1+.',
-            ru: 'Вы выиграли коня, но у вас был мат в один ход, а теперь мат на последней горизонтали получите вы: чёрные начнут с Лc1+.',
+            ru: 'Вы выиграли коня, но у вас был мат в один ход, а теперь мат по последней горизонтали получите вы: чёрные начнут с Лc1+.',
           },
         },
       ],
@@ -206,7 +206,7 @@ Players also call this square luft, the German word for air. The best time to ma
       },
       success: {
         en: 'The guard was undefended, so the queen captured it with check, and no other black piece can capture the queen or block the check: mate.',
-        ru: 'Защитник сам был без защиты, поэтому ферзь взял его с шахом, и никто из чёрных не может ни взять ферзя, ни закрыться от шаха: мат.',
+        ru: 'Защитник сам был без защиты, поэтому ферзь взял его с шахом, а взять ферзя или закрыться от шаха чёрным нечем: мат.',
       },
     },
     {
@@ -216,9 +216,9 @@ Players also call this square luft, the German word for air. The best time to ma
         en: `What if the guard is defended? Then count. Here the rook on e8 guards the back rank, and the rook on a8 defends it. But two white rooks attack e8.
 
 The first captures: Rxe8+. Black recaptures: Rxe8. Now the second white rook captures too: Rxe8 is mate. Black had two rooks on the back rank, but White had two attackers and moved first, so the last capture was White's.`,
-        ru: `А если защитник защищён? Тогда считайте. Здесь последнюю горизонталь охраняет ладья e8, а её защищает ладья a8. Но на e8 нападают две белые ладьи.
+        ru: `А если сам защитник защищён? Тогда считайте. Здесь последнюю горизонталь охраняет ладья e8, а её защищает ладья a8. Но на e8 нападают две белые ладьи.
 
-Первая берёт: Л:e8+. Чёрные берут в ответ: Л:e8. Тогда берёт вторая белая ладья: Л:e8 — мат. У чёрных на последней горизонтали было две ладьи, но и у белых два нападающих, а начинают белые — поэтому последнее взятие остаётся за ними.`,
+Первая берёт: Л:e8+. Чёрные берут в ответ: Л:e8. Тогда берёт вторая белая ладья: Л:e8 — мат. У чёрных на последней горизонтали было две ладьи, но и у белых два нападающих, а начинают белые, поэтому последнее взятие остаётся за ними.`,
       },
       board: { fen: 'r3r1k1/5ppp/8/8/8/7P/4RPP1/4R1K1', arrows: [['e2', 'e8']] },
     },
@@ -235,11 +235,11 @@ The first captures: Rxe8+. Black recaptures: Rxe8. Now the second white rook cap
       moves: ['Qxd8+', 'Rxd8', 'Rxd8#'],
       hint: {
         en: 'Count the attackers and the guards of d8. Even a queen is not too much to give for the guard.',
-        ru: 'Посчитайте нападающих и защитников поля d8. За защитника не жалко отдать даже ферзя.',
+        ru: 'Посчитайте, кто нападает на поле d8 и кто его защищает. За защитника не жалко отдать даже ферзя.',
       },
       success: {
         en: 'The queen captured the guard on d8, the other black rook had to recapture, and your rook captured this last guard with check: the king behind its pawns had no square.',
-        ru: 'Ферзь взял защитника на d8, вторая чёрная ладья была вынуждена взять в ответ, и ваша ладья с шахом взяла этого последнего защитника: королю за своими пешками некуда уйти.',
+        ru: 'Ферзь взял защитника на d8, второй чёрной ладье пришлось взять в ответ, и ваша ладья с шахом взяла этого последнего защитника: королю за своими пешками уйти было некуда.',
       },
     },
   ],
