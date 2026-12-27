@@ -242,7 +242,7 @@ export function deedsOf(
   if (ahead && attackers(best.fen, reply.to, best.color).includes(best.to)) {
     if (!attacks(fen, best.from, reply.to)) said.unshift({ kind: 'stops-pawn', square: ahead });
   }
-  if (said.length === 0 && reply && reply.san !== best.san) {
+  if (said.length === 0 && reply && reply.to !== best.to) {
     // Possible already before the move, so that the best move takes it away.
     const before = applyMove(asIfToMove(fen, other(move.color)), reply.uci);
     if (before?.san === reply.san && !isLegal(best.fen, reply.uci)) {

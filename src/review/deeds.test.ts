@@ -233,7 +233,7 @@ describe('what is not said', () => {
     ]);
   });
 
-  test('that the best move does not allow a move of the same name', () => {
+  test('that the best move does not allow a move to the square it goes to itself', () => {
     const fen = '2kr2nr/1pqb1ppp/3b4/2pp4/3P3P/2P2N2/PP3PP1/RNBR1QK1 b - - 2 14';
     expect(deeds(fen, 'c4 a4 Bg4 Na3', 'Ne7 c4 cxd4 Rxd4')).toEqual([]);
   });
