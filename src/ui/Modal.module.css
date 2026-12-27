@@ -52,9 +52,12 @@
 }
 
 .body {
+  /* Between the words and the buttons; what stands on the buttons takes it back. */
+  --below: var(--space-4);
+
   flex: 1 1 auto;
   min-height: 0;
-  padding: var(--space-1) var(--space-4) var(--space-4);
+  padding: var(--space-1) var(--space-4) var(--below);
   overflow-y: auto;
   color: var(--text-dim);
 }
@@ -95,7 +98,7 @@
   }
 
   .body {
-    padding-bottom: var(--space-3);
+    --below: var(--space-3);
   }
 
   .actions {

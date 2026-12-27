@@ -15,15 +15,16 @@ import {
   spokenMove,
   type BoardArrow,
 } from '@/board';
-import { kingSquare, materialBalance, type GameTree, type MoveResult } from '@/chess';
+import { matedBy, materialBalance, pieceOf, type GameTree, type MoveResult } from '@/chess';
 import { engineRuns } from '@/engine';
 import { BOT_LEVELS } from '@/engine/bot';
 import { useI18n } from '@/i18n/react';
 import { localePath } from '@/lib/paths';
-import { Button, LinkButton, Modal, shine, tipKing } from '@/ui';
+import { Button, ComingTai, LinkButton, Modal, shine, tipKing } from '@/ui';
 import type { Side } from './choices';
 import { clearCurrent } from './current';
 import type { EngineKeeper } from './engineKeeper';
+import { feltAtResult } from './feels';
 import {
   endingFor,
   liveNode,
@@ -56,8 +57,8 @@ export interface GameScreenProps {
 
 /** A mate on the board: the king tips, and a ring of light comes from the move that won for you. */
 function answerMate(board: HTMLElement, move: MoveResult, isWon: boolean): () => void {
-  const by = { square: move.to, piece: move.color + (move.promotion ?? move.piece).toUpperCase() };
-  const king = kingSquare(move.fen, move.color === 'w' ? 'b' : 'w');
+  const by = { square: move.to, piece: pieceOf(move) };
+  const king = matedBy(move);
   const stops = [king && tipKing(board, king, by), isWon && shine(board, { ...by, isWon: true })];
   return () => {
     for (const stop of stops) if (stop) stop();
@@ -90,6 +91,7 @@ export function GameScreen({
   const [question, setQuestion] = useState<'resign' | 'new' | null>(null);
   const [resultOpen, setResultOpen] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  const told = useRef<HTMLParagraphElement>(null);
 
   // The button that began the game is gone: the heading takes the focus.
   useEffect(() => {
@@ -346,10 +348,21 @@ export function GameScreen({
         title={result}
         actions={afterGame(false)}
       >
-        <p>{reason}</p>
-        <p className={styles.facts}>
-          {names[otherSide(learner)]}. {t.play.result.hints(play.hints)}
-        </p>
+        {/* During the game Tai is silent and unseen: a face at a mistake would be a hint. */}
+        <div className={styles.result}>
+          <p ref={told}>{reason}</p>
+          <p className={styles.facts}>
+            {names[otherSide(learner)]}. {t.play.result.hints(play.hints)}
+          </p>
+          {outcome && (
+            <ComingTai
+              {...feltAtResult(outcome, learner, learner === 'white' ? balance : -balance)}
+              facesLeft
+              words={() => told.current}
+              data-testid="result-tai"
+            />
+          )}
+        </div>
       </Modal>
     </>
   );

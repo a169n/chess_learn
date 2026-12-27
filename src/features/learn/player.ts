@@ -79,6 +79,8 @@ export interface LessonState {
   reached: number;
   /** The mistakes made on this way through the lesson. */
   mistakes: number;
+  /** How often something was answered right and wrong since the lesson was opened. */
+  answers: { right: number; wrong: number };
   /** The places of the steps that were skipped and not solved since. */
   skipped: number[];
   /** Whether the lesson was ever finished. */
@@ -180,6 +182,7 @@ export function openLesson(lesson: Lesson, found?: SavedLesson): LessonState {
     index,
     reached: index,
     mistakes: saved?.mistakes ?? 0,
+    answers: { right: 0, wrong: 0 },
     skipped: (saved?.skippedSteps ?? []).filter((place) => place < lesson.steps.length),
     completed,
     step: freshStep(lesson.steps[index]),
@@ -426,6 +429,15 @@ export function hintOf(step: Step): Text | undefined {
 }
 
 export function lessonReducer(state: LessonState, action: LessonAction): LessonState {
+  const after = afterAction(state, action);
+  const { step, index, answers } = after;
+  const tone = step?.feedback?.tone;
+  const isAnswer = index === state.index && step?.said !== state.step?.said;
+  if (!isAnswer || !tone || tone === 'hint') return after;
+  return { ...after, answers: { ...answers, [tone]: answers[tone] + 1 } };
+}
+
+function afterAction(state: LessonState, action: LessonAction): LessonState {
   if (action.type === 'restart') return goTo({ ...state, reached: 0, mistakes: 0, skipped: [] }, 0);
 
   const { step } = state;

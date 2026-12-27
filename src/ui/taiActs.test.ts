@@ -4,49 +4,11 @@ import {
   anotherOf,
   CLOCK_AFTER,
   gazeTo,
-  GLAD,
   GLASSES_AFTER,
   type Idle,
-  type Mood,
-  moodTakes,
   nextAct,
-  SORRY,
   type Take,
 } from './taiActs';
-
-const MOODS: Mood[] = ['thinking', 'pleased', 'sorry'];
-const VARIANTS = {
-  thinking: [undefined],
-  pleased: [...GLAD.small, ...GLAD.large],
-  sorry: SORRY,
-};
-const CHANGES = [null, ...MOODS].flatMap((from) =>
-  MOODS.filter((to) => to !== from && (from || to !== 'thinking')).flatMap((to) =>
-    VARIANTS[to].map((variant) => ({
-      name: `${from} to ${to} (${variant})`,
-      takes: moodTakes(from, to, variant),
-    })),
-  ),
-);
-
-/** Where a transform takes the middle of the face: the same place when it does nothing. */
-function moved(transform: string): { x: number; y: number } {
-  let point = { x: 30, y: 30 };
-  for (const [, name, inside] of [...transform.matchAll(/(\w+)\(([^)]*)\)/g)].reverse()) {
-    const [a, b = name === 'scale' ? a : 0] = inside.split(',').map(parseFloat);
-    if (name === 'translate') point = { x: point.x + a, y: point.y + b };
-    if (name === 'scale') point = { x: point.x * a, y: point.y * b };
-    if (name === 'rotate') {
-      const [sin, cos] = [Math.sin((a * Math.PI) / 180), Math.cos((a * Math.PI) / 180)];
-      point = { x: point.x * cos - point.y * sin, y: point.x * sin + point.y * cos };
-    }
-  }
-  return point;
-}
-function isRest(transform: unknown): boolean {
-  const { x, y } = moved(String(transform));
-  return Math.hypot(x - 30, y - 30) < 1e-9;
-}
 
 function onlyMovesAndFades(takes: Take[]): boolean {
   const allowed = new Set(['transform', 'opacity', 'offset', 'easing']);
@@ -55,38 +17,12 @@ function onlyMovesAndFades(takes: Take[]): boolean {
   );
 }
 
-describe('a change of mood', () => {
-  it.each(CHANGES)('$name ends in the pose that is drawn, within 0.6 s', ({ takes }) => {
-    expect(takes.length).toBeGreaterThan(0);
-    expect(onlyMovesAndFades(takes)).toBe(true);
-    for (const { part, frames, ms, delay = 0 } of takes) {
-      expect(ms + delay, part).toBeLessThanOrEqual(600);
-      // The eyes that close are not to be seen in the end, wherever they are.
-      if ((part === 'open' || part === 'arcs') && ms < 100) continue;
-      expect(isRest(frames.at(-1)!.transform), `${part}: ${frames.at(-1)!.transform}`).toBe(true);
-    }
-  });
-
-  it('begins with the ears where they were', () => {
-    const ear = moodTakes('thinking', 'sorry', 'droop').find(({ part }) => part === 'near-ear')!;
-    // Drawn hanging by 34 degrees to the left, so 34 to the right is upright.
-    expect(ear.frames[0].transform).toContain('rotate(34deg)');
-  });
-
-  it('closes the eyes before the arcs are there', () => {
-    const takes = moodTakes('thinking', 'pleased', 'nod');
-    const closing = takes.find(({ part }) => part === 'open')!;
-    const arcs = takes.find(({ part }) => part === 'arcs')!;
-    const seen = arcs.frames.find(({ opacity }) => opacity === 1)!.offset! * arcs.ms;
-    expect(seen).toBeGreaterThanOrEqual(closing.ms);
-  });
-});
-
 describe('anotherOf', () => {
+  const ALL = ['a', 'b', 'c'];
   it('never gives the last one again', () => {
     for (const chance of [0, 0.3, 0.6, 0.999]) {
-      for (const last of GLAD.large) {
-        expect(anotherOf(GLAD.large, last, () => chance)).not.toBe(last);
+      for (const last of ALL) {
+        expect(anotherOf(ALL, last, () => chance)).not.toBe(last);
       }
     }
   });

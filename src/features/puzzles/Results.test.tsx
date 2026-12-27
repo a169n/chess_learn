@@ -3,7 +3,7 @@ import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { I18nProvider } from '@/i18n/react';
 import type { PuzzleProfile } from '@/storage';
-import { overtake } from './overtake';
+import { overtake } from '@/ui';
 import { Results } from './Results';
 import { createStopwatch } from './stopwatch';
 

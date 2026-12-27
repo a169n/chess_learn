@@ -1,8 +1,7 @@
 // The bubble answers: it swells a little for a right move and leans for a wrong one, its sign
 // pops, and new words come in. The words themselves are there from the start (Talk.tsx).
 import { type RefObject, useLayoutEffect, useRef } from 'react';
-import { EASE, play, type Stop } from '@/ui';
-import { untilOvertaken } from './overtake';
+import { EASE, play, type Stop, untilOvertaken } from '@/ui';
 import type { StatusText } from './statusText';
 import styles from './Talk.module.css';
 

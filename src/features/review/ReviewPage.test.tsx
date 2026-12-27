@@ -364,6 +364,37 @@ describe('a brilliant move', () => {
   });
 });
 
+describe('Tai', () => {
+  const mood = () => screen.getByTestId('tai').getAttribute('data-mood');
+
+  test('feels every error, looks on where both sides are reviewed, and answers a try', async () => {
+    await review();
+    expect(mood()).toBe('thinking');
+    await press('Next key moment');
+    expect(screen.getByTestId('coach-label')).toHaveTextContent('Blunder');
+    expect(mood()).toBe('worried');
+    await press('Play another move');
+    expect(mood()).toBe('watching');
+    await click('f7');
+    await click('f6');
+    await screen.findByText('Not quite');
+    expect(mood()).toBe('puzzled');
+    await press('Try again');
+    await click('b8');
+    await click('c6');
+    await screen.findByText('The best move!');
+    expect(mood()).toBe('pleased');
+  });
+
+  test('takes the blunder of the opponent for a chance', async () => {
+    await review();
+    await press('White');
+    for (let ply = 0; ply < 4; ply++) await press('Next move');
+    expect(screen.getByTestId('coach-label')).toHaveTextContent('Blunder');
+    expect(mood()).toBe('sly');
+  });
+});
+
 describe('the address', () => {
   /** The skip link of the site and any other link inside the page change only the hash. */
   function followHashLink() {

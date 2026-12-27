@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { glancesFor, matedBy, momentOf, pieceOf } from './moments';
+import { feelingAt, glancesFor, momentOf } from './moments';
 import type { Puzzle } from './puzzleData';
 import { type SolverEvent, resumePuzzle, solve, startPuzzle } from './solver';
 
@@ -60,15 +60,6 @@ describe('momentOf', () => {
   });
 });
 
-test('the piece on the square of a move, and the king it has mated', () => {
-  const { after } = moment(step, first, step, last);
-  const mate = after.moves.at(-1)!;
-  expect(pieceOf(mate)).toBe('wR');
-  expect(pieceOf({ ...mate, piece: 'p', promotion: 'n' })).toBe('wN');
-  expect(matedBy(mate)).toBe('h8');
-  expect(matedBy(after.moves[1])).toBeNull();
-});
-
 describe('glancesFor', () => {
   const places = (...events: SolverEvent[]) => {
     const { moment: what, after } = moment(...events);
@@ -86,5 +77,25 @@ describe('glancesFor', () => {
   test('has nothing to look for on the board once the puzzle is solved', () => {
     expect(places(step, first, step, last)).toEqual(['words']);
     expect(glancesFor(null, null)).toEqual([{ at: 'words', after: 0 }]);
+  });
+});
+
+describe('feelingAt', () => {
+  const feeling = (wrongs: number, ...events: SolverEvent[]) => {
+    const { moment: what, after } = moment(...events);
+    return feelingAt(what, after, wrongs);
+  };
+  test('a wrong move is not felt the same way twice in a row', () => {
+    const felt = [1, 2, 3, 4].map((wrongs) => feeling(wrongs, step, wrong));
+    for (let i = 1; i < 4; i++) expect(felt[i]).not.toBe(felt[i - 1]);
+  });
+  test('Tai thinks along at a hint, nods on the way and is glad at the end', () => {
+    expect(feeling(1, step, hint)).toBe('ponder');
+    expect(feeling(1, step, first)).toBe('nod');
+    expect(['joy', 'respect']).toContain(feeling(1, step, first, step, last));
+  });
+  test('nothing is felt at a move that plays itself', () => {
+    expect(feeling(1, step)).toBeNull();
+    expect(feelingAt(null, null)).toBeNull();
   });
 });

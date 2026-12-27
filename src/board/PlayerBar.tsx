@@ -6,6 +6,8 @@ import styles from './PlayerBar.module.css';
 
 export interface PlayerBarProps {
   name: string;
+  /** Stands after the name and is never cut off. */
+  rating?: string;
   /** The side the player has. */
   color: 'white' | 'black';
   /**
@@ -21,7 +23,7 @@ export interface PlayerBarProps {
  * One player's bar. A screen with a board puts one into the `above` slot of `BoardLayout`
  * and one into `below`, the player at the bottom of the board below it.
  */
-export function PlayerBar({ name, color, advantage = 0, active = false }: PlayerBarProps) {
+export function PlayerBar({ name, rating, color, advantage = 0, active = false }: PlayerBarProps) {
   const { t } = useI18n();
 
   return (
@@ -32,6 +34,7 @@ export function PlayerBar({ name, color, advantage = 0, active = false }: Player
         aria-label={t.board.player[color]}
       />
       <span className={styles.name}>{name}</span>
+      {rating && <span className={styles.rating}>({rating})</span>}
       {active && <span className="visually-hidden">{t.board.player.toMove}</span>}
       {advantage > 0 && (
         <span className={styles.advantage}>

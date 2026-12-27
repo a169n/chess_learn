@@ -24,7 +24,6 @@ import type { Who } from '@/review/speech';
 import { useSettings } from '@/storage';
 import { Button, Spinner } from '@/ui';
 import styles from './CoachCard.module.css';
-import { Glad } from './Glad';
 import { MoveWords } from './MoveWords';
 import { hasAnswer } from './view';
 import type { Mode } from './view';
@@ -159,7 +158,6 @@ export function CoachCard(props: CoachCardProps) {
   }
   const tip = mode.kind === 'line' ? null : (told?.tip ?? null);
   const lesson = LESSON_ORDER.find(({ id }) => id === tip?.lesson);
-  const isBrilliant = move?.label === 'superb' && mode.kind === 'game';
   const waiting = mode.kind === 'try' && !(mode.phase === 'judged' && mode.result.accepted);
 
   return (
@@ -171,12 +169,9 @@ export function CoachCard(props: CoachCardProps) {
     >
       <div className={styles.said} aria-live="polite" aria-atomic="true">
         <h2 className={styles.title}>{title}</h2>
-        <div className={styles.speech}>
-          <p className={styles.text} data-testid="coach-text">
-            {text}
-          </p>
-          {isBrilliant && <Glad />}
-        </div>
+        <p className={styles.text} data-testid="coach-text">
+          {text}
+        </p>
       </div>
       {(hasErrors || buttons.length > 0) && (
         <div className={styles.buttons}>

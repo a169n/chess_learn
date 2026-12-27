@@ -32,7 +32,7 @@ export interface BoardView {
 }
 
 /** The squares of a move in UCI. */
-const squares = (uci: string) => ({ from: uci.slice(0, 2), to: uci.slice(2, 4) });
+export const squares = (uci: string) => ({ from: uci.slice(0, 2), to: uci.slice(2, 4) });
 
 /**
  * The move is an error with a better one to look for. Only such a move has the buttons that

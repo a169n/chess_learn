@@ -1,7 +1,7 @@
 // A line at work: the board, and a panel that always says what the last move did and what is to
 // be done now. drill.ts has the rules, useDrill.ts the clock.
 import { Check, ChevronLeft, CircleSlash, Lightbulb, RotateCcw, ThumbsUp, X } from 'lucide-react';
-import { Fragment, useEffect, useRef, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, type PointerEvent, type ReactNode } from 'react';
 import {
   Board,
   BoardLayout,
@@ -25,10 +25,12 @@ import { Button, IconButton, ProgressBar } from '@/ui';
 import { fenOf, isLearnersTurn, lastPly, nextPly, type Drill, type Way } from './drill';
 import { arrowsOf, tonesOf } from './drawing';
 import styles from './DrillScreen.module.css';
+import { DrillTai } from './DrillTai';
 import { LineEnd } from './LineEnd';
 import panel from './Panel.module.css';
 import type { OpeningCard } from './plan';
 import { Prose, Sentence } from './Prose';
+import { useAnswers } from './useAnswers';
 import { useDrill, type DrillControl } from './useDrill';
 
 export interface DrillScreenProps {
@@ -46,13 +48,21 @@ export function DrillScreen({ opening, side, line, way, answers, cards }: DrillS
   const board = useRef<HTMLDivElement>(null);
   useFocusOfPiece(board, drill);
   useBoardInView(board, drill.at);
+  useAnswers(board, drill);
+  const taiLooks = useRef<(at: Element) => void>(null);
+
+  // Whoever is quicker than the move that goes back need not wait for it.
+  function press({ target }: PointerEvent): void {
+    act({ type: 'return' });
+    const square = target instanceof Element && target.closest('[data-square]');
+    if (square && nextPly(drill)?.byLearner) taiLooks.current?.(square);
+  }
 
   return (
     <div className={panel.drill}>
       <BoardLayout
         board={
-          // Whoever is quicker than the move that goes back need not wait for it.
-          <div ref={board} onPointerDownCapture={() => act({ type: 'return' })}>
+          <div ref={board} onPointerDownCapture={press}>
             <Board
               fen={fenOf(drill)}
               orientation={side}
@@ -67,7 +77,9 @@ export function DrillScreen({ opening, side, line, way, answers, cards }: DrillS
           drill.isOver ? (
             <LineEnd opening={opening} side={side} control={control} cards={cards} />
           ) : (
-            <Panel side={side} control={control} cards={cards} here={opening.id} />
+            <Panel side={side} control={control} cards={cards} here={opening.id}>
+              <DrillTai drill={drill} board={() => board.current} watcher={taiLooks} />
+            </Panel>
           )
         }
       />
@@ -103,6 +115,7 @@ function drawnOn(drill: Drill, side: 'white' | 'black'): Partial<BoardProps> {
     arrows = arrowsOf(last.move, fen, side);
     squareTones = tonesOf(last.move);
   }
+  if (last && said?.kind === 'right') squareTones = { ...squareTones, [last.played.to]: 'correct' };
   if (next?.byLearner) {
     const { from, to } = next.played;
     if (hint > 0) squareTones = { ...squareTones, [from]: 'target' };
@@ -117,9 +130,11 @@ interface PanelProps {
   cards: OpeningCard[];
   /** The id of the opening of the page. */
   here: string;
+  /** Tai, who stands behind the buttons. */
+  children: ReactNode;
 }
 
-function Panel({ side, control: { drill, act }, cards, here }: PanelProps) {
+function Panel({ side, control: { drill, act }, cards, here, children }: PanelProps) {
   const { t } = useI18n();
   const words = t.openingTrainer.drill;
   const { way, line, at, misses, hint } = drill;
@@ -149,7 +164,7 @@ function Panel({ side, control: { drill, act }, cards, here }: PanelProps) {
       />
 
       <div className={panel.body} key={at}>
-        <div className={styles.card} data-testid="card">
+        <div className={styles.card} data-testid="card" data-idle={isTurn ? undefined : ''}>
           {way === 'learn' ? <LearnCard drill={drill} /> : <PractiseCard drill={drill} />}
         </div>
         {isTurn && way === 'learn' && next.move.lead && (
@@ -159,21 +174,24 @@ function Panel({ side, control: { drill, act }, cards, here }: PanelProps) {
         )}
       </div>
 
-      <div className={panel.dock}>
+      <div className={panel.dock} data-dock="">
         <Feedback drill={drill} cards={cards} here={here} />
         {/* It stands with the buttons, where no text can push it out of the window. */}
-        {isTurn && (
-          <p className={styles.turn} data-testid="turn">
-            <strong>{words.yourMove}.</strong>{' '}
-            {way === 'learn' ? (
-              <Sentence text={words.play} move={next.played.san} />
-            ) : at < 2 ? (
-              words.begin
-            ) : (
-              words.whatNow
-            )}
-          </p>
-        )}
+        <div className={styles.now} data-idle={isTurn ? undefined : ''}>
+          {isTurn && (
+            <p data-testid="turn">
+              <strong>{words.yourMove}.</strong>{' '}
+              {way === 'learn' ? (
+                <Sentence text={words.play} move={next.played.san} />
+              ) : at < 2 ? (
+                words.begin
+              ) : (
+                words.whatNow
+              )}
+            </p>
+          )}
+          {children}
+        </div>
         <div className={styles.buttons}>
           {way === 'learn' ? (
             <>

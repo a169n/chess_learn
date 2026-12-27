@@ -4,9 +4,8 @@
 // on its other side.
 import { useLayoutEffect, useRef } from 'react';
 import { cx } from '@/lib/cx';
-import { EASE, hurry, play } from '@/ui';
+import { EASE, hurry, play, untilOvertaken } from '@/ui';
 import styles from './LevelBadge.module.css';
-import { untilOvertaken } from './overtake';
 
 /** The size of the figures, by how many there are. */
 const FIGURES = [0, 21, 18, 14];

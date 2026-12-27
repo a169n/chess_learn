@@ -5,6 +5,7 @@ import {
   clickMove,
   drag,
   fenOf,
+  movesOfTai,
   openPgnTab,
   recordedSites,
   square,
@@ -572,4 +573,101 @@ test('the longest texts keep to the lines of the card on the narrowest phone', a
     await page.keyboard.press('ArrowRight');
     expect(await graph(), (await page.getByTestId('coach-text').textContent()) ?? '').toBe(before);
   }
+});
+
+/** Every control of the report, and the board, that something at the place of Tai would cover. */
+function coveredByTai(page: Page): Promise<string[]> {
+  return page.getByTestId('coach-tai').evaluate((tai) => {
+    const own = tai.getBoundingClientRect();
+    const all = document.querySelectorAll(
+      '[data-view="report"] :is(button, a, [role="slider"], [data-testid="board"], [data-testid="coach-text"], [data-testid="coach-label"])',
+    );
+    const names = [...all].filter((each) => {
+      // What has scrolled out of its box is not there.
+      if (each.closest('[role="tabpanel"]')) return false;
+      const box = each.getBoundingClientRect();
+      const wide = Math.min(own.right, box.right) - Math.max(own.left, box.left);
+      const high = Math.min(own.bottom, box.bottom) - Math.max(own.top, box.top);
+      return box.width > 0 && wide > 0.5 && high > 0.5;
+    });
+    return names.map((each) => each.getAttribute('aria-label') ?? each.textContent ?? '');
+  });
+}
+
+test('Tai stands beside the words at every size, covers nothing and feels the blunder', async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto('./kk/review/');
+  await openPgnTab(page);
+  // A name that would reach under Tai.
+  const long = SCHOLARS_MATE.replace(/Anna|Boris/g, 'Константин Константинопольский-Задунайский');
+  await page.getByRole('textbox', { name: /PGN/ }).fill(long);
+  await page
+    .locator('[data-view="start"]')
+    .getByRole('button', { name: 'Партияны талдау' })
+    .click();
+  await reportReady(page);
+  const tai = page.getByTestId('coach-tai');
+  await expect(tai.getByTestId('tai')).toHaveAttribute('data-mood', 'thinking');
+  for (let ply = 0; ply < 6; ply++) await page.keyboard.press('ArrowRight');
+  await expect(page.getByTestId('coach-label')).toHaveText('Өрескел қате');
+  await expect(tai.getByTestId('tai')).toHaveAttribute('data-mood', 'worried');
+
+  const sizes = isMobile
+    ? [
+        [320, 568],
+        [360, 640],
+        [390, 664],
+        [667, 375],
+        [844, 390],
+      ]
+    : [
+        [1280, 800],
+        [1366, 768],
+        [1024, 640],
+        [1920, 1080],
+      ];
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height });
+    const size = `${width}x${height}`;
+    await expect(tai, size).toHaveCount(1);
+    await expect.poll(() => coveredByTai(page), size).toEqual([]);
+    const box = (await tai.boundingBox())!;
+    expect(box.x + box.width, size).toBeLessThanOrEqual(width);
+    expect(box.height, size).toBeGreaterThan(38);
+    // The name beside Tai ends before it.
+    const ends = await tai.evaluate((own) => {
+      const name = own.previousElementSibling?.getBoundingClientRect();
+      return name ? name.right - own.getBoundingClientRect().left : 0;
+    });
+    expect(ends, size).toBeLessThanOrEqual(0);
+    await fitsTheWindow(page);
+  }
+});
+
+test('Tai is still at once when the learner goes on, and moves for nobody who does not want it', async ({
+  page,
+}) => {
+  await page.goto('./en/review/');
+  await paste(page, SCHOLARS_MATE);
+  await reportReady(page);
+  const moving = () => movesOfTai(page.getByTestId('coach-tai').getByTestId('tai'));
+  await page.getByRole('button', { name: 'Next key moment' }).click();
+  await expect(page.getByTestId('coach-label')).toHaveText('Blunder');
+  await expect.poll(moving).toBeGreaterThan(2);
+  // The press lands on what it is meant for, whatever Tai is at.
+  await page.getByRole('button', { name: 'Show the better line' }).click();
+  await expect(coach(page)).toContainText('The better line');
+  expect(await moving()).toBe(0);
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.getByRole('button', { name: 'Back to the game' }).click();
+  await page.getByRole('button', { name: 'To the start' }).click();
+  await page.getByRole('button', { name: 'Next key moment' }).click();
+  await expect(page.getByTestId('coach-tai').getByTestId('tai')).toHaveAttribute(
+    'data-mood',
+    'worried',
+  );
+  expect(await moving()).toBe(0);
 });

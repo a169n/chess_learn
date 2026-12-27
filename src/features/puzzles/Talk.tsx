@@ -20,18 +20,16 @@ export interface TalkProps {
   change: number | null;
   /** The heading in the bubble: it takes the focus where no button can. */
   headingRef: Ref<HTMLParagraphElement>;
-  /** Solved, and at the first try. */
-  isGreat: boolean;
   tai: TaiProps['life'];
 }
 
-export function Talk({ said, change, headingRef, isGreat, tai }: TalkProps) {
+export function Talk({ said, change, headingRef, tai }: TalkProps) {
   const { t } = useI18n();
   const bubble = useRef<HTMLDivElement>(null);
   useBubble(bubble, said, change);
   return (
     <div className={styles.talk}>
-      <Tai mood={moodOf(said)} isMuch={isGreat} clock={clock} life={tai} className={styles.tai} />
+      <Tai mood={moodOf(said)} clock={clock} life={tai} className={styles.tai} />
       <div
         ref={bubble}
         className={cx(styles.bubble, styles[said.tone])}

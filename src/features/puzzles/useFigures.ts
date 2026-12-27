@@ -3,7 +3,7 @@
 // element that moves. `null` is a value that is not known yet: what comes after it is no news.
 // `wait` is how much later than usual they move. A press brings all of them to their end.
 import { type RefObject, useLayoutEffect, useRef } from 'react';
-import { EASE, hurry, play, useMoves } from '@/ui';
+import { EASE, hurry, play, untilOvertaken, useMoves } from '@/ui';
 import {
   COUNT_MS,
   countAt,
@@ -14,7 +14,6 @@ import {
   type Way,
   WHEN,
 } from './figures';
-import { untilOvertaken } from './overtake';
 import styles from './Results.module.css';
 
 /**

@@ -104,16 +104,6 @@
   }
 }
 
-.speech {
-  display: flex;
-  gap: var(--space-2);
-}
-
-.speech > .text {
-  flex: 1;
-  min-width: 0;
-}
-
 /* The rule to remember. Its place is kept, so that what stands below does not move. */
 .tip {
   display: flex;

@@ -16,13 +16,12 @@ import type { Square } from '@/chess';
 import { useI18n } from '@/i18n/react';
 import { levelOf } from '@/lib/level';
 import { rankAtLevel, rankImage, rankOf } from '@/lib/ranks';
-import type { TaiLife } from '@/ui';
+import { overtake, type TaiCues } from '@/ui';
 import { AboutPuzzle } from './AboutPuzzle';
 import { puzzlesUrl } from './address';
 import { Bar } from './Bar';
 import { AFTER_RANK, WHEN } from './figures';
 import { LevelBadge } from './LevelBadge';
-import { overtake } from './overtake';
 import type { PuzzleSource } from './puzzleData';
 import styles from './PuzzleScreen.module.css';
 import { Results } from './Results';
@@ -176,7 +175,7 @@ export function PuzzleScreen({ state, trainer, source, watch }: PuzzleScreenProp
   const text = statusText(state, t, isBack && shown ? shown.fen : null);
   // What happens on the board is answered there and by Tai's eyes.
   const board = useRef<HTMLDivElement>(null);
-  const tai = useRef<Pick<TaiLife, 'look' | 'notice'>>(null);
+  const tai = useRef<TaiCues>(null);
   const watchHand = useMoments({ solver, words: `${text.title} ${text.text}`, board, tai });
 
   const theme = source === 'mixed' ? words.all.name : words.themes[source].name;
@@ -206,13 +205,7 @@ export function PuzzleScreen({ state, trainer, source, watch }: PuzzleScreenProp
           <ChevronRight aria-hidden="true" />
         </a>
       </header>
-      <Talk
-        said={text}
-        change={earnedChange(state)}
-        headingRef={said}
-        isGreat={phase === 'solved' && !solver?.isPractice && !!solver?.result?.solved}
-        tai={tai}
-      />
+      <Talk said={text} change={earnedChange(state)} headingRef={said} tai={tai} />
     </div>
   );
   const bar = (

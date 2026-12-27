@@ -257,7 +257,7 @@
   align-items: flex-start;
   gap: var(--space-3);
   margin-bottom: var(--space-3);
-  padding: var(--space-3);
+  padding: var(--space-3) var(--space-2) var(--space-3) var(--space-3);
   border: 1px solid color-mix(in srgb, var(--tone) 55%, transparent);
   border-radius: var(--radius);
   background: color-mix(in srgb, var(--tone) 16%, var(--surface));
@@ -274,13 +274,31 @@
   --tone: var(--danger);
 }
 
-.sign {
-  display: flex;
+/*
+ * Tai, from the left edge of the box, with the sign of the answer on the sleeve that the face is
+ * turned away from: small, so that glasses and mouth are free. The two take what the sign took
+ * alone (and 4px of the edge at the right): no text gets a line longer.
+ */
+.coach {
+  --seen: 44px;
+
+  position: relative;
   flex: none;
+  align-self: stretch;
+  width: calc(var(--seen) * 1.17);
+  margin: 0 -9px calc(-1 * var(--space-3)) -14px;
+}
+
+.sign {
+  position: absolute;
+  bottom: 0;
+  left: 1px;
+  display: flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: 15px;
+  height: 15px;
+  border: 1px solid var(--surface);
   border-radius: 50%;
   background: var(--tone);
   color: var(--accent-text);
@@ -297,13 +315,13 @@
 }
 
 .sign > svg {
-  width: 18px;
-  height: 18px;
-  stroke-width: 3.5;
+  width: 10px;
+  height: 10px;
+  stroke-width: 4.5;
 }
 
 .hint .sign > svg {
-  stroke-width: 2.25;
+  stroke-width: 2.75;
 }
 
 .said {
@@ -483,5 +501,16 @@
     overflow-y: auto;
     font-size: var(--fs-sm);
     line-height: 1.4;
+  }
+
+  /* A long text scrolls past Tai. */
+  .coach {
+    --seen: 40px;
+
+    position: sticky;
+    bottom: calc(-1 * var(--space-2));
+    align-self: flex-end;
+    height: var(--seen);
+    margin: 0 -9px calc(-1 * var(--space-2)) -12px;
   }
 }

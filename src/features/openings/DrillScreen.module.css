@@ -112,12 +112,28 @@ button.move {
   background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
 
-/* What is to be done now, over the buttons. */
-.turn {
+/*
+ * What is to be done now, over the buttons, and at its right end Tai, who looks out from behind
+ * them (DrillTai.tsx): --seen reaches from the buttons to the edge of the dock, so that Tai takes
+ * no room of the words above. The line keeps its place while there is nothing to do, and the
+ * buttons and Tai with it.
+ */
+.now {
+  --seen: 58px;
+
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: calc(var(--seen) - var(--space-3) - var(--space-2));
   margin-bottom: var(--space-2);
+  padding-right: calc(var(--seen) * 1.12);
 }
 
-.turn > strong:first-child {
+.now > [data-testid='drill-tai'] {
+  bottom: calc(-1 * var(--space-2));
+}
+
+.now strong:first-child {
   color: var(--accent);
 }
 
@@ -173,6 +189,12 @@ button.move {
     display: none;
   }
 
+  .now {
+    --seen: 44px;
+
+    font-size: 0.9375rem;
+  }
+
   .card,
   .lead {
     font-size: 0.9375rem;
@@ -188,6 +210,38 @@ button.move {
   }
 }
 
+/* The smallest windows. */
+@media (max-width: 559px) and (max-height: 619px) {
+  /* With nothing to do the words have the room of the line. Tai stays, over the end of their
+     last line, which leaves the place free; where they need even that, Tai goes (DrillTai.tsx). */
+  .now[data-idle] {
+    min-height: 0;
+    margin-bottom: 0;
+  }
+
+  .now[data-idle] > [data-testid='drill-tai'] {
+    bottom: 0;
+  }
+
+  .card[data-idle] > p:last-child {
+    display: flow-root;
+  }
+
+  .card[data-idle] > p:last-child::after {
+    float: right;
+    width: 52px;
+    height: 1.3em;
+    content: '';
+  }
+}
+
+/* "Your move" with the question in one line, in Kazakh too. */
+@media (max-width: 359px) {
+  .now {
+    font-size: 0.875rem;
+  }
+}
+
 @media (min-width: 900px), (min-width: 560px) and (max-height: 480px) {
   .strip {
     margin: 0 var(--space-4);
@@ -196,6 +250,10 @@ button.move {
 }
 
 @media (min-width: 900px) and (min-height: 481px) {
+  .now {
+    --seen: 84px;
+  }
+
   .card,
   .lead {
     font-size: 1.0625rem;
@@ -222,9 +280,16 @@ button.move {
     padding: var(--space-1) var(--space-3);
   }
 
-  .turn {
+  .now {
+    --seen: 42px;
+
+    min-height: calc(var(--seen) - var(--space-2) - var(--space-1));
     margin-bottom: var(--space-1);
     font-size: 0.9375rem;
+  }
+
+  .now > [data-testid='drill-tai'] {
+    bottom: calc(-1 * var(--space-1));
   }
 
   .main {
@@ -233,5 +298,11 @@ button.move {
 
   .square {
     height: 44px;
+  }
+}
+
+@media (min-width: 560px) and (max-width: 779px) and (max-height: 480px) {
+  .now {
+    font-size: 0.875rem;
   }
 }
