@@ -41,8 +41,8 @@ ships the third-party works listed here, each under its own licence.
 ## Chess pieces: Kaneo
 
 - **What:** the Kaneo chess piece set, drawn by Kadagaden, from the repository
-  [chess-pieces](https://github.com/Kadagaden/chess-pieces). It is the piece set the board shows
-  unless the learner chooses another one.
+  [chess-pieces](https://github.com/Kadagaden/chess-pieces). It is one of the piece
+  sets the learner can choose, and most of the default set is adapted from it.
 - **Files:** the twelve images in `public/pieces/kaneo/`: `wK.svg`, `wQ.svg`, `wR.svg`, `wB.svg`,
   `wN.svg`, `wP.svg`, `bK.svg`, `bQ.svg`, `bR.svg`, `bB.svg`, `bN.svg` and `bP.svg`.
 - **Origin:** the files of the same names in the folder `chess_kaneo` of that repository, as they
@@ -50,6 +50,10 @@ ships the third-party works listed here, each under its own licence.
   (<https://raw.githubusercontent.com/Kadagaden/chess-pieces/master/chess_kaneo/>).
 - **Changes:** none. The files are byte-for-byte copies; their checksums are in
   [`public/pieces/kaneo/README.md`](public/pieces/kaneo/README.md).
+- **Adapted:** `public/pieces/standard/`, the set the board shows by default, holds the queens, rooks,
+  bishops, knights and pawns of Kaneo with a changed outline colour. Its two kings are drawn for this
+  project and are not part of Kaneo. See
+  [`public/pieces/standard/README.md`](public/pieces/standard/README.md).
 - **Author:** Kadagaden (<https://github.com/Kadagaden>).
 - **Licence:** [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (Creative Commons
   Attribution 4.0 International).

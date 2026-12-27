@@ -1186,7 +1186,7 @@ test.describe('pieces and colours', () => {
     expect(new Set(images.map((image) => image.url)).size).toBe(12);
     for (const image of images) {
       expect(image.status, image.url).toBe(200);
-      expect(image.url).toMatch(/^\/chess_learn\/pieces\/kaneo\/[wb][KQRBNP]\.svg$/);
+      expect(image.url).toMatch(/^\/chess_learn\/pieces\/standard\/[wb][KQRBNP]\.svg$/);
     }
   });
 
@@ -1897,7 +1897,7 @@ test.describe('the notation', () => {
       )
       .toBe(true);
     expect(new URL(await picture.evaluate((image: HTMLImageElement) => image.src)).pathname).toBe(
-      '/chess_learn/pieces/kaneo/wN.svg',
+      '/chess_learn/pieces/standard/wN.svg',
     );
     // It is about as tall as the letters beside it, and the move stays on one line.
     const box = (await picture.boundingBox())!;

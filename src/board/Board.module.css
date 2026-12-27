@@ -135,8 +135,9 @@
   }
 }
 
-/* What lies on a square, from the bottom up: highlight, tone, check, coordinates, marker,
+/* What lies on a square, from the bottom up: texture, highlight, tone, check, coordinates, marker,
    move hint, the piece, badge. Every layer but the piece lets a press through to the square. */
+.texture,
 .highlight,
 .tone,
 .check,

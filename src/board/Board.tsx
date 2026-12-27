@@ -58,6 +58,7 @@ import { playSound } from './sounds';
 import {
   ARROW_COLORS,
   BOARD_THEMES,
+  squareTexture,
   DRAWING_OPACITY,
   drawingTone,
   TONE_COLORS,
@@ -939,6 +940,7 @@ export function Board({
   function renderSquare(square: Square, children: ReactNode) {
     const file = square[0];
     const rank = square[1];
+    const texture = squareTexture(theme, square);
     const light = (square.charCodeAt(0) - 97 + Number(rank)) % 2 === 0;
     const isSelected = square === selected;
     const isLastMove = lastMove != null && (square === lastMove.from || square === lastMove.to);
@@ -966,6 +968,7 @@ export function Board({
         data-check={isCheck ? '' : undefined}
         data-carried-over={isCarriedOver ? '' : undefined}
       >
+        {texture && <span className={styles.texture} data-texture="" style={texture} />}
         {(isSelected || isLastMove) && <span className={styles.highlight} />}
         {tone && (
           <span

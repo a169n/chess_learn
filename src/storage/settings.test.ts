@@ -6,8 +6,8 @@ const KEY = 'cl.settings.v1';
 // Written out here and not imported, so that the tests do not take their answers from the
 // code they check.
 const DEFAULTS = {
-  boardTheme: 'green',
-  pieceSet: 'kaneo',
+  boardTheme: 'wood',
+  pieceSet: 'standard',
   showCoordinates: true,
   showLegalMoves: true,
   animation: 'normal',
@@ -243,8 +243,8 @@ describe('what is found in storage', () => {
   });
 
   test.each([
-    ['boardTheme', ['green', 'brown', 'blue', 'grey']],
-    ['pieceSet', ['kaneo', 'classic']],
+    ['boardTheme', ['wood', 'green', 'brown', 'blue', 'grey']],
+    ['pieceSet', ['standard', 'kaneo', 'classic']],
     ['showCoordinates', [true, false]],
     ['showLegalMoves', [true, false]],
     ['animation', ['off', 'fast', 'normal', 'slow']],

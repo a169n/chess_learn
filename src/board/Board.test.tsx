@@ -182,6 +182,7 @@ describe('Board: what it shows', () => {
 describe('Board: the settings', () => {
   // Section 6 of the design: the light and the dark square of each board theme.
   test.each([
+    ['wood', '#caa972', '#82573a'],
     ['green', '#ebecd0', '#779556'],
     ['brown', '#f0d9b5', '#b58863'],
     ['blue', '#dee3e6', '#8ca2ad'],
@@ -199,15 +200,20 @@ describe('Board: the settings', () => {
 
   test('the theme changes at once when the setting does', () => {
     renderBoard();
-    expect(square('a1').style.backgroundColor.toLowerCase()).toBe('#779556');
+    expect(square('a1').style.backgroundColor.toLowerCase()).toBe('#82573a');
+    expect(square('a1').querySelector('[data-texture]')).not.toBeNull();
 
     act(() => updateSettings({ boardTheme: 'blue' }));
 
     expect(square('a1').style.backgroundColor.toLowerCase()).toBe('#8ca2ad');
+    expect(square('a1').querySelector('[data-texture]')).toBeNull();
   });
 
-  test('draws the Kaneo pieces unless the classic set is chosen', () => {
+  test('draws the standard pieces unless another set is chosen', () => {
     renderBoard({ fen: LONE_ROOK });
+    expect(square('d4').querySelector('img')).toHaveAttribute('src', '/pieces/standard/wR.svg');
+
+    act(() => updateSettings({ pieceSet: 'kaneo' }));
     expect(square('d4').querySelector('img')).toHaveAttribute('src', '/pieces/kaneo/wR.svg');
 
     act(() => updateSettings({ pieceSet: 'classic' }));
@@ -759,7 +765,7 @@ describe('Board: promotion', () => {
     const picker = screen.getByRole('dialog', { name: 'Promote to' });
     expect(
       within(picker).getByRole('button', { name: 'Queen' }).querySelector('img'),
-    ).toHaveAttribute('src', '/pieces/kaneo/wQ.svg');
+    ).toHaveAttribute('src', '/pieces/standard/wQ.svg');
 
     await userEvent.click(within(picker).getByRole('button', { name: 'Knight' }));
 
@@ -825,7 +831,7 @@ describe('Board: promotion', () => {
     expect(picker).toHaveAttribute('data-edge', 'bottom');
     expect(
       within(picker).getByRole('button', { name: 'Rook' }).querySelector('img'),
-    ).toHaveAttribute('src', '/pieces/kaneo/bR.svg');
+    ).toHaveAttribute('src', '/pieces/standard/bR.svg');
 
     await userEvent.click(within(picker).getByRole('button', { name: 'Rook' }));
     expect(onMove).toHaveBeenCalledWith({ from: 'a2', to: 'a1', promotion: 'r' });

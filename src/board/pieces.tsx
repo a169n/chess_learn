@@ -1,5 +1,7 @@
-// The piece sets of the board. "Kaneo" is twelve images in public/pieces/kaneo/ (credited
-// in THIRD_PARTY_NOTICES.md); "classic" is the set react-chessboard draws by itself.
+// The piece sets of the board. "Standard" is twelve images in public/pieces/standard/: the
+// Kaneo pieces with a softer outline and a king of our own. "Kaneo" is that set as its author
+// drew it, in public/pieces/kaneo/ (both credited in THIRD_PARTY_NOTICES.md). "Classic" is the
+// set react-chessboard draws by itself.
 import { defaultPieces, type PieceRenderObject } from 'react-chessboard';
 import type { Square } from '@/chess';
 import { cx } from '@/lib/cx';
@@ -27,9 +29,9 @@ export type PieceCode = (typeof PIECE_CODES)[number];
 
 export type PieceSet = Settings['pieceSet'];
 
-/** The address of the Kaneo image of a piece. */
-export function pieceImage(piece: PieceCode): string {
-  return withBase(`pieces/kaneo/${piece}.svg`);
+/** The address of the image of a piece in a set that is made of images. */
+export function pieceImage(piece: PieceCode, set: Exclude<PieceSet, 'classic'>): string {
+  return withBase(`pieces/${set}/${piece}.svg`);
 }
 
 export interface PieceIconProps {
@@ -63,7 +65,7 @@ export function PieceIcon({ piece, set, label, className }: PieceIconProps) {
   return (
     <img
       className={cx(styles.piece, className)}
-      src={pieceImage(piece)}
+      src={pieceImage(piece, set)}
       alt={label ?? ''}
       aria-hidden={hidden}
       draggable={false}

@@ -45,8 +45,8 @@ test('settings work from memory', () => {
   unsubscribe();
 
   expect(storage.getSettings()).toEqual({
-    boardTheme: 'green',
-    pieceSet: 'kaneo',
+    boardTheme: 'wood',
+    pieceSet: 'standard',
     showCoordinates: true,
     showLegalMoves: true,
     animation: 'normal',
