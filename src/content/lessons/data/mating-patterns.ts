@@ -1,0 +1,230 @@
+import type { Lesson } from '../schema';
+
+// Four mating pictures, each shown and then found on a board of its own.
+// The protected queen (steps 1 and 2), queen and bishop on one diagonal as the same
+// picture with a far-away protector (3 and 4), rook and knight in the corner (5 and 6),
+// the smothered mate in one move (7 and 8) and, to end with, in two (9).
+//
+// The positions are made up for this lesson. Each mate in one has exactly one mating
+// move, and the move that tempts most beside it gets its own feedback: a check that is
+// not mate, or a piece that can be taken for nothing.
+export const lesson: Lesson = {
+  id: 'mating-patterns',
+  title: { en: 'First mating patterns', ru: 'Типичные маты' },
+  summary: {
+    en: 'Four checkmates to know by sight: the protected queen, queen and bishop, rook and knight, and the smothered mate.',
+    ru: 'Четыре мата, которые стоит знать в лицо: ферзь под защитой, ферзь со слоном, ладья с конём и спёртый мат.',
+  },
+  puzzleTheme: 'mateIn2',
+  steps: [
+    {
+      type: 'explain',
+      title: { en: 'Pictures to remember', ru: 'Картинки, которые стоит запомнить' },
+      text: {
+        en: `Some checkmates come up again and again. Players remember them as pictures, called **mating patterns**, and look for them on the board. This lesson shows four.
+
+The first: the queen stands next to the king, and another piece protects it. The king cannot capture a protected queen, and the queen takes away the squares around it. Here the pawn on h6 protects the queen on g7: checkmate.`,
+        ru: `Некоторые маты повторяются из партии в партию. Шахматисты запоминают их как картинки и ищут на доске. Такие картинки называют **типичными матами**. В этом уроке их четыре.
+
+Первая: ферзь стоит вплотную к королю, и его защищает своя фигура или пешка. Взять защищённого ферзя король не может, а соседние поля ферзь у него отнимает. Здесь ферзя g7 защищает пешка h6 — это мат.`,
+      },
+      board: { fen: '6k1/5pQp/6pP/8/8/8/5PP1/6K1', arrows: [['h6', 'g7']] },
+    },
+    {
+      type: 'move',
+      // The protector is a knight this time, and the king has castled long. On c7 the
+      // queen would be protected as well, but there the rook takes it: the wrong check
+      // that shows what the picture needs.
+      board: { fen: '1kr5/ppp1q1pp/8/QN6/8/8/5PPP/6K1 w - - 0 1' },
+      prompt: {
+        en: 'You play White. Give checkmate as in the first picture: the queen next to the king, and protected.',
+        ru: 'Вы играете белыми. Поставьте мат по первой картинке: ферзь вплотную к королю и под защитой.',
+      },
+      accept: ['Qxa7#'],
+      anyMate: true,
+      wrong: [
+        {
+          move: 'Qxc7+',
+          text: {
+            en: 'The knight protects the queen here as well, but the rook on c8 takes it. Protection stops only the king.',
+            ru: 'Конь защищает ферзя и здесь, но на c7 ферзя возьмёт ладья. Защита спасает только от короля.',
+          },
+        },
+        {
+          move: 'Nxa7',
+          text: {
+            en: 'The right square, but the knight gives no check from there. Let the queen take, and the knight protect it.',
+            ru: 'Поле верное, но конь оттуда шаха не даёт. Пусть берёт ферзь, а конь его защищает.',
+          },
+        },
+      ],
+      hint: {
+        en: 'Find a square next to the black king that your knight protects and that no black piece but the king attacks.',
+        ru: 'Найдите рядом с чёрным королём поле, которое защищает ваш конь и на которое не нападает ни одна чёрная фигура, кроме короля.',
+      },
+      success: {
+        en: 'The knight protects the queen on a7, so the king cannot take it. The queen covers a8, and the rook and the pawns block the other squares.',
+        ru: 'Ферзя на a7 защищает конь, поэтому король взять его не может. Поле a8 ферзь отнимает сам, а остальные заняты ладьёй и пешками.',
+      },
+    },
+    {
+      type: 'explain',
+      title: { en: 'Queen and bishop on one diagonal', ru: 'Ферзь и слон на одной диагонали' },
+      text: {
+        en: `The second picture is the first one with the protector far away. The queen and the bishop stand on one diagonal, the queen in front, aimed at h7 next to the castled king.
+
+Only the king defends h7. The queen takes the pawn, Qxh7#: the bishop protects the queen from behind, and the king has no square left.
+
+When your queen and bishop line up like this, look at h7.`,
+        ru: `Вторая картинка — это первая, только защитник стоит далеко. Ферзь и слон стоят на одной диагонали, ферзь впереди, и нацелены на поле h7 рядом с королём, который сделал рокировку.
+
+Поле h7 защищает один король. Ферзь берёт пешку: Ф:h7#. Сзади ферзя защищает слон, и свободных полей у короля нет.
+
+Когда ваши ферзь и слон стоят так, посмотрите на поле h7.`,
+      },
+      board: { fen: '5rk1/5ppp/8/8/8/3Q4/2B2PPP/6K1', arrows: [['d3', 'h7']] },
+    },
+    {
+      type: 'move',
+      // The pawn on e5 has driven the knight away from f6, the square from which it
+      // guards h7. The bishop on b4 hangs: a free piece to tempt the learner away from
+      // the mate.
+      board: { fen: '3q1rk1/3n1ppp/4p3/4P3/1b2Q3/3B4/5PPP/5RK1 w - - 0 1' },
+      prompt: {
+        en: 'You play White. Your queen and your bishop stand on one diagonal. Give checkmate.',
+        ru: 'Вы играете белыми. Ваши ферзь и слон стоят на одной диагонали. Поставьте мат.',
+      },
+      accept: ['Qxh7#'],
+      anyMate: true,
+      wrong: [
+        {
+          move: 'Qxb4',
+          text: {
+            en: 'The bishop was free, but you had something better: checkmate ends the game at once.',
+            ru: 'Слон стоял без защиты, но у вас было кое-что получше: мат сразу заканчивает партию.',
+          },
+        },
+      ],
+      hint: {
+        en: 'Follow the diagonal of your queen and bishop to its end.',
+        ru: 'Проследите диагональ ферзя и слона до конца.',
+      },
+      success: {
+        en: 'The queen took on h7 under the protection of the bishop. The king cannot capture it, the queen covers h8, and the rook and the pawns block the rest.',
+        ru: 'Ферзь взял на h7 под защитой слона. Взять его король не может, поле h8 под ударом ферзя, а остальные заняты ладьёй и пешками.',
+      },
+    },
+    {
+      type: 'select',
+      title: { en: 'Rook and knight in the corner', ru: 'Ладья и конь в углу' },
+      // The third picture is worked out rather than told: the arrow shows the rook's
+      // check, and the learner finds what the knight adds to it.
+      board: { fen: '7k/R7/5N2/8/5P2/1p4K1/8/1r6', arrows: [['a7', 'h7']] },
+      prompt: {
+        en: 'The third picture: rook and knight against a king in the corner. The rook is about to give check on h7. Select the two squares next to the black king that the knight attacks.',
+        ru: 'Третья картинка: ладья и конь против короля в углу. Ладья сейчас объявит шах с поля h7. Отметьте два поля рядом с чёрным королём, на которые нападает конь.',
+      },
+      answer: ['g8', 'h7'],
+      hint: {
+        en: 'Three squares are next to the king: g8, g7 and h7. The knight on f6 reaches two of them.',
+        ru: 'Рядом с королём три поля: g8, g7 и h7. До двух из них достаёт конь с f6.',
+      },
+      success: {
+        en: 'The knight attacks g8 and h7. So it protects the rook on h7 and keeps the king out of g8, and the rook itself takes away g7. That makes Rh7 checkmate.',
+        ru: 'Конь бьёт поля g8 и h7. Значит, ладью на h7 он защитит, а короля на g8 не пустит. Поле g7 отнимет сама ладья. Поэтому Лh7 — мат.',
+      },
+    },
+    {
+      type: 'move',
+      // The same picture in White's corner, seen from Black's side. The check on the
+      // back rank lets the king out to g2.
+      board: { fen: '6k1/5ppp/8/8/8/5nP1/PP2r2P/R1B4K b - - 0 1', orientation: 'black' },
+      prompt: {
+        en: 'Now you play Black. The white king is in the corner, and your knight is already in place. Give checkmate.',
+        ru: 'Теперь вы играете чёрными. Белый король в углу, а ваш конь уже на месте. Поставьте мат.',
+      },
+      accept: ['Rxh2#'],
+      anyMate: true,
+      wrong: [
+        {
+          move: 'Re1+',
+          text: {
+            en: 'That is check, but the king steps out to g2. Give check from a square that your knight protects.',
+            ru: 'Это шах, но король уйдёт на g2. Шах нужен с поля, которое защищает ваш конь.',
+          },
+        },
+      ],
+      hint: {
+        en: 'Your knight on f3 attacks g1 and h2. Which of the two can the rook reach?',
+        ru: 'Ваш конь с f3 бьёт поля g1 и h2. На какое из них может встать ладья?',
+      },
+      success: {
+        en: 'The knight protects the rook on h2 and guards g1, and the rook takes away g2. The picture works in any corner and for either side.',
+        ru: 'Конь защищает ладью на h2 и держит поле g1, а ладья отнимает g2. Эта картинка работает в любом углу, и за белых, и за чёрных.',
+      },
+    },
+    {
+      type: 'explain',
+      title: { en: 'The smothered mate', ru: 'Спёртый мат' },
+      text: {
+        en: `For the fourth picture a single knight is enough. The black king is in the corner, walled in by its own rook and pawns: it has no free square. A knight gives check, and that is mate.
+
+This is the **smothered mate**. Only a knight can give it: it jumps over the wall, and its check cannot be blocked. Black's one hope would be to capture the knight.`,
+        ru: `Для четвёртой картинки хватает одного коня. Чёрный король стоит в углу, и его со всех сторон окружают свои же ладья и пешки: свободного поля нет. Конь объявляет шах, и это мат.
+
+Такой мат называют **спёртым**. Поставить его может только конь: он перепрыгивает через фигуры и пешки, а закрыться от его шаха нельзя. Спасти чёрных могло бы только взятие коня.`,
+      },
+      board: { fen: '6rk/5Npp/8/8/8/8/5PPP/6K1', arrows: [['f7', 'h8']] },
+    },
+    {
+      type: 'move',
+      // The wall stands in the other corner. From b6 the knight gives check as well,
+      // but there the pawn takes it.
+      board: { fen: 'kr3b2/pp4pp/8/3N4/7q/P6P/5PP1/3Q2K1 w - - 0 1' },
+      prompt: {
+        en: 'You play White. Black has more pieces, but look at the black king: it has no free square. Give checkmate.',
+        ru: 'Вы играете белыми. У чёрных больше фигур, но посмотрите на их короля: свободных полей у него нет. Поставьте мат.',
+      },
+      accept: ['Nc7#'],
+      anyMate: true,
+      wrong: [
+        {
+          move: 'Nb6+',
+          text: {
+            en: 'That is check, but the pawn on a7 takes the knight. Choose the square that no black piece or pawn attacks.',
+            ru: 'Это шах, но коня возьмёт пешка a7. Нужно поле, на которое не нападает ни одна чёрная фигура или пешка.',
+          },
+        },
+      ],
+      hint: {
+        en: 'A king that cannot move is mated by any check, as long as the checking piece cannot be captured and the check cannot be blocked.',
+        ru: 'Королю, которому некуда ходить, ставит мат любой шах, если шахующую фигуру нельзя взять, а от шаха нельзя закрыться.',
+      },
+      success: {
+        en: 'The king on a8 is shut in by its own rook and pawns, and nothing can capture the knight on c7: a smothered mate in another corner.',
+        ru: 'Король на a8 заперт своей ладьёй и пешками, а взять коня на c7 нечем: спёртый мат, только в другом углу.',
+      },
+    },
+    {
+      type: 'line',
+      // The smothered mate in two. The king cannot take the queen on g8, which the
+      // knight protects, so the rook has to, and that is the only legal move. Nf7+ only
+      // repeats the position, and any other first move loses: Black is far ahead in
+      // material and is about to mate on e1.
+      board: { fen: 'r3r2k/pp4pp/7N/8/8/1Q6/P2q2PP/7K w - - 0 1' },
+      prompt: {
+        en: 'You play White. Give checkmate in two moves.',
+        ru: 'Вы играете белыми. Поставьте мат в два хода.',
+      },
+      moves: ['Qg8+', 'Rxg8', 'Nf7#'],
+      hint: {
+        en: 'The picture is almost complete: only g8 is still empty. Black can be forced to fill it.',
+        ru: 'Картинка почти готова: свободно только поле g8. Чёрных можно заставить его занять.',
+      },
+      success: {
+        en: 'The knight protected the queen on g8, so only the rook could take it, and it filled the last free square next to its king. Then came the smothered mate. A queen is a fair price for checkmate.',
+        ru: 'Ферзя на g8 защищал конь, поэтому взять его могла только ладья — и заняла последнее свободное поле возле своего короля. Тогда конь поставил спёртый мат. За мат не жалко и ферзя.',
+      },
+    },
+  ],
+};
