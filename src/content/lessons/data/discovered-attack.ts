@@ -86,7 +86,7 @@ The bishop has not moved for nothing: from g5 it attacks the rook on d8. Black h
         {
           move: 'Bd5',
           text: {
-            en: 'The rook attacks the queen, but there is no check, and the queen can even take the bishop.',
+            en: 'The rook attacks the queen, but there is no check, and the queen can even capture the bishop.',
             ru: 'Ладья напала на ферзя, но шаха нет, и ферзь может даже взять слона.',
           },
         },
@@ -96,7 +96,7 @@ The bishop has not moved for nothing: from g5 it attacks the rook on d8. Black h
         ru: 'На один вид хода чёрным придётся ответить сразу, что бы ещё ни было под боем.',
       },
       success: {
-        en: 'Black has to answer the check, and then the rook takes the queen, which is worth far more than the bishop.',
+        en: 'Black has to answer the check, and then the rook captures the queen, which is worth far more than the bishop.',
         ru: 'Чёрным нужно защищаться от шаха, и ладья возьмёт ферзя, который намного дороже слона.',
       },
     },
@@ -115,8 +115,8 @@ The bishop has not moved for nothing: from g5 it attacks the rook on d8. Black h
         {
           move: 'Nf6+',
           text: {
-            en: 'The knight gives check, but the pawn on g7 takes it, and you lose the knight before the bishop can take the rook.',
-            ru: 'Конь объявил шах, но его возьмёт пешка g7: вы потеряете коня раньше, чем слон возьмёт ладью.',
+            en: 'This also forks the king and the queen, but the pawn on g7 captures the knight, and after the captures on a8 you have only a rook for two pieces.',
+            ru: 'Это ещё и вилка на короля и ферзя, но пешка g7 возьмёт коня, и после размена на a8 у вас будет только ладья за две фигуры.',
           },
         },
         {
@@ -147,16 +147,16 @@ The bishop has not moved for nothing: from g5 it attacks the rook on d8. Black h
       type: 'explain',
       title: { en: 'Discovered check', ru: 'Вскрытый шах' },
       text: {
-        en: `When the piece behind attacks the king, it is a **discovered check**. It is very strong, because Black must answer the check and has no time for the piece that moved.
+        en: `When the piece behind attacks the king, it is a **discovered check**. It is very strong, because Black must answer the check and usually has no time for the piece that moved.
 
-Here the knight has jumped from d5 to b6, and the rook gives check. The pawn on a7 may not take the knight, because that would not stop the check. The king moves, and the knight takes the rook.
+Here the knight has jumped from d5 to b6, and the rook gives check. The pawn on a7 may not capture the knight, because that would not stop the check. The king moves, and the knight captures the rook.
 
-So the moving piece can go almost anywhere.`,
-        ru: `Если открылось нападение на короля, это **вскрытый шах**. Он очень силён: чёрным нужно защищаться от шаха, и на ушедшую фигуру у них нет времени.
+So the moving piece can go almost anywhere, as long as the king cannot capture it.`,
+        ru: `Если открылось нападение на короля, это **вскрытый шах**. Он очень силён: чёрным нужно защищаться от шаха, и на ушедшую фигуру у них обычно нет времени.
 
 Здесь конь прыгнул с d5 на b6, и ладья объявила шах. Пешка a7 не может взять коня: от шаха это не спасает. Король уйдёт, и конь возьмёт ладью a8.
 
-Поэтому ушедшая фигура может встать почти куда угодно.`,
+Поэтому ушедшая фигура может встать почти куда угодно, лишь бы её не мог взять король.`,
       },
       board: {
         fen: 'r2k4/pp3ppp/1N6/8/8/8/PP3PPP/3R2K1',
@@ -181,7 +181,7 @@ So the moving piece can go almost anywhere.`,
         ru: 'Чёрным сначала нужно защититься от шаха, поэтому поля под боем чёрного слона тоже годятся.',
       },
       success: {
-        en: 'The bishop on e6 attacks both squares, but it has no time to take the knight: the check from a1 comes first.',
+        en: 'The bishop on e6 attacks both squares, but it has no time to capture the knight: the check from a1 comes first.',
         ru: 'Оба поля под боем слона e6, но взять коня он не успеет: сначала нужно защититься от шаха слона a1.',
       },
     },
@@ -197,11 +197,11 @@ So the moving piece can go almost anywhere.`,
       },
       moves: ['Nc6+', 'Kf8', 'Nxd8'],
       hint: {
-        en: 'The rook gives the check. The knight only has to attack the queen, and it need not fear a pawn.',
-        ru: 'Шах объявит ладья. Коню остаётся напасть на ферзя, и пешки ему бояться не нужно.',
+        en: "The rook gives the check. From which square does the knight attack the queen, out of the king's reach?",
+        ru: 'Шах объявит ладья. С какого поля конь нападёт на ферзя так, чтобы король не мог его взять?',
       },
       success: {
-        en: 'The pawn on b7 could not take the knight, because Black had to answer the check from the rook, and so the queen was lost.',
+        en: 'The pawn on b7 could not capture the knight, because Black had to answer the check from the rook, and so the queen was lost.',
         ru: 'Пешка b7 не могла взять коня: чёрным нужно было защищаться от шаха ладьи, и ферзь пропал.',
       },
     },
@@ -219,13 +219,13 @@ So the moving piece can go almost anywhere.`,
         {
           move: 'Nxb7+',
           text: {
-            en: 'The king takes the knight and escapes the check with the same move, so take something the king cannot reach.',
+            en: 'The king captures the knight and escapes the check with the same move, so capture something the king cannot reach.',
             ru: 'Король возьмёт коня и этим же ходом уйдёт от шаха, поэтому берите то, до чего он не дотянется.',
           },
         },
       ],
       hint: {
-        en: 'With a discovered check the knight may take even a defended piece.',
+        en: 'With a discovered check the knight may capture even a defended piece.',
         ru: 'При вскрытом шахе конь может взять даже защищённую фигуру.',
       },
       success: {
@@ -258,14 +258,14 @@ So the moving piece can go almost anywhere.`,
         {
           move: 'Ne2+',
           text: {
-            en: 'That is check, but from e2 the knight attacks nothing worth taking.',
+            en: 'That is check, but from e2 the knight attacks nothing worth capturing.',
             ru: 'Это шах, но с e2 конь не напал ни на что ценное.',
           },
         },
         {
           move: 'Nf3+',
           text: {
-            en: 'That is check, but from f3 the knight attacks nothing worth taking.',
+            en: 'That is check, but from f3 the knight attacks nothing worth capturing.',
             ru: 'Это шах, но с f3 конь не напал ни на что ценное.',
           },
         },
@@ -275,7 +275,7 @@ So the moving piece can go almost anywhere.`,
         ru: 'Какая ваша фигура смотрит на белого короля через вашего же коня? Затем выберите для коня лучшую цель.',
       },
       success: {
-        en: 'Your queen gives check and the knight attacks the white queen, while the pawn on e4 has no time to take the knight.',
+        en: 'Your queen gives check and the knight attacks the white queen, while the pawn on e4 has no time to capture the knight.',
         ru: 'Шах объявил ваш ферзь, конь напал на белого ферзя, а пешка e4 не успевает взять коня.',
       },
     },
