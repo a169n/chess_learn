@@ -82,7 +82,7 @@ Russian copy addresses the reader as «вы» (lowercase), uses «ё», and uses
 
 - Input: paste PGN, upload a `.pgn` file, a Lichess username, a Chess.com username, or a game played on this site.
 - The engine evaluates every position (a pool of workers, two lines per position). Depth setting: fast 10, standard 14, deep 18.
-- Output: accuracy for both sides, counts per label, opening name, an evaluation graph, the move list with a badge per move, the board with the badge on the destination square and an arrow for the better move, and a sentence explaining the current move.
+- Output: accuracy for both sides, counts per label, opening name, an evaluation graph, the move list with a badge per move, the board with the badge on the destination square and an arrow for the better move, and a sentence explaining the current move. At an error of the side under review the better move and its arrow are shown once the learner asks for the better line or has found a good move: before that it is a question.
 - For each inaccuracy, mistake, blunder or missed chance: "Show the better line" and "Try again" (the learner looks for a better move; a try is accepted when it loses at most 4 win-percentage points against the best move).
 - "Next key moment" jumps between mistakes.
 - Results are cached in the browser.
@@ -138,9 +138,9 @@ Language; board colours (wood, green, brown, blue, grey); piece set (Standard, K
 Look and behaviour *(values from third-party reproductions, tuned by eye; own code and art)*:
 
 - Wooden board by default *(asked for by the owner, with a picture)*: light `#caa972`, dark `#82573a`, with a grain drawn by `scripts/build-wood.mjs`. Other themes, flat: green `#ebecd0` / `#779556`, brown `#f0d9b5` / `#b58863`, blue `#dee3e6` / `#8ca2ad`, grey `#e6e6e6` / `#a0a0a0`.
-- Coordinates inside the board: rank digits top-left, file letters bottom-right, in the opposite square colour.
+- Coordinates inside the board: rank digits top-left, file letters bottom-right, in the opposite square colour. On wood, whose two colours are close, they are `#4a2c17` on light and `#f7e8c8` on dark squares, and on a marked square of any theme `#2e1c0f`.
 - Last move and selected square: `rgba(255, 255, 0, 0.5)` overlay. King in check: red radial glow.
-- Legal moves: a dot `rgba(0, 0, 0, 0.14)` one third of the square; a ring on capturable pieces.
+- Legal moves: a dot `rgba(0, 0, 0, 0.14)` one third of the square; a ring on capturable pieces. On wood, whose grain hides them, `rgba(0, 0, 0, 0.4)`.
 - Click-to-move and drag both work; moves animate in 200 ms by default.
 - Right-click marks a square, right-drag draws an arrow: orange `rgb(255, 170, 0)` by default, green with Shift, red with Ctrl, blue with Alt, all at 0.8 opacity. A left click clears them.
 - Promotion picker on the promotion square (queen, knight, rook, bishop, cancel), unless "promote to queen automatically" is on.

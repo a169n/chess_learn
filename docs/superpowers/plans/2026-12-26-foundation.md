@@ -157,6 +157,16 @@ Everything comes from `@/board` (`src/board/index.ts`); the comment on each prop
 - The engine scores "an exchange up" near +6, and chances of winning flatten there: an exercise position should be about level once the answer is played.
 - A scratch copy of a checkout with a symbolic link to `node_modules` builds and tests without `npm ci`.
 
+## As built: the sections together
+
+- `src/lib/handOver.ts`: a game is handed to the analysis board with the move and the side it was looked at (`handOver`, `handedGame`). A position goes in the address: `?fen=…&side=black`.
+- `src/lib/returning.ts`: `hasReturned()` tells a reload, the Back button and the language switch from a new visit. A page that keeps something for the tab asks it.
+- `src/lib/nextLesson.ts`: the one answer to "Continue", for the home page and the course map. `src/lib/currentGame.ts`: whether a game against the computer waits.
+- `src/i18n/playerNames.ts`: names of players are never shown as they were saved: `playerNames(game, t)`, `siteName(name, t)`.
+- `BoardFallback` (`@/board`) goes into the slot `fallback` of a page with a board; `needsScripts` on `BaseLayout` says so to a browser without scripts.
+- `spokenMove(move, t)` (`@/board`): a move the page makes is told in a `role="status"` line.
+- `engineRuns()` (`@/engine`): false in a browser too old for the engine (Safari before 16.4).
+
 ## Review Focus
 
 1. **Non-root base path.** Under `/chess_learn/`, the engine worker, its `.wasm`, piece images, fonts and data files must all load. Tests: Task 1 smoke test, Task 5 engine page test, Task 6 piece-image test, all run under the base path.

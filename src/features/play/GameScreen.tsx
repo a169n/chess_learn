@@ -16,6 +16,7 @@ import {
   type BoardArrow,
 } from '@/board';
 import { materialBalance, type GameTree } from '@/chess';
+import { engineRuns } from '@/engine';
 import { BOT_LEVELS } from '@/engine/bot';
 import { useI18n } from '@/i18n/react';
 import { localePath } from '@/lib/paths';
@@ -121,7 +122,7 @@ export function GameScreen({
 
   let status = play.inCheck ? t.play.status.check : t.play.status.yourMove;
   if (outcome) status = `${result}. ${reason}`;
-  else if (play.failed) status = t.play.status.failed;
+  else if (play.failed) status = engineRuns() ? t.play.status.failed : t.common.oldBrowser;
   else if (!play.atLive) status = t.play.status.earlier;
   else if (play.computersTurn) status = t.play.status.thinking;
   else if (hint) status = t.play.status.hint(hint.from, hint.to, hint.piece);

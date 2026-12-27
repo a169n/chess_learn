@@ -5,7 +5,7 @@
 // play the line up to that move.
 import { useMemo, type ReactNode } from 'react';
 import { applyMove, moveNumberLabel, turnOf } from '@/chess';
-import { formatScore, scoreWinPercent, type LiveAnalysis } from '@/engine';
+import { engineRuns, formatScore, scoreWinPercent, type LiveAnalysis } from '@/engine';
 import { useI18n } from '@/i18n/react';
 import { Spinner } from '@/ui';
 import styles from './EngineLines.module.css';
@@ -84,7 +84,7 @@ export function EngineLines({
   let said: string;
   if (status === 'off') said = t.board.engine.off;
   else if (status === 'loading') said = t.board.engine.loading;
-  else if (status === 'error') said = t.board.engine.failed;
+  else if (status === 'error') said = engineRuns() ? t.board.engine.failed : t.common.oldBrowser;
   // The engine is done and has no line: the position has no legal move.
   else if (status === 'done' && lines.length === 0) said = t.board.engine.gameOver;
   else said = t.board.engine.depth(depth);

@@ -195,6 +195,8 @@ const ARROW_OPTIONS: NonNullable<ChessboardOptions['arrowOptions']> = {
   activeOpacity: 0.6,
   arrowWidthDenominator: 5.5,
   arrowStartOffset: 0.3,
+  // Arrows that meet on a square end at the edge of its piece: that piece is what they are about.
+  sameTargetArrowLengthReducerDenominator: 2.2,
 };
 
 /**

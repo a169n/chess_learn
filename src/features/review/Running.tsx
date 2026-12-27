@@ -2,7 +2,7 @@
 // begins when this is shown and is stopped when it goes away, whatever the reason.
 import { useEffect, useEffectEvent, useState } from 'react';
 import { loadOpeningBook } from '@/chess';
-import { isAbortError } from '@/engine';
+import { engineRuns, isAbortError } from '@/engine';
 import type { EnginePool } from '@/engine';
 import { useI18n } from '@/i18n/react';
 import { classifyGame, evaluateGame, loadEvals, saveEvals } from '@/review';
@@ -81,7 +81,7 @@ export function Running({ game, depth, pool, onDone, onCancel }: RunningProps) {
           </h1>
           <p className={styles.players}>{players}</p>
           {failed ? (
-            <p role="alert">{words.failed}</p>
+            <p role="alert">{engineRuns() ? words.failed : t.common.oldBrowser}</p>
           ) : (
             <>
               <ProgressBar

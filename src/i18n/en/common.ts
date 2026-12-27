@@ -22,6 +22,8 @@ export const common = {
     solution: 'Solution',
     continue: 'Continue',
   },
+  /** In place of what the engine would say, where the browser is too old for it. */
+  oldBrowser: 'The chess engine needs a newer browser. On an iPhone that is iOS 16.4 or later.',
   /** Above a page that does nothing in a browser without scripts. */
   needsScripts: 'This page needs JavaScript. Switch it on in your browser and load the page again.',
   loading: 'Loading…',
