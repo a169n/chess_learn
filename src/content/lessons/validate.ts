@@ -132,28 +132,38 @@ function legalMoves(fen: string): MoveResult[] {
 }
 
 /**
- * The fewest moves in which the piece on `piece` can land on every one of `targets`, by
- * the way its kind moves (`freeDests`): the smallest `maxMoves` a collect step can have.
- * A star counts only when the piece lands on it, enemy pieces may be captured on the
- * way, and nothing else on the board moves. `placement` is a FEN or its first field.
- *
- * null when some star cannot be reached, and when there is nothing to search: no piece
- * on `piece`, a name that is not a square, a board that cannot be read.
+ * The most boards the search for a way over the stars looks at. Every enemy piece that
+ * can be taken doubles the boards there are, so a drill with many of them and a star
+ * that is far away or out of reach would be searched for minutes. The drills of the
+ * lessons stay well below this number and are searched to the end: eight stars and
+ * nothing to take make 16,384 boards at most, four stars and four pieces to take as many.
  */
-export function minMovesToCollect(
-  placement: string,
-  piece: Square,
-  targets: Square[],
-): number | null {
-  if (!isSquare(piece) || !Array.isArray(targets) || !targets.every(isSquare)) return null;
+const MOST_BOARDS = 20_000;
+
+/** What the search for a way over the stars of a collect step found. */
+interface StarSearch {
+  /** The fewest moves in which every star is collected; null when no way was found. */
+  fewest: number | null;
+  /**
+   * null when the search looked at every board there is. Otherwise it was given up at
+   * `MOST_BOARDS`, and this is the number of moves it had looked through by then: the
+   * stars take more moves than that, if they can be collected at all.
+   */
+  gaveUpAfter: number | null;
+}
+
+/** Looks for the fewest moves over the stars: see `minMovesToCollect`. */
+function searchStars(placement: string, piece: Square, targets: Square[]): StarSearch {
+  const none: StarSearch = { fewest: null, gaveUpAfter: null };
+  if (!isSquare(piece) || !Array.isArray(targets) || !targets.every(isSquare)) return none;
   // `movePiece` with nowhere to go gives the board back as its first field alone.
   const start = movePiece(placement, piece, piece);
-  if (pieceAt(start, piece) === null) return null;
+  if (pieceAt(start, piece) === null) return none;
   const stars = [...new Set(targets)];
   // Which stars are collected is kept as one number, a bit for each star.
-  if (stars.length > 30) return null;
+  if (stars.length > 30) return none;
   const all = 2 ** stars.length - 1;
-  if (all === 0) return 0;
+  if (all === 0) return { fewest: 0, gaveUpAfter: null };
 
   // Breadth first: every board that one more move leads to, until all stars are in.
   let reached = [{ board: start, square: piece, collected: 0 }];
@@ -164,17 +174,38 @@ export function minMovesToCollect(
       for (const to of freeDests(board, square)) {
         const star = stars.indexOf(to);
         const now = star === -1 ? collected : collected | (1 << star);
-        if (now === all) return moves;
+        if (now === all) return { fewest: moves, gaveUpAfter: null };
         const after = movePiece(board, square, to);
         const state = `${to} ${now} ${after}`;
         if (seen.has(state)) continue;
+        // Every way of one move less has been looked at by now, and none collects them.
+        if (seen.size >= MOST_BOARDS) return { fewest: null, gaveUpAfter: moves - 1 };
         seen.add(state);
         next.push({ board: after, square: to, collected: now });
       }
     }
     reached = next;
   }
-  return null;
+  return none;
+}
+
+/**
+ * The fewest moves in which the piece on `piece` can land on every one of `targets`, by
+ * the way its kind moves (`freeDests`): the smallest `maxMoves` a collect step can have.
+ * A star counts only when the piece lands on it, enemy pieces may be captured on the
+ * way, and nothing else on the board moves. `placement` is a FEN or its first field.
+ *
+ * null when some star cannot be reached, and when there is nothing to search: no piece
+ * on `piece`, a name that is not a square, a board that cannot be read. Also null when
+ * the search is given up: it looks at 20,000 boards at most, which is every board of a
+ * drill as the lessons have them, and not of one with a dozen pieces to take.
+ */
+export function minMovesToCollect(
+  placement: string,
+  piece: Square,
+  targets: Square[],
+): number | null {
+  return searchStars(placement, piece, targets).fewest;
 }
 
 /** Collects the problems of a lesson; each one is told where it is. */
@@ -475,9 +506,7 @@ function checkLine(report: Report, context: TextContext, step: Fields): void {
 }
 
 /** What a collect step asks for, once it is sound enough to be searched. */
-interface Collect {
-  /** The fewest moves the stars take; null when the piece cannot reach every one of them. */
-  fewest: number | null;
+interface Collect extends StarSearch {
   /** The moves a pawn needs to its last rank with nothing in its way; null for other pieces. */
   movesToLastRank: number | null;
 }
@@ -540,7 +569,7 @@ function readCollect(step: Fields, report?: Report): Collect | null {
   const ranksToGo = Math.abs(lastRank - rank);
   const onStartRank = rank === (mover.color === 'w' ? 2 : 7);
   return {
-    fewest: minMovesToCollect(fen, piece, targets as Square[]),
+    ...searchStars(fen, piece, targets as Square[]),
     movesToLastRank: mover.type === 'p' ? ranksToGo - (onStartRank ? 1 : 0) : null,
   };
 }
@@ -556,6 +585,10 @@ function checkCollect(report: Report, context: TextContext, step: Fields): void 
     report.add('maxMoves must be a whole number of moves, 1 or more');
   } else if (collect === null) {
     // What is wrong with the step has been said.
+  } else if (collect.gaveUpAfter !== null) {
+    report.add(
+      `the stars take more than ${count(collect.gaveUpAfter, 'move')}, if the piece can collect them at all: the search for a way was given up after ${MOST_BOARDS.toLocaleString('en-US')} boards. Put the stars nearer, or leave the piece less to take`,
+    );
   } else if (collect.fewest === null) {
     report.add('the stars cannot be collected at all: the piece cannot reach every one of them');
   } else if (maxMoves < collect.fewest) {

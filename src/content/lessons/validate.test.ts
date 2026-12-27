@@ -156,6 +156,11 @@ const NOTE: Step = {
   text: text('A rook is worth more than a knight.', 'Ладья ценнее коня.'),
 };
 
+// Drills gone wrong: the square a7 is walled in by white pawns, and the piece on a1 can
+// take ten black pawns (the rook) or sixteen (the queen) in any order.
+const WALLED_IN = 'PPP5/1PP5/PPP5/8/pppp4/8/pppppp2/R7';
+const WALLED_IN_FOR_A_QUEEN = 'PPP5/1PP5/PPP5/pppppppp/8/pppppppp/8/Q7';
+
 /** A copy of the sample with other steps: steps of the sample by their numbers, or new ones. */
 function withSteps(...steps: (number | Step)[]): Lesson {
   return {
@@ -220,6 +225,26 @@ describe('minMovesToCollect', () => {
     expect(minMovesToCollect('8/8/8/8/3R4/8/8/8', 'd9', ['d8'])).toBeNull();
     expect(minMovesToCollect('8/8/8/8/3R4/8/8/8', 'd4', ['d9'])).toBeNull();
     expect(minMovesToCollect('not a board', 'd4', ['d8'])).toBeNull();
+  });
+
+  test('gives up on a board with more pieces to take than it can look through', () => {
+    // The rook can take the ten black pawns in any order, which makes a thousand boards
+    // for every square it stands on, and the star on a7 is walled in by white pawns: a
+    // search of all of them takes many seconds, and with a queen and more pawns, minutes.
+    expect(minMovesToCollect(WALLED_IN, 'a1', ['a7', 'h8', 'h1'])).toBeNull();
+    expect(minMovesToCollect(WALLED_IN_FOR_A_QUEEN, 'a1', ['a7', 'h8'])).toBeNull();
+  });
+
+  test('still finds a short way among many pieces to take', () => {
+    expect(minMovesToCollect(WALLED_IN, 'a1', ['h8', 'h1'])).toBe(2);
+    // Through the two pawns on the a-file, or round by h1 and h5: three moves either way.
+    expect(minMovesToCollect(WALLED_IN, 'a1', ['a5'])).toBe(3);
+  });
+
+  test('finds a long way over eight stars', () => {
+    // Each star is a knight's move from the one before it.
+    const stars = ['b3', 'c5', 'd7', 'f8', 'h7', 'g5', 'f3', 'h2'];
+    expect(minMovesToCollect('8/8/8/8/8/8/8/N7', 'a1', stars)).toBe(8);
   });
 });
 
@@ -724,8 +749,37 @@ describe('validateLesson', () => {
     test('stars that cannot be reached at all are reported', () => {
       const step = { board: { fen: '8/8/8/8/3B4/8/8/8' }, targets: ['d5'], maxMoves: 3 };
       expect(validateLesson(withStep(COLLECT, step))).toEqual([
-        expect.stringMatching(/^step 2: .*cannot be collected/),
+        expect.stringMatching(/^step 2: .*cannot be collected at all/),
       ]);
+    });
+
+    test('a drill of eight stars is searched to the end before a star is called out of reach', () => {
+      // The knight gets to h8 only from f7 or g6, where its own pawns stand. Finding that
+      // out takes every board there is: 61 squares, each with any of the other seven stars.
+      const step = {
+        board: { fen: '8/5P2/6P1/8/8/8/8/N7' },
+        piece: 'a1',
+        targets: ['b3', 'c5', 'd7', 'f8', 'h7', 'g5', 'f3', 'h8'],
+        maxMoves: 8,
+      };
+      expect(validateLesson(withStep(COLLECT, step))).toEqual([
+        expect.stringMatching(/^step 2: .*cannot be collected at all/),
+      ]);
+    });
+
+    test('a board with too many pieces to take is reported, not searched for minutes', () => {
+      const step = {
+        board: { fen: WALLED_IN },
+        piece: 'a1',
+        targets: ['a7', 'h8', 'h1'],
+        maxMoves: 3,
+      };
+      const lesson = withStep(COLLECT, step);
+      expect(validateLesson(lesson)).toEqual([
+        expect.stringMatching(/^step 2: the stars take more than \d+ moves.*search.*given up/),
+      ]);
+      // The notes have nothing to add, and do not search for minutes either.
+      expect(lessonNotes(lesson)).toEqual([]);
     });
 
     test('a number of moves that is not a whole number above zero is reported', () => {
