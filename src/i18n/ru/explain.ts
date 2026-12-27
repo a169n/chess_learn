@@ -81,7 +81,7 @@ function deed(done: Deed): string {
     case 'castles':
       return 'делает рокировку';
     case 'other-taker':
-      return 'берёт другой фигурой';
+      return 'берёт по-другому';
     case 'other-promotion':
       return `превращает пешку в ${PIECE_CASES[done.piece].accusative}`;
     case 'saves':
@@ -206,9 +206,13 @@ export const explain: typeof en = {
     tieShortWords(
       `${capital(PIECE_CASES[piece].nominative)} на ${square} ${isFeminine(piece) ? 'была' : 'был'} под ударом, и ход ${played} ${isFeminine(piece) ? 'её' : 'его'} не спасает: ${reply}.`,
     ),
+  notSavedNext: (played, piece, square, [reply, then]) =>
+    tieShortWords(
+      `${capital(PIECE_CASES[piece].nominative)} на ${square} ${isFeminine(piece) ? 'была' : 'был'} под ударом, и ход ${played} ${isFeminine(piece) ? 'её' : 'его'} не спасает: ${reply}, а затем ${then}.`,
+    ),
   losesMaterial: (color, played, piece, reply) =>
     tieShortWords(
-      `После ${played} ${SIDE[OTHER[color]].nominative} отвечают ${reply}: ${SIDE[color].nominative} теряют ${PIECE_CASES[piece].accusative}${piece === 'p' ? '' : ' без достаточной компенсации'}.`,
+      `После ${played} ${SIDE[OTHER[color]].nominative} отвечают ${reply}: ${SIDE[color].nominative} теряют ${theGain(piece)}${piece === null || piece === 'p' ? '' : ' без достаточной компенсации'}.`,
     ),
   losesNext: (color, played, reply, piece, then) =>
     tieShortWords(
@@ -296,7 +300,7 @@ export const explain: typeof en = {
     san === null ? 'Лучше была рокировка.' : tieShortWords(`Лучше была рокировка: ${san}.`),
   betterToTakeWith: (piece, isOtherKind, san) =>
     san === null
-      ? 'Брать лучше было другой фигурой.'
+      ? 'Взять здесь лучше было по-другому.'
       : tieShortWords(
           `Брать лучше было ${isOtherKind ? '' : isFeminine(piece) ? 'другой ' : 'другим '}${PIECE_CASES[piece].instrumental}: ${san}.`,
         ),

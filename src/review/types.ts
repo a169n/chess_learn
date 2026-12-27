@@ -35,10 +35,23 @@ export type Fact =
       capturedBy: string;
       why?: 'attacked' | 'left';
     }
-  /** The reply `after` takes a defended piece, and the mover does not get enough for it. */
-  | { kind: 'loses-material'; piece: PieceSymbol; after: string; attackedOn?: Square }
-  /** The opponent plays `after` and takes the piece with the move behind it, `then`. */
-  | { kind: 'loses-next'; piece: PieceSymbol; after: string; then: string; isFork?: boolean }
+  /**
+   * The reply `after` takes a defended piece, and the mover does not get enough for it.
+   * `piece` is null where that piece is only traded and the loss is another one.
+   */
+  | { kind: 'loses-material'; piece: PieceSymbol | null; after: string; attackedOn?: Square }
+  /**
+   * The opponent plays `after` and takes the piece with the move behind it, `then`.
+   * `attackedOn`: it stood there and could be taken already before the move.
+   */
+  | {
+      kind: 'loses-next';
+      piece: PieceSymbol;
+      after: string;
+      then: string;
+      isFork?: boolean;
+      attackedOn?: Square;
+    }
   /**
    * The opponent wins material with the move number `n` of the engine's line, `line`, and
    * keeps it. `piece` is null where it is not the worth of one piece.
