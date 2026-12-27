@@ -66,7 +66,9 @@ export function CoachCard(props: CoachCardProps) {
         <span className={styles.badge} aria-hidden="true">
           <LabelBadge label={move.label} size={24} />
         </span>
-        <span data-testid="coach-label">{t.board.labels[move.label]}</span>
+        <span className={styles.label} data-testid="coach-label">
+          {t.board.labels[move.label]}
+        </span>
         <span className={styles.move}>
           {moveNumberLabel(move.ply)} <MoveText san={move.san} />
         </span>
