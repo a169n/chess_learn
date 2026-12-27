@@ -26,13 +26,13 @@
 //   game ends. For the evaluation bar: `<EvalBar score={scoreAt(e)} result={outcomeAt(e.fen) ??
 //   undefined} />`; for the graph: `whiteWinAt(e)`.
 // - `move.best.line` is played on the board from `move.fenBefore` with `applyMove` ("Show the
-//   better line"); `tryMove` judges a try ("Try again"); `nextKeyMoment` finds the next error.
+//   better line"); `tryMove` judges a try ("Try again") and `explainTry` puts it in words; `nextKeyMoment` finds the next error.
 export type { Fact, GameReview, MoveReview, PositionEval } from './types';
 export { classifyGame } from './classify';
 export { evaluateGame, reviewGame } from './evaluate';
 export type { EvaluateOptions } from './evaluate';
 export { outcomeAt, scoreAt, whiteWinAt } from './positions';
-export { explain } from './explain';
+export { explain, explainTry } from './explain';
 export { tryMove } from './tryAgain';
 export type { TryResult } from './tryAgain';
 export { keyMoments, nextKeyMoment } from './keyMoments';

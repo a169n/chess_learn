@@ -6,6 +6,7 @@ import type { Color, NotationStyle } from '@/chess';
 import { getDict } from '@/i18n';
 import type { Lang } from '@/i18n/config';
 import { getSettings } from '@/storage';
+import type { TryResult } from './tryAgain';
 import type { Fact, MoveReview } from './types';
 
 /**
@@ -94,4 +95,29 @@ export function explain(
     }
   };
   return sentences().join(' ');
+}
+
+/**
+ * What came of a move that was tried in place of a reviewed one, in one or two sentences:
+ * how much it keeps of what the best move gives. A move that was not accepted is not told
+ * what the best one is: the learner may want to go on looking.
+ */
+export function explainTry(
+  reviewed: MoveReview,
+  { move, accepted, isBest, winAfter }: TryResult,
+  lang: Lang,
+  notation: NotationStyle = getSettings().notation,
+): string {
+  const t = getDict(lang).explain;
+  const san = formatSan(move.san, notation);
+  if (move.isCheckmate) return t.checkmate;
+  if (isBest) return t.tryBest(san);
+  const { color, best, winBefore } = reviewed;
+  if (!accepted) return t.tryWorse(color, san, winBefore, winAfter);
+  if (!best) return t.good;
+  const bestSan = formatSan(best.san, notation);
+  // The figures are shown as whole numbers: where those are the same, so are the moves.
+  return Math.round(winAfter) >= Math.round(winBefore)
+    ? t.tryAsGood(san, bestSan)
+    : t.tryGood(color, san, winAfter, bestSan, winBefore);
 }

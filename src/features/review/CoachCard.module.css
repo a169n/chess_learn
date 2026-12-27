@@ -1,0 +1,102 @@
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.said {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 24px;
+  font-size: var(--fs-md);
+  letter-spacing: 0;
+  text-wrap: nowrap;
+}
+
+.badge {
+  display: inline-flex;
+}
+
+.move {
+  color: var(--text-dim);
+  font-weight: 600;
+}
+
+.score {
+  margin-left: auto;
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Room for three lines, so that the buttons under most explanations stay in one place. */
+.text {
+  min-height: calc(3 * 1.45em);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.checking {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.verdict[data-verdict='best'],
+.verdict[data-verdict='good'] {
+  color: var(--accent-hover);
+}
+
+.verdict[data-verdict='wrong'] {
+  color: color-mix(in srgb, var(--danger) 55%, var(--text));
+}
+
+.buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, auto));
+  gap: var(--space-2);
+}
+
+.item {
+  white-space: nowrap;
+}
+
+.number {
+  padding-left: 3px;
+  color: var(--text-dim);
+}
+
+.lineMove {
+  min-height: 24px;
+  padding: 0 4px;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+}
+
+@media (pointer: coarse), (max-width: 899px) {
+  .lineMove {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (hover: hover) {
+  .lineMove:hover {
+    background: var(--hover-overlay);
+  }
+}
+
+.lineMove[aria-current] {
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+}

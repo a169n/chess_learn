@@ -1,0 +1,83 @@
+.start {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+.intro {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.lead {
+  color: var(--text-dim);
+}
+
+.panels {
+  padding: var(--space-4);
+}
+
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.label {
+  font-weight: 600;
+}
+
+.pgn {
+  font-family: var(--font-mono);
+  font-size: 0.9375rem;
+}
+
+/* A phone zooms into a field whose letters are smaller than 16px. */
+@media (pointer: coarse) {
+  .pgn {
+    font-size: 1rem;
+  }
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.search {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.search > input {
+  flex: 1;
+  min-width: 0;
+}
+
+.note {
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+}
+
+/* What went wrong, in plain words, with a red edge. */
+.problem {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  padding: var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--danger) 50%, transparent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+}
+
+.empty {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+}
+
+.depth {
+  display: grid;
+  gap: var(--space-1);
+}

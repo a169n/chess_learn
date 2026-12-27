@@ -30,8 +30,8 @@ const mateIn = (n: number) =>
   `мат в ${n}\u00A0${plural('ru', n, { one: 'ход', few: 'хода', many: 'ходов', other: 'хода' })}`;
 
 /** «упали с 62% до 48%», but «упали со 100%»: the preposition goes with the number as it is read. */
-const dropped = (color: Color, from: number, to: number) =>
-  `шансы ${SIDE[color].genitive} на победу упали ${Math.round(from) === 100 ? 'со' : 'с'} ${percent(from)} до ${percent(to)}.`;
+const dropped = (color: Color, from: number, to: number, verb = 'упали') =>
+  `шансы ${SIDE[color].genitive} на победу ${verb} ${Math.round(from) === 100 ? 'со' : 'с'} ${percent(from)} до ${percent(to)}.`;
 
 export const explain: typeof en = {
   checkmate: 'Мат: партия окончена.',
@@ -82,4 +82,13 @@ export const explain: typeof en = {
   betterMoveBy: (color, san, from, to) =>
     tieShortWords(`Лучше было ${san}: ${dropped(color, from, to)}`),
   chances: (color, from, to) => tieShortWords(capital(dropped(color, from, to))),
+
+  tryBest: (san) => tieShortWords(`В этой позиции движок тоже выбирает ${san}.`),
+  tryAsGood: (san, best) => tieShortWords(`${san} ничем не хуже лучшего хода: ${best}.`),
+  tryGood: (color, san, after, bestSan, best) =>
+    tieShortWords(
+      `После ${san} шансы ${SIDE[color].genitive} на победу — ${percent(after)}, а после лучшего хода ${bestSan} — ${percent(best)}.`,
+    ),
+  tryWorse: (color, san, from, to) =>
+    tieShortWords(`После ${san} ${dropped(color, from, to, 'упали бы')}`),
 };

@@ -15,7 +15,8 @@ import {
 } from './games';
 import type { ImportedGame } from './imports';
 
-const ONE = '[White "Anna"]\n[Black "Boris"]\n[Date "2024.03.09"]\n[Result "1-0"]\n\n1. e4 e5 2. Qh5 Ke7 3. Qxe5# 1-0';
+const ONE =
+  '[White "Anna"]\n[Black "Boris"]\n[Date "2024.03.09"]\n[Result "1-0"]\n\n1. e4 e5 2. Qh5 Ke7 3. Qxe5# 1-0';
 const TWO = `${ONE}\n\n[White "Vera"]\n[Black "Gleb"]\n[Result "1/2-1/2"]\n\n1. d4 d5 1/2-1/2\n`;
 
 describe('readPgnText', () => {

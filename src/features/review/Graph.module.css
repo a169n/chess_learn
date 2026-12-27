@@ -1,0 +1,76 @@
+/* A finger that goes up or down still scrolls the page; one that goes along the graph
+   goes through the game. */
+.graph {
+  position: relative;
+  height: 72px;
+  border-radius: var(--radius-sm);
+  background: #1f1d1b;
+  box-shadow: 0 0 0 1px var(--border);
+  cursor: pointer;
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.graph > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.white {
+  fill: #d9d6d0;
+}
+
+.middle {
+  stroke: var(--text-faint);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.current,
+.pointed {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--accent);
+  translate: -50% 0;
+}
+
+.pointed {
+  width: 1px;
+  background: var(--text-faint);
+}
+
+/* A ring in the colour of the ground keeps dots apart that lie close together. */
+.dot {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid #1f1d1b;
+  border-radius: 50%;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+.dot[data-current] {
+  z-index: 1;
+  width: 14px;
+  height: 14px;
+}
+
+.tip {
+  position: absolute;
+  z-index: 2;
+  bottom: calc(100% + 4px);
+  padding: 2px var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  box-shadow: var(--shadow);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+  pointer-events: none;
+}

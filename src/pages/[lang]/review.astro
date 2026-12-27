@@ -1,0 +1,20 @@
+---
+// The game review: a game goes in, and every move comes out with a label and a reason.
+import { ReviewPage } from '@/features/review/ReviewPage';
+import { getDict, langStaticPaths } from '@/i18n';
+import type { Lang } from '@/i18n/config';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+
+export const getStaticPaths = langStaticPaths;
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = getDict(lang).review;
+---
+
+<BaseLayout lang={lang} title={t.title} description={t.description} path="review">
+  <ReviewPage lang={lang} client:only="react" />
+</BaseLayout>

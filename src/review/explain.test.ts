@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, test } from 'vitest';
-import { LABELS, type Label } from '@/chess';
+import { applyMove, LABELS, type Label } from '@/chess';
 import { getDict } from '@/i18n';
 import { LOCALES, type Lang } from '@/i18n/config';
 import { PIECE_CASES } from '@/i18n/ru/explain';
 import { DEFAULT_SETTINGS, updateSettings } from '@/storage';
-import { explain } from './explain';
+import { explain, explainTry } from './explain';
 import type { MoveReview } from './types';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -301,5 +301,55 @@ describe('the words', () => {
       // No one-letter word may be left at the end of a line.
       if (lang === 'ru') expect(text).not.toMatch(/(?<![а-яё])[вксоуиа] /i);
     }
+  });
+});
+
+describe('what came of a move that was tried instead', () => {
+  const tried = (san: string, changes: { accepted: boolean; isBest?: boolean; winAfter: number }) =>
+    LOCALES.map((lang) =>
+      explainTry(
+        move(),
+        { move: applyMove(START, san)!, isBest: false, loss: 62.4 - changes.winAfter, ...changes },
+        lang,
+        'latin',
+      ).replaceAll('\u00A0', ' '),
+    );
+
+  test('the best move', () => {
+    expect(tried('Nf3', { accepted: true, isBest: true, winAfter: 62.4 })).toEqual([
+      'Nf3 is the engine’s first choice in this position.',
+      'В этой позиции движок тоже выбирает Nf3.',
+    ]);
+  });
+
+  test('a move that is as good, also when the engine likes it a little more', () => {
+    const words = ['d4 is as good as the best move, Nf3.', 'd4 ничем не хуже лучшего хода: Nf3.'];
+    expect(tried('d4', { accepted: true, winAfter: 62 })).toEqual(words);
+    expect(tried('d4', { accepted: true, winAfter: 64 })).toEqual(words);
+  });
+
+  test('a move that is a little worse', () => {
+    expect(tried('d4', { accepted: true, winAfter: 59.4 })).toEqual([
+      'After d4 White’s winning chances are 59%. The best move, Nf3, gives 62%.',
+      'После d4 шансы белых на победу — 59%, а после лучшего хода Nf3 — 62%.',
+    ]);
+  });
+
+  test('a move that is not good enough does not give the best one away', () => {
+    expect(tried('h4', { accepted: false, winAfter: 50.2 })).toEqual([
+      'After h4 White’s winning chances would fall from 62% to 50%.',
+      'После h4 шансы белых на победу упали бы с 62% до 50%.',
+    ]);
+  });
+
+  test('checkmate', () => {
+    const mated = applyMove('6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1', 'Ra8#')!;
+    expect(
+      explainTry(
+        move(),
+        { move: mated, accepted: true, isBest: false, winAfter: 100, loss: -38 },
+        'en',
+      ),
+    ).toBe('Checkmate: the game is over.');
   });
 });

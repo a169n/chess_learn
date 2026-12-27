@@ -69,4 +69,13 @@ export const explain = {
   betterMoveBy: (color: Color, san: string, from: number, to: number) =>
     `The better move was ${san}: ${chances(color, from, to)}`,
   chances,
+
+  // What came of a move tried in place of one from the game ("Try again").
+  tryBest: (san: string) => `${san} is the engine’s first choice in this position.`,
+  tryAsGood: (san: string, best: string) => `${san} is as good as the best move, ${best}.`,
+  /** `after` is what the tried move leaves, `best` what the best move leaves. */
+  tryGood: (color: Color, san: string, after: number, bestSan: string, best: number) =>
+    `After ${san} ${SIDE[color]}’s winning chances are ${percent(after)}. The best move, ${bestSan}, gives ${percent(best)}.`,
+  tryWorse: (color: Color, san: string, from: number, to: number) =>
+    `After ${san} ${SIDE[color]}’s winning chances would fall from ${percent(from)} to ${percent(to)}.`,
 };

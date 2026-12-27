@@ -48,7 +48,12 @@ export function betterLine(move: MoveReview): MoveResult[] {
 /** `index` is that of the move in `review.moves`; -1 is the position before the first one. */
 export function boardView(review: GameReview, index: number, mode: Mode): BoardView {
   const move = review.moves[index];
-  const still = { badges: {}, arrows: [], tones: {}, movable: 'none' } as const;
+  const still: Pick<BoardView, 'badges' | 'arrows' | 'tones' | 'movable'> = {
+    badges: {},
+    arrows: [],
+    tones: {},
+    movable: 'none',
+  };
   if (!move || mode.kind === 'game') {
     const evaluation = review.evals[index + 1];
     const { best } = move ?? {};
@@ -57,8 +62,7 @@ export function boardView(review: GameReview, index: number, mode: Mode): BoardV
       fen: evaluation.fen,
       lastMove: move ? squares(move.uci) : null,
       badges: move ? { [squares(move.uci).to]: move.label } : {},
-      arrows:
-        best && LABELS[move.label].isError ? [{ ...squares(best.uci), tone: 'best' as const }] : [],
+      arrows: best && LABELS[move.label].isError ? [{ ...squares(best.uci), tone: 'best' }] : [],
       score: scoreAt(evaluation),
       result: outcomeAt(evaluation.fen) ?? undefined,
     };

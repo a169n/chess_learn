@@ -1,0 +1,14 @@
+/* A saved game is read in a moment: the ring appears only when it takes longer. */
+.opening {
+  display: flex;
+  justify-content: center;
+  padding: 20vh 0;
+  color: var(--text-dim);
+  animation: appear 200ms 300ms backwards;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
