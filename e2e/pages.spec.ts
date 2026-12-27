@@ -15,8 +15,17 @@ function fitsTheWindow(page: Page) {
   });
 }
 
-/** Saves a lesson, a puzzle rating and a game, as the sections do. */
+/** Waits until the home page has opened its database, and with that made its stores. */
+async function databaseReady(page: Page) {
+  await expect
+    .poll(() => page.evaluate(async () => (await indexedDB.databases()).length))
+    .toBeGreaterThan(0);
+}
+
+/** Opens the home page and saves a lesson, a puzzle rating and a game, as the sections do. */
 async function saveWork(page: Page) {
+  await page.goto('./en/');
+  await databaseReady(page);
   await page.evaluate(async () => {
     const database = await new Promise<IDBDatabase>((resolve, reject) => {
       const request = indexedDB.open('chess-learn');
@@ -104,10 +113,7 @@ test.describe('home page', () => {
   test('a new visitor gets no "continue"; a learner who comes back does', async ({ page }) => {
     await page.goto('./en/');
     const title = page.getByRole('heading', { name: 'Pick up where you left off' });
-    // The database is there once the page has looked into it.
-    await expect
-      .poll(() => page.evaluate(async () => (await indexedDB.databases()).length))
-      .toBeGreaterThan(0);
+    await databaseReady(page);
     await expect(title).toHaveCount(0);
 
     await saveWork(page);
@@ -129,10 +135,6 @@ test.describe('home page', () => {
   });
 
   test('on the next visit the page keeps the place free, and nothing moves', async ({ page }) => {
-    await page.goto('./en/');
-    await expect
-      .poll(() => page.evaluate(async () => (await indexedDB.databases()).length))
-      .toBeGreaterThan(0);
     await saveWork(page);
     await page.reload();
     const title = page.getByRole('heading', { name: 'Pick up where you left off' });
@@ -201,10 +203,10 @@ test.describe('settings', () => {
 
   test('export, reset, import: a changed setting comes back', async ({ page, baseURL }) => {
     const problems = watch(page, baseURL);
+    await saveWork(page);
     await open(page);
     await choose(page.getByRole('radio', { name: 'Blue' }));
     await page.getByRole('combobox', { name: 'Review depth' }).selectOption('deep');
-    await saveWork(page);
 
     const downloading = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Export to a file' }).click();

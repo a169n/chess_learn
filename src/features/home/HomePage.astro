@@ -195,13 +195,20 @@ const promises = [t.free.pay, t.free.ads, t.free.account];
   @media (min-width: 900px) {
     .hero {
       grid-template-areas: 'intro board' 'continue continue';
-      grid-template-columns: minmax(0, 1fr) minmax(0, min(500px, 100vh - 230px, 44vw));
+      grid-template-columns: minmax(0, 1fr) minmax(0, min(500px, 100vh - var(--below-board), 44vw));
       column-gap: clamp(32px, 6vw, 80px);
+      /* What the first screen holds besides the board: the header, the words under it. */
+      --below-board: 230px;
       align-items: center;
     }
 
     .board {
       margin-top: 0;
+    }
+
+    /* And, for a learner who comes back, the row with what to go on with. */
+    :global(html[data-continue]) .hero {
+      --below-board: 340px;
     }
   }
 
