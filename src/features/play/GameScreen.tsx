@@ -37,6 +37,8 @@ export interface GameScreenProps {
   onRematch: () => void;
   /** Back to the choice of level and colour. */
   onNewGame: () => void;
+  /** Another tab has gone on with the game, or ended it (null). */
+  onChangedElsewhere: (game: CurrentGame | null) => void;
   /** Whether the heading takes the focus: after a button that is gone. */
   focus: boolean;
 }
@@ -50,9 +52,16 @@ function useReason(outcome: Outcome | null, learner: Side): string {
   return outcome.winner === learner ? reasons.mateWon : reasons.mateLost;
 }
 
-export function GameScreen({ initial, keeper, onRematch, onNewGame, focus }: GameScreenProps) {
+export function GameScreen({
+  initial,
+  keeper,
+  onRematch,
+  onNewGame,
+  onChangedElsewhere,
+  focus,
+}: GameScreenProps) {
   const { lang, t } = useI18n();
-  const play = useComputerGame(initial, keeper);
+  const play = useComputerGame(initial, keeper, onChangedElsewhere);
   const { game, setup, outcome, hint } = play;
   const { learner } = setup;
 
@@ -102,7 +111,8 @@ export function GameScreen({ initial, keeper, onRematch, onNewGame, focus }: Gam
   else if (play.failed) status = t.play.status.failed;
   else if (!play.atLive) status = t.play.status.earlier;
   else if (play.computersTurn) status = t.play.status.thinking;
-  else if (hint) status = t.play.status.hint(hint.from, hint.to);
+  else if (hint) status = t.play.status.hint(hint.from, hint.to, hint.piece);
+  else if (play.hintTakesLong) status = t.play.status.lookingForHint;
 
   function stepForward(): void {
     const [next] = game.node.children;
@@ -171,6 +181,8 @@ export function GameScreen({ initial, keeper, onRematch, onNewGame, focus }: Gam
             orientation={orientation}
             movable={outcome || !play.atLive ? 'none' : learner}
             onMove={play.move}
+            // The hint names a piece: then the learner must be able to choose it.
+            promotion={hint?.piece ? 'ask' : 'setting'}
             lastMove={game.lastMove}
             arrows={arrows}
           />

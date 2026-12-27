@@ -40,9 +40,17 @@ export const play = {
     yourMove: 'Your move',
     check: 'Check! Your move',
     thinking: 'Computer is thinking…',
-    /** The hint in words: the arrow on the board says the same. */
-    hint: (from: string, to: string) => `Hint: from ${from} to ${to}`,
-    earlier: 'This is an earlier position',
+    lookingForHint: 'Looking for a hint…',
+    /**
+     * The hint in words: the arrow on the board says the same. `piece` is there when a
+     * pawn should become something other than a queen.
+     */
+    hint: (from: string, to: string, piece?: 'r' | 'b' | 'n') => {
+      const names = { r: 'rook', b: 'bishop', n: 'knight' };
+      return `Hint: from ${from} to ${to}${piece ? `, promoting to a ${names[piece]}` : ''}`;
+    },
+    /** Beside the button `backToGame`: on a phone there is room for two short lines. */
+    earlier: 'An earlier position',
     backToGame: 'Back to the game',
     failed: 'The computer is not answering. The engine may not have loaded.',
   },

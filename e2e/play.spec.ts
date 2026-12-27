@@ -244,3 +244,70 @@ test('Start is on the first screen of a phone', async ({ page, isMobile }) => {
   await page.goto('./ru/play/');
   await expect(button(page, 'Начать')).toBeInViewport({ ratio: 1 });
 });
+
+test('nothing under the status moves while the learner steps through a game', async ({ page }) => {
+  const game = { id: 'steps', level: 1, learner: 'white', evalBar: false, startedAt: 1, hints: 0 };
+  await page.addInitScript(
+    (stored) => localStorage.setItem('cl.play.current', JSON.stringify(stored)),
+    { ...game, moves: ['e2e4', 'e7e5', 'g1f3', 'b8c6'] },
+  );
+  for (const [width, lang, prev, back] of [
+    [320, 'en', 'Previous move', 'Back to the game'],
+    [320, 'ru', 'Предыдущий ход', 'Вернуться к партии'],
+    [360, 'ru', 'Предыдущий ход', 'Вернуться к партии'],
+    [375, 'ru', 'Предыдущий ход', 'Вернуться к партии'],
+  ] as const) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(`./${lang}/play/`);
+    await boardReady(page);
+    const top = async () => (await button(page, prev).boundingBox())!.y;
+    await button(page, prev).scrollIntoViewIfNeeded();
+    const before = await top();
+    await button(page, prev).click();
+    await expect(button(page, back)).toBeVisible();
+    expect(await top(), `${lang}, ${width} px`).toBeCloseTo(before, 0);
+    expect(await fitsTheWindow(page)).toBe(true);
+  }
+});
+
+test('on a narrow phone the names of the levels stand in one line each', async ({ page }) => {
+  for (const width of [320, 360, 375, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('./ru/play/');
+    await expect(button(page, 'Начать')).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const heights = await page
+      .locator('label:has(input[name="level"])')
+      .evaluateAll((tiles) => tiles.map((tile) => tile.getBoundingClientRect().height));
+    expect(heights).toHaveLength(8);
+    expect(new Set(heights).size, `${width} px: ${heights}`).toBe(1);
+    expect(await fitsTheWindow(page)).toBe(true);
+  }
+});
+
+test('a second tab follows the game, and does not bring back one that is over', async ({
+  page,
+  context,
+}) => {
+  await start(page);
+  await playE4(page);
+  const other = await context.newPage();
+  await other.goto('./en/play/');
+  await boardReady(other);
+  await expect(other.getByTestId('fen')).toHaveText(await fenOf(page));
+
+  await button(other, 'Take back').click();
+  await expect(other.getByTestId('fen')).toHaveText(START);
+  await expect(page.getByTestId('fen')).toHaveText(START);
+
+  await playE4(other);
+  await expect(page.getByTestId('fen')).toHaveText(await fenOf(other));
+  await resign(other);
+  await expect.poll(async () => (await savedGames(other)).length).toBe(1);
+  expect((await savedGames(other))[0].pgn).toContain('[Result "0-1"]');
+  // The first tab has let go of the game as well: it can only be looked at there.
+  await expect(button(page, 'Resign')).toBeHidden();
+  await page.bringToFront();
+  await page.reload();
+  await expect(button(page, 'Start')).toBeVisible();
+});

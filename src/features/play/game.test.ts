@@ -202,6 +202,8 @@ describe('a game in progress', () => {
     const tree = played('e4 e5 Nf3');
     const text = writeGame({ setup: SETUP, tree, hints: 1 });
     const back = readGame(text)!;
+    // Two tabs with the same game compare it as text.
+    expect(writeGame(back)).toBe(text);
 
     expect(back.setup).toEqual(SETUP);
     expect(back.hints).toBe(1);

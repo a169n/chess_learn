@@ -5,9 +5,9 @@ import { GameTree } from '@/chess';
 import type { Lang } from '@/i18n/config';
 import { AppShell } from '@/ui';
 import { loadChoices, saveChoices, sideFor, type Choices } from './choices';
-import { loadCurrent } from './current';
+import { loadCurrent, watchCurrent } from './current';
 import { EngineKeeper } from './engineKeeper';
-import type { CurrentGame } from './game';
+import { outcomeOf, type CurrentGame } from './game';
 import { GameScreen } from './GameScreen';
 import { StartScreen } from './StartScreen';
 
@@ -31,6 +31,8 @@ function PlayScreen() {
   const [current, setCurrent] = useState(loadCurrent);
   // Whether a button of this page led to the screen that is shown.
   const [entered, setEntered] = useState(false);
+  // How often another tab has changed what is shown here.
+  const [changes, setChanges] = useState(0);
 
   useEffect(() => () => keeper.close(), [keeper]);
 
@@ -40,6 +42,23 @@ function PlayScreen() {
     // The next screen begins at its top, wherever this one was scrolled to.
     window.scrollTo(0, 0);
   }
+
+  /** Shows what another tab has made of the game. The page stays as it was scrolled. */
+  function follow(game: CurrentGame | null): void {
+    setCurrent(game);
+    setEntered(false);
+    setChanges((count) => count + 1);
+  }
+
+  // A game that is begun in another tab is shown here too: a second one begun beside it
+  // would take its place. (While a game is on the screen, that screen does the watching.)
+  useEffect(() => {
+    if (current) return;
+    return watchCurrent(() => {
+      const game = loadCurrent();
+      if (game && !outcomeOf(game.tree, game.setup)) follow(game);
+    });
+  }, [current]);
 
   function start(): void {
     saveChoices(choices);
@@ -57,11 +76,12 @@ function PlayScreen() {
   }
   return (
     <GameScreen
-      key={current.setup.id}
+      key={`${current.setup.id} ${changes}`}
       initial={current}
       keeper={keeper}
       onRematch={() => rematch(current)}
       onNewGame={() => show(null)}
+      onChangedElsewhere={follow}
       focus={entered}
     />
   );

@@ -13,7 +13,7 @@ import { BOT_LEVELS, botMove, hintMove } from '@/engine/bot';
 import { useI18n } from '@/i18n/react';
 import { db } from '@/storage';
 import { useToast } from '@/ui';
-import { clearCurrent, saveCurrent } from './current';
+import { clearCurrent, isCurrent, loadCurrent, saveCurrent, watchCurrent } from './current';
 import type { EngineKeeper } from './engineKeeper';
 import {
   legalUciMoves,
@@ -29,16 +29,43 @@ import { useEvaluation } from './useEvaluation';
 /** The computer takes at least this long over a move, in milliseconds. */
 const MIN_THINKING = 500;
 
+/** A hint that takes longer than this is said to be looked for, in milliseconds. */
+const HINT_WAIT = 200;
+
+/** The pieces other than a queen that a pawn can become. */
+type Underpromotion = 'r' | 'b' | 'n';
+
 interface Hint {
   /** The move after which it was asked for: it belongs to that position only. */
   nodeId: string;
   from: string;
   to: string;
+  /** The piece for a promotion, when it is not the queen that everyone would take. */
+  piece?: Underpromotion;
+}
+
+/** The hint that a move of the engine makes. */
+function hintFrom(move: string, nodeId: string): Hint {
+  const piece = move[4];
+  return {
+    nodeId,
+    from: move.slice(0, 2),
+    to: move.slice(2, 4),
+    piece: piece === 'r' || piece === 'b' || piece === 'n' ? piece : undefined,
+  };
 }
 
 const pause = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
 
-export function useComputerGame(initial: CurrentGame, keeper: EngineKeeper) {
+/**
+ * `onChangedElsewhere` is told when another tab has gone on with this game or ended it:
+ * with the game as it is now, or with null when there is none any more.
+ */
+export function useComputerGame(
+  initial: CurrentGame,
+  keeper: EngineKeeper,
+  onChangedElsewhere: (game: CurrentGame | null) => void,
+) {
   const { t } = useI18n();
   const { show } = useToast();
   const game = useGameTree(initial.tree, 'end');
@@ -46,7 +73,7 @@ export function useComputerGame(initial: CurrentGame, keeper: EngineKeeper) {
   const [setup, setSetup] = useState(initial.setup);
   const [hints, setHints] = useState(initial.hints);
   const [hint, setHint] = useState<Hint | null>(null);
-  const [lookingForHint, setLookingForHint] = useState(false);
+  const [search, setSearch] = useState<'none' | 'begun' | 'long'>('none');
   const [failed, setFailed] = useState(false);
 
   const live = liveNode(tree);
@@ -112,33 +139,48 @@ export function useComputerGame(initial: CurrentGame, keeper: EngineKeeper) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [live.id, setup, hints]);
 
+  // The same game may be open in two tabs. Whichever is played in, the other follows:
+  // otherwise it would write its older game over the newer one. A result stays on the
+  // screen: that game has been saved, and nothing here writes it any more.
+  useEffect(() => {
+    if (outcome) return;
+    return watchCurrent(() => {
+      if (!isCurrent({ setup, tree, hints })) onChangedElsewhere(loadCurrent());
+    });
+  });
+
   const hintSearch = useRef<AbortController | null>(null);
   useEffect(() => () => hintSearch.current?.abort(), []);
 
   function dropHint(): void {
     hintSearch.current?.abort();
     hintSearch.current = null;
-    setLookingForHint(false);
+    setSearch('none');
     setHint(null);
   }
 
   async function askForHint(): Promise<void> {
-    if (!learnersTurn || lookingForHint) return;
+    if (!learnersTurn || search !== 'none') return;
     goTo(live.id);
     if (hint) return; // It is on the board already.
     const controller = new AbortController();
     const { signal } = controller;
     hintSearch.current = controller;
-    setLookingForHint(true);
+    setSearch('begun');
+    // As a rule the hint is there at once. While the engine is still loading it is not.
+    const timer = window.setTimeout(() => {
+      if (!signal.aborted) setSearch('long');
+    }, HINT_WAIT);
     try {
       const move = await keeper.ask((engine) => hintMove(engine, live.fen, signal), signal);
       if (signal.aborted || !move) return;
-      setHint({ nodeId: live.id, from: move.slice(0, 2), to: move.slice(2, 4) });
+      setHint(hintFrom(move, live.id));
       setHints((count) => count + 1);
     } catch {
       if (!signal.aborted) show(t.play.hintFailed, 'error');
     } finally {
-      if (!signal.aborted) setLookingForHint(false);
+      window.clearTimeout(timer);
+      if (!signal.aborted) setSearch('none');
     }
   }
 
@@ -176,7 +218,9 @@ export function useComputerGame(initial: CurrentGame, keeper: EngineKeeper) {
     hints,
     /** The hint for the position on the board, if there is one. */
     hint: hint?.nodeId === game.currentId ? hint : null,
-    lookingForHint,
+    lookingForHint: search !== 'none',
+    /** The hint has been looked for so long that it should be said. */
+    hintTakesLong: search === 'long',
     /** The evaluation of the position on the board, when the bar is switched on. */
     score,
     learnersTurn,

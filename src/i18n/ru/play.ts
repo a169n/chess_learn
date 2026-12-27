@@ -35,8 +35,13 @@ export const play: typeof en = {
     yourMove: 'Ваш ход',
     check: 'Шах! Ваш ход',
     thinking: 'Компьютер думает…',
-    hint: (from, to) => `Подсказка: с\u00A0${from} на ${to}`,
-    earlier: 'Это одна из прошлых позиций',
+    lookingForHint: 'Ищем подсказку…',
+    hint: (from, to, piece) => {
+      const names = { r: 'ладью', b: 'слона', n: 'коня' };
+      const promotion = piece ? `, превращение в\u00A0${names[piece]}` : '';
+      return `Подсказка: с\u00A0${from} на ${to}${promotion}`;
+    },
+    earlier: 'Прошлая позиция',
     backToGame: 'Вернуться к\u00A0партии',
     failed: 'Компьютер не отвечает. Возможно, движок не загрузился.',
   },
@@ -67,7 +72,7 @@ export const play: typeof en = {
       mateLost: 'Компьютер поставил мат.',
       resignation: 'Вы сдались.',
       stalemate: 'Пат: ходить нечем, но король не под шахом.',
-      insufficient: 'Ни у\u00A0вас, ни у\u00A0компьютера не осталось фигур, чтобы поставить мат.',
+      insufficient: 'Ни у\u00A0вас, ни у\u00A0компьютера не хватает фигур, чтобы поставить мат.',
       threefold: 'Одна и\u00A0та же позиция повторилась трижды.',
       'fifty-move': 'Пятьдесят ходов подряд не было ни взятий, ни ходов пешками.',
     },

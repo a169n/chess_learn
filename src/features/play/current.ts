@@ -1,6 +1,7 @@
-// The game in progress, kept so that it survives a reload of the page.
+// The game in progress, kept so that it survives a reload of the page. Every tab of the
+// site reads the same one.
 import { readGame, writeGame, type CurrentGame } from './game';
-import { readText, writeText } from './store';
+import { readText, watchText, writeText } from './store';
 
 const KEY = 'cl.play.current';
 
@@ -10,6 +11,19 @@ export function loadCurrent(): CurrentGame | null {
 
 export function saveCurrent(game: CurrentGame): void {
   writeText(KEY, writeGame(game));
+}
+
+/** Whether this very game, with these moves, is the one that is kept. */
+export function isCurrent(game: CurrentGame): boolean {
+  return readText(KEY) === writeGame(game);
+}
+
+/**
+ * Calls the listener when another tab has changed the game in progress or removed it.
+ * Returns what ends that.
+ */
+export function watchCurrent(listener: () => void): () => void {
+  return watchText(KEY, listener);
 }
 
 /**

@@ -18,3 +18,13 @@ export function writeText(key: string, text: string | null): void {
     // It lasts until the page is closed, and no longer.
   }
 }
+
+/** Calls the listener when another tab writes or removes the text. Returns what ends that. */
+export function watchText(key: string, listener: () => void): () => void {
+  function onStorage(event: StorageEvent): void {
+    // Without a key when everything was removed at once.
+    if (event.key === key || event.key === null) listener();
+  }
+  window.addEventListener('storage', onStorage);
+  return () => window.removeEventListener('storage', onStorage);
+}
