@@ -27,12 +27,12 @@ export const lesson: Lesson = {
 
 Here the white bishop attacks the black rook. It does not attack the knight: the white pawn is in the way.
 
-An attack is a threat, not yet a capture. The other side still has one move to do something about it.`,
+An attack is a threat, not yet a capture. When your move attacks a piece, the other side has one move to do something about it.`,
         ru: `Фигура или пешка **нападает** на чужую, если может взять её следующим ходом. Про ту, на которую напали, говорят: она **под боем**.
 
 Здесь белый слон напал на чёрную ладью. А на коня он не нападает: мешает своя же пешка.
 
-Нападение — это угроза, но ещё не взятие. У соперника есть один ход, чтобы что-нибудь предпринять.`,
+Нападение — это угроза, но ещё не взятие. Вы напали — и у соперника есть один ход, чтобы что-нибудь предпринять.`,
       },
       // The pawn that is in the bishop's way stands two squares from the knight, so that
       // it does not attack the knight itself.
@@ -63,7 +63,7 @@ An attack is a threat, not yet a capture. The other side still has one move to d
       text: {
         en: `When one of your pieces is under attack, there are four ways to save it.
 
-Here the black bishop attacks the white knight. White can move the knight away, capture the bishop with the rook, **block** the diagonal by moving a pawn to d5, or **defend** the knight by moving a pawn to f3: then, if the bishop takes the knight, the pawn takes the bishop.
+Here the black bishop attacks the white knight. White can move the knight away, capture the bishop with the rook, **block** the diagonal by moving a pawn to d5, or **defend** the knight by moving a pawn to f3: then, if the bishop captures the knight, the pawn captures the bishop.
 
 A block works only against a bishop, a rook or a queen: a knight jumps over everything.`,
         ru: `Если ваша фигура или пешка попала под бой, спасти её можно четырьмя способами.
@@ -99,21 +99,21 @@ A block works only against a bishop, a rook or a queen: a knight jumps over ever
         {
           move: 'Ng4',
           text: {
-            en: 'The knight is under attack here too: the bishop on c8 takes it.',
+            en: 'The knight is under attack here too: the bishop on c8 captures it.',
             ru: 'Здесь конь тоже под боем: его возьмёт слон c8.',
           },
         },
         {
           move: 'Nxf7',
           text: {
-            en: 'The knight took a pawn, but the black king takes the knight.',
+            en: 'The knight captured a pawn, but the black king captures the knight.',
             ru: 'Конь взял пешку, но его самого возьмёт чёрный король.',
           },
         },
         {
           move: 'Nc6',
           text: {
-            en: 'The knight is under attack here too: the pawn on b7 takes it.',
+            en: 'The knight is under attack here too: the pawn on b7 captures it.',
             ru: 'Здесь конь тоже под боем: его возьмёт пешка b7.',
           },
         },
@@ -162,7 +162,7 @@ A block works only against a bishop, a rook or a queen: a knight jumps over ever
         ru: 'Какая чёрная фигура достаёт до поля, на котором стоит конь?',
       },
       success: {
-        en: 'The bishop took the knight for nothing, and the attack is gone together with the attacker.',
+        en: 'The bishop captured the knight for nothing, and the attack is gone together with the attacker.',
         ru: 'Слон взял коня даром: нет нападающего — нет и нападения.',
       },
     },
@@ -184,15 +184,22 @@ A block works only against a bishop, a rook or a queen: a knight jumps over ever
         {
           move: 'Qxg4',
           text: {
-            en: 'The queen took the bishop, but the black queen on d7 takes your queen in return.',
+            en: 'The queen captured the bishop, but the black queen on d7 captures your queen in return.',
             ru: 'Ферзь взял слона, но в ответ чёрный ферзь с d7 возьмёт вашего ферзя.',
           },
         },
         {
           move: 'Qe2',
           text: {
-            en: "The queen is still on the bishop's diagonal, and the bishop takes it.",
+            en: "The queen is still on the bishop's diagonal, and the bishop captures it.",
             ru: 'Ферзь остался на диагонали слона, и слон его возьмёт.',
+          },
+        },
+        {
+          move: 'Qf3',
+          text: {
+            en: 'The bishop captures the queen here too, and a bishop in return is far too little for a queen.',
+            ru: 'Слон возьмёт ферзя и здесь, а слон в ответ — слишком мало за ферзя.',
           },
         },
       ],
@@ -201,7 +208,7 @@ A block works only against a bishop, a rook or a queen: a knight jumps over ever
         ru: 'Между слоном и ферзём два поля. Какая ваша пешка может встать на одно из них?',
       },
       success: {
-        en: "The pawn cut the bishop's diagonal, and it is safe there: if the bishop takes it, the pawn on g2 takes the bishop.",
+        en: "The pawn cut the bishop's diagonal, and it is safe there: if the bishop captures it, the pawn on g2 captures the bishop.",
         ru: 'Пешка перекрыла слону диагональ, и ей самой ничто не грозит: если слон её возьмёт, его возьмёт пешка g2.',
       },
     },
@@ -220,21 +227,21 @@ A block works only against a bishop, a rook or a queen: a knight jumps over ever
         {
           move: 'Nc3',
           text: {
-            en: 'From c3 the knight does not defend the pawn, and the bishop takes it.',
+            en: 'From c3 the knight does not defend the pawn, and the bishop captures it.',
             ru: 'С поля c3 конь пешку не защищает, и слон её возьмёт.',
           },
         },
         {
           move: 'Ke3',
           text: {
-            en: 'The king is still one step too far away to defend the pawn, and the bishop takes it.',
+            en: 'The king is still one step too far away to defend the pawn, and the bishop captures it.',
             ru: 'Королю до пешки ещё один шаг, защитить её он не успевает, и слон её возьмёт.',
           },
         },
         {
           move: 'Nf4',
           text: {
-            en: 'The knight attacks the bishop, but the bishop gets away by taking the pawn.',
+            en: 'The knight attacks the bishop, but the bishop gets away by capturing the pawn.',
             ru: 'Конь напал на слона, но слон уйдёт из-под боя, взяв пешку.',
           },
         },
@@ -244,7 +251,7 @@ A block works only against a bishop, a rook or a queen: a knight jumps over ever
         ru: 'После вашего хода белые должны быть готовы взять на c4 в ответ. Вспомните, как берёт пешка.',
       },
       success: {
-        en: 'If the bishop takes the pawn on c4 now, your pawn on b3 takes the bishop, and Black will not give up a bishop for a pawn.',
+        en: 'If the bishop captures the pawn on c4 now, your pawn on b3 captures the bishop, and Black will not give up a bishop for a pawn.',
         ru: 'Если слон теперь возьмёт пешку c4, его возьмёт ваша пешка b3, а отдавать слона за пешку чёрным невыгодно.',
       },
     },
@@ -252,12 +259,12 @@ A block works only against a bishop, a rook or a queen: a knight jumps over ever
       type: 'explain',
       title: { en: 'When defending is not enough', ru: 'Когда защиты мало' },
       text: {
-        en: `A defended piece is not always safe. Here the black knight attacks the white queen, and the rook defends it. If the knight takes the queen, the rook takes the knight, but White has lost a queen for a knight.
+        en: `A defended piece is not always safe. Here the black knight attacks the white queen, and the rook defends the queen. If the knight captures the queen, the rook captures the knight, but White has lost a queen for a knight.
 
-The pieces are not worth the same: the queen is worth more than a rook, a bishop or a knight, and a pawn is worth least of all. When the attacker is worth less than your piece, defending does not help: move away, capture the attacker or block.`,
+A queen is worth more than a rook, a bishop or a knight, and a pawn is worth least of all. When the attacker is worth less than your piece, defending is not enough: move away, capture the attacker or block.`,
         ru: `Защищённая фигура не всегда в безопасности. Здесь чёрный конь напал на белого ферзя, а ладья ферзя защищает. Если конь возьмёт ферзя, ладья возьмёт коня. Но белые лишились ферзя, а взамен получили всего лишь коня.
 
-Ценность у фигур разная: ферзь дороже ладьи, слона и коня, а пешка дешевле всех. Если тот, кто напал, дешевле вашей фигуры, защита не спасает. Уходите, берите нападающего или закрывайтесь.`,
+Ценность у фигур разная: ферзь дороже ладьи, слона и коня, а пешка дешевле всех. Если тот, кто напал, дешевле вашей фигуры, одной защиты мало. Уходите, берите нападающего или закрывайтесь.`,
       },
       board: {
         fen: '8/8/8/5n2/3Q4/8/8/3R4',
@@ -304,21 +311,21 @@ The pieces are not worth the same: the queen is worth more than a rook, a bishop
         {
           move: 'Rxa7',
           text: {
-            en: 'The rook won a pawn, but now the pawn on g6 takes your queen, and a pawn in return is far too little for a queen.',
+            en: 'The rook won a pawn, but now the pawn on g6 captures your queen, and a pawn in return is far too little for a queen.',
             ru: 'Ладья выиграла пешку, но теперь пешка g6 возьмёт вашего ферзя, а пешка в ответ — слишком мало за ферзя.',
           },
         },
         {
           move: 'Qxg6+',
           text: {
-            en: 'The queen took the pawn that attacked it, but that pawn was defended, and another pawn takes the queen.',
+            en: 'The queen captured the pawn that attacked it, but that pawn was defended, and another pawn captures the queen.',
             ru: 'Ферзь взял напавшую на него пешку, но она была защищена, и ферзя возьмёт другая пешка.',
           },
         },
         {
           move: 'Qh6',
           text: {
-            en: 'The queen got away, but look what else it attacked: it could have taken a knight for nothing.',
+            en: 'The queen got away, but look what else it attacked: it could have captured a knight for nothing.',
             ru: 'Ферзь ушёл из-под боя, но посмотрите, на что ещё он нападал: можно было взять коня даром.',
           },
         },
@@ -328,7 +335,7 @@ The pieces are not worth the same: the queen is worth more than a rook, a bishop
         ru: 'Одна из ваших фигур под боем. Может ли она уйти и заодно что-нибудь выиграть?',
       },
       success: {
-        en: 'The pawn on g6 attacked the queen, and the queen moved away by taking the knight, which nothing defended.',
+        en: 'The pawn on g6 attacked the queen, and the queen moved away by capturing the knight, which nothing defended.',
         ru: 'Пешка g6 напала на ферзя, и ферзь ушёл из-под боя, взяв коня, которого никто не защищал.',
       },
     },
