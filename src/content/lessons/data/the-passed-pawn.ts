@@ -235,7 +235,7 @@ Here the king is outside the marked square. With White to move, the pawn runs aw
       text: {
         en: `What if there is no passed pawn? Sometimes a **breakthrough** makes one: you give up pawns to pull the enemy pawns out of the way.
 
-White plays b6. After cxb6 comes a6, and after bxa6 the c-pawn is free to run: c6. After axb6 comes c6, and after bxc6 the a-pawn is free to run: a6.
+White plays b6. If Black answers cxb6, White plays a6, and after bxa6 the c-pawn is free to run: c6. If Black answers axb6, White plays c6, and after bxc6 the a-pawn is free to run: a6.
 
 Two pawns are gone, but the third becomes a queen if the black king is too far away to catch it.`,
         ru: `А если проходной пешки нет? Иногда её создаёт **прорыв**: вы отдаёте пешки, чтобы увести чужие пешки с дороги.

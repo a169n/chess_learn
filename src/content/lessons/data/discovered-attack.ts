@@ -24,7 +24,7 @@ export const lesson: Lesson = {
       text: {
         en: `The white bishop stood on the marked square, e3, in front of its own rook. Now it has moved to g5 and opened the file, and the rook on e1 attacks the black queen. This is a **discovered attack**: one piece moves away, and the piece behind it attacks.
 
-The bishop has not moved for nothing: from g5 it attacks the rook on d8. Black has one move against two threats.`,
+The bishop makes a threat too: from g5 it attacks the rook on d8. Black has one move against two threats.`,
         ru: `Белый слон стоял на отмеченном поле e3, перед своей ладьёй. Теперь он ушёл на g5 и открыл вертикаль, и ладья e1 напала на чёрного ферзя. Это **вскрытое нападение**: одна фигура уходит, а нападает та, что стояла за ней.
 
 И сам слон ушёл не просто так: с g5 он напал на ладью d8. Угрозы две, а ход у чёрных один.`,
@@ -44,12 +44,12 @@ The bishop has not moved for nothing: from g5 it attacks the rook on d8. Black h
       // the way, and the rook on e1 behind the other bishop does not look at the queen.
       board: { fen: 'r5k1/pp1q1ppp/4p3/8/3N2P1/4B2B/PP3P2/3RR1K1' },
       prompt: {
-        en: 'One white piece stands between the black queen and a white piece that would attack her. Select the piece that has to move away.',
+        en: 'One white piece stands between the black queen and another white piece that would attack the queen. Select the piece that has to move away.',
         ru: 'Одна белая фигура закрывает линию, по которой другая белая фигура напала бы на чёрного ферзя. Отметьте ту, которой нужно уйти.',
       },
       answer: ['d4'],
       hint: {
-        en: 'Start from the queen and follow her lines until you meet a white piece. What stands behind it?',
+        en: 'Start from the queen and follow its lines until you meet a white piece. What stands behind it?',
         ru: 'Идите от ферзя по его линиям, пока не встретите белую фигуру. Кто стоит за ней?',
       },
       success: {
@@ -115,7 +115,7 @@ The bishop has not moved for nothing: from g5 it attacks the rook on d8. Black h
         {
           move: 'Nf6+',
           text: {
-            en: 'This also forks the king and the queen, but the pawn on g7 captures the knight, and after the captures on a8 you have only a rook for two pieces.',
+            en: 'This also forks the king and the queen, but the pawn on g7 captures the knight, and after the captures on a8 you have only a rook for a knight and a bishop.',
             ru: 'Это ещё и вилка на короля и ферзя, но пешка g7 возьмёт коня, и после размена на a8 у вас будет только ладья за две фигуры.',
           },
         },

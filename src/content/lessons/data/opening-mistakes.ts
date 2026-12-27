@@ -71,7 +71,7 @@ If Black misses the threat, the queen captures on f7. The bishop defends the que
         ru: 'Две ваши фигуры нападают на одну и ту же пешку рядом с чёрным королём.',
       },
       success: {
-        en: 'The bishop defends the queen on f7, so the king cannot capture it, and every square around the king is occupied or attacked.',
+        en: 'The queen and the bishop worked together on f7: the king cannot capture a defended queen, and every other square around it is occupied or attacked.',
         ru: 'Слон защищает ферзя на f7, поэтому взять его король не может, а все поля вокруг короля заняты или находятся под боем.',
       },
     },
@@ -220,7 +220,7 @@ The f-pawn is to blame. It stands next to the king, and its move opens a diagona
       // two pawns up for the knight.
       board: { fen: 'rnbqkbnr/1ppp2pp/p7/4p3/2B1P3/8/PPPP1PPP/RNBQK2R w KQkq - 0 5' },
       prompt: {
-        en: 'Black defended the pawn on e5 with the f-pawn, and you gave up a knight to draw the f-pawn away. Now the diagonal to the black king is open. Win a rook.',
+        en: 'Black defended the pawn on e5 with the f-pawn, and you gave up a knight to lure the f-pawn away. Now the diagonal to the black king is open. Win a rook.',
         ru: 'Чёрные защитили пешку e5 ходом f6, и вы отдали коня, чтобы увести пешку с f6. Теперь диагональ к чёрному королю открыта. Выиграйте ладью.',
       },
       moves: ['Qh5+', 'g6', 'Qxe5+', 'Qe7', 'Qxh8'],

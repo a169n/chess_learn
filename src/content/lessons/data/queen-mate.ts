@@ -23,7 +23,7 @@ export const lesson: Lesson = {
       type: 'explain',
       title: { en: 'The plan', ru: 'План' },
       text: {
-        en: `Played with care, a king and a queen win against a lone king. But the queen cannot give mate alone: your king has to help. And mate is possible only on the edge, where the enemy king has fewer squares.
+        en: `If you play with care, a king and a queen always win against a lone king. But the queen cannot give mate alone: your king has to help. And mate is possible only on the edge, where the enemy king has fewer squares.
 
 The plan: shut the king in with the queen and drive it to the edge, bring your own king, give mate.
 
@@ -168,7 +168,7 @@ From there the queen takes away most of the squares around the king, and the kin
       text: {
         en: `Be careful: this is where wins are thrown away. When the king is in the corner, a queen a knight's move away takes every square from it. Here the king on a8 has no move and is not in check. That is stalemate: a draw.
 
-So once the king cannot leave the edge, the queen has done its work. Leave it where it is and bring your king. Do the same whenever the queen cannot make the box any smaller.`,
+So once the king cannot leave the edge, the queen has done its work. Leave the queen where it is and bring your king. Do the same whenever the queen cannot make the box any smaller.`,
         ru: `Теперь осторожно: именно здесь упускают победу. Когда король стоит в углу, ферзь на расстоянии хода коня отнимает у него все поля. Здесь королю на a8 ходить некуда, а шаха нет. Это пат — ничья.
 
 Поэтому, когда король уже не может уйти с края доски, ферзь своё дело сделал. Оставьте его на месте и подводите своего короля. Так же поступайте всякий раз, когда ферзём короля больше не потеснить.`,

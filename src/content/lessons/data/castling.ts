@@ -21,7 +21,7 @@ export const lesson: Lesson = {
       text: {
         en: `**Castling** is a special move: the only one in which two of your pieces move at once. The king goes two squares towards a rook, and that rook jumps over the king and lands right next to it.
 
-Here the king goes to g1 (the arrow) and the rook lands on f1 (the marked square). With the nearer rook it is called **short castling**, with the farther one **long castling**.`,
+Here the king goes to g1 (the arrow) and the rook lands on f1 (the marked square). With the nearer rook it is called **short castling**, with the one further away **long castling**.`,
         ru: `**Рокировка** — особый ход: единственный, в котором участвуют сразу две ваши фигуры. Король идёт на два поля в сторону ладьи, а та перепрыгивает через короля и встаёт рядом с ним.
 
 Здесь король идёт на g1 (стрелка), а ладья встаёт на f1 (отмеченное поле). Рокировку с той ладьёй, что стоит ближе к королю, называют **короткой**, с дальней ладьёй — **длинной**.`,
@@ -163,7 +163,7 @@ No piece stands between the king and that rook, neither yours nor your opponent'
       ],
       answer: 3,
       explain: {
-        en: 'Neither way. The rook on h1 has moved, so short castling is lost for the rest of the game, even though the rook came back. Long castling is only blocked for now: the knight, the bishop and the queen stand in the way, but they can still move off.',
+        en: 'Neither way. The rook on h1 has moved, so short castling is lost for the rest of the game, even though the rook came back. Long castling is only blocked for now: the knight, the bishop and the queen stand in the way, but they can still move away.',
         ru: 'Ни в какую. Ладья h1 уже ходила, поэтому короткая рокировка потеряна до конца партии, хотя ладья и вернулась. Длинной рокировке пока мешают конь, слон и ферзь, но они ещё могут уйти и освободить поля между королём и ладьёй.',
       },
     },

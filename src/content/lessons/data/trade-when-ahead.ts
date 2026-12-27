@@ -26,7 +26,7 @@ export const lesson: Lesson = {
 
 A lead in pieces or pawns is called a **material advantage**. With every equal trade of pieces it usually counts for more.
 
-Here White has four pieces against three, not counting the kings. After three trades White will have a knight and pawns, and Black only pawns. The queens face each other, so White can begin at once.`,
+Here White has four pieces against three, not counting kings and pawns. After three trades White will have a knight and pawns, and Black only pawns. The queens face each other, so White can begin at once.`,
         ru: `Вы выиграли фигуру. Как довести партию до победы? Самый надёжный способ — размены: меняйте ферзя на ферзя, ладью на ладью.
 
 Лишние фигуры или пешки — это **материальный перевес**. С каждым равноценным разменом фигур он обычно становится ощутимее.
@@ -53,7 +53,7 @@ Here White has four pieces against three, not counting the kings. After three tr
         {
           move: 'f3',
           text: {
-            en: 'The queens stay on the board, and after Qxh2+ your king has to flee into the open: the trade is safer.',
+            en: 'The queens stay on the board, and after Qxh2+ your king has to run into the open: the trade is safer.',
             ru: 'Ферзи остались на доске, и после Ф:h2+ вашему королю придётся бежать из укрытия: размен надёжнее.',
           },
         },
@@ -77,7 +77,7 @@ Here White has four pieces against three, not counting the kings. After three tr
         ru: 'Обе угрозы создаёт одна чёрная фигура. Но и ваш ферзь на неё нападает.',
       },
       success: {
-        en: "Queen for queen: Black's rook will take back on h5, but both threats are gone and you are still a rook up.",
+        en: "Queen for queen: Black's rook will capture on h5 in return, but both threats are gone and you are still a rook up.",
         ru: 'Ферзь за ферзя: чёрная ладья возьмёт на h5, но обеих угроз больше нет, а лишняя ладья осталась у вас.',
       },
     },
@@ -95,7 +95,7 @@ Here White has four pieces against three, not counting the kings. After three tr
       ],
       answer: 2,
       explain: {
-        en: 'One white rook against nothing. Before the trades it was three pieces against two, and Black could still fight. Now only the king is left to face the extra rook: it will win pawns, and you already know the mate with king and rook.',
+        en: 'One white rook against nothing. Before the trades it was three pieces against two, and Black could still fight. Now only the king is left to face the extra rook: the rook will win pawns, and you already know the mate with king and rook.',
         ru: 'У белых останется ладья, у чёрных — ничего. До разменов было три фигуры против двух, и чёрные ещё могли бороться. Теперь против лишней ладьи остался один король: она соберёт пешки, а ставить мат королём и ладьёй вы уже умеете.',
       },
     },
@@ -201,7 +201,7 @@ So before every trade, ask yourself what will be left on the board.`,
         {
           move: 'Kg3',
           text: {
-            en: 'Black captures on g4, you take back, and there is no pawn left: a draw.',
+            en: 'Black captures on g4, you capture in return, and there is no pawn left: a draw.',
             ru: 'Чёрные возьмут на g4, вы возьмёте в ответ — и пешек больше нет: ничья.',
           },
         },
