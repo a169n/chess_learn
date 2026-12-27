@@ -57,7 +57,7 @@ The white knight stood on e4, the marked square, in front of its rook, and has j
       type: 'explain',
       title: { en: 'Only the king can answer', ru: 'Отвечать можно только королём' },
       text: {
-        en: `A check can be met in three ways: capture the checking piece, block the check, or move the king.
+        en: `A check can be answered in three ways: capture the checking piece, block the check, or move the king.
 
 Here the first two fail. If the pawn on a7 captured the bishop, the rook would still give check. If the knight went to d7, it would block the rook but not the bishop.
 
@@ -203,7 +203,7 @@ So only a king move answers a double check, here to a marked square. If the king
         ru: 'Начните с двойного шаха: у короля останется одно поле. Потом ищите мат.',
       },
       success: {
-        en: 'The double check did not let the pawn on a6 capture the bishop, so the king had to go to f8, and the rook, protected by the bishop, gave checkmate on e8.',
+        en: 'The double check did not let the pawn on a6 capture the bishop, so the king had to go to f8, and the rook, defended by the bishop, gave checkmate on e8.',
         ru: 'Из-за двойного шаха пешка a6 не могла взять слона, королю пришлось уйти на f8, и ладья под защитой слона поставила мат на e8.',
       },
     },
