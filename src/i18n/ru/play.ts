@@ -8,7 +8,7 @@ export const play: typeof en = {
     level: 'Уровень',
     newcomer: 'Только учитесь играть? Начните с\u00A0первого уровня.',
     rating: (rating) => `рейтинг ~${rating}`,
-    ratingNote: 'Чем выше рейтинг, тем сильнее играет компьютер.',
+    ratingNote: 'Чем выше рейтинг, тем сильнее компьютер.',
     color: 'Ваш цвет',
     white: 'Белые',
     black: 'Чёрные',

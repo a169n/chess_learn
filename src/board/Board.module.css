@@ -177,7 +177,7 @@
    phone they are 10 to 11px, and never less than 8px: smaller letters cannot be read. */
 .coords {
   font-size: 11px;
-  font-size: max(8px, min(11px, 2.9cqw), 2.3cqw);
+  font-size: max(8px, min(11px, 2.8cqw), 2.3cqw);
   font-weight: 650;
   line-height: 1;
 }

@@ -20,6 +20,9 @@ export default defineConfig({
   use: {
     baseURL,
     trace: 'off',
+    // Letters as wide as an ordinary Linux browser draws them. Without it a machine whose
+    // fonts are not hinted passes where the letters just fit, and CI fails.
+    launchOptions: { args: ['--font-render-hinting=full'] },
   },
   projects: [
     {
