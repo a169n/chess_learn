@@ -27,7 +27,7 @@ export const lesson: Lesson = {
 The pawn is the measure: it is worth 1 point. A knight is worth 3 points, a bishop 3 as well, a rook 5 and a queen 9. On the board they stand in this order, from left to right.
 
 The king, at the end of the row, has no price: if it is checkmated the game is lost, so it is never given up for anything.`,
-        ru: `Одни фигуры сильнее, другие слабее. Чтобы их сравнивать, шахматисты считают в очках. **Ценность** фигуры — это число очков, которое она стоит.
+        ru: `Одни фигуры сильнее, другие слабее. Чтобы их сравнивать, шахматисты считают в очках. **Ценность** фигуры или пешки — это число очков, которое она стоит.
 
 Меркой служит пешка: она стоит 1 очко. Конь стоит 3 очка, слон — тоже 3, ладья — 5, ферзь — 9. На доске они стоят в этом порядке, слева направо.
 
@@ -50,7 +50,7 @@ The king, at the end of the row, has no price: if it is checkmated the game is l
         ru: 'Вспомните ценность: пешка — 1, конь и слон — по 3, ладья — 5.',
       },
       success: {
-        en: 'The rook is worth 5 points, more than the bishop (3), the knight (3) or the pawn (1), so it is the best of the four to take.',
+        en: 'The rook is worth 5 points, more than the bishop (3), the knight (3) or the pawn (1), so it is the best of the four to capture.',
         ru: 'Ладья стоит 5 очков — больше, чем слон (3), конь (3) или пешка (1), поэтому из четырёх взятий это самое выгодное.',
       },
     },
@@ -75,16 +75,16 @@ The king, at the end of the row, has no price: if it is checkmated the game is l
       type: 'explain',
       title: { en: 'Trades', ru: 'Размен' },
       text: {
-        en: `When you capture a defended piece, your own piece is captured in return. Such a swap is called a **trade**.
+        en: `When you capture a defended piece, your opponent can capture your piece in return. Such a swap is called a **trade**.
 
-Before every capture, count: what do I get, and what do I give? Here the bishop takes the knight and the pawn takes the bishop. White gets 3 points and gives 3. That is an equal trade: nobody gains.
+Before every capture, count: what do I get, and what do I give? Here the bishop captures the knight and the pawn captures the bishop. White gets 3 points and gives 3. That is an equal trade: nobody gains.
 
-If you get more than you give, the trade is good for you. If you give more than you get, it is bad.`,
-        ru: `Если взять защищённую фигуру, вашу фигуру возьмут в ответ. Такой обмен называется **разменом**.
+If you get more than you give, the trade is usually good for you. If you give more than you get, it is usually bad.`,
+        ru: `Если вы берёте защищённую фигуру или пешку, соперник может взять в ответ. Такой обмен называется **разменом**.
 
 Перед каждым взятием считайте: что я получаю и что отдаю? Здесь слон берёт коня, а пешка берёт слона. Белые получают 3 очка и отдают 3. Это равноценный размен: никто ничего не выиграл.
 
-Если вы получаете больше, чем отдаёте, размен вам выгоден. Если отдаёте больше, чем получаете, — невыгоден.`,
+Если вы получаете больше, чем отдаёте, размен обычно выгоден. Если отдаёте больше, чем получаете, — обычно невыгоден.`,
       },
       board: {
         fen: '8/8/3p4/4n3/8/8/1B6/8',
@@ -104,7 +104,7 @@ If you get more than you give, the trade is good for you. If you give more than 
         ],
       },
       prompt: {
-        en: 'The white rook takes the knight, and the black pawn takes the rook. Count the points. What kind of trade is this for White?',
+        en: 'The white rook captures the knight, and the black pawn captures the rook. Count the points. What kind of trade is this for White?',
         ru: 'Белая ладья берёт коня, а чёрная пешка берёт ладью. Подсчитайте очки. Какой это размен для белых?',
       },
       options: [
@@ -125,16 +125,16 @@ If you get more than you give, the trade is good for you. If you give more than 
       // defended by a pawn as well.
       board: { fen: '7k/1p6/2r1p3/2p2n2/1b6/6N1/6BP/1R4K1' },
       prompt: {
-        en: 'White can capture three black pieces. Each of them is defended by a pawn. Select every piece that White can take without losing points.',
+        en: 'White can capture three black pieces. Each of them is defended by a pawn. Select every piece that White can capture without losing points.',
         ru: 'Белые могут взять три чёрные фигуры. Каждую из них защищает пешка. Отметьте все фигуры, которые можно взять, не теряя очков.',
       },
       answer: ['c6', 'f5'],
       hint: {
-        en: 'Whatever makes the capture will be taken back. Compare it with the piece it takes.',
+        en: 'The piece that captures will be captured in return. Compare it with the piece it captures.',
         ru: 'Фигуру, которая возьмёт, возьмут в ответ. Сравните её с той, которую она берёт.',
       },
       success: {
-        en: 'The bishop takes a rook, 5 points for 3, and the knight makes an equal trade, 3 for 3, but the rook would give 5 points for a bishop worth 3.',
+        en: 'The bishop captures a rook, 5 points for 3, and the knight makes an equal trade, 3 for 3, but the rook would give 5 points for a bishop worth 3.',
         ru: 'Слон берёт ладью — это 5 очков за 3, конь за коня — равноценный размен, а вот ладья отдала бы 5 очков за слона, который стоит 3.',
       },
     },
@@ -162,7 +162,7 @@ If you get more than you give, the trade is good for you. If you give more than 
         ru: 'Одна из чёрных фигур попала под бой белой фигуры, которая стоит дешевле.',
       },
       success: {
-        en: 'The knight took the rook, and even when the pawn takes the knight you have won 5 points for 3.',
+        en: 'The knight captured the rook, and even when the pawn captures the knight you have won 5 points for 3.',
         ru: 'Конь взял ладью, и даже когда пешка возьмёт коня, вы получите 5 очков за 3.',
       },
     },
@@ -180,7 +180,7 @@ If you get more than you give, the trade is good for you. If you give more than 
       ],
       answer: 1,
       explain: {
-        en: 'Move the rook away. If the bishop takes the rook and the pawn takes the bishop, White gets 3 points and gives 5. A defence does not help when the attacker is worth less than the piece it attacks.',
+        en: 'Move the rook away. If the bishop captures the rook and the pawn captures the bishop, White gets 3 points and gives 5. A defence does not help when the attacker is worth less than the piece it attacks.',
         ru: 'Увести ладью. Если слон возьмёт ладью, а пешка возьмёт слона, белые получат 3 очка, а отдадут 5. Защита не спасает, когда нападающая фигура дешевле той, на которую она напала.',
       },
     },
@@ -190,7 +190,7 @@ If you get more than you give, the trade is good for you. If you give more than 
       // Black is two points up before the capture and level after it.
       board: { fen: '6k1/4qppp/2p1p3/3n4/4P3/8/PP3PPP/3Q2K1 w - - 0 1' },
       prompt: {
-        en: 'The knight on d5 is defended, and you can take it in two ways. Take it so that you win points.',
+        en: 'The knight on d5 is defended, and you can capture it in two ways. Capture it so that you win points.',
         ru: 'Конь на d5 защищён, а взять его можно двумя способами. Возьмите его так, чтобы выиграть очки.',
       },
       accept: ['exd5'],
@@ -198,17 +198,17 @@ If you get more than you give, the trade is good for you. If you give more than 
         {
           move: 'Qxd5',
           text: {
-            en: 'The knight was defended by pawns: one of them takes your queen, and you have given 9 points for 3.',
+            en: 'The knight was defended by pawns: one of them captures your queen, and you have given 9 points for 3.',
             ru: 'Коня защищали пешки: одна из них возьмёт ферзя, и вы отдадите 9 очков за 3.',
           },
         },
       ],
       hint: {
-        en: 'Whatever takes the knight will be taken back. Which of your two attackers is worth less?',
+        en: 'Whatever captures the knight will be captured in return. Which of your two attackers is worth less?',
         ru: 'То, чем вы возьмёте коня, возьмут в ответ. Что из двух стоит дешевле?',
       },
       success: {
-        en: 'The pawn was your cheapest attacker: when a black pawn takes it back, you have won 3 points for 1.',
+        en: 'The pawn was your cheapest attacker: when a black pawn captures it in return, you have won 3 points for 1.',
         ru: 'Пешка — самое дешёвое, чем можно было взять: когда её возьмут в ответ, вы получите 3 очка за 1.',
       },
     },
@@ -226,7 +226,7 @@ If you get more than you give, the trade is good for you. If you give more than 
         {
           move: 'Qxe6',
           text: {
-            en: 'The rook is defended by the pawn on f7, which takes your queen: you give 9 points for 5.',
+            en: 'The rook is defended by the pawn on f7, which captures your queen: you give 9 points for 5.',
             ru: 'Ладью защищает пешка на f7: она возьмёт ферзя, и вы отдадите 9 очков за 5.',
           },
         },
@@ -247,10 +247,10 @@ If you get more than you give, the trade is good for you. If you give more than 
       ],
       hint: {
         en: 'For each capture, ask: is that piece defended? If it is, count what you get and what you give.',
-        ru: 'О каждом взятии спросите себя: защищена ли эта фигура? Если да, подсчитайте, что вы получаете и что отдаёте.',
+        ru: 'О каждом взятии спросите себя: защищена ли эта фигура или пешка? Если да, подсчитайте, что вы получаете и что отдаёте.',
       },
       success: {
-        en: 'The knight on h5 was not defended, so the bishop won 3 points for nothing, while every other capture gave more than it got.',
+        en: 'The knight on h5 was undefended, so the bishop won 3 points for nothing, while every other capture gave more than it got.',
         ru: 'Конь на h5 не был защищён, и слон выиграл 3 очка даром, а при любом другом взятии белые отдавали больше, чем получали.',
       },
     },
