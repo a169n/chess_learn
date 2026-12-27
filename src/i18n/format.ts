@@ -13,6 +13,11 @@ const KAZAKH_MONTHS = [
   ...['шіл.', 'там.', 'қыр.', 'қаз.', 'қар.', 'жел.'],
 ];
 
+const KAZAKH_WHOLE_MONTHS = [
+  ...['қаңтар', 'ақпан', 'наурыз', 'сәуір', 'мамыр', 'маусым'],
+  ...['шілде', 'тамыз', 'қыркүйек', 'қазан', 'қараша', 'желтоқсан'],
+];
+
 /** What of a moment is written besides the day and the month. */
 export interface DateParts {
   year?: boolean;
@@ -32,6 +37,13 @@ export function dateText(date: Date, lang: Lang, { year, time }: DateParts = {})
     ...(year && { year: 'numeric' }),
     ...(time && { hour: '2-digit', minute: '2-digit' }),
   });
+}
+
+/** A month with its year: 'December 2026', «декабрь 2026», «2026 ж. желтоқсан». */
+export function monthText(date: Date, lang: Lang): string {
+  const year = date.getFullYear();
+  if (lang === 'kk') return `${year} ж. ${KAZAKH_WHOLE_MONTHS[date.getMonth()]}`;
+  return `${date.toLocaleString(LOCALE[lang], { month: 'long' })} ${year}`;
 }
 
 /** A number: '98.6', «98,6». */

@@ -28,16 +28,20 @@ function afterReply(
   line: MoveResult[],
 ): Fact | null {
   const [reply, answer] = line;
-  // A reply that the best move allows as well is no fault of this one.
-  if (!reply || !answer || reply.uci === expected[1]?.uci) return null;
+  if (!reply || !answer) return null;
+  // A reply that the best move allows as well is no fault of this one, unless it is an attack
+  // only here.
+  const [best, inBest] = expected;
+  const isSame = reply.uci === inBest?.uci;
   const king = kingSquare(reply.fen, move.color);
 
-  if (reply.isCheck && king && move.piece !== 'k') {
+  if (!isSame && reply.isCheck && king && move.piece !== 'k') {
     const line = between(reply.to, king);
     const opened = line?.includes(move.from) && attacks(reply.fen, reply.to, king);
     if (opened) return { kind: 'opens-king', after: reply.san };
   }
   if (
+    !isSame &&
     reply.isCheck &&
     // A king that takes back a queen has not been driven out.
     !reply.isCapture &&
@@ -52,7 +56,13 @@ function afterReply(
   }
   if (!reply.isCapture && !answer.isCapture && !reply.isCheck && answer.piece !== 'k') {
     const { from: square, piece } = answer;
+    // The same piece after the best move.
+    const stoodOn = square === move.to ? move.from : square;
+    const stands = stoodOn === best.from ? best.to : stoodOn;
+    const isHitAnyway =
+      isSame && attacks(inBest.fen, inBest.to, stands) && threatTo(inBest.fen, stands) >= 1;
     const isHit =
+      !isHitAnyway &&
       attacks(reply.fen, reply.to, square) &&
       threatTo(reply.fen, square) >= 1 &&
       threatTo(move.fen, square) < 1;
@@ -65,7 +75,7 @@ function afterReply(
       return { kind: 'loses-time', piece, square, after: reply.san };
     }
   }
-  const pinned = pinnedBy(reply.fen, reply.to);
+  const pinned = isSame ? null : pinnedBy(reply.fen, reply.to);
   const isFixed = pinned && !attacks(reply.fen, pinned.square, reply.to) && !reply.isCapture;
   if (isFixed && PIECE_VALUE[pinned.type] >= 3) {
     return { kind: 'gets-pinned', piece: pinned.type, square: pinned.square, after: reply.san };

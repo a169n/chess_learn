@@ -189,8 +189,9 @@
     line-height: 1.15;
   }
 
-  .buttons svg,
-  .after svg {
+  /* The box of the picture as a whole: the gap after it goes with it. */
+  .buttons > * > [aria-hidden='true'],
+  .after > * > [aria-hidden='true'] {
     display: none;
   }
 }

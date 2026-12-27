@@ -268,7 +268,7 @@ test.describe('header and footer', () => {
     await page.goto('./en/');
     const header = page.getByRole('banner');
 
-    await expect(header.getByRole('link', { name: 'Chess Learn' })).toHaveAttribute(
+    await expect(header.getByRole('link', { name: 'Tai Chess' })).toHaveAttribute(
       'href',
       '/chess_learn/en/',
     );
@@ -462,15 +462,60 @@ test.describe('assets under the base path', () => {
     expect(elsewhere).toEqual([]);
   });
 
-  test('the favicon is served', async ({ page, request }) => {
-    await page.goto('./en/');
-    const href = await page.locator('link[rel="icon"]').getAttribute('href');
-    expect(href).toMatch(/^\/chess_learn\//);
-
-    const icon = await request.get(href!);
-    expect(icon.status()).toBe(200);
-    expect(icon.headers()['content-type']).toContain('image/svg+xml');
+  test('the icons are served, for a tab and for the screen of a phone', async ({
+    page,
+    request,
+  }) => {
+    for (const path of ['./en/', './no/such/page/']) {
+      await page.goto(path);
+      for (const [link, type] of [
+        ['link[rel="icon"][type="image/svg+xml"]', /image\/svg\+xml/],
+        ['link[rel="icon"][sizes="32x32"]', /icon/],
+        ['link[rel="apple-touch-icon"]', /image\/png/],
+      ] as const) {
+        const href = await page.locator(link).getAttribute('href');
+        expect(href).toMatch(/^\/chess_learn\//);
+        const icon = await request.get(href!);
+        expect(icon.status(), href!).toBe(200);
+        expect(icon.headers()['content-type']).toMatch(type);
+      }
+    }
   });
+
+  for (const [lang, name, short] of [
+    ['en', 'Tai Chess', 'Tai'],
+    ['ru', 'Тай Шахмат', 'Тай'],
+    ['kk', 'Тай Шахмат', 'Тай'],
+  ]) {
+    test(`the site can be put on the screen of a phone (${lang})`, async ({ page, request }) => {
+      await page.goto(`./${lang}/puzzles/`);
+      await expect(page).toHaveTitle(new RegExp(` · ${name}$`));
+      await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute(
+        'content',
+        short!,
+      );
+      const href = await page.locator('link[rel="manifest"]').getAttribute('href');
+      const manifest = await (await request.get(href!)).json();
+      expect(manifest).toMatchObject({
+        name,
+        short_name: short,
+        lang,
+        start_url: `/chess_learn/${lang}/`,
+        scope: '/chess_learn/',
+        display: 'standalone',
+      });
+      const theme = await page.locator('meta[name="theme-color"]').getAttribute('content');
+      expect(manifest.theme_color).toBe(theme);
+      expect(manifest.icons.map(({ purpose }: { purpose: string }) => purpose)).toContain(
+        'maskable',
+      );
+      for (const { src, sizes } of manifest.icons as { src: string; sizes: string }[]) {
+        const bytes = await (await request.get(src)).body();
+        // The width and the height stand at the start of every PNG file.
+        expect(`${bytes.readUInt32BE(16)}x${bytes.readUInt32BE(20)}`).toBe(sizes);
+      }
+    });
+  }
 });
 
 const PAGES = ['./en/', './ru/', './kk/', './en/dev/ui/', './ru/dev/ui/', './no/such/page/'];
@@ -528,7 +573,7 @@ test.describe('layout', () => {
       await page.goto('./ru/');
       const header = page.getByRole('banner');
 
-      await expect(header.getByRole('link', { name: 'Chess Learn' })).toBeInViewport();
+      await expect(header.getByRole('link', { name: 'Тай Шахмат' })).toBeInViewport();
       await expect(header.locator('summary')).toBeInViewport({ ratio: 1 });
       await expect(header.getByRole('link', { name: 'Настройки' })).toBeInViewport();
       for (const name of ['Уроки', 'Задачи', 'Игра', 'Разбор', 'Анализ']) {

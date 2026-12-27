@@ -1,5 +1,5 @@
 ---
-// The quiet line at the bottom of every page: the promise, the about page, the source code.
+// The quiet line at the bottom of every page: the name of the site, the promise, the about page, the source code.
 import { ExternalLink } from 'lucide-react';
 import { getDict } from '@/i18n';
 import type { Lang } from '@/i18n/config';
@@ -15,7 +15,9 @@ const t = getDict(lang).common;
 ---
 
 <footer class="footer">
-  <p class="promise">{t.footer.promise}</p>
+  <p>
+    <span class="site">{t.siteName}.</span> {t.footer.promise}
+  </p>
   <ul class="links" role="list">
     <li>
       <a href={localePath(lang, 'about')}>{t.nav.about}</a>
@@ -44,6 +46,11 @@ const t = getDict(lang).common;
     border-top: 1px solid var(--border);
     color: var(--text-dim);
     font-size: var(--fs-sm);
+  }
+
+  .site {
+    color: var(--text);
+    font-weight: 600;
   }
 
   .links {

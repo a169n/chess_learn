@@ -1,13 +1,16 @@
 ---
-// The about page: plain HTML, no script. The credits repeat THIRD_PARTY_NOTICES.md in the
+// The about page: plain HTML, no script. Who Tai is and what the ranks of the puzzles mean comes
+// first (its words are in the `brand` dictionaries, the ranks in src/lib/ranks.ts); the credits repeat THIRD_PARTY_NOTICES.md in the
 // language of the page; public/licenses.txt is written by scripts/build-licenses.mjs.
 import { ExternalLink } from 'lucide-react';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { getDict, langStaticPaths } from '@/i18n';
 import type { Lang } from '@/i18n/config';
 import { localePath, withBase } from '@/lib/paths';
+import { rankImage, RANKS, rankStart } from '@/lib/ranks';
 import { SITE } from '@/site.config';
 import { LinkButton } from '@/ui/Button';
+import { Tai } from '@/ui/Tai';
 
 export const getStaticPaths = langStaticPaths;
 
@@ -16,7 +19,8 @@ interface Props {
 }
 
 const { lang } = Astro.props;
-const t = getDict(lang).about;
+const { about: t, brand } = getDict(lang);
+const tai = brand.about;
 const { promise, privacy, credits, source } = t;
 
 interface TextLink {
@@ -84,6 +88,13 @@ const CREDITS: { title: string; text: string; links: TextLink[] }[] = [
     ],
   },
   {
+    ...brand.credits,
+    links: [
+      { text: credits.license('SIL OFL 1.1'), href: withBase('fonts/geologica/LICENSE.txt') },
+      { text: credits.source, href: 'https://github.com/googlefonts/geologica' },
+    ],
+  },
+  {
     title: credits.libraries.title,
     text: credits.libraries.text,
     links: [{ text: credits.libraries.link, href: withBase('licenses.txt') }],
@@ -99,6 +110,42 @@ const isElsewhere = (href: string) => href.startsWith('https:');
       <h1>{t.title}</h1>
       <p class="lead">{t.lead}</p>
     </header>
+
+    <section>
+      <h2>{tai.title}</h2>
+      <div class="tai">
+        <Tai mood="thinking" className="tai-picture" />
+        <div class="tai-words">
+          <p class="large">{tai.who}</p>
+          <p>
+            {tai.word} <q lang="kk">{tai.definition}</q> {tai.notThai}
+          </p>
+        </div>
+        <figure class="proverb">
+          <blockquote lang="kk">«{tai.proverb}»</blockquote>
+          <figcaption>{tai.meaning}</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="ranks">
+      <h2>{tai.ranksTitle}</h2>
+      <div>
+        <p>{tai.ranksText}</p>
+        <ol class="ranks" role="list">
+          {RANKS.map((rank) => (
+            <li>
+              <img src={rankImage(rank)} alt="" width="64" height="64" loading="lazy" />
+              <p class="rank-name">{brand.ranks[rank].name}</p>
+              <p>{brand.ranks[rank].years}</p>
+              <p class="rank-from">
+                {rankStart(rank) === 0 ? brand.rank.start : brand.rank.from(rankStart(rank))}
+              </p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
 
     <section>
       <h2>{promise.title}</h2>
@@ -202,6 +249,103 @@ const isElsewhere = (href: string) => href.startsWith('https:');
 
   .large {
     font-size: var(--fs-lg);
+  }
+
+  /* ---------- Tai ---------- */
+
+  .tai {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 var(--space-5);
+    align-items: end;
+  }
+
+  .tai :global(.tai-picture) {
+    height: 168px;
+  }
+
+  /* Tai stands on the box with the proverb. */
+  .tai-words {
+    align-self: center;
+    padding-bottom: var(--space-4);
+  }
+
+  .tai-words > p + p {
+    margin-top: var(--space-3);
+  }
+
+  q {
+    quotes: '«' '»';
+  }
+
+  .proverb {
+    grid-column: 1 / -1;
+    padding: var(--space-4) var(--space-5);
+    border-left: 3px solid var(--coat);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+  }
+
+  .proverb blockquote {
+    margin: 0;
+    color: var(--coat);
+    font-size: 1.25rem;
+    font-weight: 650;
+    line-height: 1.35;
+  }
+
+  .proverb figcaption {
+    margin-top: var(--space-2);
+  }
+
+  @media (max-width: 599px) {
+    .tai {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .tai-words {
+      order: -1;
+    }
+
+    .tai :global(.tai-picture) {
+      height: 120px;
+      margin-left: var(--space-3);
+    }
+
+    .proverb {
+      padding: var(--space-3) var(--space-4);
+    }
+  }
+
+  .ranks {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-5) var(--space-3);
+    margin-top: var(--space-5);
+    padding: 0;
+    list-style: none;
+  }
+
+  @media (max-width: 479px) {
+    .ranks {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .ranks p {
+    font-size: 0.9375rem;
+    line-height: 1.4;
+  }
+
+  .ranks .rank-name {
+    margin-top: var(--space-2);
+    font-size: var(--fs-lg);
+    font-weight: 700;
+  }
+
+  .ranks .rank-from {
+    color: var(--text-dim);
+    font-size: var(--fs-sm);
   }
 
   .points li + li {

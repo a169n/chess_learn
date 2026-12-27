@@ -6,6 +6,8 @@
   z-index: var(--z-modal);
   inset: 0;
   display: grid;
+  /* As wide as the window, whatever is in the dialog: a row of tabs scrolls in itself. */
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   padding: calc(var(--top) + var(--toast-room, 0px)) max(var(--space-4), env(safe-area-inset-right))
     var(--bottom) max(var(--space-4), env(safe-area-inset-left));

@@ -1,5 +1,13 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
-import { boardReady, clickMove, openPage, square, withSettings } from './helpers';
+import {
+  boardReady,
+  clickMove,
+  offCentre,
+  openPage,
+  openPgnTab,
+  square,
+  withSettings,
+} from './helpers';
 
 // A phone held sideways: the board has the height of the window and the panel stands beside
 // it, with everything that is needed to go on in view. The sizes are those of a few phones,
@@ -10,7 +18,11 @@ const PHONES = [
   [740, 360],
   [667, 375],
   [740, 304],
+  [844, 340],
+  [667, 331],
 ] as const;
+
+const LANGS = ['en', 'ru', 'kk'] as const;
 
 const board = (page: Page) => page.getByTestId('board');
 const panel = (page: Page) => page.getByTestId('board-side');
@@ -49,7 +61,10 @@ for (const [width, height] of PHONES) {
     test('play: the choices with Start, then the game with all its buttons', async ({ page }) => {
       await openPage(page, './ru/play/');
       await expectSideBySide(page);
-      await expectInReach(page.getByRole('button', { name: 'Начать' }));
+      // All there is to choose, and not only what the first look finds.
+      const choices = page.getByTestId('board-side').locator('label');
+      await expect(choices).toHaveCount(8 + 3 + 1);
+      await expectInReach(page.getByRole('button', { name: 'Начать' }), ...(await choices.all()));
       await page.locator('input[name="color"][value="white"]').check({ force: true });
       await page.getByRole('button', { name: 'Начать' }).click();
       await clickMove(page, 'e2', 'e4');
@@ -60,9 +75,12 @@ for (const [width, height] of PHONES) {
           (name) => page.getByRole('button', { name }),
         ),
       );
+      for (const name of ['Подсказка', 'Взять ход назад', 'Сдаться', 'Новая партия']) {
+        expect(await offCentre(page.getByRole('button', { name })), name).toBeLessThan(1.5);
+      }
     });
 
-    test('puzzles: the coach, the board and the buttons', async ({ page }) => {
+    test('puzzles: Tai, the board and the buttons', async ({ page }) => {
       await openPage(page, './ru/puzzles/');
       await expect(page.getByRole('button', { name: 'Подсказка' })).toBeEnabled();
       await expectSideBySide(page);
@@ -101,6 +119,7 @@ for (const [width, height] of PHONES) {
       test.setTimeout(90_000);
       await withSettings(page, { reviewDepth: 'fast', sound: false });
       await page.goto('./ru/review/');
+      await openPgnTab(page);
       await page.getByRole('textbox', { name: /PGN/ }).fill(PGN);
       await page.getByRole('button', { name: 'Разобрать партию' }).click();
       await expect(page.getByTestId('coach')).toBeVisible({ timeout: 60_000 });
@@ -114,6 +133,26 @@ for (const [width, height] of PHONES) {
       if (height >= 360) await expectInReach(page.getByRole('button', { name: 'Показать ответ' }));
     });
   });
+}
+
+for (const lang of LANGS) {
+  for (const width of [600, 667]) {
+    test(`the header has the name of the site at ${width} px (${lang})`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 375 });
+      await page.goto(`./${lang}/about/`);
+      const banner = page.getByRole('banner');
+      const name = (await banner.locator('.site-name svg').boundingBox())!;
+      expect(name.width).toBeGreaterThan(30);
+      // The sections stand between the name and the menu of the languages, and none is cut off.
+      const sections = banner.getByRole('navigation').getByRole('link');
+      const first = (await sections.first().boundingBox())!;
+      const last = (await sections.last().boundingBox())!;
+      const menu = (await banner.locator('summary').boundingBox())!;
+      expect(first.x).toBeGreaterThanOrEqual(name.x + name.width);
+      expect(last.x + last.width).toBeLessThanOrEqual(menu.x);
+      await expect(banner.locator('.site-name svg')).toBeInViewport({ ratio: 0.99 });
+    });
+  }
 }
 
 test('a phone that is turned finds the board, and the header again when it is turned back', async ({
@@ -131,6 +170,116 @@ test('a phone that is turned finds the board, and the header again when it is tu
   await expect(square(page, 'h1')).toBeInViewport({ ratio: 1 });
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(banner).toBeInViewport({ ratio: 1 });
+});
+
+const scrollY = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
+
+/** The page stands there again. Half a pixel may be lost on the way. */
+const expectScrollAt = (page: Page, place: number) =>
+  expect.poll(async () => Math.abs((await scrollY(page)) - place)).toBeLessThanOrEqual(1);
+
+async function turnSideways(page: Page): Promise<void> {
+  await page.setViewportSize({ width: 664, height: 390 });
+  await expect(panel(page)).toBeInViewport({ ratio: 0.99 });
+  await expectSideBySide(page);
+}
+
+// An iPhone with the bars of its browser: what is under the board is only in view because the
+// page was scrolled down to it.
+for (const [width, height] of [
+  [390, 664],
+  [375, 667],
+  [360, 640],
+] as const) {
+  test.describe(`turned sideways and back at ${width}x${height}`, () => {
+    test.use({ viewport: { width, height } });
+
+    /** The first lines of the text of the step stand above the buttons. */
+    async function expectTextInView(page: Page): Promise<void> {
+      await expect
+        .poll(async () => {
+          const text = (await page.getByTestId('step-text').boundingBox())!;
+          const sign = (await page.getByTestId('more-below').boundingBox())!;
+          const dock = sign.y + sign.height;
+          return text.y >= 0 && text.y + Math.min(text.height, 72) <= dock;
+        })
+        .toBe(true);
+    }
+
+    test('a lesson has its text in view again', async ({ page }) => {
+      await openPage(page, './ru/learn/the-rook/');
+      const next = page.getByRole('button', { name: 'Продолжить' });
+      await next.click();
+      await expect(page.getByTestId('step-count')).toHaveText('Шаг 2 из 9');
+      await expect.poll(() => scrollY(page)).toBeGreaterThan(100);
+      await page.waitForTimeout(500); // The page glides to its place.
+      await expectTextInView(page);
+      const place = await scrollY(page);
+
+      await turnSideways(page);
+      await page.setViewportSize({ width, height });
+      await expectScrollAt(page, place);
+      await expectTextInView(page);
+    });
+
+    test('a step that began sideways has its text in view', async ({ page }) => {
+      await openPage(page, './ru/learn/the-rook/');
+      await turnSideways(page);
+      await page.getByRole('button', { name: 'Продолжить' }).click();
+      await expect(page.getByTestId('step-count')).toHaveText('Шаг 2 из 9');
+      await page.setViewportSize({ width, height });
+      await expectTextInView(page);
+    });
+
+    test('a review has the card of the moment where it was', async ({ page }) => {
+      test.setTimeout(90_000);
+      await withSettings(page, { reviewDepth: 'fast', sound: false });
+      await page.goto('./ru/review/');
+      await page.getByRole('textbox', { name: /PGN/ }).fill(PGN);
+      await page.getByRole('button', { name: 'Разобрать партию' }).click();
+      await expect(page.getByTestId('coach')).toBeVisible({ timeout: 60_000 });
+      await page.getByRole('button', { name: 'Следующий ключевой момент' }).click();
+      const answer = page.getByRole('button', { name: 'Показать ответ' });
+      await answer.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(150);
+      const place = await scrollY(page);
+      expect(place).toBeGreaterThan(0);
+
+      await turnSideways(page);
+      await page.setViewportSize({ width, height });
+      await expectScrollAt(page, place);
+      await expect(answer).toBeInViewport({ ratio: 0.99 });
+    });
+  });
+}
+
+test('a phone that is turned back has the coach of the puzzle in view that began sideways', async ({
+  page,
+}) => {
+  const upright = { width: 390, height: 664 };
+  await page.setViewportSize(upright);
+  await openPage(page, './ru/puzzles/');
+  const hint = page.getByRole('button', { name: 'Подсказка' });
+  await expect(hint).toBeEnabled();
+  await page.evaluate(() => window.scrollTo(0, 1000));
+  await expect.poll(() => scrollY(page)).toBeGreaterThan(110);
+  await page.waitForTimeout(150); // Nobody turns a phone in the frame in which it scrolls.
+  const place = await scrollY(page);
+
+  // The same puzzle: the page stands where it stood.
+  await turnSideways(page);
+  await page.setViewportSize(upright);
+  await expectScrollAt(page, place);
+
+  // The next one begins with what there is to do.
+  await turnSideways(page);
+  await hint.click();
+  await page.waitForTimeout(450); // Not a double click.
+  await page.getByRole('button', { name: 'Решение' }).click();
+  await page.getByRole('button', { name: 'Следующая задача' }).click({ timeout: 20_000 });
+  await expect(hint).toBeEnabled();
+  await page.setViewportSize(upright);
+  await expect(page.getByTestId('status')).toBeInViewport({ ratio: 0.99 });
 });
 
 test('the page keeps clear of the notch and of the bar at the lower edge', async ({ page }) => {

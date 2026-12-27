@@ -79,6 +79,12 @@ const fen = () => screen.getByTestId('fen').textContent;
 const toneOf = (name: string) =>
   square(name).querySelector('[data-tone]')?.getAttribute('data-tone') ?? null;
 
+/** Both clicks at once: with a pause between them a busy machine makes two single ones of them. */
+function doubleClick(target: HTMLElement) {
+  fireEvent.click(target, { detail: 1 });
+  fireEvent.click(target, { detail: 2 });
+}
+
 describe('LessonPage', () => {
   test('explain: paragraphs, bold terms, highlighted squares, and Continue at once', async () => {
     await open(lessonOf([EXPLAIN, CHOICE]));
@@ -100,7 +106,7 @@ describe('LessonPage', () => {
 
   test('a double click on Continue goes on by one step', async () => {
     await open(lessonOf([EXPLAIN, EXPLAIN, EXPLAIN, CHOICE]));
-    await userEvent.dblClick(screen.getByRole('button', { name: 'Continue' }));
+    doubleClick(screen.getByRole('button', { name: 'Continue' }));
     expect(screen.getByTestId('step-count')).toHaveTextContent('Step 2 of 4');
     // Clicks that are one by one count one by one, however close they are.
     await press('Continue');
@@ -111,7 +117,7 @@ describe('LessonPage', () => {
     await open(lessonOf([SELECT, EXPLAIN]));
     await click('b3');
     await click('c2');
-    await userEvent.dblClick(screen.getByRole('button', { name: 'Check' }));
+    doubleClick(screen.getByRole('button', { name: 'Check' }));
     expect(feedback()).toHaveTextContent('Correct! Both.');
   });
 
@@ -360,7 +366,7 @@ describe('LessonPage', () => {
 
   test('a double click on Skip skips one step', async () => {
     await open(lessonOf([CHOICE, LINE, CHOICE]));
-    await userEvent.dblClick(screen.getByRole('button', { name: 'Skip step' }));
+    doubleClick(screen.getByRole('button', { name: 'Skip step' }));
     expect(screen.getByTestId('step-count')).toHaveTextContent('Step 2 of 3');
   });
 

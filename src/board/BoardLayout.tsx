@@ -1,6 +1,6 @@
 // The one layout of every screen with a board, so that they all look alike: the board
 // with a bar above and below it, an evaluation bar at its left and a panel beside it.
-import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useEffectEvent, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { cx } from '@/lib/cx';
 import styles from './BoardLayout.module.css';
 import { keepBoardInView } from './startOfScreen';
@@ -16,6 +16,11 @@ export interface BoardLayoutProps {
   above?: ReactNode;
   /** A bar below the board: the player at the bottom. It is `[data-testid="board-below"]`. */
   below?: ReactNode;
+  /**
+   * A phone that was held sideways has been turned upright, and the page stands where it stood
+   * before. A screen that has gone on meanwhile can bring what it now shows into view.
+   */
+  onUpright?: () => void;
 }
 
 /**
@@ -42,7 +47,7 @@ export interface BoardLayoutProps {
  * `<EvalBar score={null} />` while there is nothing to show stands at the middle with no
  * number. Without it the board changes its size, or its place, each time the bar does.
  */
-export function BoardLayout({ board, side, evalBar, above, below }: BoardLayoutProps) {
+export function BoardLayout({ board, side, evalBar, above, below, onUpright }: BoardLayoutProps) {
   const layout = useRef<HTMLDivElement>(null);
   const aboveBar = useRef<HTMLDivElement>(null);
   const belowBar = useRef<HTMLDivElement>(null);
@@ -105,7 +110,8 @@ export function BoardLayout({ board, side, evalBar, above, below }: BoardLayoutP
     };
   }, [hasAbove, hasBelow]);
 
-  useLayoutEffect(keepBoardInView, []);
+  const turned = useEffectEvent(() => onUpright?.());
+  useLayoutEffect(() => keepBoardInView(() => turned()), []);
 
   return (
     <div

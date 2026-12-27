@@ -5,11 +5,13 @@ import {
   drag,
   drawnPieces,
   fenOf,
+  offCentre,
   openPage,
+  recordedSites,
   square,
+  switchLanguage,
   watch,
   withSettings,
-  switchLanguage,
 } from './helpers';
 
 // The analysis board (/en/analysis/, /ru/analysis/) with the real engine. The site is
@@ -393,4 +395,57 @@ test('every control of the page can be hit with a finger', async ({ page, isMobi
         .map(({ name }) => name),
     );
   expect(small).toEqual([]);
+});
+
+test('a game that was loaded is in view, wherever the button was', async ({ page }) => {
+  await openPage(page, analysisPage());
+  // On a phone the button is below the first screen, and it gets the focus back.
+  await button(page, 'Load').scrollIntoViewIfNeeded();
+  await load(page, PGN);
+  await expect(button(page, 'Load')).toBeFocused();
+  await expect(page.getByTestId('board')).toBeInViewport({ ratio: 1 });
+});
+
+test('a game from Chess.com is loaded from the side of the learner', async ({ page }) => {
+  const asked = await recordedSites(page);
+  await openPage(page, analysisPage());
+  await button(page, 'A game from Chess.com or Lichess').click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('textbox', { name: /^Chess\.com username/ }).fill('learner');
+  expect(asked).toEqual([]);
+  await dialog.getByRole('button', { name: 'Show games' }).click();
+  await expect(dialog.getByRole('listitem')).toHaveCount(7);
+  expect(await fitsTheWindow(page)).toBe(true);
+  await dialog
+    .getByRole('button', { name: /^Open on the board: .*as Black/ })
+    .first()
+    .click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByTestId('board-below')).toContainText('Learner');
+  await expect(page.getByTestId('board')).toBeInViewport({ ratio: 1 });
+
+  // The next one is a tap away, and can be reviewed as well.
+  await button(page, 'Load').click();
+  await expect(dialog.getByRole('tab', { name: 'Chess.com' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await dialog.getByRole('button', { name: 'Show games' }).click();
+  await dialog
+    .getByRole('button', { name: /^Review: / })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/en\/review\/\?game=chesscom/);
+});
+
+test('on a narrow phone the words stand in the middle of the buttons without a picture', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await openPage(page, './ru/analysis/');
+  for (const name of ['Копировать PGN', 'Копировать FEN']) {
+    const button = page.getByRole('button', { name });
+    await expect(button.locator('svg')).toBeHidden();
+    expect(await offCentre(button), name).toBeLessThan(1.5);
+  }
 });

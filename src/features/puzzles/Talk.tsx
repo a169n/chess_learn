@@ -1,10 +1,11 @@
-// The coach and what he says: whose move it is and what there is to do, and then how it went.
+// Tai, the coach, and what Tai says: whose move it is and what there is to do, and then how it went.
 // The bubble keeps its height whatever stands in it, so that the board under it never moves.
 import { Check, Eye, LoaderCircle, Trophy, X } from 'lucide-react';
 import type { Ref } from 'react';
 import { useI18n } from '@/i18n/react';
 import { cx } from '@/lib/cx';
-import { Coach } from './Coach';
+import { rankImage } from '@/lib/ranks';
+import { Tai } from '@/ui';
 import { type StatusText, moodOf } from './statusText';
 import styles from './Talk.module.css';
 
@@ -26,9 +27,14 @@ export function Talk({ said, change, headingRef }: TalkProps) {
   const { t } = useI18n();
   return (
     <div className={styles.talk}>
-      <Coach mood={moodOf(said)} />
+      <Tai mood={moodOf(said)} className={styles.tai} />
       <div className={cx(styles.bubble, styles[said.tone])} role="status" data-testid="status">
-        <Sign sign={said.sign} />
+        <span className="visually-hidden">{t.brand.says} </span>
+        {said.rank ? (
+          <img className={styles.rank} src={rankImage(said.rank)} alt="" width="28" height="28" />
+        ) : (
+          <Sign sign={said.sign} />
+        )}
         <p className={styles.title} ref={headingRef} tabIndex={-1}>
           {said.title}
         </p>

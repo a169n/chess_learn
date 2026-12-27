@@ -2,7 +2,7 @@ import { SITE } from '@/site.config';
 
 /** Words used on every page: navigation, generic buttons, the header, the footer. */
 export const common = {
-  siteName: SITE.name,
+  siteName: SITE.names.en.full,
   nav: {
     learn: 'Learn',
     puzzles: 'Puzzles',

@@ -455,7 +455,7 @@ test.describe('layout', () => {
       // The results have their place between the board and the bar on a screen of common height.
       if (height > 800) expect(before.bar.y).toBeGreaterThanOrEqual(before.stats.bottom);
 
-      // Nothing moves when the coach has something else to say.
+      // Nothing moves when Tai has something else to say.
       await clickMove(page, 'a1', 'a7');
       await expect(status(page)).toContainText('Неверный ход');
       expect(await parts()).toEqual(before);
@@ -477,7 +477,7 @@ test.describe('layout', () => {
     [375, 553],
     [360, 640],
   ]) {
-    test(`another puzzle or try brings the coach into view at ${width}x${height}`, async ({
+    test(`another puzzle or try brings Tai into view at ${width}x${height}`, async ({
       page,
       isMobile,
     }) => {

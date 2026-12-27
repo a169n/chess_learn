@@ -1,9 +1,0 @@
-.coach {
-  display: block;
-  flex: none;
-  width: auto;
-  /* He does not grow with the letters: what he says needs the room. */
-  height: min(var(--talk), 128px);
-  max-width: 31%;
-  aspect-ratio: 108 / 120;
-}

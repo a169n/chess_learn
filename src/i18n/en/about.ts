@@ -1,11 +1,11 @@
 import { SITE } from '@/site.config';
 
-/** The about page: the promise, privacy, credits and licences, the source code. */
+/** The about page: the promise, privacy, credits and licences, the source code. What it says of
+    Tai is in ./brand.ts. */
 export const about = {
   title: 'About the site',
-  description:
-    'What Chess Learn promises, what it knows about you (nothing), and whose work it is built on: the engine, the pieces, the puzzles, the font and the libraries.',
-  lead: `${SITE.name} is for anyone who wants to learn chess, in English or in Russian, on a computer or on a phone.`,
+  description: `Who Tai is and what the Kazakh word for a young horse means, what ${SITE.names.en.full} promises, what it knows about you (nothing), and whose work it is built on.`,
+  lead: `${SITE.names.en.full} is for anyone who wants to learn chess, in Kazakh, Russian or English, on a computer or on a phone.`,
   promise: {
     title: 'The promise',
     text: 'Everything here is free for everyone. There is no paid plan, no trial period and no limit on lessons, puzzles, games or reviews. There are no ads, and you never need an account.',

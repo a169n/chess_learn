@@ -1,4 +1,4 @@
-# Chess Learn: design
+# Tai Chess (Тай Шахмат): design
 
 Date: 2026-12-26. Status: the owner said "go" without answering the open questions, so every choice below that the owner did not state is **Claude's call**, marked as such, and open to change. Research behind these calls: `docs/research/2026-12-26-landscape-and-building-blocks.md`.
 
@@ -42,7 +42,7 @@ Board library: **react-chessboard 5** (MIT) over chessground (GPL, would put the
 
 ## 5. The product
 
-Name: **Chess Learn** *(working title, Claude's call; one constant in `src/site.config.ts`)*.
+Name: **Tai Chess**, in Kazakh and Russian **Тай Шахмат**, in short Tai / Тай (the owner's choice of 2026-12-27; until then the working title was Chess Learn, which lives on in the address, the repository and the names of what is stored). Тай is a horse past one year and not yet two; the character Tai is one in round glasses and a green hoodie. The names are in `src/site.config.ts`, the slogan and the other words of the brand in `src/i18n/<language>/brand.ts`; see "As built: the brand" in the foundation plan.
 
 Navigation: Learn, Puzzles, Play, Review, Analysis; a language switch; Settings; About in the footer.
 
@@ -84,7 +84,7 @@ Russian copy addresses the reader as «вы» (lowercase), uses «ё», and uses
 - The engine evaluates every position (a pool of workers, two lines per position). Depth setting: fast 10, standard 14, deep 18.
 - Output: accuracy for both sides, counts per label, opening name, an evaluation graph, the move list with a badge per move, the board with the badge on the destination square and an arrow for the better move, and a sentence explaining the current move. At an error of the side under review the better move and its arrow are shown once the learner asks for the better line or has found a good move: before that it is a question.
 - For each inaccuracy, mistake, blunder or missed chance: "Show answer" ("Show the better line" once the better move is known) and "Try again" (the learner looks for a better move; a try is accepted when it loses at most 4 win-percentage points against the best move).
-- The reason of an error is decided by code, from the rules of chess and the engine's saved lines, and never guessed. First what went wrong with the played move: a mate, a piece or a passed pawn lost or missed, time lost to an attack, a pin, the right to castle, the advice of the opening. Where nothing of that is certain: what the best move does and the played one does not ("it develops a piece and defends the pawn on e5"). While the answer is hidden this is a hint that does not name the move. At most two sentences, the costliest reason first; the chances of winning are given only where no reason is known. A piece is called won or lost only where the engine's line shows it and no plain move would have saved it. Measured on 72 games of the site's own opponents (levels 1 to 6 and an imitation of a beginner): 93% of the errors get a reason, before 52%.
+- The reason of an error is decided by code, from the rules of chess and the engine's saved lines, and never guessed. First what went wrong with the played move: a mate, a piece or a passed pawn lost or missed, time lost to an attack, a pin, the right to castle, the advice of the opening. Where nothing of that is certain: what the best move does and the played one does not ("it develops a piece and defends the pawn on e5"). While the answer is hidden this is a hint that does not name the move. At most two sentences, the costliest reason first (of what the better move does, too: a queen that is taken comes before a pawn that is saved); the chances of winning are given only where no reason is known. A piece is called won or lost only where the engine's line shows it and no plain move would have saved it. A pawn is not named where a piece falls behind it in the same line, a piece that is taken back at once is a trade and not a loss, and a piece that the line wins back is not called lost. Measured on 72 games of the site's own opponents (levels 1 to 6 and an imitation of a beginner): 93% of the errors get a reason, before 52%.
 - "Next key moment" jumps between mistakes.
 - Results are cached in the browser.
 

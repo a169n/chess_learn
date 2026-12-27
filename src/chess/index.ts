@@ -27,7 +27,7 @@ export type { TreeNode } from './tree';
 export { formatSan, moveNumberLabel, sanPiece } from './notation';
 export type { NotationStyle } from './notation';
 
-export { parseGame, splitPgn } from './pgn';
+export { parseGame, splitPgn, splitPgnInSteps } from './pgn';
 export type { ParsedGame } from './pgn';
 
 export { PIECE_VALUE, materialBalance } from './material';

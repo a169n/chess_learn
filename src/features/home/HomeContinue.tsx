@@ -1,5 +1,5 @@
-// "Pick up where you left off" on the home page: the next lesson, the puzzle rating and the
-// last game or the one that is not finished, of what there is in the browser. A new visitor has nothing, and sees nothing.
+// "Pick up where you left off" on the home page: the next lesson, the puzzles with the
+// learner's rank and rating, and the last game or the one that is not finished, of what there is in the browser. A new visitor has nothing, and sees nothing.
 import { ChevronRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { Lang } from '@/i18n/config';
@@ -9,6 +9,7 @@ import { useI18n } from '@/i18n/react';
 import { levelInPlay } from '@/lib/currentGame';
 import { cx } from '@/lib/cx';
 import { localePath } from '@/lib/paths';
+import { rankImage } from '@/lib/ranks';
 import { db, getSettings, learnerOf, outcomeFor, type StoredGame } from '@/storage';
 import { AppShell } from '@/ui';
 import {
@@ -44,7 +45,7 @@ function Continue({ lessons }: { lessons: HomeLesson[] }) {
   if (!shown || countOf(shown.items) === 0) return null;
 
   const words = t.home.continue;
-  const { lesson, rating, inPlay, game } = shown.items;
+  const { lesson, puzzles, inPlay, game } = shown.items;
   return (
     <section className={cx(styles.section, shown.isNew && styles.arrives)}>
       <h2 className={styles.title}>{words.title}</h2>
@@ -56,11 +57,12 @@ function Continue({ lessons }: { lessons: HomeLesson[] }) {
             text={lesson.lesson.title}
           />
         )}
-        {rating !== null && (
+        {puzzles && (
           <Item
             href={localePath(lang, 'puzzles')}
-            label={words.puzzles}
-            text={words.rating(rating)}
+            picture={rankImage(puzzles.rank)}
+            label={`${words.puzzles} · ${t.brand.ranks[puzzles.rank].name}`}
+            text={words.rating(puzzles.rating)}
           />
         )}
         {inPlay !== null && (
@@ -91,10 +93,19 @@ function gameText(game: StoredGame, t: Dict): string {
   return score ? `${players}, ${score}` : players;
 }
 
-function Item({ href, label, text }: { href: string; label: string; text: string }) {
+interface ItemProps {
+  href: string;
+  /** The address of a picture that says nothing the words do not. */
+  picture?: string;
+  label: string;
+  text: string;
+}
+
+function Item({ href, picture, label, text }: ItemProps) {
   return (
     <li>
       <a className={styles.item} href={href}>
+        {picture && <img className={styles.picture} src={picture} alt="" width="44" height="44" />}
         <span className={styles.words}>
           <span className={styles.label}>{label}</span>{' '}
           <span className={styles.text} title={text}>

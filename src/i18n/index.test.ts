@@ -164,14 +164,14 @@ describe('dictionaries', () => {
     // After an ordinary space the line can break, and «в», «и» or «с» is left alone at the
     // end of a line. A no-break space keeps it with its word: 'играть в\u00A0шахматы'.
     const loose = strings(getDict('ru'))
-      .filter(([, text]) => /(?<![а-яё])[вксоуиа] /i.test(text))
+      .filter(([, text]) => /(?<!\p{L})[вксоуиа] /iu.test(text))
       .map(([path]) => path);
 
     expect(loose, 'write \\u00A0 instead of the space after в, к, с, о, у, и, а').toEqual([]);
   });
 
   test('the common strings are Cyrillic in Russian and Kazakh and English in English', () => {
-    // The site name is the same in every language.
+    // While kk/common.ts passes the Russian words on, no language but English has a Latin name.
     const siteName = getDict('en').common.siteName;
 
     for (const lang of ['ru', 'kk'] as const) {

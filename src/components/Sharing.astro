@@ -1,0 +1,40 @@
+---
+// What a search engine or a messenger shows of a page: the description, and the title and the
+// picture beside a link to it. The pictures are drawn by scripts/build-brand.mjs.
+import { getDict } from '@/i18n';
+import { OFFERED_LOCALES, type Lang } from '@/i18n/config';
+import { withBase } from '@/lib/paths';
+
+interface Props {
+  lang: Lang;
+  /** The whole title, as the page has it. */
+  title: string;
+  description: string;
+  /** The full address of the page, with the host. */
+  url: string;
+  /** A file in public/, 1200 x 630 pixels, with the words of `lang`. */
+  picture?: string;
+}
+
+const { lang, title, description, url, picture = `og-${lang}.png` } = Astro.props;
+const { brand } = getDict(lang);
+
+const OG_LOCALES: Record<Lang, string> = { en: 'en_US', ru: 'ru_RU', kk: 'kk_KZ' };
+---
+
+<meta name="description" content={description} />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content={brand.fullName} />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={url} />
+<meta property="og:locale" content={OG_LOCALES[lang]} />
+{OFFERED_LOCALES.filter((locale) => locale !== lang).map((locale) => (
+  <meta property="og:locale:alternate" content={OG_LOCALES[locale]} />
+))}
+<meta property="og:image" content={new URL(withBase(picture), Astro.site).href} />
+<meta property="og:image:type" content="image/png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content={`${brand.share.picture} ${brand.fullName}. ${brand.line}`} />
+<meta name="twitter:card" content="summary_large_image" />

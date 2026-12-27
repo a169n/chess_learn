@@ -1,7 +1,16 @@
 import { expect, test, type Page } from '@playwright/test';
 import { getDict } from '../src/i18n';
 import { LOCALES } from '../src/i18n/config';
-import { boardReady, clickMove, fenOf, openPage, square, switchLanguage, watch } from './helpers';
+import {
+  boardReady,
+  clickMove,
+  fenOf,
+  openPage,
+  openPgnTab,
+  square,
+  switchLanguage,
+  watch,
+} from './helpers';
 
 // The ways from one section to another. Each section has its own tests; these hold what no
 // section can see by itself: what one hands over, the next one takes.
@@ -36,6 +45,7 @@ async function save(page: Page, store: string, key: string, row: object): Promis
 /** Pastes the game, waits for its report and goes to Black's mistake. */
 async function reviewToTheMistake(page: Page): Promise<void> {
   await page.goto('./en/review/');
+  await openPgnTab(page);
   await page.getByRole('textbox', { name: /PGN/ }).fill(GAME);
   await button(page, 'Review the game').click();
   await expect(page.getByTestId('coach')).toBeVisible({ timeout: 90_000 });
@@ -76,12 +86,31 @@ for (const lang of LOCALES) {
         .getByRole('banner')
         .getByRole('link', { name: getDict(lang).common.nav[path], exact: true });
       await expect(section).toHaveAttribute('aria-current', 'page');
-      await page.getByRole('banner').getByRole('link', { name: 'Chess Learn' }).click();
+      await page
+        .getByRole('banner')
+        .getByRole('link', { name: getDict(lang).brand.fullName })
+        .click();
       await expect(page).toHaveURL((url) => url.pathname === `/chess_learn/${lang}/`);
     }
     expect(problems).toEqual([]);
   });
 }
+
+test('home: the way to the games on Chess.com', async ({ page, baseURL }) => {
+  const problems = watch(page, baseURL);
+  for (const lang of LOCALES) {
+    await page.goto(`./${lang}/`);
+    await main(page)
+      .getByRole('link', { name: getDict(lang).games.home })
+      .click();
+    await expect(page.getByRole('tab', { name: 'Chess.com' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await expect(main(page).getByRole('textbox')).toBeFocused();
+  }
+  expect(problems).toEqual([]); // And Chess.com is not asked for anything yet.
+});
 
 test('play: a game that is given up is reviewed, by the names of the page', async ({
   page,
@@ -217,6 +246,7 @@ test('settings: other board colours show on the boards of all sections', async (
     await page.goto(`./en/${path}/`);
     if (path === 'play') await page.getByRole('button', { name: 'Start' }).click();
     if (path === 'review') {
+      await openPgnTab(page);
       await page.getByRole('textbox', { name: /PGN/ }).fill(GAME);
       await page.getByRole('button', { name: 'Review the game' }).click();
       await expect(page.getByTestId('coach')).toBeVisible({ timeout: 90_000 });
@@ -341,7 +371,7 @@ test.describe('what the sections have in common', () => {
       for (const [path, name] of [
         ['analysis', 'Копировать PGN'],
         ['settings', 'Сбросить всё'],
-        ['review', 'Разобрать партию'],
+        ['review', 'Показать партии'],
       ]) {
         await page.goto(`./ru/${path}/`);
         await expect(main(page).getByRole('button', { name })).toBeVisible();
@@ -367,7 +397,7 @@ test.describe('what the sections have in common', () => {
       const width = await page.evaluate(() => document.documentElement.clientWidth);
       expect(right).toBeLessThanOrEqual(width);
     }
-    // The coach's bubble holds what he says.
+    // Tai's bubble holds what Tai says.
     await page.goto('./ru/puzzles/');
     const status = page.getByTestId('status');
     await expect(status).toContainText('Сможете');

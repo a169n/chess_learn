@@ -2,7 +2,7 @@ import { SITE } from '@/site.config';
 import type { common as en } from '../en/common';
 
 export const common: typeof en = {
-  siteName: SITE.name,
+  siteName: SITE.names.ru.full,
   nav: {
     learn: 'Уроки',
     puzzles: 'Задачи',

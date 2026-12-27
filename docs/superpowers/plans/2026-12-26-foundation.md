@@ -167,7 +167,7 @@ Everything comes from `@/board` (`src/board/index.ts`); the comment on each prop
 - `src/i18n/playerNames.ts`: names of players are never shown as they were saved: `playerNames(game, t)`, `siteName(name, t)`.
 - `BoardFallback` (`@/board`) goes into the slot `fallback` of a page with a board; `needsScripts` on `BaseLayout` says so to a browser without scripts.
 - `spokenMove(move, t)` (`@/board`): a move the page makes is told in a `role="status"` line.
-- The review (`src/review/`): `facts.ts` finds what a move loses or misses in the engine's lines, `habits.ts` what is wrong with a move that loses nothing at once, `deeds.ts` what the best move does and the played one does not, `board.ts` reads the board for them. `explain.ts` chooses the sentences; the words are in the `explain` dictionaries. A new reason needs all of: a kind in `types.ts`, its rule, its sentence in both languages, a test with a position where it holds and one where it nearly does. A reason that a deeper search often contradicts is left out: at depth 17 "could have won a pawn in 3 moves" was gone in a third of the cases.
+- The review (`src/review/`): `facts.ts` finds what a move loses or misses in the engine's lines, `habits.ts` what is wrong with a move that loses nothing at once, `deeds.ts` what the best move does and the played one does not, `board.ts` reads the board for them. `explain.ts` chooses the sentences; the words are in the `explain` dictionaries. A new reason needs all of: a kind in `types.ts`, its rule, its sentence in both languages, a test with a position where it holds and one where it nearly does. A reason that a deeper search often contradicts is left out: at depth 17 "could have won a pawn in 3 moves" was gone in a third of the cases. A hint under a hidden answer must not name the move, nor print a line that has it.
 - `engineRuns()` (`@/engine`): false in a browser too old for the engine (Safari before 16.4).
 
 ## As built: three languages
@@ -195,12 +195,14 @@ Kazakh (`kk`, қазақша, Cyrillic script) is the third language of the whol
 - The language switch is a `<details>` menu (`LangSwitch.astro`). In a browser test use `switchLanguage(page, 'Русский')` from `e2e/helpers.ts`: a link of the closed menu cannot be clicked.
 - Seven of the Kazakh letters are in the font file `cyrillic-ext` (25 kB). Kazakh pages preload it; other pages load it when the menu is opened.
 - A test that compares whole sentences names its languages (`['en', 'ru']`); a test of a rule goes through `LOCALES`.
-- `public/og.png` has English and Russian on it; `scripts/build-og-image.mjs` draws it.
+- Each language has a sharing picture of its own: see "the brand" below.
 
 ## As built: small and low screens
 
 - `src/board/sideBySide.ts` holds the three media queries of the screens with a board, and says how style sheets write them: side by side (`(min-width: 900px), (min-width: 560px) and (max-height: 480px)`), one under the other, and a low window. A screen never asks for `(min-width: 900px)` alone about its panel; `sideBySide.test.ts` finds those that do. In a component: `useSideBySide()` and `isSideBySide()` from `@/board`.
-- In a low window `BoardLayout` is as tall as the window, puts the bars above and below the board at the two ends of the panel, and the page is scrolled to it (`src/board/startOfScreen.ts`). A page that shows another view calls `scrollToStart()` and not `window.scrollTo(0, 0)`.
+- In a low window `BoardLayout` is as tall as the window, puts the bars above and below the board at the two ends of the panel, and the page is scrolled to it (`src/board/startOfScreen.ts`). A page that shows another view calls `scrollToStart()` and not `window.scrollTo(0, 0)`. Turned back upright, the page stands where it stood before the turn; `BoardLayout`'s `onUpright` is for a screen that has gone on meanwhile (a lesson at another step, another puzzle) and brings that into view.
+- The start screen of a game shows all its choices sideways, without scrolling: the levels as two rows of four small tiles, the switch beside Start, no bars of the players.
+- A button that gives up its icon for want of room hides the box of the icon (`[aria-hidden='true']`), not the `svg`: the gap would stay and push the words off the middle.
 - There the panel of the review and of the analysis scrolls as one, with the `GameNav` staying at its head; `MoveList` scrolls only its own box and leaves the panel alone.
 - Pages have `viewport-fit=cover`. The header, the footer, `<main>`, dialogs and toasts keep clear of `env(safe-area-inset-*)`; something that is fixed to an edge of the window has to do so by itself. Tests set the insets with the CDP command `Emulation.setSafeAreaInsetsOverride`.
 - While a dialog is open on a small screen the toasts stand at the upper edge, and the dialog keeps its place below them (`Modal`).
@@ -213,6 +215,67 @@ Kazakh (`kk`, қазақша, Cyrillic script) is the third language of the whol
 - The home page offers it as long as the course goes on with a lesson of level 0, also to who has begun one (`lessonPastRules` in `src/features/home/continue.ts`); `data-past-rules` on `<html>` hides the button. The early script knows it from the id of the lesson in the note `cl.home.v1`, so older notes will do. A rules lesson that is worked in after the skip shows how far it is on its card, but "Continue" does not go back to it: only «Вернуть правила» does that.
 - "Skip lesson" sets `skipped` on the row of the lesson, and the next thing done in it takes that off; "Skip step" notes the place of the step in `skippedSteps`, which weighs as much as two mistakes (`starsOf`) until the step is solved after all. A lesson in which every question was skipped is `skipped`, not done. Both fields are optional: older rows and backups have neither.
 - The words are in the namespace `skip`. "Skip step" stands in the line of the progress bar and not beside Hint, where 320 px have no room for it; "Skip lesson" stands above the player and, because a phone scrolls that line away, in the empty place of Hint on a step to read.
+
+## As built: the brand
+
+The site is **Тай Шахмат** (Kazakh and Russian) and **Tai Chess** (English), in short Тай / Tai: a horse past one year and not yet two. The character Tai is such a horse in round glasses and a green hoodie, neither he nor she: no Russian verb in the past tense and no English pronoun for Tai. In Russian «тай» can be read as a Thai, so where a stranger meets the name first the horse or a word of explanation stands beside it.
+
+**What stays as it was, because visitors have it:** the address `/chess_learn/`, the repository, the storage keys `cl.*`, the database `chess-learn` and `"app": "chess-learn"` in a backup. Only the name of a new backup file is `tai-chess-….json`; older ones load. Do not "tidy up" any of these.
+
+**Where the words are**
+
+- The names: `src/site.config.ts`, `SITE.names[lang]`. `SITE.name` is the Kazakh and Russian one, for `kk` and `ru` files.
+- Everything else: the namespace `brand`, `src/i18n/{en,ru,kk}/brand.ts` (the slogan, what Tai says, the ranks, the about section, the text of the sharing picture). Kazakh is written there already.
+- **To change the slogan:** edit `line` (and `accent`, the part of it in the colour of Tai's coat, which has to stand in it) in those three files, then run `node scripts/build-brand.mjs` and commit the pictures. The home page, the sharing pictures and their alt text follow; the three READMEs repeat it by hand.
+- In a sentence the site has its full name: «Тай Шахмат» сайты, never «Тай» сайты, because the short name alone can be read as a Thai. `src/i18n/brand.test.ts` lists the texts that use the short name or the old one, "Chess Learn", and fails when the home description or `share.intro` does not say that Tai is a horse.
+- `share.intro` is what the root address says of itself to messengers, in the three languages one after the other: a messenger runs no script and so never gets to a language. The tags of all pages are in `src/components/Sharing.astro`.
+
+**Where the pictures are**
+
+- `src/brand/`: `mark.svg` (the face, `Logo.astro`, never under 32 px), `short-*.svg` and `long-*.svg` (the name as outlines of Geologica, `SiteName.astro`, with the name in words for screen readers), `app-icon.svg`, `bust.svg` and `pawn.svg` (the sharing picture).
+- `src/ui/Tai.tsx`: Tai down to the chest, `<Tai mood="thinking" | "pleased" | "sorry" className>`. The class gives the height; the hoodie is cut off below, so Tai stands on something: a board, a card, a line. Tai is on the puzzle screen, at the board of the home page, on the last screen of a lesson, on the tab without games, on the 404 and about pages. That is enough.
+- `public/ranks/`: the six ranks. `public/favicon.svg` has a drawing of its own for 16 px inside.
+- `scripts/build-brand.mjs` draws `favicon.ico`, `apple-touch-icon.png`, `icons/` and `og-{en,ru,kk}.png`. `og.png` is a copy of the English one: links that were shared before point there.
+- On a phone held sideways the header has the name beside the mark from 600 px; narrower, the Kazakh sections leave no room for it.
+- `src/components/Icons.astro` links the icons and the manifest, `src/pages/[lang]/manifest.webmanifest.ts` (one for each language, one `id`). There is no service worker.
+
+**The ranks**
+
+- `src/lib/ranks.ts`: the ages of a horse by the level of the puzzles (`src/lib/level.ts`). The levels 1, 2, 5, 10, 15 and 25, which are 0, 5, 50, 225, 525 and 1500 solved puzzles, begin құлын, тай, құнан, дөнен, бесті and тұлпар. Nothing is stored: to move a rank, change `FIRST_LEVEL`.
+- They are shown in the bubble when a puzzle brings one (`statusText.ts`, in the place of the sign), over the list of themes (`RankCard.tsx`), in "Pick up where you left off" and on the about page (`#ranks`). The puzzle screen has no other place for them on purpose.
+- In Russian they are written as Russian texts about Kazakh horses write them: кулын, тай, кунан, донен, бесты, тулпар. A tulpar is no age but the winged horse of legends, and is never explained as "the next age".
+
+## As built: games from elsewhere
+
+Games from Chess.com, Lichess and PGN files, for the review and for the analysis board. The code both use is `src/games/` (`@/games`); the words are the namespace `games` (`src/i18n/{en,ru,kk}/games.ts`, Kazakh written at once). `review.imports` is gone from the dictionaries: a `kk/review.ts` that still has it does not pass the type check, and the key is to be left out there, too.
+
+**Where a visitor meets it**
+
+- The review opens on "Chess.com" for whoever has no saved games, and on "My games" for the others, with buttons for both sites above the list. `/review/?from=chesscom` and `?from=lichess` open that tab with the cursor in the field; the card of the review on the home page has such a link.
+- The dialog "Load" of the analysis board has the tabs FEN/PGN, Chess.com and Lichess; it opens on the tab used last. Without moves on the board a button leads there as well.
+- Every game in a list has two buttons: review, and open on the board from the learner's side (`handOver` from the review; directly in the dialog). A tap beside them does what the page is for (`actions.main`).
+- A game may have been saved before anyone knew whose it is (pasted, say). Chosen from the learner's own list later, it learns that: `savedAgain(saved, chosen)` (`@/storage`), for the review and for the dialog. What is known already stays.
+- After a game is loaded in the dialog the analysis page calls `scrollToStart()`, in an effect: `Modal` gives the focus back to its button first, and that button is below the first screen of a phone.
+
+**Asking the sites**
+
+- Nobody is asked before a button is pressed: the page about the site promises it. The name is remembered (`usernames.ts`), and nothing is asked because of that. It is remembered after an answer, and when a file opened by hand has games of that player. Where the site did not answer it is remembered only if no other name is: it may be mistyped.
+- `readAddress(text, site)` reads the field: a name, `@name`, the address of a player or a game, or a shared text with such an address in it. An address says itself which site it is.
+- `fetchChesscomGames` and `fetchLichessGames` give a `GamePage`: the games and `older`, a function that asks for the ones before, or `null`. Chess.com goes by months, Lichess by twenties. `others` counts the games of other variants (Chess960), which are left out of the list; a line under it says how many (`LeftOut`), for files as well.
+- `GameList` shows twenty games at a time, and twenty more by itself when older ones have come to its end.
+- Chess.com has no public address for one game. `findChesscomGame(name, id)` looks for it among the games of one of its players, three months at a time. The list of a month has the number of a game in `url` and a longer id in `uuid`; the PGN has only the longer one in `Link`. Both are compared, and the saved game is `chesscom:<uuid>`, the same from the site and from a file.
+- **When Chess.com does not answer.** Its protection may ask a browser whether it is human. The answer (403) lacks the header that lets a page read it, so the browser reports a failed request like any other: the page cannot tell it from a site that is blocked. We do not get round that. The panel says so and offers what the visitor's own browser can do: links to the PGN file of this month and the last, a button to open the file, and how to copy one game. A browser that says it is offline gets none of this, only a button to try again.
+
+**Files**
+
+- `usePgnReader()` reads a file or a pasted text; `PgnFindings` shows what came of it. A file is listed like the games of a site: `listGames` takes the ids, ratings, times and time controls from the tags. Whose games they are it takes from the name that was asked for, the name of the file (`ChessCom_name_YYYYMM.pgn`), the remembered names, or the one player who is in all of three games or more.
+- For a month without games Chess.com gives a file of 0 bytes. An empty file has words of its own (`games.noGames`), and so has a file with other variants only.
+- Up to 5 MB. `splitPgnInSteps` (`@/chess`) pauses every 12 ms; 5 MB with 1950 games take 0.4 s here and never hold the page up for more than about 25 ms. `GameList` asks for the details of a game only when it is shown.
+- The file button has no `accept`: iOS does not know the ending `.pgn` and shows such files in grey when a list of types is given. Not tried on a real iPhone.
+
+**Tests**
+
+- `recordedSites(page)` in `e2e/helpers.ts` answers for both sites from `src/games/fixtures/`, for a player called `learner`, and collects what was asked. No test asks the real ones. The review opens on another tab than before: `openPgnTab(page)` before a PGN is typed in.
 
 ## Review Focus
 
