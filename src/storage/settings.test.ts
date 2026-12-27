@@ -197,7 +197,7 @@ describe('subscribers', () => {
     const listener = vi.fn();
     subscribeSettings(listener);
 
-    updateSettings({ boardTheme: 'green', volume: 0.6 });
+    updateSettings({ boardTheme: 'wood', volume: 0.6 });
     updateSettings({});
 
     expect(listener).not.toHaveBeenCalled();
@@ -210,12 +210,12 @@ describe('snapshots', () => {
     const before = getSettings();
     expect(getSettings()).toBe(before);
 
-    updateSettings({ boardTheme: 'green' });
+    updateSettings({ boardTheme: 'wood' });
     expect(getSettings()).toBe(before);
 
     updateSettings({ boardTheme: 'blue' });
     expect(getSettings()).not.toBe(before);
-    expect(before.boardTheme).toBe('green');
+    expect(before.boardTheme).toBe('wood');
   });
 
   test('settings cannot be changed behind the back of subscribers', async () => {
@@ -292,7 +292,7 @@ describe('what is found in storage', () => {
   test('an unknown board theme falls back to the default, the other settings stay', async () => {
     store({ ...CHANGED, boardTheme: 'pink' });
     const { getSettings } = await loadSettings();
-    expect(getSettings()).toEqual({ ...CHANGED, boardTheme: 'green' });
+    expect(getSettings()).toEqual({ ...CHANGED, boardTheme: 'wood' });
   });
 
   test.each([
@@ -416,7 +416,7 @@ describe('a change made in another tab', () => {
 
   test('reaches getSettings on a page where nothing has subscribed', async () => {
     const { getSettings } = await loadSettings();
-    expect(getSettings().boardTheme).toBe('green');
+    expect(getSettings().boardTheme).toBe('wood');
 
     changeInAnotherTab({ ...DEFAULTS, boardTheme: 'grey' });
 
@@ -444,7 +444,7 @@ describe('a change made in another tab', () => {
     );
 
     expect(listener).not.toHaveBeenCalled();
-    expect(getSettings().boardTheme).toBe('green');
+    expect(getSettings().boardTheme).toBe('wood');
   });
 
   test('that leaves the settings as they are calls nobody', async () => {
