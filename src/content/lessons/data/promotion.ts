@@ -21,7 +21,7 @@ export const lesson: Lesson = {
       type: 'explain',
       title: { en: 'A reward for the pawn', ru: 'Награда для пешки' },
       text: {
-        en: `A pawn never moves backwards. So what happens when it reaches the far end of the board? It is rewarded. In the same move the pawn is taken off, and a queen, a rook, a bishop or a knight of its colour is put on that square. This is called **promotion**.
+        en: `A pawn never moves backwards. So what happens when it reaches the far end of the board? In the same move it is taken off, and a queen, a rook, a bishop or a knight of its colour is put on that square. This is called **promotion**.
 
 You choose the new piece yourself. The pawn cannot stay a pawn and cannot become a king. For White the last rank is the eighth; for Black it is the first.`,
         ru: `Пешка не ходит назад. Что же будет, когда она дойдёт до края доски? Её ждёт награда. Тем же ходом пешку снимают с доски, а на это поле ставят ферзя, ладью, слона или коня того же цвета. Это **превращение пешки**.
@@ -44,15 +44,15 @@ You choose the new piece yourself. The pawn cannot stay a pawn and cannot become
         {
           move: 'c8=R',
           text: {
-            en: 'A rook is weaker than a queen, and Black still has a queen. Choose the strongest piece.',
-            ru: 'Ладья слабее ферзя, а у чёрных ферзь остался. Выберите самую сильную фигуру.',
+            en: 'A rook is weaker than a queen, and Black still has a queen: choose the strongest piece.',
+            ru: 'Ладья слабее ферзя, а у чёрных ферзь остался: выберите самую сильную фигуру.',
           },
         },
         {
           move: 'c8=N',
           text: {
-            en: 'The pawn has promoted, but a knight is no match for a queen. Choose the strongest piece.',
-            ru: 'Пешка превратилась, но конь с ферзём не справится. Выберите самую сильную фигуру.',
+            en: 'The pawn has promoted, but a knight is no match for a queen: choose the strongest piece.',
+            ru: 'Пешка превратилась, но конь с ферзём не справится: выберите самую сильную фигуру.',
           },
         },
       ],
@@ -61,8 +61,8 @@ You choose the new piece yourself. The pawn cannot stay a pawn and cannot become
         ru: 'Пешке остался один шаг до последней горизонтали, и поле перед ней свободно.',
       },
       success: {
-        en: 'The pawn reached c8 and became a queen. A moment ago Black was a whole queen ahead; now the forces are level.',
-        ru: 'Пешка дошла до c8 и стала ферзём. Только что у чёрных был лишний ферзь, а теперь силы равны.',
+        en: 'The pawn reached c8 and became a queen: a moment ago Black was a whole queen ahead, and now the forces are level.',
+        ru: 'Пешка дошла до c8 и стала ферзём: только что у чёрных был лишний ферзь, а теперь силы равны.',
       },
     },
     {
@@ -78,8 +78,8 @@ You choose the new piece yourself. The pawn cannot stay a pawn and cannot become
         ru: 'Вперёд пешка идёт только на свободное поле, а берёт — по диагонали.',
       },
       success: {
-        en: 'The pawn on a7 simply steps forward, and the pawn on e7, though blocked, can capture the bishop on f8: a capture on the last rank promotes too. The other pawns are blocked or still too far away.',
-        ru: 'Пешка a7 просто идёт вперёд, а пешка e7, хотя путь ей закрыт, может взять слона f8: взятие на последней горизонтали — тоже превращение. Остальным пешкам путь закрыт, или идти им ещё далеко.',
+        en: 'The pawn on a7 simply steps forward, and the pawn on e7 can capture the bishop on f8, because a capture on the last rank promotes too, while the other pawns are blocked or still too far away.',
+        ru: 'Пешка a7 просто идёт вперёд, а пешка e7 может взять слона f8 и тоже превратиться; остальным пешкам путь закрыт или идти ещё далеко.',
       },
     },
     {
@@ -136,8 +136,8 @@ The pieces that are still on the board do not matter. If you still have your que
         {
           move: 'e8=R+',
           text: {
-            en: 'The rook gives check, but the king escapes to f7. A queen would attack that square as well.',
-            ru: 'Ладья объявляет шах, но король уходит на f7. Ферзь держал бы под боем и это поле.',
+            en: 'The rook gives check, but the king escapes to f7, a square that a queen would attack as well.',
+            ru: 'Ладья объявляет шах, но король уходит на f7, а ферзь держал бы под боем и это поле.',
           },
         },
       ],
@@ -146,8 +146,8 @@ The pieces that are still on the board do not matter. If you still have your que
         ru: 'Вашей пешке остался один шаг до последней горизонтали. Какая фигура не оставит королю ни одного поля?',
       },
       success: {
-        en: 'The new queen gives check along the last rank and attacks f7, while your first queen keeps the king off g7. Two queens of one colour work together very well.',
-        ru: 'Новый ферзь объявил шах по последней горизонтали и держит под боем f7, а ваш первый ферзь не пускает короля на g7. Два ферзя одного цвета отлично работают вместе.',
+        en: 'The new queen gives check along the last rank and attacks f7, while your first queen attacks g7, so the king has no square left.',
+        ru: 'Новый ферзь объявил шах по последней горизонтали и держит под боем f7, а ваш первый ферзь — поле g7, поэтому уйти королю некуда.',
       },
     },
     {
@@ -156,10 +156,10 @@ The pieces that are still on the board do not matter. If you still have your que
       text: {
         en: `Once in a while a queen is not the best choice. A knight moves in a way that no queen can, so a new knight can attack a square that a new queen would not reach.
 
-Here a pawn has just promoted on b8. As a knight it gives check to the king on d7; a queen on b8 would not. A rook or a bishop is chosen very rarely: a queen does everything they do, so they are picked only when a new queen would give stalemate.`,
+Here a pawn has just promoted on b8. The new knight gives check to the king on d7; a queen on b8 would not. A rook or a bishop is chosen very rarely, usually when a new queen would give stalemate.`,
         ru: `Изредка ферзь — не лучший выбор. Конь ходит так, как ферзь не умеет, поэтому новый конь может напасть на поле, до которого новый ферзь не достанет.
 
-Здесь пешка только что превратилась на b8. Конём она объявляет шах королю d7, а ферзь с b8 шаха не дал бы. Ладью или слона выбирают совсем редко: ферзь умеет всё то же, что и они, и нужны они, только когда новый ферзь поставил бы пат.`,
+Здесь пешка только что превратилась на b8. Новый конь объявляет шах королю d7, а ферзь с b8 шаха не объявил бы. Ладью или слона выбирают совсем редко — обычно тогда, когда с новым ферзём получился бы пат.`,
       },
       board: { fen: '1N6/3k4/8/8/8/8/8/8', arrows: [['b8', 'd7']] },
     },
@@ -185,8 +185,8 @@ Here a pawn has just promoted on b8. As a knight it gives check to the king on d
         {
           move: 'Rg7+',
           text: {
-            en: 'Check, but the king steps to h8 and the game goes on. There is a checkmate in one move.',
-            ru: 'Шах, но король уходит на h8, и игра продолжается. А мат есть в один ход.',
+            en: 'That is check, but the king steps to h8 and the game goes on, while another move gives checkmate at once.',
+            ru: 'Это шах, но король уходит на h8, и игра продолжается, а другой ход сразу ставит мат.',
           },
         },
       ],
@@ -195,8 +195,8 @@ Here a pawn has just promoted on b8. As a knight it gives check to the king on d
         ru: 'Пешка может превратиться. Какая фигура объявит шах с поля f8?',
       },
       success: {
-        en: 'Only a knight gives check from f8, and the king has no square left: the rook attacks the g-file and the bishop attacks h8. A queen would have been too slow here.',
-        ru: 'Только конь объявляет шах с f8, а уйти королю некуда: ладья держит под боем вертикаль g, слон — поле h8. Ферзь здесь опоздал бы.',
+        en: 'Only a knight gives check from f8, and the king has no square left, because the rook attacks the g-file and the bishop attacks h8.',
+        ru: 'Только конь объявляет шах с f8, а уйти королю некуда: ладья держит под боем вертикаль g, слон — поле h8.',
       },
     },
     {
@@ -225,25 +225,25 @@ Here a pawn has just promoted on b8. As a knight it gives check to the king on d
         {
           move: 'bxc1=R+',
           text: {
-            en: 'Check, but the king escapes to d2. A queen on c1 would attack that square too.',
-            ru: 'Шах, но король уходит на d2. Ферзь с c1 держал бы под боем и это поле.',
+            en: 'That is check, but the king escapes to d2, a square that a queen on c1 would attack too.',
+            ru: 'Это шах, но король уходит на d2, а ферзь с c1 держал бы под боем и это поле.',
           },
         },
         {
           move: 'bxc1=N',
           text: {
-            en: 'A knight was right in the last position, but here it gives no check. Most of the time the queen is the piece to choose.',
-            ru: 'В прошлой позиции конь был лучшим выбором, но здесь он даже не объявляет шах. Чаще всего выбирать нужно ферзя.',
+            en: 'A knight was the right choice in the last position, but here, on c1, it does not even give check.',
+            ru: 'В прошлой позиции конь был лучшим выбором, но здесь, на c1, он даже не объявляет шах.',
           },
         },
       ],
       hint: {
         en: 'Your pawn on b2 cannot step forward, but it can capture. Which capture gives check, and which piece leaves the king no square?',
-        ru: 'Пешка b2 не может пойти вперёд, зато может взять. Какое взятие даст шах и какая фигура не оставит королю ни одного поля?',
+        ru: 'Пешка b2 не может пойти вперёд, зато может взять. С каким взятием вы объявите шах и какая фигура не оставит королю ни одного поля?',
       },
       success: {
-        en: 'The pawn captured the bishop on c1 and became a queen, which gives check along the first rank and attacks d2, so the white king has no way out. Black now has two queens.',
-        ru: 'Пешка взяла слона c1 и стала ферзём, который объявляет шах по первой горизонтали и держит под боем d2: белому королю некуда уйти. Теперь у чёрных два ферзя.',
+        en: 'The pawn captured the bishop on c1 and became a queen, which gives check along the first rank and attacks d2, so the white king has no way out.',
+        ru: 'Пешка взяла слона c1 и стала ферзём, который объявляет шах по первой горизонтали и держит под боем d2, поэтому белому королю некуда уйти.',
       },
     },
   ],
