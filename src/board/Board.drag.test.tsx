@@ -229,19 +229,33 @@ function carry(from: Square, to: Square): void {
   drop(from, from);
 }
 
-/** The square the board draws a piece carried with the keyboard over, if any. */
-function carriedOver(): Square | null {
+/**
+ * What the board draws of a piece carried with the keyboard: the squares that show the
+ * ring of the square it is over, and the squares that show its picture, with the piece.
+ */
+function drawnOfCarry(): { rings: Square[]; pictures: string[] } {
+  const rings: Square[] = [];
+  const pictures: string[] = [];
   for (const file of 'abcdefgh') {
     for (const rank of '12345678') {
+      const square = `${file}${rank}`;
       const { container, unmount } = render(
-        options.squareRenderer!({ piece: null, square: `${file}${rank}`, children: null }),
+        options.squareRenderer!({ piece: null, square, children: null }),
       );
-      const found = container.querySelector('[data-carried-over]') !== null;
+      if (container.querySelector('[data-carried-over]')) rings.push(square);
+      const picture = container.querySelector('[data-carried]');
+      if (picture) pictures.push(`${picture.getAttribute('data-carried')} on ${square}`);
       unmount();
-      if (found) return `${file}${rank}`;
     }
   }
-  return null;
+  return { rings, pictures };
+}
+
+/** The square the board draws a piece carried with the keyboard over, if any. */
+function carriedOver(): Square | null {
+  const { rings } = drawnOfCarry();
+  expect(rings.length).toBeLessThan(2);
+  return rings[0] ?? null;
 }
 
 describe('Board: the end of a drag', () => {
@@ -912,11 +926,6 @@ describe('Board: a piece carried with the keyboard', () => {
   // the board's own: the library would move the piece 25 px for each press, wherever that
   // is on the board, so a square took three presses on one board and two on another.
   const said = () => screen.getByRole('status').textContent;
-  /** How many squares to the right and down the picture of the carried piece is drawn. */
-  const picture = () => [
-    board().style.getPropertyValue('--carry-x'),
-    board().style.getPropertyValue('--carry-y'),
-  ];
 
   test('each press of an arrow key carries it one square', () => {
     renderBoard();
@@ -985,23 +994,47 @@ describe('Board: a piece carried with the keyboard', () => {
     expect(carriedOver()).toBe('e2');
   });
 
-  test('the picture of the piece hangs over the square it was carried to', () => {
-    const { update } = renderBoardWith();
-    expect(picture()).toEqual(['', '']);
+  test('the board draws the piece on the square it is over, and hides the picture of the library', () => {
+    // The library draws a carried piece where it believes it to be: for a piece the
+    // keyboard carries that is the square it came from, in a place of its own on the
+    // screen that does not move with the page.
+    renderBoard();
+    expect(drawnOfCarry().pictures).toEqual([]);
+    expect(board()).not.toHaveAttribute('data-carried-by');
 
     pickUp('g1');
-    expect(picture()).toEqual(['0', '0']);
-    // Two squares up the screen and one to the left.
-    for (const key of keysBetween('g1', 'f3')) press(key, 'g1');
-    expect(picture()).toEqual(['-1', '-2']);
+    expect(drawnOfCarry().pictures).toEqual(['wN on g1']);
+    expect(board()).toHaveAttribute('data-carried-by', 'keys');
 
-    // Seen from the other side the same square lies down the screen and to the right.
-    update({ orientation: 'black' });
-    expect(picture()).toEqual(['1', '2']);
+    for (const key of keysBetween('g1', 'f3')) press(key, 'g1');
+    expect(drawnOfCarry().pictures).toEqual(['wN on f3']);
 
     press(' ', 'g1');
     drop('g1', 'g1');
-    expect(picture()).toEqual(['', '']);
+    expect(drawnOfCarry().pictures).toEqual([]);
+    expect(board()).not.toHaveAttribute('data-carried-by');
+  });
+
+  test('over a square with a piece on it, the carried piece is drawn as well as that one', () => {
+    // After 1. e4 d5: the pawn on e4 is carried over the pawn it can take.
+    renderBoard({ fen: 'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2' });
+
+    pickUp('e4');
+    press('ArrowUp', 'e4');
+    press('ArrowLeft', 'e4');
+
+    expect(drawnOfCarry().pictures).toEqual(['wP on d5']);
+    expect(pieceOn('d5')).toEqual({ pieceType: 'bP' });
+  });
+
+  test('a piece that is dragged by hand is drawn by the library, as ever', () => {
+    renderBoard();
+
+    fireEvent.pointerDown(board());
+    startDrag('e2');
+
+    expect(drawnOfCarry()).toEqual({ rings: [], pictures: [] });
+    expect(board()).not.toHaveAttribute('data-carried-by');
   });
 
   test('the square it is over shows the ring, and the library draws none of its own', () => {

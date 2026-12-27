@@ -49,7 +49,7 @@ import { cx } from '@/lib/cx';
 import { ANIMATION_MS, useSettings } from '@/storage';
 import styles from './Board.module.css';
 import { LabelBadge } from './LabelBadge';
-import { boardPieces, type PieceCode } from './pieces';
+import { boardPieces, PieceIcon, type PieceCode } from './pieces';
 import { PromotionPicker, type PromotionPiece } from './PromotionPicker';
 import { playSound } from './sounds';
 import {
@@ -227,15 +227,6 @@ interface Carried {
   from: Square;
   over: Square;
   keys: boolean;
-}
-
-/** How far a square is from another, in squares to the right and down as the board is seen. */
-function stepsBetween(from: Square, to: Square, orientation: 'white' | 'black') {
-  const turn = orientation === 'white' ? 1 : -1;
-  return {
-    right: turn * (to.charCodeAt(0) - from.charCodeAt(0)),
-    down: turn * (Number(from[1]) - Number(to[1])),
-  };
 }
 
 /**
@@ -812,7 +803,9 @@ export function Board({
     const isLastMove = lastMove != null && (square === lastMove.from || square === lastMove.to);
     const isCheck = square === rules.checkSquare;
     const isTarget = selected !== null && canGo(selected, square);
+    // The piece the keyboard carries, where this is the square it is over.
     const isCarriedOver = square === keyCarry?.over;
+    const carriedPiece = isCarriedOver ? pieces[keyCarry.from]?.pieceType : undefined;
     const tone = squareTones?.[square];
     const mark = shownMarks[square];
     const marker = markers?.[square];
@@ -874,6 +867,11 @@ export function Board({
             <span className={styles.dot} data-hint="move" />
           ))}
         <div className={styles.piece}>{children}</div>
+        {carriedPiece && (
+          <span className={styles.carried} data-carried={carriedPiece} aria-hidden="true">
+            <PieceIcon piece={carriedPiece as PieceCode} set={settings.pieceSet} />
+          </span>
+        )}
         {badge && (
           // Decoration here: the label is named where the move is listed.
           <span className={styles.badge} data-badge={badge} aria-hidden="true">
@@ -966,15 +964,7 @@ export function Board({
     squareRenderer: ({ square, children }) => renderSquare(square, children),
   };
 
-  // The picture of a piece the keyboard carries hangs over the square it was carried to:
-  // that many squares from where the library draws it (Board.module.css).
-  const hangs = keyCarry ? stepsBetween(keyCarry.from, keyCarry.over, orientation) : null;
-  const variables = {
-    '--board-light': theme.light,
-    '--board-dark': theme.dark,
-    '--carry-x': hangs?.right,
-    '--carry-y': hangs?.down,
-  } as CSSProperties;
+  const colors = { '--board-light': theme.light, '--board-dark': theme.dark } as CSSProperties;
 
   return (
     <div
@@ -982,9 +972,11 @@ export function Board({
         styles.board,
         movable === 'none' ? styles.still : styles.playable,
         onSquareClick && styles.clickable,
+        keyCarry && styles.byKeys,
       )}
       ref={root}
-      style={variables}
+      style={colors}
+      data-carried-by={keyCarry ? 'keys' : undefined}
       role="group"
       aria-label={t.board.name}
       onKeyDown={handleKeyDown}

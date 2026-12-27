@@ -18,10 +18,6 @@
   /* How large the piece that is being dragged is drawn (Board.tsx), and how far up. */
   --drag-scale: 1;
   --drag-lift: 0%;
-  /* How many squares to the right and down a piece the keyboard carries hangs from where
-     the library draws it, which is over the square it came from (Board.tsx). */
-  --carry-x: 0;
-  --carry-y: 0;
 }
 
 /* A finger would hide the piece it drags: there the piece is drawn larger and above the
@@ -35,14 +31,17 @@
 
 /* The piece that is being dragged is the only one that is not on a square. The library
    keeps the middle of that piece under the pointer, whatever its size, so the picture
-   inside it is what moves up. The picture is one square wide before it is drawn larger:
-   it goes one square for each 100% divided by that scale. */
+   inside it is what moves up. */
 .board [data-piece]:not([data-square] *) > * {
-  transform: translate(
-    calc(var(--carry-x) * 100% / var(--drag-scale)),
-    calc(var(--carry-y) * 100% / var(--drag-scale) + var(--drag-lift))
-  );
-  transition: transform var(--transition);
+  transform: translateY(var(--drag-lift));
+}
+
+/* A piece the keyboard carries has no pointer. The library draws it where it picked it
+   up, in a place on the screen that does not move with the page, and knows nothing of the
+   square it is carried to. That picture is not shown: the board draws the piece itself,
+   on the square it is over (`.carried`). */
+.byKeys [data-piece]:not([data-square] *) {
+  visibility: hidden;
 }
 
 /* A board that can be played on keeps every touch to itself: dragging a piece or tapping
@@ -104,6 +103,14 @@
    board marks itself (Board.tsx). */
 .carriedOver::after {
   display: block;
+}
+
+/* The piece the keyboard carries, on the square it is over: above whatever stands there,
+   and under the ring. */
+.carried {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 
 /* Under a finger that ring cannot be seen. A round shadow, wider than the finger, shows

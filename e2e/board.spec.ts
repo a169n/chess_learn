@@ -61,13 +61,17 @@ async function press(page: Page, key: string, times = 1): Promise<void> {
 const carriedOver = (page: Page) =>
   page.getByTestId('board').locator('[data-square]:has([data-carried-over])');
 
-/** The middle of the picture of the piece that is in the air, once it has come to rest. */
+/** The piece the drag library draws while a piece is in the air: the only one that is on no square. */
+const libraryPicture = (page: Page) =>
+  page.getByTestId('board').locator('[data-piece]:not([data-square] *)');
+
+/**
+ * The middle of the picture of the piece the keyboard carries. The board draws it itself,
+ * and the picture of the drag library is not shown.
+ */
 async function carriedPicture(page: Page): Promise<{ x: number; y: number }> {
-  const picture = page.getByTestId('board').locator('[data-piece]:not([data-square] *) > *');
-  await picture.evaluate((element) =>
-    Promise.all(element.getAnimations().map((animation) => animation.finished)),
-  );
-  const box = (await picture.boundingBox())!;
+  await expect(libraryPicture(page)).toBeHidden();
+  const box = (await page.getByTestId('board').locator('[data-carried] > *').boundingBox())!;
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
@@ -748,9 +752,7 @@ test.describe('with the keyboard', () => {
     await expect(page.getByTestId('fen')).toHaveText(AFTER_E4);
   });
 
-  test('in an older browser too a piece carried with the keyboard is drawn over its square', async ({
-    page,
-  }) => {
+  test('in an older browser too a carried piece is drawn where it is', async ({ page }) => {
     await openPage(page, boardPage());
     // Browsers before Chrome 129, Firefox 133 and Safari 18.4 measure `position: fixed`
     // from an element that is a size container: such an element had layout containment
@@ -768,12 +770,12 @@ test.describe('with the keyboard', () => {
     });
     expect(containers).toBe(1);
 
+    // A piece the keyboard carries.
     await pickUp(page, 'e2');
     const lifted = await carriedPicture(page);
     const e2 = await centre(page, 'e2');
     expect(Math.abs(lifted.x - e2.x)).toBeLessThan(1.5);
     expect(Math.abs(lifted.y - e2.y)).toBeLessThan(1.5);
-
     await press(page, 'ArrowUp', 2);
     const carried = await carriedPicture(page);
     const e4 = await centre(page, 'e4');
@@ -781,6 +783,49 @@ test.describe('with the keyboard', () => {
     expect(Math.abs(carried.y - e4.y)).toBeLessThan(1.5);
     await page.keyboard.press('Space');
     await expect(page.getByTestId('fen')).toHaveText(AFTER_E4);
+
+    // A piece that is dragged with the mouse: its middle is under the pointer.
+    await dragTo(page, 'g8', 'f6');
+    const f6 = await centre(page, 'f6');
+    const dragged = (await libraryPicture(page).boundingBox())!;
+    expect(Math.abs(dragged.x + dragged.width / 2 - f6.x)).toBeLessThan(1.5);
+    expect(Math.abs(dragged.y + dragged.height / 2 - f6.y)).toBeLessThan(1.5);
+    await page.mouse.up();
+    await expect(page.getByTestId('fen')).toContainText('5n2');
+  });
+
+  test('a piece carried to a part of the board that is outside the window brings it into view', async ({
+    page,
+  }) => {
+    // A window too low for the smallest board: the page scrolls under the board.
+    await page.setViewportSize({ width: 1280, height: 330 });
+    await openPage(page, boardPage());
+    const onItsSquare = async (name: string) => {
+      await expect(carriedOver(page)).toHaveAttribute('data-square', name);
+      await expect(square(page, name)).toBeInViewport({ ratio: 1 });
+      // The picture is on the square, wherever the page has been scrolled to.
+      const picture = await carriedPicture(page);
+      const middle = await centre(page, name);
+      expect(Math.abs(picture.x - middle.x)).toBeLessThan(1.5);
+      expect(Math.abs(picture.y - middle.y)).toBeLessThan(1.5);
+    };
+
+    // Down to the first rank, which lies below the window.
+    await pickUp(page, 'e2');
+    await expect(square(page, 'e1')).not.toBeInViewport({ ratio: 1 });
+    await press(page, 'ArrowDown');
+    await onItsSquare('e1');
+    await page.keyboard.press('Escape');
+    await expect(carriedOver(page)).toHaveCount(0);
+
+    // Up to the last rank, from the bottom of the page.
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await pickUp(page, 'e2');
+    await expect(square(page, 'e8')).not.toBeInViewport({ ratio: 1 });
+    await press(page, 'ArrowUp', 6);
+    await onItsSquare('e8');
+    await page.keyboard.press('Escape');
+    expect(await fenOf(page)).toBe(START);
   });
 
   test('a piece put down with the keyboard where it cannot go is back on its square, still in hand', async ({
@@ -2442,6 +2487,36 @@ test.describe('on a phone', () => {
     await square(page, 'e5').tap();
     await expect(page.getByTestId('fen')).toHaveText(AFTER_E4_E5);
     expect(problems).toEqual([]);
+  });
+
+  test('a piece carried with a keyboard is drawn on its square, as large as the square', async ({
+    page,
+  }) => {
+    // A phone or a tablet with a keyboard. Under a finger a dragged piece is drawn larger
+    // and above the fingertip: a piece the keyboard carries has no finger over it.
+    await openPage(page, pageWithoutBar);
+
+    await pickUp(page, 'd4');
+    await press(page, 'ArrowUp', 2);
+    await press(page, 'ArrowRight');
+
+    await expect(carriedOver(page)).toHaveAttribute('data-square', 'e6');
+    await expect(libraryPicture(page)).toBeHidden();
+    const picture = (await page.getByTestId('board').locator('[data-carried] > *').boundingBox())!;
+    const e6 = (await square(page, 'e6').boundingBox())!;
+    expect(Math.abs(picture.width - e6.width)).toBeLessThan(1);
+    expect(Math.abs(picture.x - e6.x)).toBeLessThan(1);
+    expect(Math.abs(picture.y - e6.y)).toBeLessThan(1);
+
+    // d4 to e6 is no move of a rook: it goes back, and then goes where it can.
+    await page.keyboard.press('Space');
+    await expect(page.getByTestId('fen')).toHaveText(LONE_ROOK);
+    await page.keyboard.press('Space');
+    await page.waitForTimeout(100);
+    await press(page, 'ArrowUp', 4);
+    await page.keyboard.press('Space');
+    await expect(page.getByTestId('fen')).toHaveText(/^3R4\//);
+    expect(await scrollY(page)).toBe(0);
   });
 
   test('the promotion picker is large enough for a finger', async ({ page }) => {
