@@ -2,7 +2,7 @@
 
 This guide is the contract for everyone who writes Kazakh for this site: the interface in `src/i18n/kk/` and the lessons in `src/content/lessons/data/`. It adds to `writing-guide.md`, whose rules (the shape of a lesson, sound exercises, lengths, formatting) hold for Kazakh too.
 
-One idea has one word here. If a word in this guide is wrong, change it here first and then everywhere; do not use a second word beside it. **Points marked (?) wait for a native speaker** and are listed in section 10. Until they are answered, use what stands here.
+One idea has one word here. If a word in this guide is wrong, change it here first and then everywhere; do not use a second word beside it. The guide has been checked and corrected a second time against the sources; no native speaker has read it yet. **Points marked (?) wait for one** and are listed in section 10. Until they are answered, use what stands here.
 
 Contents: 1 Words · 2 Fixed names · 3 Address and buttons · 4 Letters for moves · 5 Grammar · 6 Spelling and signs · 7 Model sentences · 8 Calques · 9 The brand · 10 To be checked · 11 Sources
 
@@ -26,9 +26,9 @@ How a word was chosen: first what the Kazakhstan Chess Federation's school progr
 | square | **шаршы** | not өріс, алаң, тор, клетка, поле |
 | light, dark square | **ақ шаршы**, **қара шаршы** | a light-squared bishop: ақ шаршылы піл |
 | file | **тік жол** | not вертикаль, баған. The e-file: e тік жолы |
-| rank | **көлденең жол** (?) | not горизонталь, қатар, сап. The 2nd rank: 2-көлденең жол or екінші көлденең жол. Never shorten it to «жол»: «соңғы жолы» means "the last time" |
-| last rank | **соңғы көлденең жол** (?) | |
-| diagonal | **диагональ** | a piece moves диагональмен |
+| rank | **көлденең жол** | not горизонталь, қатар, сап, and never көлбеу, which means slanting. The 2nd rank: 2-көлденең жол or екінші көлденең жол. Never shorten it to «жол»: «соңғы жолы» means "the last time" |
+| last rank | **соңғы көлденең жол** | |
+| diagonal | **диагональ** | a piece moves диагональмен or диагональ бойымен. Endings as in school geometry: диагональға, диагональдар, but диагонал**і** (see "Case forms") |
 | corner, edge | **бұрыш**, **шет** | |
 | centre | **орталық** | |
 | kingside, queenside | **патша қанаты**, **уәзір қанаты** | |
@@ -50,7 +50,7 @@ How a word was chosen: first what the Kazakhstan Chess Federation's school progr
 | to capture, a capture | **алу**: атты алу | not жеу, ұру, басып алу. The piece taken is in the accusative. As a title: Тас алу |
 | exchange | **айырбас**, айырбастау | not размен, ауыстыру |
 | attack | **шабуыл**, шабуылдау | to attack a piece: піл**ді** шабуылдау or піл**ге** шабуыл жасау; do not mix the two cases |
-| attacked | **шабуыл астында** | an attacked square: қарсылас шабуылдап тұрған шаршы |
+| attacked | **шабуыл астында** | for labels and short remarks. In a sentence name the attacker: «Атыңызды піл шабуылдап тұр». An attacked square: қарсылас шабуылдап тұрған шаршы |
 | defence, to defend | **қорғаныс**, **қорғау** | |
 | protected, undefended | **қорғалған**, **қорғаусыз** | |
 | hanging piece | **қорғаусыз тас** | not аспалы (a structure of pawns), not олжа тас |
@@ -97,14 +97,14 @@ How a word was chosen: first what the Kazakhstan Chess Federation's school progr
 | zugzwang | **цугцванг** | |
 | interference | **тосқауыл** | |
 | clearance | **жол ашу** | |
-| back-rank mate | **соңғы көлденең жолдағы мат** (?) | |
+| back-rank mate | **соңғы көлденең жолдағы мат** (?) | long but clear; Lichess has соңғы сап маты |
 | smothered mate | **тығырықтағы мат** | explain it once: патшаны өз тастары қамап тұр |
 | scholar's mate | **балалар маты** | the state list has балаң мат; schools say балалар маты |
 | fool's mate | **ақымақ маты** (?) | the state list has шалаң мат |
 | passed pawn | **өтетін сарбаз** | not өткен, өтпелі |
 | doubled, isolated, backward pawn | **қосарланған**, **оқшауланған**, **артта қалған сарбаз** | |
 | rule of the square | **квадрат ережесі** (?) | not шаршы ережесі: шаршы is one square of the board |
-| escape square, luft | **желдеткіш** (?) | explain it: патша шыға алатын бос шаршы |
+| escape square, luft | **қашатын шаршы** | plain words in place of a term: «Патшаңызға қашатын шаршы керек». To make luft: патшаға жол ашу. Not желдеткіш, which is a fan, nor желкөз, a coined word for «форточка» that many find odd |
 | development | **тастарды өрістету** | not дамыту |
 | tempo, initiative | **қарқын**, **тегеурін** | rare on the site; explain each once |
 | advantage | **артықшылық** | a material advantage: материалдық артықшылық |
@@ -193,6 +193,10 @@ Kazakh endings follow the last vowel and the last sound of a word. These are the
 | деңгей | деңгейдің | деңгейге | деңгейді | деңгейде | деңгейден | деңгеймен | деңгейлер |
 | шах | шахтың | шахқа | шахты | шахта | шахтан | шахпен | — |
 | мат | маттың | матқа | матты | матта | маттан | матпен | маттар |
+| диагональ | диагональдың | диагональға | диагональды | диагональда | диагональдан | диагональмен | диагональдар |
+| рокировка | рокировканың | рокировкаға | рокировканы | рокировкада | рокировкадан | рокировкамен | рокировкалар |
+| дебют | дебюттің | дебютке | дебютті | дебютте | дебюттен | дебютпен | дебюттер |
+| эндшпиль | эндшпильдің | эндшпильге | эндшпильді | эндшпильде | эндшпильден | эндшпильмен | эндшпильдер |
 
 After a name, a square or a move the noun stands in the possessive form, and its endings change (note the **н**):
 
@@ -205,8 +209,10 @@ After a name, a square or a move the noun stands in the possessive form, and its
 | сайт | Lichess сайты | сайтының | сайтына | сайтын | сайтында | сайтынан | сайтымен |
 | партия | Anna партиясы | партиясының | партиясына | партиясын | партиясында | партиясынан | партиясымен |
 | есеп | шахмат есебі | есебінің | есебіне | есебін | есебінде | есебінен | есебімен |
+| диагональ | a1–h8 диагоналі | диагоналінің | диагоналіне | диагоналін | диагоналінде | диагоналінен | диагоналімен |
+| эндшпиль | сарбаз эндшпилі | эндшпилінің | эндшпиліне | эндшпилін | эндшпилінде | эндшпилінен | эндшпилімен |
 
-Slips to watch for: есеп, but есе**б**і; сабақ, but саба**ғ**ы; «e4 шаршы**сына**», not «шаршысыға»; «жүрі**сін**», not «жүрісіні». The other pieces after a square: d1 уәзірі, a8 турасы, c5 пілі, g8 патшасы.
+Slips to watch for: есеп, but есе**б**і; сабақ, but саба**ғ**ы; «e4 шаршы**сына**», not «шаршысыға»; «жүрі**сін**», not «жүрісіні»; a final ь goes before і: диагоналі, not «диагональі». The other pieces after a square: d1 уәзірі, a8 турасы, c5 пілі, g8 патшасы.
 
 ## 2. Fixed names
 
@@ -215,7 +221,7 @@ Titles may not be longer than 48 characters. Lesson titles and unit titles are f
 **Navigation:** Сабақтар · Есептер · Ойын · Талдау · Тақта · Баптаулар · Сайт туралы.
 **Page titles:** Шахмат сабақтары · Есептер · Компьютермен ойын · Партияны талдау · Талдау тақтасы · Баптаулар · Сайт туралы.
 
-**Levels of the course:** 0 — Ойын ережелері; 1 — Алғашқы тактика мен маттар.
+**Levels of the course:** 0 — Ойын ережелері; 1 — Алғашқы тактикалық тәсілдер мен маттар.
 
 | Unit | Kazakh |
 | --- | --- |
@@ -227,7 +233,7 @@ Titles may not be longer than 48 characters. Lesson titles and unit titles are f
 | `basic-mates` | Қарапайым маттар |
 | `tactics` | Тактика |
 | `opening-principles` | Дебют қағидалары |
-| `winning-won-games` | Артықшылықты жеңіске жеткізу |
+| `winning-won-games` | Артықшылықты жеңіске айналдыру |
 
 | Lesson | Kazakh | Lesson | Kazakh |
 | --- | --- | --- | --- |
@@ -247,7 +253,7 @@ Titles may not be longer than 48 characters. Lesson titles and unit titles are f
 | `castling` | Рокировка | `develop-your-pieces` | Тастарды өрістету |
 | `en-passant` | Өткелде алу | `king-safety` | Патшаның қауіпсіздігі |
 | `promotion` | Сарбаздың айналуы | `opening-mistakes` | Дебюттегі жиі қателер |
-| `piece-values` | Тастардың құны және айырбас | `trade-when-ahead` | Материал артық кездегі айырбас |
+| `piece-values` | Тастардың құны және айырбас | `trade-when-ahead` | Артықшылық кезіндегі айырбас |
 | `notation` | Жүрістерді жазу | `the-passed-pawn` | Өтетін сарбаз |
 
 | Puzzle theme | Kazakh | Puzzle theme | Kazakh |
@@ -268,7 +274,7 @@ Titles may not be longer than 48 characters. Lesson titles and unit titles are f
 | `promotion` | Сарбаздың айналуы | `middlegame` | Миттельшпиль |
 | `advancedPawn` | Алға озған сарбаз | `capturingDefender` | Қорғаушыны жою |
 
-**Levels of the computer, 1 to 8:** Алғашқы қадамдар · Жаңадан бастаған · Үйренуші · Әуесқой · Клуб ойыншысы · Күшті · Сарапшы · Ең жоғары.
+**Levels of the computer, 1 to 8:** Алғашқы қадамдар · Жаңадан бастаушы · Үйренуші · Әуесқой · Клуб ойыншысы · Күшті · Сарапшы · Ең жоғары.
 
 **Openings (?).** No Kazakh list of opening names was found, only single names (Славян қорғанысы, Ағылшын бастамасы). Build a name from the kind of opening and keep the pattern: a defence is «… қорғанысы» (Сицилия қорғанысы, Француз қорғанысы, Славян қорғанысы), a gambit «… гамбиті» (Уәзір гамбиті, Патша гамбиті), a game «… партиясы» (Испан партиясы, Итальян партиясы, Шотланд партиясы), an opening «… дебюті» (Ағылшын дебюті), an accepted or declined gambit «Қабылданған …», «Қабылданбаған …». Where the pattern gives nothing sure, leave the name out: the code then shows the name as the book has it.
 
@@ -331,6 +337,7 @@ For the code:
 - A separate style `kazakh` is not needed: it would write every move as `russian` does, and the settings would offer the same thing twice. The Kazakh page writes `russian` where it needs letters.
 - The options of the setting in Kazakh: Тас суреттері · Ағылшын әріптері (Nf3) · Кирилл әріптері (Кf3).
 - The figurines stay the default in move lists: they need no letters.
+- The code does this already: `SPOKEN` in `src/board/MoveText.tsx` gives Kazakh the style `russian`, and `src/board/MoveList.test.tsx` checks it.
 
 For the notation lesson: a learner sees that Ф does not begin the word уәзір, so say why. «Әріптер тастардың орысша атауынан алынған: Кр — патша (король), Ф — уәзір (ферзь), Л — тура (ладья), С — піл (слон), К — ат (конь).» This is the one place where the Russian names stand together.
 
@@ -383,8 +390,8 @@ More traps:
 - **Numbers.** An ordinal in Arabic figures takes a hyphen and no letters: 3-қадам, 8-көлденең жол. No hyphen before жыл or a month: 1858 жылы, 27 желтоқсан. A count has no hyphen: 3 қадам. So «3-қадам» is the third step and «3 қадам» is three steps. Decimals have a comma.
 - **Quotation marks** are «…»; inside them “…”.
 - **Dash.** A long dash with a space on each side, also between a noun and what it is: «Мат — ойынның мақсаты». A hyphen has no spaces.
-- **No-break spaces** are not needed after short words: Kazakh has no one-letter words, and the rule for Russian в, и, с does not apply. In a dictionary string write `\u00A0` before a long dash and between a number and its word where a line may break badly (5\u00A0жүріс, iOS\u00A016.4). In lessons type ordinary spaces: the site ties the dash itself.
-- **«ё», «щ», «ъ», «э»** appear only in loan words (эндшпиль). Loan words keep their Russian spelling: рокировка, позиция, компьютер.
+- **No-break spaces** are not needed after short words: Kazakh has almost no one-letter words (о in «о баста»), and the rule for Russian в, и, с does not apply. In a dictionary string write `\u00A0` before a long dash and between a number and its word where a line may break badly (5\u00A0жүріс, iOS\u00A016.4). In lessons type ordinary spaces: the site ties the dash itself.
+- **«ё», «ъ», «э»** appear only in loan words (эндшпиль). «щ» is rare but also stands in Kazakh words: ащы, тұщы. Loan words keep their Russian spelling: рокировка, позиция, компьютер.
 - **For the code.** Patterns such as `[а-яё]` miss the nine letters: use `\p{L}`. The font keeps Ұ and І in its file `cyrillic` and the other seven letters in `cyrillic-ext`, so a Kazakh page needs both.
 - **Length.** The limits of `writing-guide.md` hold. Kazakh sentences tend to be as long as the Russian ones; if a text is too long, cut a thought, not the endings.
 
@@ -397,14 +404,14 @@ Real sentences of the site. The Kazakh says the same thing, in the order a Kazak
 | 1 | Learn chess for free | Учитесь играть в шахматы бесплатно | Шахмат ойнауды тегін үйреніңіз |
 | 2 | Free for everyone. No ads, no accounts. | Бесплатно для всех. Без рекламы и без регистрации. | Барлығына тегін. Жарнама жоқ, тіркелу қажет емес. |
 | 3 | White to move and mate in two. | Ход белых. Мат в два хода. | Ақтар жүреді. Екі жүрісте мат. |
-| 4 | Short lessons with exercises on a board. The order below suits a beginner, but every lesson is open: start wherever you like. | Короткие уроки с упражнениями на доске. Новичку лучше идти по порядку, но открыты все уроки: начните с любого. | Тақтада жаттығатын қысқа сабақтар. Жаңадан бастасаңыз, ретімен өткен дұрыс, бірақ барлық сабақ ашық: қалағаныңыздан бастаңыз. |
+| 4 | Short lessons with exercises on a board. The order below suits a beginner, but every lesson is open: start wherever you like. | Короткие уроки с упражнениями на доске. Новичку лучше идти по порядку, но открыты все уроки: начните с любого. | Қысқа сабақтар және тақтада орындайтын жаттығулар. Жаңадан бастасаңыз, ретімен өткеніңіз дұрыс, бірақ барлық сабақ ашық: қалағаныңыздан бастай беріңіз. |
 | 5 | Step 3 of 9 | Шаг 3 из 9 | 3-қадам (барлығы 9) |
 | 6 | Not this one. Look at the board again and try another move. | Неверно. Посмотрите на доску ещё раз и найдите другой ход. | Дұрыс емес. Тақтаға тағы бір қарап, басқа жүріс табыңыз. |
-| 7 | Almost! These squares are right, but some are still missing. | Почти! Эти поля отмечены верно, но нужны и другие. | Сәл қалды! Бұл шаршылар дұрыс, бірақ әлі де белгіленбегені бар. |
+| 7 | Almost! These squares are right, but some are still missing. | Почти! Эти поля отмечены верно, но нужны и другие. | Сәл қалды! Бұл шаршылар дұрыс, бірақ әлі белгіленбегендері бар. |
 | 8 | You play White. Capture the black knight. | Вы играете белыми. Возьмите чёрного коня. | Сіз ақ таспен ойнайсыз. Қара атты алыңыз. |
 | 9 | Select every square this rook can move to. | Отметьте все поля, на которые может пойти эта ладья. | Ақ тура жүре алатын барлық шаршыны белгілеңіз. |
-| 10 | The rook moves in straight lines, any distance. It cannot jump, and it captures the way it moves. | Ладья ходит по прямой на любое число полей. Перепрыгивать она не умеет, а берёт так же, как ходит. | Тура түзу бағытта қанша шаршыға болса да жүреді. Ол басқа тастан секіріп өте алмайды, ал тасты қалай жүрсе, солай алады. |
-| 11 | A fork is an attack by one piece on two enemy pieces at once. | Вилка — это нападение одной фигуры или пешки сразу на две чужие. | Шанышқы — бір тастың қарсыластың екі тасына бірден шабуыл жасауы. |
+| 10 | The rook moves in straight lines, any distance. It cannot jump, and it captures the way it moves. | Ладья ходит по прямой на любое число полей. Перепрыгивать она не умеет, а берёт так же, как ходит. | Тура тік және көлденең жолмен кез келген қашықтыққа жүреді. Ол басқа тастың үстінен секіре алмайды, ал тасты қалай жүрсе, солай алады. |
+| 11 | A fork is an attack by one piece on two enemy pieces at once. | Вилка — это нападение одной фигуры или пешки сразу на две чужие. | Шанышқы — бір таспен қарсыластың екі тасына қатар шабуыл жасау. |
 | 12 | The opponent has one move, so usually only one of them can be saved. | У соперника один ход, и спасти он обычно успевает только одну. | Қарсыласта бір-ақ жүріс бар, сондықтан ол әдетте біреуін ғана құтқарып үлгереді. |
 | 13 | Look for a knight check. From the same square the knight should attack the queen as well. | Ищите шах конём. С того же поля конь должен нападать и на ферзя. | Атпен шах беретін жүріс іздеңіз. Ат сол шаршыдан уәзірге де шабуыл жасауы керек. |
 | 14 | That is check, but the pawn on g7 captures the knight. | Это шах, но коня возьмёт пешка g7. | Бұл — шах, бірақ g7 сарбазы атты алады. |
@@ -414,13 +421,13 @@ Real sentences of the site. The Kazakh says the same thing, in the order a Kazak
 | 18 | You have 3 key moments to look at. | У вас 3 ключевых момента. | Сізде қарап шығатын 3 маңызды сәт бар. |
 | 19 | Can you find mate in two? | Сможете поставить мат в два хода? | Екі жүрісте мат қоя аласыз ба? |
 | 20 | Hint: from e2 to e4 | Подсказка: с e2 на e4 | Кеңес: e2 шаршысынан e4 шаршысына |
-| 21 | Resign this game? It will count as a loss. | Сдать партию? Вам будет засчитано поражение. | Партияда берілесіз бе? Сізге жеңіліс жазылады. |
-| 22 | Stalemate: the side to move has no legal move, and its king is not in check. | Пат: ходить нечем, но король не под шахом. | Пат: жүретін жүріс жоқ, бірақ патша шах астында емес. |
+| 21 | Resign this game? It will count as a loss. | Сдать партию? Вам будет засчитано поражение. | Берілесіз бе? Бұл партия жеңіліс болып есептеледі. |
+| 22 | Stalemate: the side to move has no legal move, and its king is not in check. | Пат: ходить нечем, но король не под шахом. | Пат: кезегі келген жақтың жүретін жүрісі жоқ, бірақ патшасы шах астында емес. |
 | 23 | Keep this page open. The result is saved, so the game opens at once next time. | Не закрывайте страницу. Разбор сохранится, и в следующий раз партия откроется сразу. | Бұл бетті жаппаңыз. Талдау сақталады да, келесі жолы партия бірден ашылады. |
 | 24 | Lichess has no player with this name. | На Lichess нет игрока с таким именем. | Lichess сайтында мұндай ойыншы жоқ. |
 | 25 | The engine stopped working. Switch it off and on again. | Движок перестал работать. Выключите и снова включите его. | Шахмат бағдарламасы тоқтап қалды. Оны өшіріп, қайта қосыңыз. |
 
-What to learn from them. Two short Russian or English sentences often become one Kazakh sentence with -ып/-іп («қарап, … табыңыз», «өшіріп, қайта қосыңыз»). Where the idea is a definition, put a dash and a noun or a verbal noun in -у (11). The colour goes without «түсті»: қара ат.
+What to learn from them. Two short Russian or English sentences often become one Kazakh sentence with -ып/-іп («қарап, … табыңыз», «өшіріп, қайта қосыңыз»). Where the idea is a definition, put a dash and a noun or a verbal noun in -у (11). Two genitives in a row («бір тастың қарсыластың …») are hard to read: make one of them «таспен». Beside the rook avoid «түзу» as well, because «тура түзу» reads as "straight straight": say тік және көлденең жолмен (10). The colour goes without «түсті»: қара ат.
 
 ## 8. Calques to avoid
 
@@ -484,18 +491,18 @@ As the name of the site it stands in quotation marks inside a sentence, and the 
 
 Is «Шахмат тайға таңба басқандай түсінікті» a good slogan? **No**, for three reasons.
 
-1. The phrase goes with what is *seen*: анық, айқын, көрініп тұр. A sentence from a newspaper reads «тайға таңба басқандай анық көрініп тұр». We found no example with түсінікті (understandable). It will be understood, but it sounds put together. (?)
+1. The phrase goes with анық or айқын and with what is seen, written or shown: «тайға таңба басқандай анық көрініп тұр», «Ата заңымызда тайға таңба басқандай жазылған», «тайға таңба басқандай анық аңғартады». We found no example with түсінікті (understandable). It will be understood, but it sounds put together. (?)
 2. It says that chess is obvious. A beginner feels the opposite.
 3. The character of the site is the yearling, and in the picture he is the one who is branded.
 
-The phrase is good inside a text, with its own word: «Қай жүрістің қате болғаны тайға таңба басқандай анық көрінеді» about the review of a game.
+The phrase is good inside a text, with its own word: «Қай жүрістің қате болғаны тайға таңба басқандай анық көрінеді» about the review of a game. If the owner wants the phrase in a slogan, let it praise the explanation and not chess: **«Тайға таңба басқандай анық түсіндіреміз»** (?), "we explain it so clearly that you cannot miss it".
 
 Three better lines with тай:
 
 | Line | Meaning | Remark |
 | --- | --- | --- |
-| **«Тай атқа, ат мұратқа жеткізер»** | A yearling brings you to the horse, the horse to your goal | A real proverb, found in several collections: small steady beginnings lead far. On this site it has a second sense for free, because ат is also the knight. First choice |
-| **«Әр тұлпар бір кезде тай болған»** (?) | Every great horse was once a yearling | Our own line, short, true and kind to a beginner |
+| **«Тай атқа, ат мұратқа жеткізер»** | A yearling brings you to the horse, the horse to your goal | A real proverb, found in several collections, in full «Тай атқа жеткізер, ат мұратқа жеткізер» (another form ends in «ат пыраққа жеткізеді»): small steady beginnings lead far. On this site it has a second sense for free, because ат is also the knight. First choice |
+| **«Тұлпар да тай болған»** (?) | Even a tulpar was once a yearling | Our own line, with the beat of a proverb, true and kind to a beginner. Shorter and more Kazakh than «Әр тұлпар бір кезде тай болған» |
 | **«Тайдан тұлпарға дейін»** (?) | From yearling to tulpar | Our own line, the shortest; it fits the course and the levels |
 
 ## 10. To be checked by a native speaker
@@ -504,19 +511,20 @@ Best someone who also plays or teaches chess. In order of weight:
 
 1. **сарбаз or пешка.** The programme, the state list and Lichess say сарбаз; news and many teachers say пешка. The word is on every page.
 2. **Кр, Ф, Л, С, К** in Kazakh texts (section 4): does a Kazakh learner expect them?
-3. **көлденең жол** for a rank, and **соңғы көлденең жолдағы мат**: understood, but long. Is «соңғы қатардағы мат» what people say?
+3. **соңғы көлденең жолдағы мат**: understood, but long. Is «соңғы қатардағы мат» what people say? (Көлденең жол itself is used for the ranks 1 to 8 in a Kazakh text on the board, beside тік жол.)
 4. **өтпелі соққы** for a skewer: the state list has it for Russian «сквозной удар», and we take that to be the skewer. Is найза better?
 5. **шахмат бағдарламасы** for the engine: a plain wording of ours. Does it read well in «Бағдарлама өшірулі»?
 6. **Талдау** and **Тақта** as the two items of the navigation: is it clear which is which?
 7. **«ұстаған таспен жүру» ережесі** (touch-move): no Kazakh source was found.
 8. **дәлсіздік**, **тамаша жүріс**: labels without a Kazakh chess source.
 9. **кеңес** for a hint, **тізбек** for a streak, **кірістіру** for paste.
-10. **желдеткіш** for «форточка», **квадрат ережесі** for the rule of the square: translations of ours.
+10. **қашатын шаршы** for «форточка», **квадрат ережесі** for the rule of the square: wordings of ours.
 11. **ақымақ маты**: is the word too rude for children? The state list has шалаң мат.
 12. **The names of openings** (section 2): a pattern of ours.
 13. **өткелде алу**: official, but does it say anything to a beginner? Lichess has «жолай басу».
-14. **The slogans** of section 9, above all the two that are our own, and our judgement of «… түсінікті».
-15. **The model sentences** of section 7 as a whole: they were written with care and not yet read by a native speaker.
+14. **The slogans** of section 9, above all the three that are our own, and our judgement of «… түсінікті».
+15. **The model sentences** of section 7 as a whole: they were written and corrected with care, but not yet read by a native speaker.
+16. **диагональға, диагональдар**, with hard endings as in school geometry: some spelling rules ask for soft ones after -ль.
 
 ## 11. Sources
 
@@ -527,9 +535,12 @@ What was read directly: the Kazakh files of Lichess, GNOME Chess, Signal and Fir
 - School plans on ust.kz and infourok.ru: ашық шабуыл, ашық шах, қос шах, шах беру, балалар маты; the letters Ф, Л, С, К, Кр.
 - Kazakh Wikipedia: «Шахмат жазуы», «Алгебралық нотация» (letters), «Жылқы малының атаулары» (ages), «Тұлпар», «Бапкер».
 - «Комбинацияның түрлері», anatili.kazgazeta.kz/news/9183: алаңдату, тосқауыл, жолды ашу, қос соққы.
+- The board: kk.1xmatch.com/shahmatnaya-doska («Көлденең жолдарға 1-ден 8-ге дейінгі сандар», «тік жолдар»); ust.kz, plan for grades 1 to 4 (көлденең, тік, диагональ).
+- Endings of диагональ: school geometry on ust.kz and zharar.com («диагональдары қиылысады»). Spelling rules for loans in -ль differ from one text to another; we follow the schoolbooks.
+- Желкөз for «форточка» as a disputed coinage: stan.kz.
 - Spelling of numbers and of the hyphen: emle.kz/kz/punctuation?id=7 («11-сынып», «2-қатар», «1986 жыл», «7-ден»).
-- The idiom: anatili.kazgazeta.kz/news/61765 and argymaq.kz/archives/2443 (meaning, and the custom behind it); anatili.kazgazeta.kz/news/5679 (used in an article: «тайға таңба басқандай анық көрініп тұр»); a copy of «Қазақ тілінің фразеологиялық сөздігі» on dokumen.pub (sense: known, clear).
-- The proverb: adebiportal.kz («Бір мақалдың мәні»), zharar.com, massaget.kz.
+- The idiom: anatili.kazgazeta.kz/news/61765 and argymaq.kz/archives/2443 (meaning, and the custom behind it); anatili.kazgazeta.kz/news/5679 (used in an article: «тайға таңба басқандай анық көрініп тұр»); egemen.kz («… жазылған»); a copy of «Қазақ тілінің фразеологиялық сөздігі» on dokumen.pub (sense: known, clear).
+- The proverb: adebiportal.kz («Бір мақалдың мәні»), zharar.com, massaget.kz, maqal.kz; ertegiler.kz (the form with пырақ).
 - The ages of a horse: kazgazeta.kz/news/133339, bilim-all.kz/article/1648, massaget.kz. Тұлпар: kaz.slovopedia.com, kk.encyclopedia.kz.
 - Makruk as "Thai Chess": gnu.org/software/xboard, chessvariants.org.
 
