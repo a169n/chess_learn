@@ -27,6 +27,7 @@ import {
   type ReactNode,
   type TouchEvent,
 } from 'react';
+import { flushSync } from 'react-dom';
 import {
   Chessboard,
   defaultArrowOptions,
@@ -783,6 +784,20 @@ export function Board({
     document.addEventListener('keydown', handleKeyDown, true);
     return () => document.removeEventListener('keydown', handleKeyDown, true);
   }, [handleKeyDown]);
+
+  // A press of the mouse or of a finger, anywhere on the page, ends a carry with the
+  // keyboard as Escape does. The press takes the focus from the piece; left in the air, the
+  // piece would keep the keys from whatever was pressed, and the next Space would put it
+  // down. It ends before the press is dealt with, which can then pick up another piece; and
+  // it is drawn at once, while the piece still has the focus: found without it, the library
+  // would give it back a moment later, and take it from the field that was pressed.
+  useEffect(() => {
+    const endCarry = () => {
+      if (carried.current?.keys) flushSync(giveUpCarry);
+    };
+    window.addEventListener('pointerdown', endCarry, true);
+    return () => window.removeEventListener('pointerdown', endCarry, true);
+  }, []);
 
   /** The start of a press on the board, with the mouse or a finger. */
   function handlePointerDown(event: PointerEvent): void {

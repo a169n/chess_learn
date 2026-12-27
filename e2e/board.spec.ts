@@ -845,6 +845,56 @@ test.describe('with the keyboard', () => {
     expect(await fenOf(page)).toBe(START);
   });
 
+  test('a press of the mouse ends a carry, and the piece that is pressed is the one in hand', async ({
+    page,
+  }) => {
+    await openPage(page, boardPage());
+    await clickMove(page, 'e2', 'e4');
+    await pickUp(page, 'e7');
+    await press(page, 'ArrowDown');
+    await expect(carriedOver(page)).toHaveAttribute('data-square', 'e6');
+
+    await square(page, 'd7').click();
+
+    await expect(carriedOver(page)).toHaveCount(0);
+    await expect(square(page, 'd7').locator('[data-selected]')).toHaveCount(1);
+    // Enter puts a carried piece down, as Space does: it plays nothing that was forgotten.
+    // (Space would scroll the page now.) And a piece can be dragged again.
+    await page.keyboard.press('Enter');
+    expect(await fenOf(page)).toBe(AFTER_E4);
+    await drag(page, 'e7', 'e5');
+    await expect(page.getByTestId('fen')).toHaveText(AFTER_E4_E5);
+    // The arrow keys are the game's.
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.getByTestId('fen')).toHaveText(AFTER_E4);
+
+    // The mouse can also take the piece itself, straight from the keyboard.
+    await pickUp(page, 'e7');
+    await drag(page, 'e7', 'e5');
+    await expect(page.getByTestId('fen')).toHaveText(AFTER_E4_E5);
+  });
+
+  test('a press beside the board ends a carry too, and what was pressed keeps the focus', async ({
+    page,
+  }) => {
+    await openPage(page, boardPage());
+    await pickUp(page, 'e2');
+    await press(page, 'ArrowUp', 2);
+
+    await engineSwitch(page).click();
+
+    await expect(carriedOver(page)).toHaveCount(0);
+    // The drag library would give the focus back to the piece a moment later.
+    await page.waitForTimeout(200);
+    await expect(engineSwitch(page)).toBeFocused();
+    expect(await fenOf(page)).toBe(START);
+    // Space is the switch's: it switches the engine off again and moves no piece.
+    await expect(engineSwitch(page)).toBeChecked();
+    await page.keyboard.press('Space');
+    await expect(engineSwitch(page)).not.toBeChecked();
+    expect(await fenOf(page)).toBe(START);
+  });
+
   test('a piece put down with the keyboard where it cannot go is back on its square, still in hand', async ({
     page,
   }) => {

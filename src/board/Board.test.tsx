@@ -1488,22 +1488,28 @@ describe('Board: what a screen reader is told about moving a piece', () => {
   });
 });
 
-describe('Board: a piece in the air when the board goes', () => {
-  // The library goes on with a drag whose board is no longer on the page: it listens on the
-  // document and on the window, and nobody tells it to stop.
+describe('Board: a piece in the air that nobody holds any more', () => {
+  // The library listens for the end of a drag on the document and on the window. It goes on
+  // with one whose board has left the page, and with a carry by keyboard while the learner
+  // has turned to the mouse, unless it is told to stop.
   const button = (name: Square) => square(name).querySelector<HTMLElement>('[role="button"]')!;
   const later = () => act(() => new Promise((resolve) => setTimeout(resolve, 20)));
   /** The keys the page is left with: those that nobody has taken. */
   const free = (...codes: string[]) =>
     codes.filter((code) => fireEvent.keyDown(document.body, { code, key: code }));
 
-  test('one the keyboard carried takes no key of the page any more', async () => {
+  const board = () => screen.getByRole('group', { name: 'Chessboard' });
+  async function carryWithKeys(name: Square): Promise<void> {
+    act(() => button(name).focus());
+    fireEvent.keyDown(button(name), { code: 'Space', key: ' ' });
+    await later();
+    expect(board()).toHaveAttribute('data-carried-by', 'keys');
+  }
+
+  test('a board that goes takes no key of the page any more', async () => {
     const onMove = vi.fn();
     const { unmount } = renderBoard({ movable: 'both', onMove });
-    act(() => button('e2').focus());
-    fireEvent.keyDown(button('e2'), { code: 'Space', key: ' ' });
-    await later();
-    expect(screen.getByRole('group', { name: 'Chessboard' })).toHaveAttribute('data-carried-by');
+    await carryWithKeys('e2');
 
     unmount();
 
@@ -1511,7 +1517,7 @@ describe('Board: a piece in the air when the board goes', () => {
     expect(onMove).not.toHaveBeenCalled();
   });
 
-  test('one the mouse dragged is let go of', () => {
+  test('a board that goes lets go of the piece the mouse drags', () => {
     const { unmount } = renderBoard({ movable: 'both' });
     const mouse = { pointerId: 1, isPrimary: true, button: 0 };
     fireEvent.pointerDown(button('e2'), { ...mouse, clientX: 0, clientY: 0 });
@@ -1522,6 +1528,33 @@ describe('Board: a piece in the air when the board goes', () => {
     unmount();
 
     expect(fireEvent.contextMenu(document.body)).toBe(true);
+  });
+
+  test('a press on the board ends a carry with the keyboard, and is a press like any other', async () => {
+    const onMove = vi.fn();
+    renderBoard({ movable: 'both', onMove });
+    await carryWithKeys('e2');
+    fireEvent.keyDown(button('e2'), { code: 'ArrowUp', key: 'ArrowUp' });
+
+    await click('d2');
+
+    expect(board()).not.toHaveAttribute('data-carried-by');
+    expect(screen.getByRole('status')).toHaveTextContent('Put back on e2.');
+    expect(selectedSquares()).toEqual(['d2']);
+    expect(free('ArrowDown', 'Space')).toEqual(['ArrowDown', 'Space']);
+    expect(onMove).not.toHaveBeenCalled();
+  });
+
+  test('so does a press anywhere else on the page, which has the keys from then on', async () => {
+    const onMove = vi.fn();
+    renderBoard({ movable: 'both', onMove });
+    await carryWithKeys('e2');
+
+    await userEvent.click(document.body);
+
+    expect(board()).not.toHaveAttribute('data-carried-by');
+    expect(free('ArrowDown', 'Space')).toEqual(['ArrowDown', 'Space']);
+    expect(onMove).not.toHaveBeenCalled();
   });
 });
 
