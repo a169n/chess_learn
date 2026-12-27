@@ -111,7 +111,7 @@ Rules, with win percentage from the Lichess formula `50 + 50 × (2 / (1 + exp(�
 - `excellent`: `loss ≤ 2`. `good`: `loss ≤ 5`. `inaccuracy`: `loss ≤ 10`. `mistake`: `loss ≤ 20`. `blunder`: above 20.
 - `missed`: `loss > 10`, `winBefore ≥ 60` and `winAfter ≥ 40` (a clear advantage let slip without becoming worse). Takes precedence over `mistake` and `blunder`.
 - `strong`: the move is the engine's first choice, the second line is at least 10 points worse, it is not a recapture on the square just captured on, and `winBefore ≤ 97`. Takes precedence over `best`.
-- `superb`: `loss ≤ 2`, the move gives up at least 2 points of material by static exchange on the destination square or along the engine line within two plies, `winAfter ≥ 50` and `winBefore ≤ 97`. Takes precedence over `strong` and `best`.
+- `superb`: the move is the engine's first choice (or `loss ≤ 0.5`), `loss ≤ 2`, the move gives up at least 2 points of material by static exchange on the destination square or along the engine line within two plies, `winAfter ≥ 50` and `winBefore ≤ 95` (in a won game, throwing material away is no sacrifice). Takes precedence over `strong` and `best`.
 - Move accuracy: `103.1668100711649 × exp(−0.04354415386753951 × loss) − 3.166924740191411`, clamped to 0..100. Game accuracy per side: the mean of the volatility-weighted mean and the harmonic mean of that side's move accuracies (window = plies / 10 clamped to 2..8).
 
 Explanations are rule-based and built from facts the engine line confirms, never free text from a model. Version 1 facts, in priority order: allows checkmate in N; missed checkmate in N; leaves a piece undefended and it is captured; loses material after a named reply; missed a capture that wins material; otherwise "X was better" with the evaluation change. Each fact renders through templates in both languages; Russian templates use case forms of piece names.
@@ -126,7 +126,7 @@ Explanations are rule-based and built from facts the engine line confirms, never
 
 ### 5.6 Settings
 
-Language; board colours (green, brown, blue, grey); piece set (Kaneo, Classic); coordinates; legal-move dots; animation speed; sounds and volume; move notation (figurines, Latin letters, Russian letters); promote to queen automatically; default review depth; analysis lines; export, import and reset of all saved data.
+Language; board colours (wood, green, brown, blue, grey); piece set (Standard, Kaneo, Classic); coordinates; legal-move dots; animation speed; sounds and volume; move notation (figurines, Latin letters, Russian letters); promote to queen automatically; default review depth; analysis lines; export, import and reset of all saved data.
 
 ### 5.7 Home, About
 
@@ -137,7 +137,7 @@ Language; board colours (green, brown, blue, grey); piece set (Kaneo, Classic); 
 
 Look and behaviour *(values from third-party reproductions, tuned by eye; own code and art)*:
 
-- Flat board, light `#ebecd0`, dark `#779556` (green theme). Other themes: brown `#f0d9b5` / `#b58863`, blue `#dee3e6` / `#8ca2ad`, grey `#e6e6e6` / `#a0a0a0`.
+- Wooden board by default *(asked for by the owner, with a picture)*: light `#caa972`, dark `#82573a`, with a grain drawn by `scripts/build-wood.mjs`. Other themes, flat: green `#ebecd0` / `#779556`, brown `#f0d9b5` / `#b58863`, blue `#dee3e6` / `#8ca2ad`, grey `#e6e6e6` / `#a0a0a0`.
 - Coordinates inside the board: rank digits top-left, file letters bottom-right, in the opposite square colour.
 - Last move and selected square: `rgba(255, 255, 0, 0.5)` overlay. King in check: red radial glow.
 - Legal moves: a dot `rgba(0, 0, 0, 0.14)` one third of the square; a ring on capturable pieces.
@@ -145,7 +145,7 @@ Look and behaviour *(values from third-party reproductions, tuned by eye; own co
 - Right-click marks a square, right-drag draws an arrow: orange `rgb(255, 170, 0)` by default, green with Shift, red with Ctrl, blue with Alt, all at 0.8 opacity. A left click clears them.
 - Promotion picker on the promotion square (queen, knight, rook, bishop, cancel), unless "promote to queen automatically" is on.
 - Sounds per event (move, capture, castle, check, promotion, game end, illegal move), synthesised with Web Audio in version 1 *(Claude's call: no sound files to license)*.
-- Pieces: Kaneo by Kadagaden (CC BY 4.0), vendored as SVG; "Classic" is the library's built-in set. The piece set is swappable.
+- Pieces: "Standard", the default: Kaneo by Kadagaden (CC BY 4.0) with a softer outline and an own king with a cross. "Kaneo" is that set unchanged; "Classic" is the library's built-in set. The piece set is swappable.
 - Evaluation bar beside the board; label badge at the top-right corner of the destination square.
 
 ## 7. Architecture
@@ -160,7 +160,8 @@ Look and behaviour *(values from third-party reproductions, tuned by eye; own co
 
 ```
 public/engine/        vendored engine + licence
-public/pieces/kaneo/  piece SVGs
+public/pieces/        piece SVGs: standard, kaneo
+public/boards/        wood of the default board
 public/data/          openings book, puzzle shards
 scripts/              data builders, validators
 src/site.config.ts    name, repository URL
@@ -246,5 +247,6 @@ Component internals; exact CSS within the tokens; test structure; wording of int
 2. Public repository under MIT; GitHub Pages hosting.
 3. Own review label names instead of chess.com's.
 4. Progress saved only in the browser.
-5. Synthesised sounds; Kaneo pieces as the default.
+5. Synthesised sounds; Kaneo pieces, with an own king, as the default.
 6. Formal «вы» in Russian.
+7. The label `superb` only for the best move and up to 95% before it (first written as any move with `loss ≤ 2`, up to 97%): a queen given for a rook with nine pawns more was called superb. Morphy's 13.Rxd7 in the Opera Game still is.

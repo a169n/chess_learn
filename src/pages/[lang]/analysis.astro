@@ -1,0 +1,19 @@
+---
+import { AnalysisPage } from '@/features/analysis/AnalysisPage';
+import { getDict, langStaticPaths } from '@/i18n';
+import type { Lang } from '@/i18n/config';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+
+export const getStaticPaths = langStaticPaths;
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = getDict(lang).analysis;
+---
+
+<BaseLayout lang={lang} title={t.title} description={t.description} path="analysis">
+  <AnalysisPage lang={lang} client:only="react" />
+</BaseLayout>

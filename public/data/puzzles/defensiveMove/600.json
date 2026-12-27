@@ -1,0 +1,23 @@
+[
+["xq2W3","8/8/4p1pk/5q1p/2P5/4KQ2/1P4P1/8 b - - 3 45","f5g5 f3f4 e6e5 f4g5",629,"defensiveMove endgame pin"],
+["Vy7z2","8/6p1/7p/4q2P/1PR3P1/1K3k2/8/8 b - - 5 48","e5e3 c4c3 e3c3 b3c3",652,"defensiveMove endgame pin"],
+["D0Ir1","q7/4k3/KQ4p1/8/8/P7/8/8 w - - 3 48","b6a7 a8a7 a6a7 g6g5",679,"defensiveMove endgame"],
+["KAoJj","Q7/8/p2k4/8/7P/8/r5rK/8 w - - 0 64","a8g2 a2g2 h2g2 a6a5 g2f3 a5a4",672,"defensiveMove endgame quietMove"],
+["cfH6J","8/6p1/6Pp/3p1k1P/5P2/4K3/8/8 b - - 0 74","d5d4 e3d4 f5f4 d4d5 f4f5 d5d6 f5f6 d6d7",640,"defensiveMove endgame pawnEndgame"],
+["hiFEx","2K4k/3R2p1/2P5/8/5q1P/8/8/8 b - - 7 86","f4f8 d7d8 f8d8 c8d8",626,"defensiveMove endgame pin"],
+["1UkQA","8/8/7n/3Pk1KP/8/8/8/8 b - - 2 67","h6f7 g5g6 f7d6 h5h6",640,"defensiveMove endgame"],
+["idzxG","8/2p5/2k2K2/8/8/6P1/8/8 b - - 1 65","c6d6 g3g4 d6d7 g4g5",613,"defensiveMove endgame pawnEndgame quietMove"],
+["V0I7N","8/pp3pk1/5p1p/5P2/6P1/8/PP4P1/6K1 b - - 0 31","h6h5 g4h5 g7h6 g2g4",643,"defensiveMove endgame pawnEndgame"],
+["eDTTE","8/8/6p1/5k2/8/KP6/P7/8 w - - 1 49","b3b4 g6g5 a3b3 g5g4",674,"defensiveMove endgame pawnEndgame quietMove"],
+["e2IJL","8/8/6p1/8/p1K5/P1P2k2/1P6/8 w - - 0 66","c4d3 g6g5 d3d2 g5g4",643,"defensiveMove endgame pawnEndgame quietMove"],
+["BFUcw","8/p7/1pK3k1/6p1/PP3rQ1/8/8/8 w - - 3 57","g4e6 f4f6 e6f6 g6f6",696,"defensiveMove endgame pin"],
+["3csdd","k7/1p6/PK3p2/5p2/5P2/5P2/8/8 b - - 0 68","b7a6 b6a6 a8b8 a6b6",666,"defensiveMove endgame pawnEndgame"],
+["bdOcq","8/7p/6p1/5k2/3K3P/5PP1/8/8 w - - 2 52","g3g4 f5f4 g4g5 f4f3",668,"defensiveMove endgame pawnEndgame"],
+["6mw4Z","8/7k/p5r1/8/1Pp2p2/Pb1p1P2/3Q3q/5R1K w - - 0 43","d2h2 g6h6 h2h6 h7h6",640,"defensiveMove endgame pin"],
+["1aJEF","8/p7/1p6/rP5R/1k4K1/7P/8/8 b - - 4 74","a5b5 h5b5 b4b5 h3h4 a7a5 h4h5",680,"defensiveMove endgame quietMove rookEndgame"],
+["EWPDb","1k6/p4p2/KP3P2/8/8/8/8/8 b - - 0 51","a7b6 a6b6 b8c8 b6c6 c8d8 c6d6",641,"defensiveMove endgame pawnEndgame zugzwang"],
+["bEGbX","8/1P3pp1/6kp/4r3/8/R7/1K6/8 b - - 0 39","e5b5 a3b3 b5b7 b3b7",637,"defensiveMove endgame rookEndgame"],
+["zSrJS","5r2/4k1p1/p1p2pQ1/4pP2/2p1P1N1/7R/P1q3PP/1r3R1K w - - 7 36","g6g7 f8f7 g7f7 e7f7",697,"defensiveMove middlegame"],
+["PqtF6","8/8/K7/1R1pk3/r7/8/PP6/8 w - - 2 57","b5a5 a4a5 a6a5 d5d4",674,"defensiveMove endgame rookEndgame"],
+["nx1Pu","8/6pk/4P2p/7q/4KQ2/6P1/8/8 b - - 1 55","h5g6 f4f5 g6f5 e4f5",634,"defensiveMove endgame pin"]
+]

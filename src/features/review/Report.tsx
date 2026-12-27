@@ -1,0 +1,327 @@
+// The report on a reviewed game: the board with the game on it, the graph, the moves with
+// their badges and the card that explains the move the board stands on. The board can also
+// play the engine's better line, or be handed to the learner to try a move again; going to
+// any move of the game ends that.
+import { ArrowLeft, Microscope } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Board,
+  BoardLayout,
+  EvalBar,
+  GameNav,
+  MoveList,
+  PlayerBar,
+  playSound,
+  soundFor,
+  useGameTree,
+} from '@/board';
+import type { BoardMove } from '@/board';
+import { GameTree, applyMove, materialBalance, turnOf } from '@/chess';
+import type { EnginePool } from '@/engine';
+import { useI18n } from '@/i18n/react';
+import { localePath } from '@/lib/paths';
+import { keyMoments, nextKeyMoment, scoreAt, tryMove } from '@/review';
+import type { GameReview } from '@/review';
+import { db } from '@/storage';
+import { Button, Tabs } from '@/ui';
+import { CoachCard } from './CoachCard';
+import { Graph } from './Graph';
+import styles from './Report.module.css';
+import type { OpenGame } from './ReviewPage';
+import { Summary } from './Summary';
+import { sideOfReview } from './games';
+import type { ReviewSide } from './games';
+import { savePlace, savedPlace } from './place';
+import { usePlayers } from './usePlayers';
+import { betterLine, boardView } from './view';
+import type { Mode } from './view';
+
+/** Where the analysis page looks for a game that is handed over to it. */
+const ANALYSIS_PGN = 'cl.analysis.pgn';
+
+/** How long each position of the better line stands before the next move, in milliseconds. */
+const LINE_STEP = 1000;
+
+/** How long the reader stands at a move before it is remembered, in milliseconds. */
+const PLACE_DELAY = 350;
+
+const GAME: Mode = { kind: 'game' };
+
+export interface ReportProps {
+  game: OpenGame;
+  review: GameReview;
+  pool: EnginePool;
+  /** Leaves the report for the start tabs. */
+  onLeave: () => void;
+}
+
+export function Report({ game, review, pool, onLeave }: ReportProps) {
+  const { lang, t } = useI18n();
+  const words = t.review.report;
+  const names = usePlayers(game.stored);
+  const { stored } = game;
+
+  const [firstTree] = useState(() => GameTree.fromPgn(stored.pgn));
+  /** The ids of the positions: the first one, then the one after each move. */
+  const ids = useMemo(
+    () => [firstTree.rootId, ...firstTree.mainline().map((node) => node.id)],
+    [firstTree],
+  );
+  const [firstPlace] = useState(() => savedPlace(review.moves.length));
+  const tree = useGameTree(firstTree, ids[firstPlace]);
+  const labels = useMemo(
+    () => new Map(review.moves.map((move, i) => [ids[i + 1], move.label])),
+    [review, ids],
+  );
+  /** How many moves have been played at the position the game stands on. */
+  const at = ids.indexOf(tree.currentId);
+  const move = review.moves[at - 1];
+  // Not at every step: whoever holds an arrow key down takes dozens in a second.
+  useEffect(() => {
+    const timer = window.setTimeout(() => savePlace(at), PLACE_DELAY);
+    return () => window.clearTimeout(timer);
+  }, [at]);
+
+  const [mode, setMode] = useState<Mode>(GAME);
+  const [side, setSide] = useState<ReviewSide>(() => sideOfReview(stored));
+  const [flipped, setFlipped] = useState(side === 'b');
+  const orientation = flipped ? 'black' : 'white';
+  // Until the learner chooses, the figures come first and the moves once the game is under way.
+  const [chosenTab, setChosenTab] = useState<'summary' | 'moves' | null>(null);
+  const tab = chosenTab ?? (at === 0 ? 'summary' : 'moves');
+
+  const view = useMemo(() => boardView(review, at - 1, mode), [review, at, mode]);
+
+  // --- Going through the game ---
+
+  /** The question to the engine about a try, while it is being answered. */
+  const asking = useRef<AbortController>(null);
+  useEffect(() => () => asking.current?.abort(), []);
+
+  function show(next: Mode) {
+    asking.current?.abort();
+    setMode(next);
+  }
+
+  /** Goes to the position after so many moves. */
+  function goTo(moves: number) {
+    show(GAME);
+    const target = Math.min(review.moves.length, Math.max(0, moves));
+    // Only a step forward sounds like the move it makes.
+    const played = target > at ? tree.tree.get(ids[target]).move : null;
+    if (played) playSound(soundFor(played));
+    tree.goTo(ids[target]);
+  }
+
+  /** On a phone the card is below the board: what is shown on the board must be in view. */
+  const boardBox = useRef<HTMLDivElement>(null);
+  const revealBoard = () => boardBox.current?.scrollIntoView({ block: 'nearest' });
+
+  const moments = keyMoments(review, side);
+  const hasErrors = keyMoments(review, 'both').length > 0;
+  const nextMoment = nextKeyMoment(review, side, move?.ply ?? 0);
+  const round = nextMoment !== null && move !== undefined && nextMoment.ply <= move.ply;
+
+  function goToNextMoment() {
+    if (!nextMoment) return;
+    goTo(review.moves.indexOf(nextMoment) + 1);
+    revealBoard();
+  }
+
+  // --- The better line ---
+
+  function showLine() {
+    if (!move) return;
+    show({ kind: 'line', line: betterLine(move), at: 0, playing: true });
+    revealBoard();
+  }
+
+  /** Stands at a place in the line; it goes on from there only when it plays by itself. */
+  function lineAt(place: number, playing = false) {
+    if (mode.kind !== 'line') return;
+    if (place > mode.at) playSound(soundFor(mode.line[place - 1]));
+    setMode({ ...mode, at: place, playing });
+  }
+
+  useEffect(() => {
+    if (mode.kind !== 'line' || !mode.playing || mode.at >= mode.line.length) return;
+    const timer = window.setTimeout(() => {
+      playSound(soundFor(mode.line[mode.at]));
+      setMode({ ...mode, at: mode.at + 1 });
+    }, LINE_STEP);
+    return () => window.clearTimeout(timer);
+  }, [mode]);
+
+  // --- Try again ---
+
+  function beginTry() {
+    show({ kind: 'try', phase: 'waiting' });
+    revealBoard();
+  }
+
+  function judge(input: BoardMove): boolean {
+    const tried = move && applyMove(move.fenBefore, input);
+    if (!move || !tried) return false;
+    playSound(soundFor(tried));
+    show({ kind: 'try', phase: 'checking', move: tried });
+    const stopper = (asking.current = new AbortController());
+    const { signal } = stopper;
+    const engine = {
+      analyse: async (fen: string, options: { depth?: number; multipv?: number }) =>
+        (await pool.analyseMany([fen], options, undefined, signal))[0],
+    };
+    tryMove(move, input, engine, { signal }).then(
+      (result) => {
+        if (signal.aborted || !result) return;
+        setMode({ kind: 'try', phase: 'judged', move: tried, result });
+      },
+      () => {
+        if (!signal.aborted) setMode({ kind: 'try', phase: 'failed', move: tried });
+      },
+    );
+    return true;
+  }
+
+  // --- The rest ---
+
+  function chooseSide(next: ReviewSide) {
+    setSide(next);
+    setFlipped(next === 'b');
+    void db.games.put({ ...stored, meta: { ...stored.meta, reviewSide: next } });
+  }
+
+  function openInAnalysis() {
+    savePlace(at);
+    let address = localePath(lang, 'analysis');
+    try {
+      sessionStorage.setItem(ANALYSIS_PGN, stored.pgn);
+    } catch {
+      // Without storage the game cannot be handed over, but the position can.
+      address += `?fen=${encodeURIComponent(view.fen)}`;
+    }
+    window.location.assign(address);
+  }
+
+  const balance = materialBalance(view.fen);
+  const player = (color: 'white' | 'black') => {
+    const rating = game.parsed.headers[color === 'white' ? 'WhiteElo' : 'BlackElo'];
+    return (
+      <PlayerBar
+        name={/^\d+$/.test(rating ?? '') ? `${names[color]} (${rating})` : names[color]}
+        color={color}
+        advantage={color === 'white' ? balance : -balance}
+        active={view.movable !== 'none' && turnOf(view.fen) === color[0]}
+      />
+    );
+  };
+
+  const inLine = mode.kind === 'line' ? mode : null;
+  return (
+    <>
+      <h1 className="visually-hidden" tabIndex={-1}>
+        {words.title(names.players)}
+      </h1>
+      <BoardLayout
+        above={player(flipped ? 'white' : 'black')}
+        below={player(orientation)}
+        evalBar={<EvalBar score={view.score} result={view.result} orientation={orientation} />}
+        board={
+          <div ref={boardBox} className={styles.board}>
+            <Board
+              fen={view.fen}
+              orientation={orientation}
+              lastMove={view.lastMove}
+              badges={view.badges}
+              arrows={view.arrows}
+              squareTones={view.tones}
+              movable={view.movable}
+              promotion="ask"
+              onMove={judge}
+            />
+          </div>
+        }
+        side={
+          <div className={styles.panel}>
+            <div className={styles.nav}>
+              <GameNav
+                keyboard
+                onFirst={() => (inLine ? lineAt(0) : goTo(0))}
+                onPrev={() => (inLine ? lineAt(inLine.at - 1) : goTo(at - 1))}
+                onNext={() => (inLine ? lineAt(inLine.at + 1) : goTo(at + 1))}
+                onLast={() => (inLine ? lineAt(inLine.line.length) : goTo(review.moves.length))}
+                onFlip={() => setFlipped(!flipped)}
+                canPrev={inLine ? inLine.at > 0 : at > 0}
+                canNext={inLine ? inLine.at < inLine.line.length : at < review.moves.length}
+              />
+            </div>
+            <div className={styles.coach}>
+              <CoachCard
+                move={move}
+                score={scoreAt(review.evals[at])}
+                mode={mode}
+                moments={moments.length}
+                hasErrors={hasErrors}
+                next={
+                  !nextMoment || (nextMoment === move && mode.kind === 'game')
+                    ? null
+                    : round
+                      ? 'round'
+                      : 'on'
+                }
+                onNext={goToNextMoment}
+                onShowLine={showLine}
+                onLineAt={lineAt}
+                onTry={beginTry}
+                onBack={() => show(GAME)}
+              />
+            </div>
+            <div className={styles.graph}>
+              <Graph review={review} at={at} onGo={goTo} onChosen={revealBoard} />
+            </div>
+            <div className={styles.tabs}>
+              <Tabs
+                tabs={[
+                  { id: 'summary', label: words.tabs.summary },
+                  { id: 'moves', label: words.tabs.moves },
+                ]}
+                active={tab}
+                onChange={(id) => setChosenTab(id === 'moves' ? 'moves' : 'summary')}
+              />
+              <div
+                className={styles.content}
+                role="tabpanel"
+                aria-label={words.tabs[tab]}
+                data-tab={tab}
+              >
+                {tab === 'summary' ? (
+                  <Summary game={game} review={review} side={side} onSide={chooseSide} />
+                ) : (
+                  <MoveList
+                    tree={tree.tree}
+                    currentId={tree.currentId}
+                    onSelect={(id) => {
+                      goTo(ids.indexOf(id));
+                      revealBoard();
+                    }}
+                    labels={labels}
+                  />
+                )}
+              </div>
+            </div>
+            <div className={styles.tools}>
+              <Button size="sm" variant="ghost" icon={<ArrowLeft />} onClick={onLeave}>
+                {words.another}
+              </Button>
+              <Button size="sm" icon={<Microscope />} onClick={openInAnalysis}>
+                {words.openInAnalysis}
+              </Button>
+            </div>
+            <output className="visually-hidden" aria-live="off" data-testid="fen">
+              {view.fen}
+            </output>
+          </div>
+        }
+      />
+    </>
+  );
+}

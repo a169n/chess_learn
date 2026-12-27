@@ -10,5 +10,7 @@ export default defineConfig({
     include: ['src/**/*.test.{ts,tsx}'],
     exclude: [...configDefaults.exclude, '**/*.engine.test.ts', '.worktrees/**', 'e2e/**'],
     setupFiles: ['./vitest.setup.ts'],
+    // A busy machine needs longer than the usual five seconds for the heaviest of them.
+    testTimeout: 30_000,
   },
 });

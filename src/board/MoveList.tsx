@@ -5,7 +5,14 @@
 //
 // The moves are written as the notation setting says (see MoveText.tsx): with figurines
 // the piece is drawn from the piece set of the settings, in front of the rest of the move.
-import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import { moveNumberLabel, type GameTree, type Label, type TreeNode } from '@/chess';
 import { useI18n } from '@/i18n/react';
 import { LabelBadge } from './LabelBadge';
@@ -28,22 +35,43 @@ export interface MoveListProps {
 /** How far from the edge of its box a move that was scrolled to comes to stand, in pixels. */
 const EDGE = 8;
 
+/** The boxes round an element that scroll, from the inside out. The page itself is none. */
+function scrollBoxesOf(element: HTMLElement): HTMLElement[] {
+  const boxes: HTMLElement[] = [];
+  for (let box = element.parentElement; box !== null; box = box.parentElement) {
+    if (box === document.body || box === document.documentElement) break;
+    const { overflowY } = getComputedStyle(box);
+    if (overflowY === 'auto' || overflowY === 'scroll') boxes.push(box);
+  }
+  return boxes;
+}
+
+/** How far a move sticks out of a box above and below, in pixels; 0 or less where it does not. */
+function hiddenIn(box: HTMLElement, move: HTMLElement): { above: number; below: number } {
+  const top = box.getBoundingClientRect().top + box.clientTop;
+  const place = move.getBoundingClientRect();
+  return { above: top - place.top, below: place.bottom - (top + box.clientHeight) };
+}
+
 /**
  * Scrolls the boxes round a move so far that the move can be seen. The page itself is
  * never scrolled: on a phone the list is below the board, and a move played on the board
  * must not carry the board off the screen. (`scrollIntoView` would do just that.)
  */
 function reveal(move: HTMLElement): void {
-  for (let box = move.parentElement; box !== null; box = box.parentElement) {
-    if (box === document.body || box === document.documentElement) return;
-    const { overflowY } = getComputedStyle(box);
-    if (overflowY !== 'auto' && overflowY !== 'scroll') continue;
-    const top = box.getBoundingClientRect().top + box.clientTop;
-    const bottom = top + box.clientHeight;
-    const place = move.getBoundingClientRect();
-    if (place.top < top) box.scrollTop = Math.max(0, box.scrollTop - (top - place.top) - EDGE);
-    else if (place.bottom > bottom) box.scrollTop += place.bottom - bottom + EDGE;
+  for (const box of scrollBoxesOf(move)) {
+    const { above, below } = hiddenIn(box, move);
+    if (above > 0) box.scrollTop = Math.max(0, box.scrollTop - above - EDGE);
+    else if (below > 0) box.scrollTop += below + EDGE;
   }
+}
+
+/** Whether a move can be seen whole. A pixel is left to the rounding of the browser. */
+function isInView(move: HTMLElement): boolean {
+  return scrollBoxesOf(move).every((box) => {
+    const { above, below } = hiddenIn(box, move);
+    return above <= 1 && below <= 1;
+  });
 }
 
 /** What every move of a list needs to be drawn, whichever way the list is laid out. */
@@ -156,16 +184,61 @@ function Tree({ tree, drawing }: { tree: GameTree; drawing: Drawing }) {
 /**
  * The list is as tall as its moves. Put it into a box that scrolls
  * (`flex: 1; min-height: 0; overflow: auto` in the panel of `BoardLayout`): the list then
- * keeps the current move in view inside that box, and never scrolls the page.
+ * keeps the current move in view inside that box, also when the box changes its height, and
+ * never scrolls the page.
  */
 export function MoveList({ tree, currentId, onSelect, labels, mode = 'mainline' }: MoveListProps) {
   const { t } = useI18n();
   const nameOf = useMoveName();
+  const list = useRef<HTMLDivElement>(null);
   const currentMove = useRef<HTMLButtonElement>(null);
+  /** Whether the current move could be seen when the list was last scrolled. */
+  const inView = useRef(true);
+  /** Where the list itself has scrolled each box to. */
+  const scrolledTo = useRef(new WeakMap<HTMLElement, number>());
+
+  const show = useCallback(() => {
+    if (!currentMove.current) return;
+    reveal(currentMove.current);
+    for (const box of scrollBoxesOf(currentMove.current)) {
+      scrolledTo.current.set(box, box.scrollTop);
+    }
+  }, []);
 
   useLayoutEffect(() => {
-    if (currentMove.current) reveal(currentMove.current);
-  }, [currentId]);
+    show();
+    inView.current = true;
+  }, [currentId, show]);
+
+  // The box round the list gets smaller when something above or below it grows (the lines
+  // of the engine, the name of the opening), and the lines of the list break elsewhere when
+  // a font arrives. The current move stays in view then, unless the learner had scrolled
+  // away from it to read another part of the game.
+  useEffect(() => {
+    const element = list.current;
+    if (!element || typeof ResizeObserver === 'undefined') return;
+    const boxes = scrollBoxesOf(element);
+    const scrolled = ({ currentTarget }: Event) => {
+      // The browser tells of a scroll a moment later. One of the list's own says nothing
+      // about the learner, and the box may have got smaller since: it is where the move was
+      // brought into view.
+      const box = currentTarget as HTMLElement;
+      if (box.scrollTop === scrolledTo.current.get(box)) {
+        inView.current = true;
+        return;
+      }
+      inView.current = currentMove.current === null || isInView(currentMove.current);
+    };
+    const observer = new ResizeObserver(() => {
+      if (inView.current) show();
+    });
+    for (const part of [element, ...boxes]) observer.observe(part);
+    for (const box of boxes) box.addEventListener('scroll', scrolled, { passive: true });
+    return () => {
+      observer.disconnect();
+      for (const box of boxes) box.removeEventListener('scroll', scrolled);
+    };
+  }, [show]);
 
   const drawing: Drawing = {
     currentId,
@@ -178,6 +251,7 @@ export function MoveList({ tree, currentId, onSelect, labels, mode = 'mainline' 
 
   return (
     <div
+      ref={list}
       className={mode === 'tree' ? styles.tree : styles.rows}
       role="group"
       aria-label={t.board.moves.name}

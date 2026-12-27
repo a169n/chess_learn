@@ -1,0 +1,96 @@
+.board {
+  width: 100%;
+}
+
+/*
+ * What the panel holds. The order in the page is that of a phone, where the panel follows
+ * under the board: the buttons that step through the game are right under it, then the word
+ * on the move, the graph, the moves and the figures.
+ */
+.panel {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 0;
+}
+
+.panel > * {
+  flex: none;
+  min-width: 0;
+}
+
+.tabs {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.content {
+  min-width: 0;
+  padding: var(--space-1) var(--space-2);
+}
+
+.content[data-tab='moves'] {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+@media (max-width: 899px) {
+  /* Six rows, and half of the next one to show that there is more. */
+  .content[data-tab='moves'] {
+    max-height: calc(6.5 * 44px);
+  }
+}
+
+/*
+ * On a computer the panel is as tall as the board. The moves or the figures take what the
+ * rest leaves and scroll there; the card stands at the bottom, above the buttons, so that
+ * its own buttons stay in place whatever it says.
+ */
+@media (min-width: 900px) {
+  .panel {
+    gap: var(--space-2);
+  }
+
+  .tools {
+    order: 1;
+  }
+
+  .panel > .tabs {
+    order: 2;
+    flex: 1 1 0;
+    min-height: 140px;
+  }
+
+  .content,
+  .content[data-tab='moves'] {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .graph {
+    order: 3;
+  }
+
+  .coach {
+    order: 4;
+  }
+
+  .nav {
+    order: 5;
+  }
+}

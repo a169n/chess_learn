@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://a169n.github.io/chess_learn/sitemap-index.xml

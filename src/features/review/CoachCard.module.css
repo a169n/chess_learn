@@ -1,0 +1,154 @@
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.said {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* One line, whatever is in it: the evaluation, which the bar beside the board gives as well,
+   moves to a second line behind a long name, and that one is not shown. */
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-2);
+  height: 24px;
+  overflow: hidden;
+  font-size: var(--fs-md);
+  letter-spacing: 0;
+}
+
+.badge {
+  display: inline-flex;
+}
+
+.move {
+  color: var(--text-dim);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.score {
+  margin-left: auto;
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* On a phone the longest names of labels need all the room. */
+@media (max-width: 479px) {
+  .title {
+    flex-wrap: nowrap;
+    font-size: 0.9375rem;
+  }
+
+  .score {
+    display: none;
+  }
+}
+
+@media (max-width: 389px) {
+  .title {
+    font-size: 0.875rem;
+  }
+}
+
+/*
+ * Room for the longest explanations, so that the graph and the list of moves, which are
+ * clicked through one move after the other, stay where they are. The better line fits as well.
+ */
+.text {
+  --lines: 4;
+
+  min-height: calc(var(--lines) * 22px);
+  font-size: 0.9375rem;
+  line-height: 22px;
+}
+
+/* A low window has no room to spare, and nearly all explanations fit three lines there. */
+@media (min-width: 900px) and (max-height: 699px) {
+  .text {
+    --lines: 3;
+  }
+}
+
+@media (max-width: 359px) {
+  .text {
+    --lines: 5;
+  }
+}
+
+.checking {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.verdict[data-verdict='best'],
+.verdict[data-verdict='good'] {
+  color: var(--accent-hover);
+}
+
+.verdict[data-verdict='wrong'] {
+  color: color-mix(in srgb, var(--danger) 55%, var(--text));
+}
+
+.buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, auto));
+  gap: var(--space-2);
+  min-height: var(--control-sm);
+}
+
+.item {
+  white-space: nowrap;
+}
+
+.number {
+  color: var(--text-dim);
+}
+
+.lineMove {
+  min-height: 22px;
+  padding: 0 4px;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+}
+
+@media (pointer: coarse), (max-width: 899px) {
+  .lineMove {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  /* Two rows of moves for a finger take all the room there is; the title says it too. */
+  .lineText {
+    display: none;
+  }
+}
+
+@media (hover: hover) {
+  .lineMove:hover {
+    background: var(--hover-overlay);
+  }
+}
+
+.lineMove[aria-current] {
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+}

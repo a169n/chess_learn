@@ -34,7 +34,7 @@ test('a component that uses the settings renders to HTML with the defaults', () 
     return createElement('p', null, `${settings.boardTheme} ${settings.volume}`);
   }
 
-  expect(renderToString(createElement(BoardTheme))).toBe('<p>green 0.6</p>');
+  expect(renderToString(createElement(BoardTheme))).toBe('<p>wood 0.6</p>');
 });
 
 test('settings work from memory', () => {
@@ -45,8 +45,8 @@ test('settings work from memory', () => {
   unsubscribe();
 
   expect(storage.getSettings()).toEqual({
-    boardTheme: 'green',
-    pieceSet: 'kaneo',
+    boardTheme: 'wood',
+    pieceSet: 'standard',
     showCoordinates: true,
     showLegalMoves: true,
     animation: 'normal',

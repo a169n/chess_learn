@@ -1,0 +1,87 @@
+{
+  "games": [
+    {
+      "url": "https://www.chess.com/game/daily/1077775058",
+      "pgn": "[Event \" - Chess960\"]\n[Site \"Chess.com\"]\n[Date \"2026.12.01\"]\n[Round \"-\"]\n[White \"Player21\"]\n[Black \"Learner\"]\n[Result \"1-0\"]\n[Variant \"Chess960\"]\n[SetUp \"1\"]\n[FEN \"bnrnqkrb/pppppppp/8/8/8/8/PPPPPPPP/BNRNQKRB w GCgc - 0 1\"]\n[CurrentPosition \"br1q1krb/p2pn2p/1ppNn1p1/4p3/2P5/1P1PP1P1/P2N3P/B1R1QKRB w GCg - 0 14\"]\n[Timezone \"UTC\"]\n[UTCDate \"2026.12.01\"]\n[UTCTime \"15:04:26\"]\n[WhiteElo \"1752\"]\n[BlackElo \"1440\"]\n[TimeControl \"1/86400\"]\n[Termination \"Player21 won by resignation\"]\n[StartTime \"15:04:26\"]\n[EndDate \"2026.12.02\"]\n[EndTime \"04:37:22\"]\n[Link \"https://www.chess.com/game/daily/804c837c-ed98-11f1-961a-f1d1c101000b\"]\n\n1. b3 {[%clk 0:00:31.9]} 1... e5 {[%clk 0:06:41.1]} 2. g3 {[%clk 0:01:26.5]} 2... g6 {[%clk 0:00:11.8]} 3. c4 {[%clk 0:00:22.1]} 3... Ne6 {[%clk 0:21:26]} 4. Ne3 {[%clk 0:01:30.6]} 4... Nc6 {[%clk 0:05:43.4]} 5. Nd5 {[%clk 0:00:03.1]} 5... Ncd4 {[%clk 0:00:02.2]} 6. e3 {[%clk 0:00:29.8]} 6... Nf5 {[%clk 0:00:18.5]} 7. d3 {[%clk 0:00:10.5]} 7... c6 {[%clk 0:03:29.4]} 8. Ndc3 {[%clk 0:00:16.2]} 8... b6 {[%clk 0:00:44.7]} 9. Nd2 {[%clk 0:00:48.7]} 9... Ne7 {[%clk 0:00:04.5]} 10. Nce4 {[%clk 0:00:16.4]} 10... Qd8 {[%clk 0:00:18.2]} 11. Nd6 {[%clk 0:00:08]} 11... Rb8 {[%clk 0:03:16.7]} 12. f4 {[%clk 0:00:13.7]} 12... f6 {[%clk 0:00:18.2]} 13. fxe5 {[%clk 0:01:52.8]} 13... fxe5 {[%clk 0:30:29.3]} 1-0\n",
+      "time_control": "1/86400",
+      "end_time": 1796186242,
+      "rated": false,
+      "uuid": "804c837c-ed98-11f1-961a-f1d1c101000b",
+      "initial_setup": "bnrnqkrb/pppppppp/8/8/8/8/PPPPPPPP/BNRNQKRB w KQkq - 0 1",
+      "fen": "br1q1krb/p2pn2p/1ppNn1p1/4p3/2P5/1P1PP1P1/P2N3P/B1R1QKRB w GCg - 0 14",
+      "start_time": 1796137466,
+      "time_class": "daily",
+      "rules": "chess960",
+      "white": {
+        "rating": 1752,
+        "result": "win",
+        "@id": "https://api.chess.com/pub/player/player21",
+        "username": "Player21",
+        "uuid": "00000000-0000-0000-0000-000000000000"
+      },
+      "black": {
+        "rating": 1440,
+        "result": "resigned",
+        "@id": "https://api.chess.com/pub/player/learner",
+        "username": "Learner",
+        "uuid": "00000000-0000-0000-0000-000000000000"
+      }
+    },
+    {
+      "url": "https://www.chess.com/game/daily/1077118544",
+      "pgn": "[Event \"\"]\n[Site \"Chess.com\"]\n[Date \"2026.11.30\"]\n[Round \"-\"]\n[White \"Player22\"]\n[Black \"Learner\"]\n[Result \"1-0\"]\n[CurrentPosition \"r2rn1k1/pp4qp/n2pN3/2pN1p2/8/P2Q4/1PP3PP/3R1RK1 b - - 1 21\"]\n[Timezone \"UTC\"]\n[ECO \"B09\"]\n[ECOUrl \"https://www.chess.com/openings/Pirc-Defense-Main-Line-Austrian-Weiss-Variation-6...Na6-7.O-O-c5-8.d5\"]\n[UTCDate \"2026.11.30\"]\n[UTCTime \"20:29:38\"]\n[WhiteElo \"1294\"]\n[BlackElo \"1492\"]\n[TimeControl \"1/604800\"]\n[Termination \"Player22 won by resignation\"]\n[StartTime \"20:29:38\"]\n[EndDate \"2026.12.14\"]\n[EndTime \"13:18:31\"]\n[Link \"https://www.chess.com/game/daily/c3a04fe2-ecfc-11f1-bc6b-c4332a01000b\"]\n\n1. e4 {[%clk 1:06:52.1]} 1... d6 {[%clk 0:32:16.8]} 2. d4 {[%clk 1:55:02.7]} 2... Nf6 {[%clk 0:31:06.6]} 3. Nc3 {[%clk 0:35:09.5]} 3... g6 {[%clk 0:01:04.9]} 4. f4 {[%clk 2:17:39.3]} 4... Bg7 {[%clk 0:01:43.9]} 5. Nf3 {[%clk 0:14:04.1]} 5... O-O {[%clk 0:01:13.1]} 6. Bd3 {[%clk 1:04:13.8]} 6... Na6 {[%clk 0:23:05.8]} 7. O-O {[%clk 0:33:08.3]} 7... c5 {[%clk 0:10:37.9]} 8. d5 {[%clk 1:41:13.6]} 8... Nb4 {[%clk 0:09:43.9]} 9. Bc4 {[%clk 0:18:10.8]} 9... e6 {[%clk 0:03:39.6]} 10. dxe6 {[%clk 0:29:33]} 10... Bxe6 {[%clk 0:02:11.5]} 11. Bxe6 {[%clk 1:17:37.3]} 11... fxe6 {[%clk 0:15:35.1]} 12. a3 {[%clk 0:28:42.2]} 12... Na6 {[%clk 0:40:31.9]} 13. Qd3 {[%clk 0:39:59.5]} 13... Qe7 {[%clk 0:25:32.4]} 14. Be3 {[%clk 2:52:13.4]} 14... Rfd8 {[%clk 0:06:09.4]} 15. Rad1 {[%clk 2:53:21.3]} 15... Ne8 {[%clk 0:02:40.1]} 16. f5 {[%clk 3:21:45.7]} 16... exf5 {[%clk 0:26:25.9]} 17. Bg5 {[%clk 0:00:00]} 17... Bf6 {[%clk 0:00:00.9]} 18. Nd5 {[%clk 0:00:00]} 18... Qg7 {[%clk 0:00:01.5]} 19. exf5 {[%clk 1:44:15.1]} 19... Bxg5 {[%clk 0:39:36]} 20. Nxg5 {[%clk 0:29:07.2]} 20... gxf5 {[%clk 0:04:32.8]} 21. Ne6 {[%clk 3:40:59.9]} 1-0\n",
+      "time_control": "1/604800",
+      "end_time": 1797254311,
+      "rated": false,
+      "uuid": "c3a04fe2-ecfc-11f1-bc6b-c4332a01000b",
+      "initial_setup": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "fen": "r2rn1k1/pp4qp/n2pN3/2pN1p2/8/P2Q4/1PP3PP/3R1RK1 b - - 1 21",
+      "start_time": 1796070578,
+      "time_class": "daily",
+      "rules": "chess",
+      "white": {
+        "rating": 1294,
+        "result": "win",
+        "@id": "https://api.chess.com/pub/player/player22",
+        "username": "Player22",
+        "uuid": "00000000-0000-0000-0000-000000000000"
+      },
+      "black": {
+        "rating": 1492,
+        "result": "resigned",
+        "@id": "https://api.chess.com/pub/player/learner",
+        "username": "Learner",
+        "uuid": "00000000-0000-0000-0000-000000000000"
+      },
+      "eco": "https://www.chess.com/openings/Pirc-Defense-Main-Line-Austrian-Weiss-Variation-6...Na6-7.O-O-c5-8.d5"
+    },
+    {
+      "url": "https://www.chess.com/game/daily/1096486884",
+      "pgn": "[Event \"\"]\n[Site \"Chess.com\"]\n[Date \"2026.12.20\"]\n[Round \"-\"]\n[White \"Learner\"]\n[Black \"Player23\"]\n[Result \"1-0\"]\n[CurrentPosition \"r1b2rk1/ppQ1n1pp/2p2p2/2B2P2/4P3/2N5/PPP1B1PP/3R1RK1 b - - 0 17\"]\n[Timezone \"UTC\"]\n[ECO \"C46\"]\n[ECOUrl \"https://www.chess.com/openings/Three-Knights-Opening-3...Bc5-4.Nxe5-Nxe5-5.d4\"]\n[UTCDate \"2026.12.20\"]\n[UTCTime \"13:34:56\"]\n[WhiteElo \"1508\"]\n[BlackElo \"1469\"]\n[TimeControl \"1/259200\"]\n[Termination \"Learner won by resignation\"]\n[StartTime \"13:34:56\"]\n[EndDate \"2026.12.25\"]\n[EndTime \"15:51:35\"]\n[Link \"https://www.chess.com/game/daily/254dc436-fc7a-11f1-b6c9-58159601000b\"]\n\n1. e4 {[%clk 0:00:00.3]} 1... e5 {[%clk 0:19:55.2]} 2. Nf3 {[%clk 0:13:47.2]} 2... Nc6 {[%clk 0:01:38.4]} 3. Nc3 {[%clk 0:13:29.4]} 3... Bc5 {[%clk 0:00:41]} 4. Nxe5 {[%clk 0:03:58.2]} 4... Nxe5 {[%clk 0:02:24.1]} 5. d4 {[%clk 0:09:51.8]} 5... Qe7 {[%clk 0:05:32.6]} 6. dxc5 {[%clk 0:03:57.6]} 6... Qxc5 {[%clk 0:06:28.7]} 7. Be2 {[%clk 0:01:12.6]} 7... d6 {[%clk 0:07:35.3]} 8. Be3 {[%clk 0:04:31.6]} 8... Qa5 {[%clk 0:02:40]} 9. O-O {[%clk 0:48:18.6]} 9... c6 {[%clk 0:14:04]} 10. f4 {[%clk 0:24:46]} 10... Ng6 {[%clk 0:13:06.4]} 11. Qxd6 {[%clk 0:03:38.2]} 11... N8e7 {[%clk 0:01:31]} 12. f5 {[%clk 0:01:28.5]} 12... Ne5 {[%clk 2:05:24.6]} 13. Bc5 {[%clk 0:00:11.2]} 13... Qd8 {[%clk 0:29:51.1]} 14. Qxe5 {[%clk 0:14:38]} 14... f6 {[%clk 2:34:37.2]} 15. Qg3 {[%clk 0:42:32.7]} 15... O-O {[%clk 0:36:18.5]} 16. Rad1 {[%clk 0:04:36.8]} 16... Qc7 {[%clk 1:08:51.7]} 17. Qxc7 {[%clk 0:05:10]} 1-0\n",
+      "time_control": "1/259200",
+      "end_time": 1798213895,
+      "rated": false,
+      "uuid": "254dc436-fc7a-11f1-b6c9-58159601000b",
+      "initial_setup": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "fen": "r1b2rk1/ppQ1n1pp/2p2p2/2B2P2/4P3/2N5/PPP1B1PP/3R1RK1 b - - 0 17",
+      "start_time": 1797773696,
+      "time_class": "daily",
+      "rules": "chess",
+      "white": {
+        "rating": 1508,
+        "result": "win",
+        "@id": "https://api.chess.com/pub/player/learner",
+        "username": "Learner",
+        "uuid": "00000000-0000-0000-0000-000000000000"
+      },
+      "black": {
+        "rating": 1469,
+        "result": "resigned",
+        "@id": "https://api.chess.com/pub/player/player23",
+        "username": "Player23",
+        "uuid": "00000000-0000-0000-0000-000000000000"
+      },
+      "eco": "https://www.chess.com/openings/Three-Knights-Opening-3...Bc5-4.Nxe5-Nxe5-5.d4"
+    }
+  ]
+}

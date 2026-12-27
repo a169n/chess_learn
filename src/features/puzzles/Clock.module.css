@@ -1,0 +1,15 @@
+.clock {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-dim);
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.clock > svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 2.5;
+}

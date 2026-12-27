@@ -1,7 +1,7 @@
 # Chess pieces: Kaneo
 
-This directory holds the images of the Kaneo chess pieces, the piece set the board shows unless the
-learner chooses another one.
+This directory holds the images of the Kaneo chess pieces, one of the piece sets a learner can choose.
+The default set, in `../standard/`, is adapted from it.
 
 - **Author:** Kadagaden (<https://github.com/Kadagaden>).
 - **Origin:** the folder `chess_kaneo` of the repository

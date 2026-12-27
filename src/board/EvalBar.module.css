@@ -12,6 +12,7 @@
      edges of the screen (BoardLayout sets --board-radius). */
   border-radius: var(--board-radius, var(--radius-sm));
   background: #1b1a18;
+  transition: background-color 200ms ease-out;
   -webkit-user-select: none;
   user-select: none;
 }
@@ -35,6 +36,17 @@
   pointer-events: none;
 }
 
+/* Without an evaluation the bar says nothing: one flat grey, no halves and no middle. The
+   white part waits at the middle, unseen, and slides from there to the first evaluation. */
+.bar[data-idle] {
+  background: var(--surface-2);
+}
+
+.bar[data-idle]::after,
+.bar[data-idle] .white {
+  opacity: 0;
+}
+
 /* White's part grows from White's end: the bottom, or the top when the board is turned
    round. It slides to its new height. */
 .white {
@@ -42,7 +54,9 @@
   right: 0;
   left: 0;
   background: #f5f3ee;
-  transition: height 500ms cubic-bezier(0.25, 0.8, 0.25, 1);
+  transition:
+    height 500ms cubic-bezier(0.25, 0.8, 0.25, 1),
+    opacity 200ms ease-out;
 }
 
 .bar[data-orientation='white'] .white {

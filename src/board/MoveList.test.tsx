@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { GameTree, type Label } from '@/chess';
@@ -436,6 +436,77 @@ describe('MoveList: keeping the current move in view', () => {
     show(ids[3]);
 
     expect(box.scrollTop).toBe(0);
+  });
+
+  describe('when the box changes its height', () => {
+    /** The callbacks of the observers, called as the browser would after a change of size. */
+    let observers: (() => void)[] = [];
+    let height = 100;
+
+    /** The list in a box whose height the test sets, at the end of a long game. */
+    function atTheEnd() {
+      observers = [];
+      height = 100;
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          constructor(callback: () => void) {
+            observers.push(callback);
+          }
+          observe() {}
+          disconnect() {}
+        },
+      );
+      const tree = game(LONG);
+      const { box } = renderInBox(tree, tree.mainline()[11].id);
+      vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        return this.dataset.testid === 'box' ? height : 0;
+      });
+      /** How far the current move ends below the lower edge of the box. */
+      const hidden = () => 240 - box.scrollTop - height;
+      const resize = (to: number) => {
+        height = to;
+        act(() => observers.forEach((callback) => callback()));
+      };
+      return { box, hidden, resize };
+    }
+
+    afterEach(() => vi.unstubAllGlobals());
+
+    test('the current move is brought back into view', () => {
+      const { hidden, resize } = atTheEnd();
+      expect(hidden()).toBeLessThanOrEqual(0);
+      // The engine is switched on above the list, and then shows more lines.
+      resize(60);
+      expect(hidden()).toBeLessThanOrEqual(0);
+      resize(40);
+      expect(hidden()).toBeLessThanOrEqual(0);
+    });
+
+    test('the list does not take its own scrolling for the learner’s', () => {
+      const { box, hidden, resize } = atTheEnd();
+      // The browser tells of a scroll a moment later. By then the box can have got smaller.
+      height = 60;
+      fireEvent.scroll(box);
+      resize(60);
+      expect(hidden()).toBeLessThanOrEqual(0);
+    });
+
+    test('a list the learner has scrolled away from the move stays where it is', () => {
+      const { box, resize } = atTheEnd();
+      box.scrollTop = 0;
+      fireEvent.scroll(box);
+      resize(60);
+      expect(box.scrollTop).toBe(0);
+
+      // Scrolled back to the move, it is kept in view again.
+      box.scrollTop = 180;
+      fireEvent.scroll(box);
+      resize(40);
+      expect(box.scrollTop).toBeGreaterThanOrEqual(200);
+    });
   });
 
   test('never scrolls the page itself', () => {

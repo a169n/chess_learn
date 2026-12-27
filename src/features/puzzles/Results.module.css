@@ -1,0 +1,98 @@
+.results {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px var(--space-3);
+}
+
+.main {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.rating {
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 34px;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.streak {
+  color: #f0a04b;
+  font-size: 1.1875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.streak dd {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.streak svg {
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+}
+
+/* No streak: the flame is out. */
+.cold {
+  color: var(--text-dim);
+}
+
+.cold svg {
+  fill: none;
+}
+
+/* The way to the next level, with its badge at the end. */
+.way {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.track {
+  flex: 1;
+  height: 16px;
+  border-radius: 8px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.fill {
+  height: 100%;
+  border-radius: 8px;
+  background: var(--accent);
+  transition: width 300ms ease-out;
+}
+
+.next {
+  height: 36px;
+}
+
+.small {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  margin-top: 2px;
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+  line-height: 18px;
+}
+
+.small > div {
+  display: flex;
+  gap: 5px;
+}
+
+.small dd {
+  color: var(--text);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
