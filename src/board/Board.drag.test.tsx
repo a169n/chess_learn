@@ -40,6 +40,15 @@ function redrawPieces(): void {
   act(() => drawAgain());
 }
 
+/** The pieces the library draws in place of the ones it was given, while a test says so. */
+let drawnInstead: ChessboardOptions['position'] | null = null;
+
+/** Makes the library draw other pieces than it is given (null: the ones it is given again). */
+function drawInstead(position: ChessboardOptions['position'] | null): void {
+  drawnInstead = position;
+  act(() => drawAgain());
+}
+
 vi.mock('react-chessboard', async (importOriginal) => ({
   ...(await importOriginal<typeof import('react-chessboard')>()),
   Chessboard: function Chessboard(props: { options: ChessboardOptions }) {
@@ -54,7 +63,7 @@ vi.mock('react-chessboard', async (importOriginal) => ({
     if (last?.pieces !== redraw.pieces || last.slides !== redraw.slides) redraws.push(redraw);
     // What the library draws, as far as the board looks for it: a square for each piece,
     // and in it the part of the piece that takes the focus, with the piece inside.
-    const position = options.position as Record<string, { pieceType: string }>;
+    const position = (drawnInstead ?? options.position) as Record<string, { pieceType: string }>;
     return Object.entries(position).map(([square, piece]) => (
       <div data-square={square} key={`${square} ${drawnAnew}`}>
         <div role="button" tabIndex={0}>
@@ -80,6 +89,7 @@ beforeEach(() => {
   options = {};
   redraws = [];
   drawnAnew = 0;
+  drawnInstead = null;
   vi.mocked(playSound).mockClear();
 });
 
@@ -509,6 +519,112 @@ describe('Board: where a dropped piece stands', () => {
     act(() => void vi.advanceTimersByTime(1000));
 
     expect(redraws.at(-1)).toEqual({ pieces: start, slides: true });
+  });
+});
+
+describe('Board: when the library draws other pieces than it was given', () => {
+  // The library moves its pieces by timers of its own and does not stop every one of them
+  // when another position comes: a pawn that slides to the last rank and becomes a piece
+  // there is drawn by such a timer. When it runs out, the position of that moment is on
+  // the board again, whatever has come since. The board looks, once the time of a slide
+  // is over, and passes the position again where the library draws another.
+  const AFTER_E4 = applyMove(START_FEN, 'e4')!.fen;
+  /** Longer than a slide takes with the usual setting (200 ms), and than the board waits after it. */
+  const SETTLED = 400;
+
+  test('the position is passed again, once the time of a slide is over', () => {
+    vi.useFakeTimers();
+    const { update } = renderBoardWith();
+    const start = options.position;
+    update({ fen: AFTER_E4 });
+    const given = options.position;
+    expect(given).not.toBe(start);
+
+    // The library has drawn the pieces of the start again.
+    drawInstead(start);
+    act(() => void vi.advanceTimersByTime(150));
+    // A slide takes 200 ms: until then the pieces may be anywhere.
+    expect(options.position).toBe(given);
+
+    act(() => void vi.advanceTimersByTime(SETTLED));
+    // Another object, so that the library takes it for a new position; the same pieces.
+    expect(options.position).not.toBe(given);
+    expect(written(options.position)).toBe(written(given));
+    expect(options.showAnimations).toBe(true);
+  });
+
+  test('nothing is passed again while the library draws what it was given', () => {
+    vi.useFakeTimers();
+    const { update } = renderBoardWith();
+    const start = options.position;
+
+    act(() => void vi.advanceTimersByTime(5000));
+    expect(options.position).toBe(start);
+
+    update({ fen: AFTER_E4 });
+    const given = options.position;
+    act(() => void vi.advanceTimersByTime(5000));
+    expect(options.position).toBe(given);
+  });
+
+  test('once for a position, however long the library draws another', () => {
+    vi.useFakeTimers();
+    const { update } = renderBoardWith();
+    const start = options.position;
+    update({ fen: AFTER_E4 });
+    drawInstead(start);
+
+    act(() => void vi.advanceTimersByTime(SETTLED));
+    const again = options.position;
+    act(() => void vi.advanceTimersByTime(5000));
+
+    expect(options.position).toBe(again);
+  });
+
+  test('with the slow setting it waits for the longer slide', () => {
+    vi.useFakeTimers();
+    updateSettings({ animation: 'slow' });
+    const { update } = renderBoardWith();
+    const start = options.position;
+    update({ fen: AFTER_E4 });
+    const given = options.position;
+    drawInstead(start);
+
+    // A slide takes 350 ms now.
+    act(() => void vi.advanceTimersByTime(340));
+    expect(options.position).toBe(given);
+    act(() => void vi.advanceTimersByTime(SETTLED));
+    expect(options.position).not.toBe(given);
+  });
+
+  test('a position that comes meanwhile is looked at in its own time', () => {
+    vi.useFakeTimers();
+    const { update } = renderBoardWith();
+    const start = options.position;
+    update({ fen: AFTER_E4 });
+    drawInstead(start);
+    act(() => void vi.advanceTimersByTime(250));
+
+    // Before the board has looked, the next move is there, and the library draws it.
+    update({ fen: applyMove(AFTER_E4, 'e5')!.fen });
+    const next = options.position;
+    drawInstead(null);
+    act(() => void vi.advanceTimersByTime(5000));
+
+    expect(options.position).toBe(next);
+  });
+
+  test('a pawn that waits on the last rank for its piece is looked at as it is shown', () => {
+    vi.useFakeTimers();
+    render(<Game fen={WHITE_PROMOTES} />);
+
+    drag('a7', 'a8');
+    const waiting = options.position;
+    expect(pieceOn('a8')).toEqual({ pieceType: 'wP' });
+    act(() => void vi.advanceTimersByTime(5000));
+
+    // The library draws the pawn on a8, as it was told: nothing is passed again.
+    expect(options.position).toBe(waiting);
   });
 });
 

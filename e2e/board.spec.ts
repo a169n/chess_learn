@@ -442,6 +442,47 @@ test.describe('dragging with the mouse', () => {
     await expect(page.getByTestId('fen')).toHaveText('4k3/8/3P4/8/8/8/8/4K3 b - - 0 2');
   });
 
+  test('a piece dragged while a pawn still slides to the last rank ends where the game has it', async ({
+    page,
+  }) => {
+    // The library slides a pawn that becomes a piece by a timer it does not stop: when it
+    // runs out, the position of that moment is drawn again, whatever has come since. A
+    // piece that is dropped meanwhile is shown at once, without a timer: that came first.
+    // (With the slow setting a slide takes 350 ms, which is time enough for a test's hand.)
+    await withSettings(page, { autoQueen: true, animation: 'slow' });
+    await openPage(page, withFen(WHITE_PROMOTES));
+
+    await clickMove(page, 'a7', 'a8');
+    await drag(page, 'a1', 'b2');
+
+    await expect(page.getByTestId('fen')).toHaveText('Q7/8/8/8/8/8/1k6/7K w - - 1 2');
+    await page.waitForTimeout(1500);
+    expect(await drawnPieces(page)).toBe('Q7/8/8/8/8/8/1k6/7K');
+    // The pieces are where they are drawn: the king can be picked up on b2 a move later.
+    await clickMove(page, 'a8', 'a7');
+    await square(page, 'b2').click();
+    await expect(square(page, 'b2').locator('[data-selected]')).toHaveCount(1);
+  });
+
+  test('a piece dragged the moment a step forward shows a promotion ends where the game has it', async ({
+    page,
+  }) => {
+    await withSettings(page, { autoQueen: true, animation: 'slow' });
+    await openPage(page, withFen(WHITE_PROMOTES));
+    await clickMove(page, 'a7', 'a8');
+    await page.waitForTimeout(600);
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.getByTestId('fen')).toHaveText(WHITE_PROMOTES);
+    await page.waitForTimeout(600);
+
+    await page.keyboard.press('ArrowRight');
+    await drag(page, 'a1', 'b1');
+
+    await expect(page.getByTestId('fen')).toHaveText('Q7/8/8/8/8/8/8/1k5K w - - 1 2');
+    await page.waitForTimeout(1500);
+    expect(await drawnPieces(page)).toBe('Q7/8/8/8/8/8/8/1k5K');
+  });
+
   test('right-drag draws an arrow', async ({ page }) => {
     await openPage(page, boardPage());
     await expect(arrows(page)).toHaveCount(0);

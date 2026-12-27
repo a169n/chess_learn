@@ -204,6 +204,12 @@ const TAP_SLOP = 10;
 /** How long the board waits for a piece to be drawn on its new square to give it the focus, in ms. */
 const REFOCUS_MS = 1000;
 
+/**
+ * How long after the time of a slide the board looks whether the library draws the pieces
+ * it was given, in ms: by then every timer of the library has run out.
+ */
+const SETTLE_MS = 100;
+
 /** One finger on the board: which, where it went down, and where the board was on the screen then. */
 interface Touching {
   finger: number;
@@ -489,7 +495,34 @@ export function Board({
     const slides = getPositionUpdates(stood, pieces, 8, orientation);
     return Object.keys(slides).length > 0 ? stood : null;
   }, [placed, pieces, orientation]);
-  const position = promoting ?? landing ?? pieces;
+  const standing = promoting ?? landing ?? pieces;
+
+  // The library moves its pieces by timers of its own, and it does not stop every one of
+  // them when another position comes: the timer that ends the slide of a pawn to the
+  // last rank, where it becomes a piece, runs on. When it runs out, the position it
+  // belongs to is drawn again, also over one that came since and was shown without a
+  // slide (a piece that was dropped: see `place`). So, once the time of a slide is over,
+  // the board looks whether the pieces that are drawn are the ones it passed. Where they
+  // are not, it passes them again: as a copy, which the library takes for a new position.
+  const duration = ANIMATION_MS[settings.animation];
+  const [again, setAgain] = useState<{ of: PositionDataType; pieces: PositionDataType } | null>(
+    null,
+  );
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const drawn: Partial<Record<Square, string>> = {};
+      const found = root.current?.querySelectorAll<HTMLElement>('[data-square] [data-piece]');
+      for (const piece of found ?? []) {
+        const square = piece.closest<HTMLElement>('[data-square]')?.dataset.square;
+        if (square) drawn[square] = piece.dataset.piece;
+      }
+      if (SQUARES.some((square) => drawn[square] !== standing[square]?.pieceType)) {
+        setAgain({ of: standing, pieces: { ...standing } });
+      }
+    }, duration + SETTLE_MS);
+    return () => window.clearTimeout(timer);
+  }, [standing, duration]);
+  const position = again?.of === standing ? again.pieces : standing;
 
   const pieceSet = useMemo(
     () =>
@@ -767,7 +800,6 @@ export function Board({
   }
 
   const theme = BOARD_THEMES[settings.boardTheme];
-  const duration = ANIMATION_MS[settings.animation];
   const leftFile = orientation === 'white' ? 'a' : 'h';
   const bottomRank = orientation === 'white' ? '1' : '8';
 
