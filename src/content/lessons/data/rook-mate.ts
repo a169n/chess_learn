@@ -16,16 +16,16 @@ export const lesson: Lesson = {
   title: { en: 'King and rook mate', ru: 'Мат ладьёй' },
   summary: {
     en: 'The rook cuts the king off, your king comes to face it, and a check along the edge is mate. Sometimes a waiting move is needed.',
-    ru: 'Ладья отрезает короля, ваш король встаёт напротив него, и шах по краю доски ставит мат. Иногда нужен выжидательный ход.',
+    ru: 'Ладья отрезает короля, ваш король встаёт напротив него, и на краю доски ставится мат. Иногда нужен выжидательный ход.',
   },
   steps: [
     {
       type: 'explain',
       title: { en: 'The king has to help', ru: 'Король должен помочь' },
       text: {
-        en: `Two rooks give mate like a ladder: one holds a line while the other gives check. With one rook, your king has to do the second rook's job.
+        en: `In the two-rook mate one rook holds a line while the other gives check. With a single rook, your king has to do the second rook's job.
 
-The board shows what you are aiming for. The black king is on the edge. The kings **face each other**: they stand on one file with one square between them, so your king guards the three squares in front of the black king. The rook gives check along the edge, and the king has nowhere to go.`,
+The board shows what you are aiming for. The kings **face each other**: they stand on one file with one square between them, so your king guards the three squares in front of the black king. The rook gives check along the edge, and the king has nowhere to go.`,
         ru: `В линейном мате две ладьи работают лесенкой: одна держит линию, другая объявляет шах. Когда ладья одна, за вторую работает ваш король.
 
 На доске — позиция, к которой нужно стремиться. Чёрный король на краю. Короли стоят **друг против друга**: на одной вертикали, через одно поле, и ваш король охраняет три поля перед чёрным. Ладья объявляет шах вдоль края, и королю некуда уйти.`,
@@ -62,7 +62,7 @@ The board shows what you are aiming for. The black king is on the edge. The king
         en: `First the rook builds a wall. From h6 it attacks every square of the sixth rank, so the black king cannot step onto it. The king is **cut off**: it is shut in on the two ranks behind the wall.
 
 Keep the rook far from the king, where the king cannot attack it. And bring your own king: the rook cannot drive the king back alone.`,
-        ru: `Сначала ладья строит стену. С h6 она бьёт все поля шестой горизонтали, и чёрный король не может на неё ступить. Король **отрезан**: он заперт на двух горизонталях за стеной.
+        ru: `Сначала ладья строит стену. С h6 она держит под боем все поля шестой горизонтали, и чёрный король не может на неё ступить. Король **отрезан**: он заперт на двух горизонталях за стеной.
 
 Держите ладью подальше от короля, чтобы он не мог на неё напасть. И подводите своего короля: одна ладья короля не оттеснит.`,
       },
@@ -125,24 +125,24 @@ Keep the rook far from the king, where the king cannot attack it. And bring your
         },
       ],
       hint: {
-        en: 'Your king already guards d6, e6 and f6. Take the seventh rank away with a check.',
-        ru: 'Ваш король уже охраняет поля d6, e6 и f6. Отнимите шахом седьмую горизонталь.',
+        en: 'Your king already guards d6, e6 and f6. Which rank must the rook take away from the black king?',
+        ru: 'Ваш король уже охраняет поля d6, e6 и f6. Какую горизонталь должна отнять у чёрного короля ладья?',
       },
       success: {
-        en: 'Your king stands opposite, and the rook took the seventh rank, so the black king had to step back to the edge, and the wall moved up behind it.',
-        ru: 'Напротив стоит ваш король, седьмую горизонталь отняла ладья, поэтому чёрному королю пришлось отступить на край доски, и стена передвинулась следом.',
+        en: 'Your king stands opposite, and the rook took the seventh rank, so the black king had to step back to the edge, and the wall moved up by one rank.',
+        ru: 'Напротив стоит ваш король, седьмую горизонталь отняла ладья, поэтому чёрному королю пришлось отступить на край доски, и стена продвинулась на одну горизонталь.',
       },
     },
     {
       type: 'explain',
       title: { en: 'The waiting move', ru: 'Выжидательный ход' },
       text: {
-        en: `For the mate the kings must face each other when it is your move. Here they do not: the black king has stepped aside. And if your king follows it to d6, it steps aside again.
+        en: `You can give this mate when the kings face each other and it is your move. Here the black king has stepped aside. If your king follows it to d6, it steps aside again.
 
-So leave the king where it is. Make a **waiting move**: slide the rook one square along its rank. Nothing has changed, but now Black must move. On e8 the king walks into mate. On c8 it runs towards the corner, your king follows, and there it will have to turn back.`,
-        ru: `Для мата короли должны стоять друг против друга при вашем ходе. Здесь это не так: чёрный король отошёл в сторону. А если ваш король пойдёт за ним на d6, тот отойдёт снова.
+So leave your king where it is and make a **waiting move**: slide the rook one square along its rank. The wall still stands, but now Black must move. On e8 the king walks into mate. From c8 it runs to the corner, your king follows, and there it has to turn back.`,
+        ru: `Такой мат ставят, когда короли стоят друг против друга, а ход ваш. Здесь чёрный король отошёл в сторону. Если ваш король пойдёт за ним на d6, он отойдёт снова.
 
-Поэтому королём не ходите. Сделайте **выжидательный ход**: передвиньте ладью на одно поле по её горизонтали. Ничего не изменилось, но ходить теперь должны чёрные. На e8 король сам встаёт под мат. На c8 он убегает к углу, ваш король идёт следом, и там ему придётся повернуть назад.`,
+Поэтому королём не ходите, а сделайте **выжидательный ход**: передвиньте ладью на одно поле по горизонтали. Стена осталась на месте, но ходить теперь должны чёрные. На e8 король сам встанет под мат. С c8 он побежит к углу, ваш король пойдёт следом, и в углу чёрным придётся повернуть назад.`,
       },
       board: { fen: '3k4/7R/4K3/8/8/8/8/8', arrows: [['h7', 'g7']] },
     },
@@ -160,22 +160,22 @@ So leave the king where it is. Make a **waiting move**: slide the rook one squar
         {
           move: 'Rf8+',
           text: {
-            en: 'The king takes the rook: on f8 nothing protects it.',
+            en: 'The king captures the rook: on f8 it is undefended.',
             ru: 'Король возьмёт ладью: на f8 её никто не защищает.',
           },
         },
         {
           move: 'Rf7',
           text: {
-            en: 'The king takes the rook: f7 is next to it, and your king does not protect that square.',
+            en: 'The king captures the rook: f7 is next to it, and your king does not defend that square.',
             ru: 'Король возьмёт ладью: поле f7 рядом с ним, а ваш король это поле не защищает.',
           },
         },
         {
           move: 'Ke6',
           text: {
-            en: "Now the kings face each other, but it is Black's move: the king steps aside to d8, and you have gained nothing.",
-            ru: 'Теперь короли стоят друг против друга, но ход чёрных: король отойдёт на d8, и вы ничего не добились.',
+            en: "Now the kings face each other, but it is Black's move: the king steps aside to d8, and there is no mate next move.",
+            ru: 'Теперь короли стоят друг против друга, но ход чёрных: король отойдёт на d8, и следующим ходом мата не будет.',
           },
         },
       ],
