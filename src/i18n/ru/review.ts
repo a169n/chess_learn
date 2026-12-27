@@ -218,12 +218,15 @@ export const review: typeof en = {
     empty:
       'Здесь пока пусто. Сыграйте с\u00A0компьютером или разберите партию: она сохранится здесь.',
     play: 'Сыграть партию',
+    added: (moment) => `добавлена ${moment}`,
     source: { play: 'Сыграна здесь', pgn: 'PGN', lichess: 'Lichess', chesscom: 'Chess.com' },
   },
 
   game: {
     as: { w: 'за белых', b: 'за чёрных' },
     outcome: { won: 'Победа', lost: 'Поражение', draw: 'Ничья', unfinished: 'Не окончена' },
+    moves: (n) =>
+      `${n}\u00A0${plural('ru', n, { one: 'ход', few: 'хода', many: 'ходов', other: 'хода' })}`,
     days: (n) =>
       `${n}\u00A0${plural('ru', n, { one: 'день', few: 'дня', many: 'дней', other: 'дня' })} на ход`,
     more: 'Показать ещё',

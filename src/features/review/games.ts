@@ -64,6 +64,25 @@ export function tagsOf(pgn: string): {
   };
 }
 
+/**
+ * How many moves a game has, a move of each side counted as one. For a list: the text is
+ * only looked through, not played.
+ */
+export function moveCountOf(pgn: string): number {
+  let text = pgn
+    .replace(/^\s*\[.*\]\s*$/gm, ' ')
+    .replace(/\{[^}]*\}/g, ' ')
+    .replace(/;.*$/gm, ' ');
+  // Side lines, the innermost ones first.
+  for (let before = ''; before !== text;) {
+    before = text;
+    text = text.replace(/\([^()]*\)/g, ' ');
+  }
+  const move = /^(?:\d+\.+)?(?:[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8]|O-O|0-0)/;
+  const plies = text.split(/\s+/).filter((word) => move.test(word)).length;
+  return Math.ceil(plies / 2);
+}
+
 /** A game from its PGN, to be saved. The same game always gets the same id. null: not a game. */
 export function storedFromPgn(pgn: string, now: number): StoredGame | null {
   const game = parseGame(pgn);
@@ -111,6 +130,17 @@ const LOCALE: Record<Lang, string> = { en: 'en-GB', ru: 'ru-RU' };
 /** A moment as a day, in the time of the learner. */
 export function dayText(date: Date, lang: Lang): string {
   return date.toLocaleDateString(LOCALE[lang], { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+/** A moment as a day and a time, with the year where it is not that of `now`. */
+export function momentText(date: Date, lang: Lang, now = new Date()): string {
+  return date.toLocaleString(LOCALE[lang], {
+    day: 'numeric',
+    month: 'short',
+    ...(date.getFullYear() !== now.getFullYear() && { year: 'numeric' }),
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 }
 
 /** The date of a PGN ('2024.03.09') for the reader; the year alone when no more is known. */

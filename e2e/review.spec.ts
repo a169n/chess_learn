@@ -104,9 +104,17 @@ test('the better line, a move tried again, and the way through the game', async 
   await page.getByRole('button', { name: 'Next key moment' }).click();
 
   await page.getByRole('button', { name: 'Show the better line' }).click();
+  await expect(coach(page)).toContainText('The better line');
+  // The line plays by itself. Its moves are marked as they come, and the last one stays.
+  const lineMoves = coach(page).getByTestId('coach-text').getByRole('button');
+  await expect(coach(page).locator('[aria-current="true"]')).toBeVisible();
+  // A move that is chosen stops it there: Black's first one, which is not that of the game.
+  await lineMoves.first().click();
+  await expect(lineMoves.first()).toHaveAttribute('aria-current', 'true');
+  await expect(page.getByTestId('fen')).toHaveText(/ w /);
+  await expect(page.getByTestId('fen')).not.toHaveText(AFTER_ERROR);
+  await page.keyboard.press('ArrowLeft');
   await expect(page.getByTestId('fen')).toHaveText(BEFORE_ERROR);
-  // The line plays by itself.
-  await expect(page.getByTestId('fen')).not.toHaveText(BEFORE_ERROR);
   await page.getByRole('button', { name: 'Back to the game' }).click();
   await expect(page.getByTestId('fen')).toHaveText(AFTER_ERROR);
 
@@ -153,6 +161,58 @@ test('a reload, the Back button and the language switch keep the game', async ({
   await page.getByRole('banner').getByRole('link', { name: 'Русский' }).click();
   await reportReady(page);
   await expect(page).toHaveURL(/\/ru\/review\/\?game=/);
+});
+
+test('nothing jumps while the game is clicked through, and the board stays in view', async ({
+  page,
+}) => {
+  await page.goto('./en/review/');
+  await paste(page, SCHOLARS_MATE);
+  await reportReady(page);
+  // From the top of the page, wherever it is scrolled to.
+  const places = () =>
+    page.evaluate(() =>
+      ['[data-testid="review-graph"]', '[role="tabpanel"][data-tab="moves"]'].map((name) =>
+        Math.round(document.querySelector(name)!.getBoundingClientRect().top + window.scrollY),
+      ),
+    );
+  await page.getByRole('tab', { name: 'Moves' }).click();
+  const before = await places();
+  await page.getByRole('button', { name: /^Move 1, White: e4/ }).click();
+  await expect(page.getByTestId('coach-label')).toHaveText('Theory');
+  expect(await places()).toEqual(before);
+  await expect(page.getByTestId('board')).toBeInViewport({ ratio: 0.99 });
+  await page.getByRole('button', { name: 'Move 3, Black: Nf6, Blunder' }).click();
+  await expect(page.getByTestId('coach-label')).toHaveText('Blunder');
+  expect(await places()).toEqual(before);
+  await expect(page.getByTestId('board')).toBeInViewport({ ratio: 0.99 });
+  await page.getByRole('button', { name: 'Show the better line' }).click();
+  await expect(coach(page)).toContainText('The better line');
+  expect(await places()).toEqual(before);
+  await page.getByRole('button', { name: 'Back to the game' }).click();
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(coach(page)).toContainText('Find a better move');
+  expect(await places()).toEqual(before);
+});
+
+test('the skip link and the way back from the analysis page keep the place', async ({ page }) => {
+  await page.goto('./en/review/');
+  await paste(page, SCHOLARS_MATE);
+  await reportReady(page);
+  await page.getByRole('button', { name: 'Next key moment' }).click();
+  await expect(page.getByTestId('fen')).toHaveText(AFTER_ERROR);
+
+  await page.getByRole('link', { name: 'Skip to content' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#main$/);
+  await expect(page.getByTestId('coach-label')).toHaveText('Blunder');
+  await expect(page.getByTestId('fen')).toHaveText(AFTER_ERROR);
+
+  await page.getByRole('button', { name: 'Open in analysis' }).click();
+  await expect(page).toHaveURL(/\/en\/analysis\/$/);
+  await page.goBack();
+  await reportReady(page);
+  await expect(page.getByTestId('fen')).toHaveText(AFTER_ERROR);
 });
 
 test('Cancel stops the analysis and leads back to the start', async ({ page }) => {

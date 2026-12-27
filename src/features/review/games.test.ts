@@ -6,6 +6,8 @@ import {
   dayOf,
   decodePgn,
   learnerOf,
+  moveCountOf,
+  momentText,
   outcomeFor,
   readPgnText,
   sideOfReview,
@@ -148,6 +150,28 @@ test('outcomeFor', () => {
   expect(outcomeFor('0-1', 'b')).toBe('won');
   expect(outcomeFor('1/2-1/2', 'b')).toBe('draw');
   expect(outcomeFor('*', 'w')).toBe('unfinished');
+});
+
+test('moveCountOf counts the moves of both sides as one, without reading the game', () => {
+  expect(moveCountOf('1. e4 e5 2. Nf3')).toBe(2);
+  expect(moveCountOf(ONE)).toBe(3);
+  expect(moveCountOf('e4 e5 Nf3 Nc6')).toBe(2);
+  expect(moveCountOf('[White "Bc4 e4 e5"]\n\n*')).toBe(0);
+  // Comments, side lines and marks are not moves of the game.
+  expect(
+    moveCountOf(
+      '1. e4 {best is d4} e5 (1... c5 2. Nf3 (2. c3 d5) d6) 2. O-O-O $1 bxa8=Q+ ; Nf3 later\n3. Nbxd2!? *',
+    ),
+  ).toBe(3);
+});
+
+test('momentText gives the day and the time, and the year only when it is another one', () => {
+  const now = new Date(2026, 11, 28);
+  const words = (date: Date, lang: 'en' | 'ru') =>
+    momentText(date, lang, now).replaceAll(/\s/g, ' ');
+  expect(words(new Date(2026, 11, 27, 14, 5), 'en')).toBe('27 Dec, 14:05');
+  expect(words(new Date(2026, 11, 27, 14, 5), 'ru')).toBe('27 дек., 14:05');
+  expect(words(new Date(2025, 1, 3, 9, 30), 'en')).toBe('3 Feb 2025, 09:30');
 });
 
 test('dayOf writes a PGN date in the language of the page, as far as it is known', () => {

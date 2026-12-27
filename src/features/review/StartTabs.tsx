@@ -15,6 +15,8 @@ import {
   dayText,
   decodePgn,
   learnerOf,
+  momentText,
+  moveCountOf,
   readPgnText,
   storedFromImport,
   storedFromPgn,
@@ -142,14 +144,17 @@ function PgnList({
   label: string;
   onChoose: (pgn: string) => void;
 }) {
-  const { lang } = useI18n();
+  const { lang, t } = useI18n();
   const items = useMemo(
     () =>
       games.map((pgn, index) => {
         const { date, event, ...tags } = tagsOf(pgn);
-        return { id: String(index), learner: null, details: [dayOf(date, lang), event], ...tags };
+        const known = [dayOf(date, lang), event].filter(Boolean);
+        // Without a date or an event the length may be all that tells two games apart.
+        const details = known.length > 0 ? known : [t.review.game.moves(moveCountOf(pgn))];
+        return { id: String(index), learner: null, details, ...tags };
       }),
-    [games, lang],
+    [games, lang, t],
   );
   return <GameList label={label} items={items} onChoose={(index) => onChoose(games[index])} />;
 }
@@ -277,6 +282,27 @@ function MyGamesTab({ shown, onChoose }: { shown: boolean; onChoose: Choose }) {
     };
   }, [shown]);
 
+  const items = useMemo(
+    () =>
+      (games ?? []).map((game) => {
+        const day = dayOf(tagsOf(game.pgn).date, lang);
+        // Games pasted without a date often have no names either: the time and the length
+        // tell them apart.
+        const known = day
+          ? [day]
+          : [
+              words.added(momentText(new Date(game.createdAt), lang)),
+              t.review.game.moves(moveCountOf(game.pgn)),
+            ];
+        return {
+          ...game,
+          learner: learnerOf(game),
+          details: [...known, words.source[game.source]],
+        };
+      }),
+    [games, lang, words, t],
+  );
+
   if (!games) return <Spinner />;
   if (games.length === 0) {
     return (
@@ -288,17 +314,7 @@ function MyGamesTab({ shown, onChoose }: { shown: boolean; onChoose: Choose }) {
       </div>
     );
   }
-  return (
-    <GameList
-      label={words.name}
-      items={games.map((game) => ({
-        ...game,
-        learner: learnerOf(game),
-        details: [dayOf(tagsOf(game.pgn).date, lang), words.source[game.source]],
-      }))}
-      onChoose={(index) => onChoose(games[index])}
-    />
-  );
+  return <GameList label={words.name} items={items} onChoose={(index) => onChoose(games[index])} />;
 }
 
 const TABS: Tab[] = ['paste', 'lichess', 'chesscom', 'mine'];

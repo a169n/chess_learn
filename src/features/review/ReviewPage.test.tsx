@@ -332,6 +332,29 @@ describe('stopping and failing', () => {
   });
 });
 
+test('saved games without a date say when they were added and how long they are', async () => {
+  const game = { white: '', black: '', result: '*', source: 'pgn' as const };
+  const createdAt = new Date(new Date().getFullYear(), 0, 5, 14, 5).getTime();
+  await db.games.put({ ...game, id: 'a', pgn: '1. e4 e5 2. Nf3', createdAt });
+  await db.games.put({ ...game, id: 'b', pgn: '1. d4', createdAt: createdAt + 60_000 });
+  await db.games.put({
+    ...game,
+    id: 'c',
+    pgn: '[Date "2024.03.09"]\n\n1. d4',
+    createdAt: createdAt + 120_000,
+  });
+  open();
+  await userEvent.click(screen.getByRole('tab', { name: 'My games' }));
+  const rows = await within(await screen.findByRole('list', { name: 'Saved games' })).findAllByRole(
+    'button',
+  );
+  expect(rows.map((row) => row.textContent.replaceAll('\u00A0', ' '))).toEqual([
+    'White – Black9 Mar 2024 · PGNUnfinished',
+    'White – Blackadded 5 Jan, 14:06 · 1 move · PGNUnfinished',
+    'White – Blackadded 5 Jan, 14:05 · 2 moves · PGNUnfinished',
+  ]);
+});
+
 describe('the import tabs', () => {
   test('nobody is asked before the button is pressed; an error leads to the paste tab', async () => {
     open();

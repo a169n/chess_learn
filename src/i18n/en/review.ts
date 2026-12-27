@@ -75,6 +75,8 @@ export const review = {
     name: 'Saved games',
     empty: 'No games here yet. Play against the computer, or review a game: both are kept here.',
     play: 'Play a game',
+    /** When a game was saved: 'added 27 Dec, 14:05'. */
+    added: (moment: string) => `added ${moment}`,
     source: { play: 'Played here', pgn: 'PGN', lichess: 'Lichess', chesscom: 'Chess.com' },
   },
 
@@ -82,6 +84,7 @@ export const review = {
   game: {
     as: { w: 'as White', b: 'as Black' } satisfies Record<Color, string>,
     outcome: { won: 'Won', lost: 'Lost', draw: 'Draw', unfinished: 'Unfinished' },
+    moves: (n: number) => `${n} ${plural('en', n, { one: 'move', other: 'moves' })}`,
     days: (n: number) => `${n} ${plural('en', n, { one: 'day', other: 'days' })} per move`,
     more: 'Show more',
   },
