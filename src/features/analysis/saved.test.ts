@@ -1,14 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { GameTree } from '@/chess';
-import {
-  packGame,
-  readEngineOn,
-  readScreen,
-  saveEngineOn,
-  saveScreen,
-  unpackGame,
-  type SavedScreen,
-} from './saved';
+import { packGame, readEngineOn, saveEngineOn, unpackGame } from './saved';
 
 const KINGS = '4k3/8/8/8/8/8/8/4K2R w K - 0 1';
 
@@ -92,34 +84,6 @@ describe('packGame and unpackGame', () => {
   });
 });
 
-describe('the screen in the tab', () => {
-  const screen = (): SavedScreen => {
-    const { tree, at } = sample();
-    return { game: packGame(tree, at), orientation: 'black', asked: KINGS };
-  };
-
-  test('is read back', () => {
-    saveScreen(screen());
-    expect(readScreen()).toEqual(screen());
-  });
-
-  test('is null when there is none, or it is not JSON', () => {
-    expect(readScreen()).toBeNull();
-    sessionStorage.setItem('cl.analysis.current', '{');
-    expect(readScreen()).toBeNull();
-  });
-
-  test('does nothing without storage', () => {
-    vi.stubGlobal('sessionStorage', undefined);
-    vi.stubGlobal('localStorage', undefined);
-    expect(() => saveScreen(screen())).not.toThrow();
-    expect(readScreen()).toBeNull();
-    expect(() => saveEngineOn(true)).not.toThrow();
-    expect(readEngineOn()).toBe(false);
-    vi.unstubAllGlobals();
-  });
-});
-
 describe('the engine switch', () => {
   test('is off on the first visit and remembered afterwards', () => {
     expect(readEngineOn()).toBe(false);
@@ -127,5 +91,12 @@ describe('the engine switch', () => {
     expect(readEngineOn()).toBe(true);
     saveEngineOn(false);
     expect(readEngineOn()).toBe(false);
+  });
+
+  test('does nothing without storage', () => {
+    vi.stubGlobal('localStorage', undefined);
+    expect(() => saveEngineOn(true)).not.toThrow();
+    expect(readEngineOn()).toBe(false);
+    vi.unstubAllGlobals();
   });
 });

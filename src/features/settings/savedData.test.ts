@@ -1,5 +1,24 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
-import { db, DEFAULT_SETTINGS, exportBackup, getSettings, updateSettings } from '@/storage';
+import {
+  db,
+  DEFAULT_SETTINGS,
+  exportBackup,
+  getSettings,
+  saveAnalysis,
+  savedAnalysis,
+  updateSettings,
+} from '@/storage';
+
+const ANALYSIS = {
+  game: {
+    fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+    headers: {},
+    moves: [[0, 'e2e4']] as [number, string][],
+    at: 1,
+  },
+  orientation: 'white' as const,
+  asked: null,
+};
 import { backupFileName, hasSavedWork, readBackupFile, resetEverything } from './savedData';
 
 async function clean() {
@@ -42,6 +61,11 @@ describe('whether there is anything to lose', () => {
     await db.puzzles.putAttempt({ puzzleId: 'a', solved: true, ratingAfter: 810, at: 1 });
     expect(await hasSavedWork()).toBe(true);
   });
+
+  test('an analysis does', async () => {
+    saveAnalysis(ANALYSIS, 'browser');
+    expect(await hasSavedWork()).toBe(true);
+  });
 });
 
 test('a reset removes everything the site has saved, but not the language', async () => {
@@ -55,6 +79,8 @@ test('a reset removes everything the site has saved, but not the language', asyn
   });
   localStorage.setItem('cl.play.current', '{}');
   localStorage.setItem('cl.home.v1', '1');
+  saveAnalysis(ANALYSIS, 'browser');
+  saveAnalysis(ANALYSIS, 'tab');
   localStorage.setItem('cl.lang', 'ru');
   localStorage.setItem('another-site', 'kept');
   sessionStorage.setItem('cl.analysis.handed', '1. e4');
@@ -64,6 +90,8 @@ test('a reset removes everything the site has saved, but not the language', asyn
   expect(getSettings()).toEqual(DEFAULT_SETTINGS);
   expect(await db.lessons.all()).toEqual([]);
   expect(localStorage.getItem('cl.play.current')).toBeNull();
+  expect(savedAnalysis('browser')).toBeNull();
+  expect(savedAnalysis('tab')).toBeNull();
   expect(localStorage.getItem('cl.home.v1')).toBeNull();
   expect(localStorage.getItem('cl.lang')).toBe('ru');
   expect(localStorage.getItem('another-site')).toBe('kept');

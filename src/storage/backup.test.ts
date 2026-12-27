@@ -258,6 +258,44 @@ describe('importBackup', () => {
     expect(await page.db.reviews.get(REVIEW.key)).toBeUndefined();
   });
 
+  describe('the last analysis', () => {
+    const KEY = 'cl.analysis.current';
+    const ANALYSIS = {
+      game: { fen: '4k3/8/8/8/8/8/8/4K2R w K - 0 1', headers: {}, moves: [[0, 'h1h7']], at: 1 },
+      orientation: 'black',
+      asked: null,
+    };
+
+    test('is a part of the backup and comes back with it', async () => {
+      const first = await loadPage();
+      localStorage.setItem(KEY, JSON.stringify(ANALYSIS));
+      const file = JSON.parse(JSON.stringify(await first.exportBackup()));
+      expect(file.analysis).toEqual(ANALYSIS);
+
+      localStorage.removeItem(KEY);
+      // This tab may have a board of its own: it makes room for the one of the file.
+      sessionStorage.setItem(KEY, JSON.stringify({ ...ANALYSIS, orientation: 'white' }));
+      expect(await first.importBackup(file)).toEqual({ ok: true });
+      expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual(ANALYSIS);
+      expect(sessionStorage.getItem(KEY)).toBeNull();
+    });
+
+    test('a backup made before there was one is still read', async () => {
+      const page = await loadPage();
+      localStorage.setItem(KEY, JSON.stringify(ANALYSIS));
+      expect(await page.importBackup(backupFile())).toEqual({ ok: true });
+      await expectEverythingSaved(page);
+      // Everything is replaced by what the file holds.
+      expect(localStorage.getItem(KEY)).toBeNull();
+    });
+
+    test('a damaged one makes the whole file invalid', async () => {
+      const page = await loadPage();
+      const file = { ...backupFile(), analysis: { game: { fen: 5 } } };
+      expect(await page.importBackup(file)).toEqual({ ok: false, error: 'invalid' });
+    });
+  });
+
   test('tells the subscribers of the settings', async () => {
     const page = await loadPage();
     const listener = vi.fn();
