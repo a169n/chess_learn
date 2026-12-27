@@ -1,0 +1,58 @@
+/* A row as wide as its place: the four buttons that step share the room, the one that
+   turns the board keeps to itself at the end. */
+.nav {
+  display: flex;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.button {
+  display: inline-flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: var(--control-md);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--text);
+  /* Quick taps step through the game; they are not a double tap that zooms the page. */
+  touch-action: manipulation;
+  transition:
+    background-color var(--transition),
+    opacity var(--transition),
+    transform var(--transition);
+}
+
+.button > svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+
+.flip {
+  flex: 0 0 var(--control-lg);
+  margin-left: var(--space-2);
+  color: var(--text-dim);
+}
+
+.flip > svg {
+  width: 20px;
+  height: 20px;
+}
+
+@media (hover: hover) {
+  .button:hover:not(:disabled) {
+    background: var(--surface-hover);
+    color: var(--text);
+  }
+}
+
+.button:active:not(:disabled) {
+  background: var(--surface-active);
+  transform: translateY(1px);
+}
+
+.button:disabled {
+  opacity: 0.4;
+}

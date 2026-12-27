@@ -1,0 +1,94 @@
+/* Over the whole board, so that a click beside the picker cancels and reaches no square. */
+.backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: rgb(0 0 0 / 0.18);
+}
+
+/* One square wide. The pieces stand on a light ground, where both colours are easy to see. */
+.picker {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  width: 12.5%;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.12),
+    0 6px 20px rgb(0 0 0 / 0.5);
+}
+
+/* The picker takes the focus when it opens (PromotionPicker.tsx); it needs no ring for that. */
+.picker:focus {
+  outline: none;
+}
+
+.picker[data-edge='top'] {
+  top: 0;
+}
+
+/* At the lower edge the queen is still on the promotion square, and the rest goes up. */
+.picker[data-edge='bottom'] {
+  bottom: 0;
+  flex-direction: column-reverse;
+}
+
+.option {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  transition: background-color var(--transition);
+}
+
+.cancel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 2;
+  background: #ecebe8;
+  color: #7a7772;
+  transition:
+    background-color var(--transition),
+    color var(--transition);
+}
+
+.cancel > svg {
+  width: 22px;
+  max-width: 50%;
+  height: 22px;
+  max-height: 80%;
+  stroke-width: 2.5;
+}
+
+/* Under a finger the way out is as tall as any touch target. */
+@media (pointer: coarse) {
+  .cancel {
+    min-height: 44px;
+  }
+}
+
+@media (hover: hover) {
+  .option:hover {
+    background: #dcdad6;
+  }
+
+  .cancel:hover {
+    background: #dcdad6;
+    color: #33312d;
+  }
+}
+
+.option:active {
+  background: #cfccc7;
+}
+
+/* The focus ring is drawn inside the button: the picker cuts off what sticks out of it. */
+.option:focus-visible,
+.cancel:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}

@@ -211,6 +211,14 @@ function Demo() {
                 <ChevronRight />
               </IconButton>
             </div>
+            {/* Without a label and alone in a cell of the grid, which stretches it: the
+                list is as wide as the cell, with its arrow inside. */}
+            <Select
+              aria-label={nav.analysis}
+              value={section}
+              options={sectionOptions}
+              onChange={setSection}
+            />
             <Slider
               label={`${nav.play}: ${volume}`}
               value={volume}

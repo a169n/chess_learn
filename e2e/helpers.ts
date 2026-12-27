@@ -1,0 +1,159 @@
+import { expect, type Locator, type Page } from '@playwright/test';
+
+// What every end-to-end test of a screen with a board needs.
+//
+// A screen laid out with BoardLayout has its board inside [data-testid="board"]: `square`,
+// `clickMove`, `drag` and `boardReady` find it there. `fenOf` reads [data-testid="fen"]:
+// a screen whose tests ask for the position must write the FEN it shows into an element
+// with that test id. It need not be seen (class "visually-hidden" will do), but it must
+// be there.
+
+export interface Point {
+  x: number;
+  y: number;
+}
+
+/** The square of that name ('e4') on the board of the page. */
+export function square(page: Page, name: string): Locator {
+  return page.getByTestId('board').locator(`[data-square="${name}"]`);
+}
+
+/** The middle of a square, in the window. */
+export async function centre(page: Page, name: string): Promise<Point> {
+  const box = (await square(page, name).boundingBox())!;
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+/** Plays a move by two clicks: on the piece, then on the square it goes to. */
+export async function clickMove(page: Page, from: string, to: string): Promise<void> {
+  await square(page, from).click();
+  await square(page, to).click();
+}
+
+/**
+ * The position the page shows as text, as it is at this moment. To wait for a position,
+ * use `await expect(page.getByTestId('fen')).toHaveText(…)` or `expect.poll(() => fenOf(page))`.
+ */
+export async function fenOf(page: Page): Promise<string> {
+  return (await page.getByTestId('fen').textContent())?.trim() ?? '';
+}
+
+/**
+ * The pieces as the board draws them at this moment, written as the first field of a FEN.
+ * It is what the learner sees, whatever the page believes: a board that is right draws
+ * the position it was given, so this equals the first field of `fenOf(page)` once a move
+ * has come to rest.
+ */
+export async function drawnPieces(page: Page): Promise<string> {
+  return page.getByTestId('board').evaluate((board) => {
+    const ranks: string[] = [];
+    for (let rank = 8; rank >= 1; rank--) {
+      let text = '';
+      let empty = 0;
+      for (const file of 'abcdefgh') {
+        const piece = board
+          .querySelector(`[data-square="${file}${rank}"] [data-piece]`)
+          ?.getAttribute('data-piece');
+        if (piece) {
+          text += (empty || '') + (piece[0] === 'w' ? piece[1] : piece[1].toLowerCase());
+          empty = 0;
+        } else {
+          empty += 1;
+        }
+      }
+      ranks.push(text + (empty || ''));
+    }
+    return ranks.join('/');
+  });
+}
+
+/**
+ * Waits until the board is on screen and can be used. `openPage` does it for a page that
+ * shows its board at once; a page that shows it later (after "Start", once a game is
+ * chosen) is opened with `page.goto` and waits here when the board is due.
+ */
+export async function boardReady(page: Page): Promise<void> {
+  await expect(square(page, 'a1')).toBeVisible();
+}
+
+/** Opens a page with a board and waits until the board is on screen and can be used. */
+export async function openPage(page: Page, path: string): Promise<void> {
+  await page.goto(path);
+  await boardReady(page);
+}
+
+/**
+ * Collects what must not happen on a page: errors, messages in the console that are
+ * errors, and requests to other hosts. Call it before the page is opened, and expect the
+ * list to be empty at the end of the test.
+ */
+export function watch(page: Page, baseURL: string | undefined): string[] {
+  const site = new URL(baseURL!).origin;
+  const problems: string[] = [];
+  page.on('pageerror', (error) => problems.push(`error: ${error.message}`));
+  page.on('console', (message) => {
+    if (message.type() === 'error') problems.push(`console: ${message.text()}`);
+  });
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (url.protocol.startsWith('http') && url.origin !== site) {
+      problems.push(`request: ${request.url()}`);
+    }
+  });
+  return problems;
+}
+
+/** Sets some of the learner's settings before the page loads. */
+export async function withSettings(page: Page, settings: Record<string, unknown>): Promise<void> {
+  await page.addInitScript(
+    (stored) => localStorage.setItem('cl.settings.v1', JSON.stringify(stored)),
+    settings,
+  );
+}
+
+/** Presses a mouse button on one square and moves to another. The button stays down. */
+export async function dragTo(
+  page: Page,
+  from: string,
+  to: string,
+  button: 'left' | 'right' = 'left',
+): Promise<void> {
+  const start = await centre(page, from);
+  const end = await centre(page, to);
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down({ button });
+  await page.mouse.move((start.x + end.x) / 2, (start.y + end.y) / 2, { steps: 5 });
+  await page.mouse.move(end.x, end.y, { steps: 5 });
+}
+
+/** A whole drag with the mouse, from one square to another. */
+export async function drag(
+  page: Page,
+  from: string,
+  to: string,
+  button: 'left' | 'right' = 'left',
+): Promise<void> {
+  await dragTo(page, from, to, button);
+  await page.mouse.up({ button });
+}
+
+/**
+ * One finger put down at a point, moved to another and lifted, as a touch screen reports
+ * it: a drag when it begins on a piece that can be moved, a swipe that scrolls the page
+ * where the page lets it. For the mobile project (Chromium only).
+ */
+export async function swipe(page: Page, from: Point, to: Point): Promise<void> {
+  const client = await page.context().newCDPSession(page);
+  const steps = 10;
+  await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
+  for (let step = 1; step <= steps; step++) {
+    const point = {
+      x: from.x + ((to.x - from.x) * step) / steps,
+      y: from.y + ((to.y - from.y) * step) / steps,
+    };
+    await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [point] });
+    await page.waitForTimeout(16);
+  }
+  await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await client.detach();
+}

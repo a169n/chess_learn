@@ -1,0 +1,27 @@
+/* A disc as wide as --badge-size says (LabelBadge.tsx), 20px where nothing says it. The
+   glyph grows and shrinks with the disc. */
+.badge {
+  --size: var(--badge-size, 20px);
+
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  color: #fff;
+  font-size: calc(var(--size) * 0.58);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  vertical-align: middle;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.badge > svg {
+  width: 62%;
+  height: 62%;
+  stroke-width: 2.5;
+}

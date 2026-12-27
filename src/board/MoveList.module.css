@@ -1,0 +1,181 @@
+/*
+ * --move-height is the height of a move, which is the height of what a finger can hit:
+ * 44px on a touch screen and in a narrow window, as for every control (see tokens.css).
+ * --move-width is the least it is wide: there a move of two letters is 44px wide too.
+ */
+.rows,
+.tree {
+  --move-height: var(--control-sm);
+  --move-width: 0px;
+  /* The colour of the move numbers and of the parentheses: quieter than the moves, and a
+     little brighter than --text-faint, which is too faint for small text on a panel. */
+  --quiet: color-mix(in srgb, var(--text-faint) 55%, var(--text-dim));
+
+  min-width: 0;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- The main line: a row for each move number ---------- */
+
+.row {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  min-height: var(--move-height);
+  border-radius: var(--radius-sm);
+  line-height: 1.25;
+}
+
+/* Every other row is a shade lighter, so that the eye stays in its row. */
+.row:nth-child(even) {
+  background: color-mix(in srgb, var(--text) 3.5%, transparent);
+}
+
+.number {
+  color: var(--quiet);
+}
+
+.row > .number {
+  padding-right: var(--space-2);
+  font-size: var(--fs-sm);
+  text-align: right;
+}
+
+/* White's place in the first row of a game that begins with a move by Black. */
+.gap {
+  padding-left: var(--space-2);
+  color: var(--quiet);
+}
+
+/* A move fills its half of the row, so that a click or a tap anywhere in it reaches the
+   move. What shows is still the box round the letters, at the left of it. */
+.row > .move {
+  justify-self: stretch;
+}
+
+/* ---------- The tree: running text ---------- */
+
+.tree {
+  --move-height: 28px;
+
+  line-height: var(--move-height);
+}
+
+@media (pointer: coarse), (max-width: 899px) {
+  .tree {
+    --move-height: 44px;
+    --move-width: 44px;
+  }
+}
+
+/* A move stays on one line with its number. */
+.item {
+  white-space: nowrap;
+}
+
+/* The lines of the list begin under each other, wherever they are broken. The letters of
+   a move begin 5px inside its button (the box round the current move is that much wider
+   than the letters), so a number and an opening parenthesis keep 5px from the edge too. */
+.item > .number,
+.open {
+  padding-left: 5px;
+}
+
+/* A number stands closer to its own move than to what stands before it, so that the eye
+   takes "2. ♘f3 ♘c6" as one group. The space that does it belongs to what stands before
+   the number: at the end of a line it takes no room, and the next line begins where
+   every line does. */
+.item:has(+ .item > .number),
+.variation:has(+ .item > .number) {
+  margin-right: 1px;
+}
+
+/* A variation is quieter than the main line; its parentheses are quieter still, and
+   stand close to the moves they enclose. */
+.variation {
+  color: var(--quiet);
+  font-size: 0.875rem;
+}
+
+.open + .item > .number {
+  padding-left: 0;
+}
+
+/* The parenthesis that closes a variation stands in the room the last move keeps at its
+   right. Behind the current move that room is the box round the move: there the
+   parenthesis stands clear of it. */
+.item + .close {
+  margin-left: -4px;
+}
+
+.item:has(.move[aria-current]) + .close {
+  margin-left: 1px;
+}
+
+/* Where a short move is wider than its letters (44px for a finger), the room it has to
+   spare is behind the letters. Before a closing parenthesis that would be a hole: there
+   the letters stand in the middle of it. */
+.item:has(+ .close) > .move {
+  justify-content: center;
+}
+
+.variation .move {
+  color: var(--text-dim);
+  font-weight: 500;
+}
+
+/* ---------- A move ---------- */
+
+/* The button is as tall as a touch target. What shows, on hover and for the current
+   move, is the smaller box round the text inside it. */
+.move {
+  display: inline-flex;
+  align-items: center;
+  min-width: var(--move-width);
+  height: var(--move-height);
+  color: var(--text);
+  font-weight: 600;
+  line-height: 1.25;
+  vertical-align: middle;
+  /* Quick taps go from move to move; they are not a double tap that zooms the page. */
+  touch-action: manipulation;
+}
+
+.text {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 4px 5px;
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+  transition: background-color var(--transition);
+}
+
+@media (hover: hover) {
+  .move:hover .text {
+    background: var(--hover-overlay);
+  }
+}
+
+.move:active .text {
+  background: var(--active-overlay);
+}
+
+/* The move the board stands on. The weight of the letters does not change: a move that
+   grew wider would push the ones behind it along. */
+.move[aria-current] .text {
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+  color: var(--text);
+}
+
+/* The focus ring goes round the box that shows, not round the tall button. */
+.move:focus-visible {
+  outline: none;
+}
+
+.move:focus-visible .text {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}

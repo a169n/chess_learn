@@ -1,0 +1,164 @@
+/*
+ * --line-height is the height of a row, which is the height of a move a finger can hit:
+ * 44px on a touch screen and in a narrow window, as for every control (see tokens.css).
+ * --move-width is the least a move is wide: there a move of two letters is 44px wide too.
+ */
+.engine {
+  --line-height: var(--control-sm);
+  --move-width: 0px;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+/* What the engine is doing: one line of small text, always as tall. */
+.status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 20px;
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  line-height: 20px;
+}
+
+/* The turning ring that shows the engine is still at work. */
+.busy {
+  display: inline-flex;
+  color: var(--text-faint);
+}
+
+.lines {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0;
+  list-style: none;
+}
+
+/* A line is one row. What does not fit is cut off: a row never grows taller. */
+.line,
+.empty {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  height: var(--line-height);
+}
+
+/* A row that waits for its line shows a faint bar while the engine is at work. */
+.lines[data-waiting] > .empty::before {
+  content: '';
+  flex: 1;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--surface-2);
+}
+
+/* The evaluation, on White's colour when White is better and on Black's when Black is.
+   Every score is as wide as the widest, so the moves behind it all start in one place. */
+.score {
+  flex: none;
+  width: 3.5em;
+  padding: 3px 0;
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.score[data-side='white'] {
+  background: #f5f3ee;
+  color: #262422;
+}
+
+.score[data-side='black'] {
+  background: #1b1a18;
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  color: #f2f0ec;
+}
+
+/* The moves run to the right edge and fade out there. */
+.moves {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.875rem;
+  line-height: var(--line-height);
+  white-space: nowrap;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+}
+
+/* The Tab key also reaches the moves that are cut off; the browser then scrolls the row
+   sideways to the move it is on. That move is shown whole, without the fade. */
+.moves:has(:focus-visible) {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+/* Quieter than the moves, and a little brighter than --text-faint, which is too faint for
+   small text on a panel. */
+.number {
+  color: color-mix(in srgb, var(--text-faint) 55%, var(--text-dim));
+  font-variant-numeric: tabular-nums;
+}
+
+.move {
+  display: inline-flex;
+  align-items: center;
+  height: var(--line-height);
+  color: var(--text);
+  font-weight: 500;
+  line-height: 1.25;
+  vertical-align: middle;
+}
+
+/* As in the move list: the button is as tall as the row, and what shows on hover is a
+   smaller box round the letters. The box is a layer of its own behind the letters, so
+   that it takes no room in the line. */
+button.move {
+  position: relative;
+  min-width: var(--move-width);
+  padding: 0 1px;
+  isolation: isolate;
+  touch-action: manipulation;
+}
+
+@media (pointer: coarse), (max-width: 899px) {
+  .engine {
+    --move-width: 44px;
+  }
+}
+
+button.move::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: calc((var(--line-height) - 24px) / 2) -2px;
+  border-radius: var(--radius-sm);
+  transition: background-color var(--transition);
+}
+
+@media (hover: hover) {
+  button.move:hover::before {
+    background: var(--hover-overlay);
+  }
+}
+
+button.move:active::before {
+  background: var(--active-overlay);
+}
+
+/* The row cuts off what sticks out of it, so the focus ring is drawn on the inner box. */
+button.move:focus-visible {
+  outline: none;
+}
+
+button.move:focus-visible::before {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}

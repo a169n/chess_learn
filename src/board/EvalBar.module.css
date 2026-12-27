@@ -1,0 +1,92 @@
+/* The bar is Black's colour all over; White's part lies on top of it. Its place gives it
+   its height: a flex row stretches it (the `evalBar` slot of BoardLayout is one), and a
+   box with a height of its own is filled by it. */
+.bar {
+  position: relative;
+  flex: none;
+  align-self: stretch;
+  width: 28px;
+  min-height: 100%;
+  overflow: hidden;
+  /* Its corners are those of the board beside it: square where the board reaches the
+     edges of the screen (BoardLayout sets --board-radius). */
+  border-radius: var(--board-radius, var(--radius-sm));
+  background: #1b1a18;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Beside a board that takes the whole width of a phone the bar is a little narrower. */
+@media (max-width: 899px) {
+  .bar {
+    width: 26px;
+  }
+}
+
+/* The middle of the bar: where the white part ends when the position is equal. */
+.bar::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 1px);
+  right: 0;
+  left: 0;
+  height: 2px;
+  background: rgb(134 180 79 / 0.55);
+  pointer-events: none;
+}
+
+/* White's part grows from White's end: the bottom, or the top when the board is turned
+   round. It slides to its new height. */
+.white {
+  position: absolute;
+  right: 0;
+  left: 0;
+  background: #f5f3ee;
+  transition: height 500ms cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+.bar[data-orientation='white'] .white {
+  bottom: 0;
+}
+
+.bar[data-orientation='black'] .white {
+  top: 0;
+}
+
+/* The number, at the end of the side that is better and on that side's colour. */
+.number {
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  left: 0;
+  padding: 6px 0;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* "+12.4" is wider than the bar at that size (EvalBar.tsx marks such numbers). */
+.number[data-long] {
+  font-size: 9px;
+}
+
+.number[data-side='white'] {
+  color: #33312d;
+}
+
+.number[data-side='black'] {
+  color: #f2f0ec;
+}
+
+.bar[data-orientation='white'] .number[data-side='white'],
+.bar[data-orientation='black'] .number[data-side='black'] {
+  bottom: 0;
+}
+
+.bar[data-orientation='white'] .number[data-side='black'],
+.bar[data-orientation='black'] .number[data-side='white'] {
+  top: 0;
+}

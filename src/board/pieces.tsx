@@ -1,0 +1,92 @@
+// The piece sets of the board. "Kaneo" is twelve images in public/pieces/kaneo/ (credited
+// in THIRD_PARTY_NOTICES.md); "classic" is the set react-chessboard draws by itself.
+import { defaultPieces, type PieceRenderObject } from 'react-chessboard';
+import type { Square } from '@/chess';
+import { cx } from '@/lib/cx';
+import { withBase } from '@/lib/paths';
+import type { Settings } from '@/storage';
+import styles from './pieces.module.css';
+
+/** The twelve pieces as the board library names them: the colour, then the letter of the piece. */
+export const PIECE_CODES = [
+  'wK',
+  'wQ',
+  'wR',
+  'wB',
+  'wN',
+  'wP',
+  'bK',
+  'bQ',
+  'bR',
+  'bB',
+  'bN',
+  'bP',
+] as const;
+
+export type PieceCode = (typeof PIECE_CODES)[number];
+
+export type PieceSet = Settings['pieceSet'];
+
+/** The address of the Kaneo image of a piece. */
+export function pieceImage(piece: PieceCode): string {
+  return withBase(`pieces/kaneo/${piece}.svg`);
+}
+
+export interface PieceIconProps {
+  piece: PieceCode;
+  set: PieceSet;
+  /** The name of the piece for screen readers. Without it the picture is decoration. */
+  label?: string;
+  /** Sizes the picture; without it the picture is a square as wide as the box it is in. */
+  className?: string;
+}
+
+/**
+ * The picture of one piece in a piece set: on a square of the board, in the promotion
+ * picker, or in front of a move in a move list
+ * (`<PieceIcon piece="wN" set={settings.pieceSet} className={styles.figurine} />`).
+ */
+export function PieceIcon({ piece, set, label, className }: PieceIconProps) {
+  const hidden = label ? undefined : true;
+  if (set === 'classic') {
+    return (
+      <span
+        className={cx(styles.piece, className)}
+        role={label ? 'img' : undefined}
+        aria-label={label}
+        aria-hidden={hidden}
+      >
+        {defaultPieces[piece]()}
+      </span>
+    );
+  }
+  return (
+    <img
+      className={cx(styles.piece, className)}
+      src={pieceImage(piece)}
+      alt={label ?? ''}
+      aria-hidden={hidden}
+      draggable={false}
+    />
+  );
+}
+
+/**
+ * A piece set in the form react-chessboard takes. `nameOf` gives each piece its name for
+ * screen readers from the piece and the square it stands on.
+ *
+ * The library uses each entry as a React component, so keep the object between renders
+ * (`useMemo`): with a new object every piece on the board would be drawn afresh.
+ */
+export function boardPieces(
+  set: PieceSet,
+  nameOf: (piece: PieceCode, square?: Square) => string,
+): PieceRenderObject {
+  const pieces: PieceRenderObject = {};
+  for (const piece of PIECE_CODES) {
+    pieces[piece] = (props) => (
+      <PieceIcon piece={piece} set={set} label={nameOf(piece, props?.square)} />
+    );
+  }
+  return pieces;
+}

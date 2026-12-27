@@ -1,0 +1,257 @@
+/*
+ * The board is a square as wide as the box it is put in. Its squares stand in a size
+ * container, so everything on them is measured in hundredths of the board's width (cqw)
+ * and grows and shrinks with it: one square is 12.5cqw wide.
+ *
+ * That container is the element in which the library draws the squares (`boardStyle` in
+ * Board.tsx), not this one. The library draws a piece that is carried beside the squares,
+ * with `position: fixed`, and browsers before Chrome 129, Firefox 133 and Safari 18.4
+ * measure that position from a size container instead of from the window.
+ */
+.board {
+  position: relative;
+  width: 100%;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+
+  /* How large the piece that is being dragged is drawn (Board.tsx), and how far up. */
+  --drag-scale: 1;
+  --drag-lift: 0%;
+}
+
+/* A finger would hide the piece it drags: there the piece is drawn larger and above the
+   finger, with its foot at the fingertip. */
+@media (pointer: coarse) {
+  .board {
+    --drag-scale: 1.9;
+    --drag-lift: -45%;
+  }
+}
+
+/* The piece that is being dragged is the only one that is not on a square. The library
+   keeps the middle of that piece under the pointer, whatever its size, so the picture
+   inside it is what moves up. */
+.board [data-piece]:not([data-square] *) > * {
+  transform: translateY(var(--drag-lift));
+}
+
+/* A piece the keyboard carries has no pointer. The library draws it where it picked it
+   up, in a place on the screen that does not move with the page, and knows nothing of the
+   square it is carried to. That picture is not shown: the board draws the piece itself,
+   on the square it is over (`.carried`). */
+.byKeys [data-piece]:not([data-square] *) {
+  visibility: hidden;
+}
+
+/* A board that can be played on keeps every touch to itself: dragging a piece or tapping
+   twice on a square neither scrolls nor zooms the page. */
+.playable {
+  touch-action: none;
+}
+
+/* A board on which nothing can be moved lets the page scroll under the finger, also from
+   a piece, to which the library gives `touch-action: none`. Two quick taps still do not
+   zoom the page: such a board may be one whose squares are tapped. */
+.still,
+.still [data-piece] {
+  touch-action: manipulation !important;
+}
+
+/* The cursor says what a press will do; the square decides, not the piece on it. */
+.board [data-square] [data-piece] {
+  cursor: inherit !important;
+}
+
+/* A piece the Tab key has reached: a ring inside its square, where no neighbouring square
+   covers it, in a dark and a light colour so that it shows on every board. */
+.board [data-square] [role='button']:focus-visible {
+  outline: 3px solid #1a5fd0;
+  outline-offset: -3px;
+  box-shadow: inset 0 0 0 5px rgb(255 255 255 / 0.9);
+}
+
+.cell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  cursor: default;
+}
+
+.clickable .cell,
+.target {
+  cursor: pointer;
+}
+
+.pickable {
+  cursor: grab;
+}
+
+/* The square a dragged piece is over shows a light ring along its edge. The library sets
+   --over on that square (Board.tsx); on every other square the ring is not drawn. */
+.cell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  display: var(--over, none);
+  box-shadow: inset 0 0 0 4px rgb(255 255 255 / 0.7);
+  box-shadow: inset 0 0 0 max(3px, 0.6cqw) rgb(255 255 255 / 0.7);
+  pointer-events: none;
+}
+
+/* The same ring on the square a piece is carried over with the keyboard: that square the
+   board marks itself (Board.tsx). */
+.carriedOver::after {
+  display: block;
+}
+
+/* The piece the keyboard carries, on the square it is over: above whatever stands there,
+   and under the ring. */
+.carried {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Under a finger that ring cannot be seen. A round shadow, wider than the finger, shows
+   which square the piece will land on. */
+@media (pointer: coarse) {
+  .cell::before {
+    content: '';
+    position: absolute;
+    inset: -60%;
+    display: var(--over, none);
+    border-radius: 50%;
+    background: rgb(0 0 0 / 0.18);
+    pointer-events: none;
+  }
+}
+
+/* What lies on a square, from the bottom up: highlight, tone, check, coordinates, marker,
+   move hint, the piece, badge. Every layer but the piece lets a press through to the square. */
+.highlight,
+.tone,
+.check,
+.coords,
+.marker,
+.dot,
+.ring {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* The last move and the selected piece. */
+.highlight {
+  background: rgba(255, 255, 0, 0.5);
+}
+
+/* A square coloured by the owner of the board, or marked by the learner. */
+.tone {
+  opacity: 0.8;
+}
+
+/* A king in check. */
+.check {
+  background: radial-gradient(
+    circle at center,
+    rgb(255 0 0 / 0.95) 0%,
+    rgb(232 0 0 / 0.9) 25%,
+    rgb(190 0 0 / 0.45) 60%,
+    rgb(170 0 0 / 0) 88%
+  );
+}
+
+/* Coordinates: the rank at the top left, the file at the bottom right, in the colour of
+   the squares of the other kind. They are small and close to the corner, where the foot
+   of a piece on the square does not reach them. They grow and shrink with the board,
+   down to 8px: smaller letters cannot be read. */
+.coords {
+  font-size: 11px;
+  font-size: max(8px, 2.3cqw);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.onLight {
+  color: var(--board-dark);
+}
+
+.onDark {
+  color: var(--board-light);
+}
+
+.rank,
+.file {
+  position: absolute;
+}
+
+.rank {
+  top: 3%;
+  left: 4%;
+}
+
+.file {
+  right: 3.5%;
+  bottom: 3%;
+}
+
+/* On a small board the letters have stopped shrinking and the pieces have not: there the
+   letters move right into their corners, out from under the feet of the pieces. */
+@container (max-width: 400px) {
+  .rank {
+    top: 2%;
+    left: 2.5%;
+  }
+
+  .file {
+    right: 1.5%;
+    bottom: 1%;
+  }
+}
+
+/* Whatever the owner puts on the square, in its middle. */
+.marker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* A square the selected piece can go to: a dot a third of the square wide. */
+.dot {
+  inset: calc(100% / 3);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.14);
+}
+
+/* A piece it can take: a ring round the piece. */
+.ring {
+  border: 5px solid rgba(0, 0, 0, 0.14);
+  border-width: 1.06cqw;
+  border-radius: 50%;
+}
+
+/* The piece is above every layer before it, and it alone takes presses. */
+.piece {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+/* A review label in the top right corner of the square, above the piece and above a
+   piece that slides past (the library lifts a sliding piece to z-index 10). The badge is
+   38% of the square wide, whatever the size of the board. */
+.badge {
+  --badge-size: 4.75cqw;
+
+  position: absolute;
+  z-index: 12;
+  top: 3%;
+  right: 3%;
+  display: flex;
+  pointer-events: none;
+}
+
+.badge > * {
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.45);
+}

@@ -1,0 +1,192 @@
+// The moves of a game, each one a button that takes the board to it. `mainline` writes
+// the main line in two columns behind the move numbers, as a score sheet does; `tree`
+// writes everything as running text with each variation in parentheses behind the move
+// it replaces: 1. e4 e5 (1… c5 2. ♘f3) 2. ♘f3.
+//
+// The moves are written as the notation setting says (see MoveText.tsx): with figurines
+// the piece is drawn from the piece set of the settings, in front of the rest of the move.
+import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
+import { moveNumberLabel, type GameTree, type Label, type TreeNode } from '@/chess';
+import { useI18n } from '@/i18n/react';
+import { LabelBadge } from './LabelBadge';
+import styles from './MoveList.module.css';
+import { MoveText, spaced, useMoveName } from './MoveText';
+
+export interface MoveListProps {
+  /** The game. It is changed in place, so the list reads it afresh every time it is drawn. */
+  tree: GameTree;
+  /** The id of the move the board stands on: it is marked and kept in view. */
+  currentId: string;
+  /** Called with the id of the node of a move that was clicked. */
+  onSelect: (id: string) => void;
+  /** The review label of a move, by the id of its node: its badge stands behind the move. */
+  labels?: Map<string, Label>;
+  /** `mainline`: the main line in two columns. `tree`: all moves, variations in parentheses. Default `mainline`. */
+  mode?: 'mainline' | 'tree';
+}
+
+/** How far from the edge of its box a move that was scrolled to comes to stand, in pixels. */
+const EDGE = 8;
+
+/**
+ * Scrolls the boxes round a move so far that the move can be seen. The page itself is
+ * never scrolled: on a phone the list is below the board, and a move played on the board
+ * must not carry the board off the screen. (`scrollIntoView` would do just that.)
+ */
+function reveal(move: HTMLElement): void {
+  for (let box = move.parentElement; box !== null; box = box.parentElement) {
+    if (box === document.body || box === document.documentElement) return;
+    const { overflowY } = getComputedStyle(box);
+    if (overflowY !== 'auto' && overflowY !== 'scroll') continue;
+    const top = box.getBoundingClientRect().top + box.clientTop;
+    const bottom = top + box.clientHeight;
+    const place = move.getBoundingClientRect();
+    if (place.top < top) box.scrollTop = Math.max(0, box.scrollTop - (top - place.top) - EDGE);
+    else if (place.bottom > bottom) box.scrollTop += place.bottom - bottom + EDGE;
+  }
+}
+
+/** What every move of a list needs to be drawn, whichever way the list is laid out. */
+interface Drawing {
+  currentId: string;
+  /** The button of the current move ends up here. */
+  currentMove: RefObject<HTMLButtonElement | null>;
+  onSelect: (id: string) => void;
+  labels: Map<string, Label> | undefined;
+  /** The name of a move for screen readers. */
+  nameOf: (ply: number, san: string) => string;
+  /** The name of a label. */
+  labelNames: Record<Label, string>;
+}
+
+function Move({ node, drawing }: { node: TreeNode; drawing: Drawing }) {
+  const san = node.move?.san ?? '';
+  const label = drawing.labels?.get(node.id);
+  const current = node.id === drawing.currentId;
+  const name = drawing.nameOf(node.ply, san);
+
+  return (
+    <button
+      type="button"
+      ref={current ? drawing.currentMove : undefined}
+      className={styles.move}
+      aria-current={current ? 'true' : undefined}
+      aria-label={label ? `${name}, ${drawing.labelNames[label]}` : name}
+      onClick={() => drawing.onSelect(node.id)}
+    >
+      <span className={styles.text}>
+        <span>
+          <MoveText san={san} />
+        </span>
+        {label && <LabelBadge label={label} size={16} />}
+      </span>
+    </button>
+  );
+}
+
+/** The main line, a row for each move number: the number, White's move, Black's move. */
+function Rows({ tree, drawing }: { tree: GameTree; drawing: Drawing }) {
+  const rows: { number: number; white: TreeNode | null; black: TreeNode | null }[] = [];
+  for (const node of tree.mainline()) {
+    const last = rows.at(-1);
+    if (node.ply % 2 === 1) rows.push({ number: (node.ply + 1) / 2, white: node, black: null });
+    else if (last) last.black = node;
+    // A game that begins with a move by Black: White's place in the first row stays empty.
+    else rows.push({ number: node.ply / 2, white: null, black: node });
+  }
+
+  // The spaces between the parts are for whoever copies the list: the styles ignore them.
+  return rows.map(({ number, white, black }) => (
+    <div className={styles.row} data-row="" key={number}>
+      <span className={styles.number}>{number}.</span>{' '}
+      {white ? <Move node={white} drawing={drawing} /> : <span className={styles.gap}>…</span>}{' '}
+      {black && <Move node={black} drawing={drawing} />}{' '}
+    </div>
+  ));
+}
+
+/** All the moves as running text, the variations in parentheses. */
+function Tree({ tree, drawing }: { tree: GameTree; drawing: Drawing }) {
+  /** A move, behind its number where it needs one: every move by White, and Black's after a break. */
+  const item = (node: TreeNode, numbered: boolean): ReactNode => (
+    <span className={styles.item} key={node.id}>
+      {(numbered || node.ply % 2 === 1) && (
+        <>
+          <span className={styles.number}>{moveNumberLabel(node.ply)}</span>{' '}
+        </>
+      )}
+      <Move node={node} drawing={drawing} />
+    </span>
+  );
+
+  /**
+   * The moves that follow `from`, with every variation along the way. `numberFirst` says
+   * whether the first of them carries its number whichever side plays it.
+   */
+  const line = (from: TreeNode, numberFirst: boolean): ReactNode[] => {
+    const parts: ReactNode[] = [];
+    let numbered = numberFirst;
+    let at = from;
+    while (at.children.length > 0) {
+      const [mainId, ...others] = at.children;
+      const main = tree.get(mainId);
+      parts.push(item(main, numbered));
+      numbered = false;
+      // The other moves that were tried in place of this one, each with what followed it.
+      for (const id of others) {
+        const other = tree.get(id);
+        parts.push(
+          <span className={styles.variation} key={`(${id}`}>
+            <span className={styles.open}>(</span>
+            {spaced([item(other, true), ...line(other, false)])}
+            <span className={styles.close}>)</span>
+          </span>,
+        );
+        // After a variation a move by Black says its number again: 1. e4 (1. d4) 1… e5.
+        numbered = true;
+      }
+      at = main;
+    }
+    return parts;
+  };
+
+  return spaced(line(tree.get(tree.rootId), true));
+}
+
+/**
+ * The list is as tall as its moves. Put it into a box that scrolls
+ * (`flex: 1; min-height: 0; overflow: auto` in the panel of `BoardLayout`): the list then
+ * keeps the current move in view inside that box, and never scrolls the page.
+ */
+export function MoveList({ tree, currentId, onSelect, labels, mode = 'mainline' }: MoveListProps) {
+  const { t } = useI18n();
+  const nameOf = useMoveName();
+  const currentMove = useRef<HTMLButtonElement>(null);
+
+  useLayoutEffect(() => {
+    if (currentMove.current) reveal(currentMove.current);
+  }, [currentId]);
+
+  const drawing: Drawing = {
+    currentId,
+    currentMove,
+    onSelect,
+    labels,
+    nameOf,
+    labelNames: t.board.labels,
+  };
+
+  return (
+    <div
+      className={mode === 'tree' ? styles.tree : styles.rows}
+      role="group"
+      aria-label={t.board.moves.name}
+    >
+      {mode === 'tree' ? (
+        <Tree tree={tree} drawing={drawing} />
+      ) : (
+        <Rows tree={tree} drawing={drawing} />
+      )}
+    </div>
+  );
+}

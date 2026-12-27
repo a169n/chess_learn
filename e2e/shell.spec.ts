@@ -679,6 +679,25 @@ test.describe('UI kit in a browser', () => {
     await expect(toast).toBeHidden();
   });
 
+  test('a select that its place stretches keeps its arrow inside the list', async ({ page }) => {
+    // This one has no label and sits alone in a cell of a grid, which makes it as wide as the cell.
+    const list = page.getByTestId('demo-fields').getByRole('combobox', { name: 'Analysis' });
+    const arrow = list.locator('xpath=following-sibling::*[1]');
+    await expect(list).toBeVisible();
+    await expect(arrow).toBeVisible();
+
+    const listBox = (await list.boundingBox())!;
+    const arrowBox = (await arrow.boundingBox())!;
+    const cellBox = (await page.getByTestId('demo-fields').boundingBox())!;
+
+    expect(arrowBox.x).toBeGreaterThanOrEqual(listBox.x);
+    expect(arrowBox.x + arrowBox.width).toBeLessThanOrEqual(listBox.x + listBox.width);
+    expect(arrowBox.y).toBeGreaterThanOrEqual(listBox.y);
+    expect(arrowBox.y + arrowBox.height).toBeLessThanOrEqual(listBox.y + listBox.height);
+    // The list fills the cell it was stretched to.
+    expect(Math.round(listBox.width)).toBe(Math.round(cellBox.width));
+  });
+
   test('tabs, toggle, select and slider react', async ({ page }) => {
     const demo = page.getByTestId('ui-demo');
 
