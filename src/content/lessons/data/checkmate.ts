@@ -14,7 +14,7 @@ export const lesson: Lesson = {
   title: { en: 'Checkmate', ru: 'Мат' },
   summary: {
     en: 'Check with no way out is checkmate, and it ends the game. Three questions tell you whether a check is mate.',
-    ru: 'Шах, от которого нет спасения, — это мат, и он заканчивает партию. Три вопроса помогут отличить мат от шаха.',
+    ru: 'Шах, от которого нет спасения, — это мат: партия окончена. Три вопроса помогут отличить мат от простого шаха.',
   },
   puzzleTheme: 'mateIn1',
   steps: [
@@ -22,11 +22,11 @@ export const lesson: Lesson = {
       type: 'explain',
       title: { en: 'The aim of the game', ru: 'Цель игры' },
       text: {
-        en: `You know three ways out of check: move the king, capture the checking piece, or block.
+        en: `You know three ways out of check: move the king, capture the checking piece, or block the check.
 
 When none of them works, it is **checkmate**, or mate for short. The game is over, and the player who gave mate has won. This is the aim of chess.
 
-Here the rook on h8 gives check. Every square next to the king is attacked: b8 by the same rook, a7 and b7 by the other. Black has nothing to capture or block with.`,
+Here the rook on h8 gives check. Every square next to the king is attacked: b8 by the same rook, a7 and b7 by the other. Black cannot capture the rook or block the check.`,
         ru: `Вы знаете три способа спастись от шаха: уйти королём, взять фигуру или пешку, объявившую шах, или закрыться.
 
 Если не годится ни один, это **мат**. Партия окончена: выиграл тот, кто поставил мат. В этом цель шахмат.
@@ -59,7 +59,7 @@ Here it is no each time. The king's own pawns are in its way, and on f8 or h8 th
 
 Хотя бы одно «да» — только шах. Три «нет» — мат.
 
-Здесь все три ответа — «нет». Королю мешают его же пешки, а на f8 и h8 он остался бы под шахом. Взять ладью нечем, и встать на e8 или f8, чтобы закрыться, тоже нечем.`,
+Здесь все три ответа — «нет». Королю мешают его же пешки, а на f8 и h8 он остался бы под шахом. Взять ладью чёрным нечем, закрыться на e8 или f8 — тоже.`,
       },
       board: {
         fen: '3R2k1/5ppp/1n6/8/7P/6P1/5PK1/8 b - - 0 1',
@@ -74,16 +74,16 @@ Here it is no each time. The king's own pawns are in its way, and on f8 or h8 th
       board: { fen: '3R2k1/5pp1/1n5p/8/7P/6P1/5PK1/8 b - - 0 1' },
       prompt: {
         en: 'The rook gives the same check, but one black pawn has moved a square forward. Select every square the black king can go to now.',
-        ru: 'Ладья объявила тот же шах, но одна чёрная пешка продвинулась на одно поле. Отметьте все поля, на которые теперь может уйти чёрный король.',
+        ru: 'Ладья объявила тот же шах, но одна из чёрных пешек ушла на поле вперёд. Отметьте все поля, на которые теперь может уйти чёрный король.',
       },
       answer: ['h7'],
       hint: {
-        en: 'The king needs a square that no white piece attacks. On the eighth rank the rook would still attack it, even on the square behind the king.',
-        ru: 'Королю нужно поле, которое не под боем. На восьмой горизонтали он везде останется под шахом ладьи — даже на поле позади себя.',
+        en: 'The king needs a square that no white piece attacks. On the eighth rank the rook would still attack it, whichever way it steps.',
+        ru: 'Королю нужно поле, которое не под боем. На восьмой горизонтали он останется под шахом ладьи, в какую бы сторону ни шагнул.',
       },
       success: {
-        en: 'The pawn has left h7 and no white piece attacks that square, so the king steps there and this is only check, while on h8 the rook would still attack it.',
-        ru: 'Пешка ушла с h7, и это поле не под боем, поэтому король уходит туда, и это только шах, а на h8 он остался бы под шахом ладьи.',
+        en: 'The pawn has left h7 and no white piece attacks that square, so the king can go there and this is not mate, while on h8 the rook would still attack it.',
+        ru: 'Пешка освободила поле h7, а оно не под боем, поэтому король может туда уйти и мата нет, а вот на h8 он остался бы под шахом ладьи.',
       },
     },
     {
@@ -92,7 +92,7 @@ Here it is no each time. The king's own pawns are in its way, and on f8 or h8 th
       // The queen has nothing behind her: the bishop is one diagonal off (it looks at h6).
       board: { fen: '5rk1/pp3ppQ/2n5/8/8/8/3B1PPP/6K1 b - - 0 1', arrows: [['h7', 'g8']] },
       prompt: {
-        en: 'The white queen gives check from the square next to the king. Is it checkmate?',
+        en: 'The white queen gives check from a square next to the king. Is it checkmate?',
         ru: 'Белый ферзь объявил шах, встав вплотную к королю. Это мат?',
       },
       options: [
@@ -102,7 +102,7 @@ Here it is no each time. The king's own pawns are in its way, and on f8 or h8 th
       ],
       answer: 1,
       explain: {
-        en: 'No white piece defends the queen: the bishop looks at h6, not at h7. So the king simply captures her. A piece that gives check from the next square must be defended, or the king takes it.',
+        en: 'No white piece defends the queen: the bishop attacks h6, not h7. So the king simply captures the queen. A piece that gives check from a square next to the king must be defended, or the king captures it.',
         ru: 'Ферзя никто не защищает: слон смотрит на h6, а не на h7. Поэтому король просто берёт ферзя. Фигура, которая объявляет шах вплотную к королю, должна быть защищена, иначе король её возьмёт.',
       },
     },
@@ -142,7 +142,7 @@ Here it is no each time. The king's own pawns are in its way, and on f8 or h8 th
       answer: 2,
       explain: {
         en: "It is checkmate. The white bishop attacks g7 and h8, and Black's own rook and pawns stand on the other squares around the king. Nothing can capture the knight. And a knight's check cannot be blocked: the knight jumps.",
-        ru: 'Это мат. Белый слон держит под боем g7 и h8, а на остальных полях вокруг короля стоят его же ладья и пешки. Взять коня чёрным нечем. А закрыться от шаха конём нельзя: конь перепрыгивает через любые преграды.',
+        ru: 'Это мат. Белый слон держит под боем g7 и h8, а на остальных полях вокруг короля стоят его же ладья и пешки. Взять коня чёрным нечем. А от его шаха не закрыться: конь перепрыгивает через фигуры и пешки.',
       },
     },
     {
@@ -159,14 +159,14 @@ Here it is no each time. The king's own pawns are in its way, and on f8 or h8 th
         {
           move: 'Qxh7+',
           text: {
-            en: 'Nothing defends the queen on h7, so the king captures her.',
+            en: 'Nothing defends the queen on h7, so the king captures it.',
             ru: 'На h7 ферзя никто не защищает, и король его возьмёт.',
           },
         },
         {
           move: 'Qf8+',
           text: {
-            en: 'Nothing defends the queen on f8: the king or the rook captures her.',
+            en: 'Nothing defends the queen on f8: the king or the rook captures it.',
             ru: 'На f8 ферзя никто не защищает: его возьмёт король или ладья.',
           },
         },
@@ -183,7 +183,7 @@ Here it is no each time. The king's own pawns are in its way, and on f8 or h8 th
         ru: 'Объявите шах вплотную к королю — но только с того поля, где ферзь будет защищён.',
       },
       success: {
-        en: "The pawn on f6 defends the queen, so the king cannot capture her, and she attacks f8 and h8, while Black's own pawns stand on f7 and h7.",
+        en: "The pawn on f6 defends the queen, so the king cannot capture it, and the queen attacks f8 and h8, while Black's own pawns stand on f7 and h7.",
         ru: 'Ферзя защищает пешка f6, поэтому король не может его взять, поля f8 и h8 под боем ферзя, а на f7 и h7 стоят чёрные пешки.',
       },
     },
@@ -221,7 +221,7 @@ Here it is no each time. The king's own pawns are in its way, and on f8 or h8 th
       },
       success: {
         en: 'One rook attacks the seventh rank and the other gives check along the eighth, so the king has no square, and the black queen can neither capture the rook nor block the check.',
-        ru: 'Одна ладья держит под боем седьмую горизонталь, другая объявила шах по восьмой, поэтому королю некуда уйти, а ферзь чёрных не может ни взять ладью, ни закрыть от неё короля.',
+        ru: 'Одна ладья держит под боем седьмую горизонталь, другая объявила шах по восьмой, поэтому королю некуда уйти, а чёрный ферзь не может ни взять ладью, ни закрыть от неё короля.',
       },
     },
     {
