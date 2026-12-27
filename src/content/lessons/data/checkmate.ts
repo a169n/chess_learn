@@ -59,7 +59,7 @@ Here it is no each time. The king's own pawns are in its way, and on f8 or h8 th
 
 Хотя бы одно «да» — только шах. Три «нет» — мат.
 
-Здесь все три ответа — «нет». Королю мешают свои пешки, а на f8 и h8 он остался бы под шахом. Взять ладью нечем, и встать на e8 или f8, чтобы закрыться, тоже нечем.`,
+Здесь все три ответа — «нет». Королю мешают его же пешки, а на f8 и h8 он остался бы под шахом. Взять ладью нечем, и встать на e8 или f8, чтобы закрыться, тоже нечем.`,
       },
       board: {
         fen: '3R2k1/5ppp/1n6/8/7P/6P1/5PK1/8 b - - 0 1',
@@ -142,7 +142,7 @@ Here it is no each time. The king's own pawns are in its way, and on f8 or h8 th
       answer: 2,
       explain: {
         en: "It is checkmate. The white bishop attacks g7 and h8, and Black's own rook and pawns stand on the other squares around the king. Nothing can capture the knight. And a knight's check cannot be blocked: the knight jumps.",
-        ru: 'Это мат. Белый слон держит под боем g7 и h8, а на остальных полях вокруг короля стоят свои же ладья и пешки. Взять коня чёрным нечем. А закрыться от шаха конём нельзя: конь перепрыгивает через любые преграды.',
+        ru: 'Это мат. Белый слон держит под боем g7 и h8, а на остальных полях вокруг короля стоят его же ладья и пешки. Взять коня чёрным нечем. А закрыться от шаха конём нельзя: конь перепрыгивает через любые преграды.',
       },
     },
     {
