@@ -4,7 +4,8 @@ import { bringToLife } from './taiLife';
 
 const PARTS = [
   ...['head', 'near-ear', 'far-ear', 'near-brow', 'far-brow', 'glasses'],
-  ...['open', 'arcs', 'lids', 'mouth', 'arm', 'gaze'],
+  ...['open', 'arcs', 'squeeze', 'lids', 'mouth', 'gasp', 'arm', 'gaze'],
+  ...['near-eye', 'far-eye', 'near-gem', 'far-gem'],
 ];
 let svg: SVGSVGElement;
 /** The parts that have moved, in order. */
@@ -79,5 +80,76 @@ it('pushes the glasses up once in a long think, and again only after something h
   life.notice();
   vi.advanceTimersByTime(60_000);
   expect(moved.filter((part) => part === 'arm')).toHaveLength(2);
+  life.end();
+});
+
+/** What a feeling moved, with all its frames: two ways are never the same. */
+function recorded(): string[] {
+  const all: string[] = [];
+  for (const part of [svg, ...svg.querySelectorAll('g')]) {
+    part.animate = ((frames: Keyframe[]) => {
+      all.push(`${part.getAttribute('data-part')} ${JSON.stringify(frames)}`);
+      return { playState: 'finished', cancel: () => {} };
+    }) as unknown as typeof part.animate;
+  }
+  return all;
+}
+
+it('never answers twice in a row in the same way, and the third time only a little', () => {
+  for (const chance of [0, 0.4, 0.99]) {
+    const life = bringToLife(svg, { mood: 'thinking', chance: () => chance });
+    life.settle('worried');
+    const ways: string[] = [];
+    const lengths: number[] = [];
+    for (let error = 0; error < 5; error++) {
+      const all = recorded();
+      lengths.push(life.react('alarm'));
+      ways.push(all.join());
+    }
+    for (let error = 1; error < 5; error++) expect(ways[error]).not.toBe(ways[error - 1]);
+    expect(Math.min(...lengths.slice(0, 2))).toBeGreaterThan(900);
+    expect(Math.max(...lengths.slice(2))).toBeLessThan(400);
+    // Something else in between, and the next one is a real one again.
+    life.react('chance');
+    expect(life.react('alarm')).toBeGreaterThan(900);
+    life.end();
+  }
+});
+
+it('comes to rest from wherever it is as soon as something else begins', () => {
+  const played: { ms: number; frames: Keyframe[]; cancel: () => void }[] = [];
+  const cancel = vi.fn();
+  for (const part of [svg, ...svg.querySelectorAll('g')]) {
+    part.animate = ((frames: Keyframe[], { duration }: { duration: number }) => {
+      played.push({ ms: duration, frames, cancel });
+      return { playState: 'running', cancel };
+    }) as unknown as typeof part.animate;
+  }
+  const life = bringToLife(svg, { mood: 'thinking', chance: () => 0 });
+  life.settle('worried');
+  life.react('alarm');
+  const before = played.length;
+  life.rest();
+  expect(cancel).toHaveBeenCalledTimes(before);
+  const rest = played.slice(before);
+  expect(rest).toHaveLength(before);
+  for (const { ms } of rest) expect(ms).toBeLessThanOrEqual(150);
+  // Once is enough.
+  life.rest();
+  expect(played).toHaveLength(2 * before);
+  life.end();
+});
+
+it('looks to the other side in the mirror', () => {
+  const life = bringToLife(svg, { mood: 'thinking', chance: () => 0 });
+  const target = document.createElement('i');
+  target.getBoundingClientRect = () => new DOMRect(-300, 0, 10, 10);
+  const pupils = svg.querySelector<SVGElement>('[data-part="gaze"]')!;
+  life.look(target);
+  const straight = pupils.style.transform;
+  svg.dataset.faces = 'left';
+  life.look(target);
+  expect(parseFloat(straight.slice('translate('.length))).toBeLessThan(-3);
+  expect(parseFloat(pupils.style.transform.slice('translate('.length))).toBeGreaterThan(-1);
   life.end();
 });

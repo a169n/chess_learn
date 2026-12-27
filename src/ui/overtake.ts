@@ -1,4 +1,4 @@
-// Nothing on the puzzle screen waits for a movement, and none goes on over what comes after it.
+// Nothing on a page waits for a movement, and none goes on over what comes after it.
 // What is still on its way when the learner presses something, or when the screen goes on by
 // itself, comes to its end there and then: whoever moves something says here how.
 const under = new Set<() => void>();

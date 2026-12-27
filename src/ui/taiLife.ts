@@ -4,22 +4,29 @@
 // (motion.ts) there is not even that.
 //
 // It needs no React: the pages without scripts of their own use it through LivingTai.astro.
-import { moves, play, watchMoves } from './motion';
+import { EASE, moves, play, watchMoves } from './motion';
 import {
   type Act,
-  ACTS,
+  actTakes,
   anotherOf,
   gazeTo,
   type Glad,
   GLAD,
-  type Mood,
   moodTakes,
   nextAct,
-  type Part,
   type Sorry,
   SORRY,
-  type Take,
 } from './taiActs';
+import {
+  type Feeling,
+  lengthOf,
+  REACTIONS,
+  type Reaction,
+  reactionTakes,
+  SMALL,
+} from './taiFeelings';
+import type { Mood } from './taiMoods';
+import type { Part, Take } from './taiParts';
 
 export interface TaiLife {
   /**
@@ -31,6 +38,15 @@ export interface TaiLife {
   settle(mood: Mood): void;
   /** The pupils go to an element of the page; null: to the bubble, or to the learner. */
   look(at: Element | null): void;
+  /**
+   * What Tai does about something that has happened, on the way to the mood that is drawn, never
+   * twice in a row in the same way; after the same feeling twice only a small sign of it. null:
+   * nothing but the change of the mood. `isLate`: that one has been seen for a while already.
+   * Returns how long it takes, in ms.
+   */
+  react(feeling: Feeling | null, options?: { isLate?: boolean }): number;
+  /** Something else has begun: what Tai is at comes to rest at once, from wherever it is. */
+  rest(): void;
   /** Something has happened: the time for the glasses and the clock begins anew. */
   notice(): void;
   end(): void;
@@ -47,11 +63,16 @@ export interface TaiLifeOptions {
 /** How long Tai looks at the clock, in ms. */
 const CLOCK_MS = 1000;
 
+/** How long it takes to come to rest when something else begins. */
+export const REST_MS = 100;
+
 export function bringToLife(
   svg: SVGSVGElement,
   { mood: first, chance = Math.random, clock }: TaiLifeOptions,
 ): TaiLife {
   let mood = first;
+  /** The mood that was drawn before that. */
+  let before = first;
   let lastGlad: Glad | null = null;
   let lastSorry: Sorry | null = null;
   let since = performance.now();
@@ -62,6 +83,10 @@ export function bringToLife(
   let gaze: Element | null = null;
   let isSeen = typeof IntersectionObserver === 'undefined';
   let between: Animation[] = [];
+  let reaction: { part: Part; animation: Animation }[] = [];
+  /** What was played last for each feeling, and the last ones of all, the newest at the end. */
+  const lastWay = new Map<Feeling | 'small', Reaction>();
+  let felt: Feeling[] = [];
 
   const partOf = (part: Part | 'gaze') =>
     part === 'body' ? svg : svg.querySelector<SVGElement>(`[data-part="${part}"]`);
@@ -81,9 +106,11 @@ export function bringToLife(
       return;
     }
     const [from, to] = [svg.getBoundingClientRect(), at.getBoundingClientRect()];
+    // A Tai that is turned to the left is drawn in a mirror.
+    const side = svg.dataset.faces === 'left' ? -1 : 1;
     const { x, y } = gazeTo(
       mood,
-      to.left + to.width / 2 - (from.left + from.width / 2),
+      side * (to.left + to.width / 2 - (from.left + from.width / 2)),
       // The eyes are in the upper half of the picture.
       to.top + to.height / 2 - (from.top + from.height * 0.36),
     );
@@ -98,7 +125,7 @@ export function bringToLife(
     timer = window.setTimeout(() => {
       last = act;
       done.add(act);
-      between = playAll(ACTS[act]);
+      between = playAll(actTakes(act, mood));
       if (act === 'clock') {
         turnEyes(clock?.() ?? null);
         backFromClock = window.setTimeout(() => turnEyes(gaze), CLOCK_MS);
@@ -138,8 +165,52 @@ export function bringToLife(
     schedule();
   };
 
+  /** One of the ways to show a feeling, and never the last one again. */
+  function wayOf(feeling: Feeling): Reaction {
+    const isMuch = felt.length === 2 && felt.every((each) => each === feeling);
+    felt = isMuch ? felt : [...felt, feeling].slice(-2);
+    const all: Reaction[] = Object.values(isMuch ? SMALL : REACTIONS[feeling]);
+    const key = isMuch ? 'small' : feeling;
+    const way = anotherOf(all, lastWay.get(key) ?? null, chance);
+    lastWay.set(key, way);
+    return way;
+  }
+
+  function rest(): void {
+    const moving = reaction.filter(({ animation }) => animation.playState === 'running');
+    reaction = [];
+    // Where everything is, is read before anything is stopped.
+    const places = moving.map(({ part }) => {
+      const { transform, opacity } = getComputedStyle(partOf(part)!);
+      return { transform, opacity };
+    });
+    moving.forEach(({ part, animation }, i) => {
+      animation.cancel();
+      const { opacity } = getComputedStyle(partOf(part)!);
+      const end = part === 'body' ? 'scale(1, 1)' : 'translate(0, 0)';
+      play(partOf(part), [places[i], { transform: end, opacity }], {
+        duration: REST_MS,
+        easing: EASE.settle,
+      });
+    });
+  }
+
   return {
+    react(feeling, { isLate = false } = {}) {
+      const from = isLate ? mood : before;
+      before = mood;
+      for (const { animation } of reaction) animation.cancel();
+      reaction = [];
+      if (!moves()) return 0;
+      const takes = reactionTakes(feeling && wayOf(feeling), from, mood);
+      reaction = takes.flatMap((take) =>
+        playAll([take]).map((animation) => ({ part: take.part, animation })),
+      );
+      return lengthOf(takes);
+    },
+    rest,
     feel(to, from, much = false) {
+      before = mood;
       mood = to;
       if (to === 'pleased')
         lastGlad = anotherOf<Glad>(GLAD[much ? 'large' : 'small'], lastGlad, chance);
@@ -150,7 +221,9 @@ export function bringToLife(
       turnEyes(gaze);
     },
     settle(to) {
+      before = mood;
       mood = to;
+      turnEyes(gaze);
       schedule();
     },
     look(at) {

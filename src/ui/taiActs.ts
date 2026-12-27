@@ -5,55 +5,16 @@
 // begin with each part where it was in the mood before. Lengths and places are those of the
 // drawing inside the head.
 import { EASE } from './motion';
+import { type Mood, POSES } from './taiMoods';
+import { eyes, farBrow, farEar, head, lids, mouth, nearBrow, nearEar, type Take } from './taiParts';
 
-/** How Tai feels. */
-export type Mood = 'thinking' | 'pleased' | 'sorry';
-
-export type Part =
-  | 'body'
-  | 'head'
-  | 'near-ear'
-  | 'far-ear'
-  | 'near-brow'
-  | 'far-brow'
-  | 'glasses'
-  | 'open'
-  | 'arcs'
-  | 'lids'
-  | 'mouth'
-  | 'arm';
-
-export interface Take {
-  part: Part;
-  frames: Keyframe[];
-  ms: number;
-  delay?: number;
-  easing?: string;
-}
-
-/** Turns, and stretches, a part round a point of the drawing. */
-function round(x: number, y: number, turn: number, sx = 1, sy = 1): string {
-  return `translate(${x}px, ${y}px) rotate(${turn}deg) scale(${sx}, ${sy}) translate(${-x}px, ${-y}px)`;
-}
-const nearEar = (turn: number, sx = 1) => round(24, 19, turn, sx);
-const farEar = (turn: number, sx = 1) => round(43, 18, turn, sx);
-const head = (turn: number, x = 0, y = 0) => `translate(${x}px, ${y}px) ${round(33, 60, turn)}`;
-const nearBrow = (turn: number, y = 0) => `translate(0, ${y}px) ${round(20.6, 18.2, turn)}`;
-const farBrow = (turn: number, y = 0) => `translate(0, ${y}px) ${round(46, 18.6, turn)}`;
-const eyes = (sy: number) => round(33, 32, 0, 1, sy);
-const mouth = (sx: number, sy: number) => round(37, 52, 0, sx, sy);
+export type { Mood } from './taiMoods';
+export type { Part, Take } from './taiParts';
 
 const at = (offset: number, transform: string, easing?: string): Keyframe =>
   easing ? { offset, transform, easing } : { offset, transform };
 
 /* ---------- The moods ---------- */
-
-/** How each mood holds the parts that turn, in degrees; the brows also in their height. */
-const POSE: Record<Mood, { ears: number; near: number; far: number; brows: number }> = {
-  thinking: { ears: 0, near: -11.6, far: 1.2, brows: 0 },
-  pleased: { ears: 0, near: -11.7, far: 1.2, brows: -0.7 },
-  sorry: { ears: 34, near: -27.7, far: 32.4, brows: -0.3 },
-};
 
 /** The ways to be glad: small ones for a move, larger ones for a whole puzzle. */
 export const GLAD = {
@@ -182,9 +143,9 @@ export type Variant = Glad | Sorry;
 /** The change from one mood to another, or into the first one (`from` null). */
 export function moodTakes(from: Mood | null, to: Mood, variant?: Variant): Take[] {
   const takes: Take[] = [];
-  const was = POSE[from ?? 'thinking'];
-  const is = POSE[to];
-  const ears = was.ears - is.ears;
+  const was = POSES[from ?? 'thinking'];
+  const is = POSES[to];
+  const ears = was.ears[0] - is.ears[0];
   const lag = variant === 'one-by-one' ? 110 : 0;
   // The ears hang to the sides: the near one to the left, the far one to the right.
   if (ears !== 0) {
@@ -217,17 +178,17 @@ export function moodTakes(from: Mood | null, to: Mood, variant?: Variant): Take[
     );
   }
   if (from !== null && variant !== 'brows') {
-    const lift = was.brows - is.brows;
+    const [near, nearY, far, farY] = was.brows.map((each, i) => each - is.brows[i]);
     takes.push(
       {
         part: 'near-brow',
         ms: 200,
-        frames: [at(0, nearBrow(was.near - is.near, lift)), at(1, nearBrow(0))],
+        frames: [at(0, nearBrow(near, nearY)), at(1, nearBrow(0))],
       },
       {
         part: 'far-brow',
         ms: 200,
-        frames: [at(0, farBrow(was.far - is.far, lift)), at(1, farBrow(0))],
+        frames: [at(0, farBrow(far, farY)), at(1, farBrow(0))],
       },
     );
   }
@@ -311,8 +272,8 @@ export type Act =
   /** A look at the clock. The eyes do that: `look` in taiLife.ts. */
   | 'clock';
 
-const LID = 'translate(0, 0)';
-const SHUT = 'translate(0, 20px)';
+const LID = lids(0);
+const SHUT = lids(20);
 
 export const ACTS: Record<Act, Take[]> = {
   blink: [
@@ -445,6 +406,19 @@ export const ACTS: Record<Act, Take[]> = {
   ],
 };
 
+/** A small thing in a mood: lids that are half down have less far to go. */
+export function actTakes(act: Act, mood: Mood): Take[] {
+  const { lids: down } = POSES[mood];
+  if (down === 0) return ACTS[act];
+  return ACTS[act].map((take) => {
+    if (take.part !== 'lids') return take;
+    const frames = take.frames.map((frame) =>
+      frame.transform === SHUT ? { ...frame, transform: lids(20 - down) } : frame,
+    );
+    return { ...take, frames };
+  });
+}
+
 /** After how much quiet, in ms, Tai pushes the glasses up, and looks at the clock. */
 export const GLASSES_AFTER = 40_000;
 export const CLOCK_AFTER = 90_000;
@@ -496,13 +470,8 @@ export function nextAct(
 
 /* ---------- The eyes ---------- */
 
-/** The middle of the near lens, and where the pupil is in it when Tai looks at the bubble. */
+/** The middle of the near lens. Where the pupil is in it is said by the mood. */
 const LENS = { x: 22.4, y: 31 };
-const PUPIL: Record<Mood, { x: number; y: number }> = {
-  thinking: { x: 24.6, y: 30.3 },
-  pleased: { x: 24.6, y: 30.3 },
-  sorry: { x: 24, y: 32.4 },
-};
 const REACH = 1.9;
 
 /** How far the pupils go to look at something that is `dx` to the right and `dy` below. */
@@ -511,5 +480,6 @@ export function gazeTo(mood: Mood, dx: number, dy: number): { x: number; y: numb
   if (far === 0) return { x: 0, y: 0 };
   const to = { x: LENS.x + (REACH * dx) / far, y: LENS.y + (REACH * dy) / far };
   const tenth = (n: number) => Math.round(n * 10) / 10 + 0;
-  return { x: tenth(to.x - PUPIL[mood].x), y: tenth(to.y - PUPIL[mood].y) };
+  const { near } = POSES[mood];
+  return { x: tenth(to.x - near.x), y: tenth(to.y - near.y) };
 }

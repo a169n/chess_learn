@@ -7,14 +7,14 @@ import {
   GLAD,
   GLASSES_AFTER,
   type Idle,
-  type Mood,
   moodTakes,
   nextAct,
   SORRY,
   type Take,
 } from './taiActs';
 
-const MOODS: Mood[] = ['thinking', 'pleased', 'sorry'];
+/** The moods of a puzzle, which have ways of their own to come. */
+const MOODS = ['thinking', 'pleased', 'sorry'] as const;
 const VARIANTS = {
   thinking: [undefined],
   pleased: [...GLAD.small, ...GLAD.large],
