@@ -1,0 +1,83 @@
+import { describe, expect, test } from 'vitest';
+import type { LessonProgress, PuzzleProfile, StoredGame } from '@/storage';
+import { continueFrom, countOf, scoreText } from './continue';
+
+const LESSONS = [
+  { id: 'the-board', title: 'The board' },
+  { id: 'the-rook', title: 'The rook' },
+  { id: 'the-bishop', title: 'The bishop' },
+];
+
+const lesson = (lessonId: string, completed: boolean): LessonProgress => ({
+  lessonId,
+  completed,
+  stepIndex: 2,
+  mistakes: 0,
+  updatedAt: 1,
+});
+const profile = (patch: Partial<PuzzleProfile> = {}): PuzzleProfile => ({
+  rating: 800,
+  solved: 0,
+  failed: 0,
+  streak: 0,
+  bestStreak: 0,
+  ...patch,
+});
+const game = (id: string): StoredGame => ({
+  id,
+  pgn: '1. e4 *',
+  white: 'You',
+  black: 'Computer (level 1)',
+  result: '1-0',
+  source: 'play',
+  createdAt: 1,
+});
+const nothing = { lessons: [], profile: profile(), games: [] };
+
+describe('what the learner can go on with', () => {
+  test('nothing is saved: nothing is offered', () => {
+    const items = continueFrom(LESSONS, nothing);
+    expect(items).toEqual({ lesson: null, rating: null, game: null });
+    expect(countOf(items)).toBe(0);
+  });
+
+  test('the first lesson that is not done, as on the course map', () => {
+    const saved = [lesson('the-board', true), lesson('the-bishop', true)];
+    expect(continueFrom(LESSONS, { ...nothing, lessons: saved }).lesson?.id).toBe('the-rook');
+  });
+
+  test('a lesson that was begun and not finished comes first', () => {
+    const saved = [lesson('the-board', false)];
+    expect(continueFrom(LESSONS, { ...nothing, lessons: saved }).lesson?.id).toBe('the-board');
+  });
+
+  test('no lesson when all are done, or when what is saved is no lesson of the course', () => {
+    const all = LESSONS.map(({ id }) => lesson(id, true));
+    expect(continueFrom(LESSONS, { ...nothing, lessons: all }).lesson).toBeNull();
+    const old = [lesson('a-lesson-of-old', false)];
+    expect(continueFrom(LESSONS, { ...nothing, lessons: old }).lesson).toBeNull();
+  });
+
+  test('the puzzle rating once a puzzle was tried, as a whole number', () => {
+    const solved = profile({ rating: 815.6, solved: 1 });
+    expect(continueFrom(LESSONS, { ...nothing, profile: solved }).rating).toBe(816);
+    const failed = profile({ rating: 784, failed: 1 });
+    expect(continueFrom(LESSONS, { ...nothing, profile: failed }).rating).toBe(784);
+  });
+
+  test('the newest game: the list comes newest first', () => {
+    const items = continueFrom(LESSONS, { ...nothing, games: [game('new'), game('old')] });
+    expect(items.game?.id).toBe('new');
+    expect(countOf(items)).toBe(1);
+  });
+});
+
+test.each([
+  ['1-0', '1–0'],
+  ['0-1', '0–1'],
+  ['1/2-1/2', '½–½'],
+  ['*', ''],
+  ['', ''],
+])('the result %s is written "%s"', (result, text) => {
+  expect(scoreText(result)).toBe(text);
+});

@@ -1,0 +1,261 @@
+---
+// The position beside the headline: a picture of a board made of HTML, there at once and
+// without a script. "Show the answer" plays the three moves of the answer on it; that too is
+// CSS alone (`:has`, in every browser since the end of 2023). A browser without it shows the
+// answer in words.
+import { BOARD_THEMES, pieceImage } from '@/board';
+import type { Square } from '@/chess';
+import { getDict } from '@/i18n';
+import type { Lang } from '@/i18n/config';
+import { HERO_ANSWER, HERO_FEN, HERO_LAST_MOVE, piecesOf } from './heroPosition';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = getDict(lang);
+const words = t.home.hero;
+const { light, dark } = BOARD_THEMES.green;
+
+const pieces = piecesOf(HERO_FEN);
+const FILES = [...'abcdefgh'];
+const RANKS = [...'87654321'];
+
+/** Where a square is, in squares from the left and from the top. */
+const placeOf = (square: Square) => [FILES.indexOf(square[0]!), RANKS.indexOf(square[1]!)] as const;
+const styleOf = (square: Square) => {
+  const [column, row] = placeOf(square);
+  return `left: ${column * 12.5}%; top: ${row * 12.5}%`;
+};
+
+const [queen, knight, rook] = HERO_ANSWER;
+const ACTORS = { queen, knight, rook };
+
+/** The part a piece has in the answer, and how far it goes, in squares. */
+function roleOf(square: Square) {
+  for (const [role, move] of Object.entries(ACTORS)) {
+    if (move.from !== square) continue;
+    const [fromX, fromY] = placeOf(move.from);
+    const [toX, toY] = placeOf(move.to);
+    return { role, travel: `--x: ${toX - fromX}; --y: ${toY - fromY}` };
+  }
+  return null;
+}
+
+const label = [
+  words.board,
+  words.task,
+  `${pieces.map(({ piece, square }) => t.board.pieceOn(t.board.pieces[piece], square)).join('; ')}.`,
+].join(' ');
+---
+
+<figure class="hero-board">
+  <div class="board" role="img" aria-label={label} style={`--light: ${light}; --dark: ${dark}`}>
+    <span class="mark before" style={styleOf(HERO_LAST_MOVE.from)}></span>
+    <span class="mark before" style={styleOf(HERO_LAST_MOVE.to)}></span>
+    <span class="mark after" style={styleOf(rook.from)}></span>
+    <span class="mark after" style={styleOf(rook.to)}></span>
+    <span class="mark mated" style={styleOf('e8')}></span>
+    {RANKS.map((rank, row) => (
+      <span
+        class:list={['rank', row % 2 === 0 ? 'on-light' : 'on-dark']}
+        style={`top: ${row * 12.5}%`}
+      >
+        {rank}
+      </span>
+    ))}
+    {FILES.map((file, column) => (
+      <span
+        class:list={['file', column % 2 === 0 ? 'on-dark' : 'on-light']}
+        style={`right: ${(7 - column) * 12.5}%`}
+      >
+        {file}
+      </span>
+    ))}
+    {pieces.map(({ piece, square }) => {
+      const part = roleOf(square);
+      return (
+        <img
+          class:list={['piece', part?.role]}
+          style={`${styleOf(square)}${part ? `; ${part.travel}` : ''}`}
+          src={pieceImage(piece)}
+          alt=""
+          width="60"
+          height="60"
+          draggable="false"
+        />
+      );
+    })}
+  </div>
+  <figcaption>
+    <p>
+      <strong>{words.task}</strong> <span class="source">{words.source}</span>
+    </p>
+    <details>
+      <summary>{words.show}</summary>
+      <p>{words.answer}</p>
+    </details>
+  </figcaption>
+</figure>
+
+<style>
+  .board {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: var(--radius-sm);
+    background: repeating-conic-gradient(var(--dark) 0 25%, var(--light) 0 50%) 0 0 / 25% 25%;
+    box-shadow: var(--shadow);
+    container-type: inline-size;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .board > * {
+    position: absolute;
+  }
+
+  .mark,
+  .piece {
+    width: 12.5%;
+    height: 12.5%;
+  }
+
+  .mark {
+    background: rgb(255 255 0 / 0.5);
+  }
+
+  .after,
+  .mated {
+    opacity: 0;
+  }
+
+  .mated {
+    background: radial-gradient(
+      circle,
+      rgb(255 0 0 / 0.95) 0%,
+      rgb(230 0 0 / 0.7) 35%,
+      transparent 72%
+    );
+  }
+
+  .piece {
+    max-width: none;
+  }
+
+  .rank,
+  .file {
+    font-size: 2.6cqw;
+    font-weight: 650;
+    line-height: 1;
+  }
+
+  .rank {
+    left: 0;
+    padding: 0.7cqw;
+  }
+
+  .file {
+    bottom: 0;
+    padding: 0.7cqw;
+  }
+
+  .on-light {
+    color: var(--dark);
+  }
+
+  .on-dark {
+    color: var(--light);
+  }
+
+  /* ---------- The answer, move by move ---------- */
+
+  .queen,
+  .knight,
+  .rook {
+    z-index: 1;
+    transition: transform 0.35s ease-in-out;
+  }
+
+  .hero-board:has(details[open]) :is(.queen, .knight, .rook) {
+    transform: translate(calc(var(--x) * 100%), calc(var(--y) * 100%));
+  }
+
+  /* 1. The queen goes to b8, and is gone when the knight arrives there. */
+  .hero-board:has(details[open]) .queen {
+    opacity: 0;
+    transition:
+      transform 0.35s ease-in-out 0.25s,
+      opacity 0.05s linear 1.7s;
+  }
+
+  .hero-board:has(details[open]) .before {
+    opacity: 0;
+    transition: opacity 0.15s linear 0.25s;
+  }
+
+  /* 2. The knight takes. */
+  .hero-board:has(details[open]) .knight {
+    z-index: 2;
+    transition: transform 0.35s ease-in-out 1.4s;
+  }
+
+  /* 3. The rook mates. */
+  .hero-board:has(details[open]) .rook {
+    transition: transform 0.35s ease-in-out 2.5s;
+  }
+
+  .hero-board:has(details[open]) :is(.after, .mated) {
+    opacity: 1;
+    transition: opacity 0.15s linear 2.8s;
+  }
+
+  /* ---------- The words below ---------- */
+
+  figcaption {
+    margin-top: var(--space-3);
+    font-size: 0.9375rem;
+  }
+
+  .source {
+    color: var(--text-dim);
+  }
+
+  summary {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--control-md);
+    border-radius: var(--radius-sm);
+    color: var(--accent);
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  summary::after {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: translateY(-2px) rotate(45deg);
+    transition: transform var(--transition);
+  }
+
+  details[open] summary::after {
+    transform: translateY(2px) rotate(225deg);
+  }
+
+  @media (hover: hover) {
+    summary:hover {
+      color: var(--accent-hover);
+    }
+  }
+</style>
