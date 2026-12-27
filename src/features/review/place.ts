@@ -31,11 +31,21 @@ function placeOfTab(gameId: string): unknown {
   }
 }
 
-/** Where the report was left. The start of the game when it was never opened. */
+/** The move that a link asks for: `?game=…&ply=23`, the place after so many moves. */
+function placeInAddress(moves: number): Place | null {
+  const ply = new URLSearchParams(window.location.search).get('ply');
+  return ply === null ? null : placeFrom({ ply: Number(ply) }, moves);
+}
+
+/**
+ * Where the report was left; when it was never opened, the move that the link asked for, or the
+ * start of the game.
+ */
 export function savedPlace(gameId: string, moves: number, returning = hasReturned()): Place {
   return (
     placeFrom(window.history.state, moves) ??
-    (returning ? placeFrom(placeOfTab(gameId), moves) : null) ?? { ply: 0 }
+    (returning ? placeFrom(placeOfTab(gameId), moves) : null) ??
+    placeInAddress(moves) ?? { ply: 0 }
   );
 }
 

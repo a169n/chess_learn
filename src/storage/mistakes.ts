@@ -137,7 +137,13 @@ export function withGame(
   found: FoundMistake[],
   now: number,
 ): MistakeBook {
-  const rows = new Map(book.rows.map((row) => [row.id, row]));
+  // The learner has one side in a game. Where it was only chosen in the review, and is now the other
+  // one, what was never tried goes again.
+  const wrongKey = lookedKey(game.id, game.side === 'w' ? 'b' : 'w');
+  const wasWrong = book.looked.includes(wrongKey);
+  const isWrong = (row: Mistake) =>
+    wasWrong && row.tries === 0 && row.games.length === 1 && row.games[0][0] === game.id;
+  const rows = new Map(book.rows.filter((row) => !isWrong(row)).map((row) => [row.id, row]));
   const gone = { ...book.gone };
   for (const { ply, ...puzzle } of found) {
     const { id } = puzzle;
@@ -160,7 +166,7 @@ export function withGame(
     rows.set(id, { ...before, games, madeAt, ...again });
   }
   const key = lookedKey(game.id, game.side);
-  const looked = [...book.looked.filter((each) => each !== key), key];
+  const looked = [...book.looked.filter((each) => each !== key && each !== wrongKey), key];
   return trimmed({ rows: [...rows.values()], looked, gone });
 }
 

@@ -17,13 +17,18 @@ export interface SavedWork {
   inPlay: number | null;
   /** The learner has said that the rules are known. */
   rulesSkipped: boolean;
+  /** How many of the learner's own mistakes there are to solve today. */
+  mistakes?: number;
 }
 
 /** Each is null when there is nothing of its kind to go on with. */
 export interface ContinueItems {
   lesson: NextLesson<HomeLesson> | null;
-  /** The puzzle rating, as a whole number, and the rank, by how many are solved. */
-  puzzles: { rating: number; rank: Rank } | null;
+  /**
+   * The puzzle rating, as a whole number, the rank, by how many are solved, and how many of the
+   * learner's own mistakes wait: they go before the other puzzles.
+   */
+  puzzles: { rating: number; rank: Rank; mistakes: number } | null;
   /** The level of the game to be played on. It comes in the place of the last finished one. */
   inPlay: number | null;
   game: StoredGame | null;
@@ -31,13 +36,13 @@ export interface ContinueItems {
 
 /** `course` is every lesson on the site, in teaching order. */
 export function continueFrom(course: HomeLesson[], saved: SavedWork): ContinueItems {
-  const { lessons, profile, games, inPlay, rulesSkipped } = saved;
+  const { lessons, profile, games, inPlay, rulesSkipped, mistakes = 0 } = saved;
   const stage = stageOf(course, lessons, rulesSkipped);
   return {
     lesson: stage === 'begun' ? nextLesson(course, lessons, rulesSkipped) : null,
     puzzles:
-      profile.solved + profile.failed > 0
-        ? { rating: Math.round(profile.rating), rank: rankOf(profile.solved).rank }
+      profile.solved + profile.failed + mistakes > 0
+        ? { rating: Math.round(profile.rating), rank: rankOf(profile.solved).rank, mistakes }
         : null,
     inPlay,
     game: inPlay === null ? (games[0] ?? null) : null,

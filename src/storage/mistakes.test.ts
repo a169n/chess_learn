@@ -110,6 +110,14 @@ describe('a game that was looked at', () => {
     expect(again.rows[0].clean).toBe(3);
   });
 
+  test('the learner has one side in it: what was found for the other one goes', () => {
+    let next = withGame(book(), GAME, [found('white 1'), found('white 2')], NOW);
+    next = { ...next, rows: [next.rows[0], afterTry(next.rows[1], true, NOW)] };
+    next = withGame(next, { ...GAME, side: 'b' }, [found('black')], NOW);
+    expect(next.rows.map(({ id }) => id)).toEqual(['white 2', 'black']);
+    expect(next.looked).toEqual(['b lichess:abc']);
+  });
+
   test('what was put away stays away', () => {
     const away = mistake({ id: 'one', away: true });
     expect(withGame(book({ rows: [away] }), GAME, [found('one')], NOW).rows[0].away).toBe(true);

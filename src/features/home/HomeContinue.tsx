@@ -10,7 +10,8 @@ import { levelInPlay } from '@/lib/currentGame';
 import { cx } from '@/lib/cx';
 import { localePath } from '@/lib/paths';
 import { rankImage } from '@/lib/ranks';
-import { db, getSettings, learnerOf, outcomeFor, type StoredGame } from '@/storage';
+import { todayOf } from '@/mistakes/plan';
+import { db, getSettings, learnerOf, mistakeBook, outcomeFor, type StoredGame } from '@/storage';
 import { AppShell } from '@/ui';
 import {
   continueFrom,
@@ -59,10 +60,14 @@ function Continue({ lessons }: { lessons: HomeLesson[] }) {
         )}
         {puzzles && (
           <Item
-            href={localePath(lang, 'puzzles')}
+            href={localePath(lang, 'puzzles') + (puzzles.mistakes > 0 ? '?theme=mistakes' : '')}
             picture={rankImage(puzzles.rank)}
             label={`${words.puzzles} · ${t.brand.ranks[puzzles.rank].name}`}
-            text={words.rating(puzzles.rating)}
+            text={
+              puzzles.mistakes > 0
+                ? t.mistakes.home(puzzles.mistakes)
+                : words.rating(puzzles.rating)
+            }
           />
         )}
         {inPlay !== null && (
@@ -147,6 +152,7 @@ function useContinueItems(lessons: HomeLesson[]): Shown | null {
         games,
         inPlay: levelInPlay(),
         rulesSkipped,
+        mistakes: todayOf(mistakeBook().rows, Date.now()).next.length,
       });
       const count = countOf(items);
       const stage = stageOf(lessons, saved, rulesSkipped);

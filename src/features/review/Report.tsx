@@ -40,6 +40,7 @@ import { CoachCard } from './CoachCard';
 import { Graph } from './Graph';
 import styles from './Report.module.css';
 import type { OpenGame } from './ReviewPage';
+import { useLookForMistakes } from './OwnMistakes';
 import { Summary } from './Summary';
 import { sideOfReview } from './side';
 import type { ReviewSide } from './side';
@@ -96,6 +97,7 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
   const [side, setSide] = useState<ReviewSide>(() => sideOfReview(stored));
   // Who has chosen a side is taken for its player, unless the game says who was who.
   const learner = learnerOf(stored) ?? (side === 'both' ? null : side);
+  const hasNoMistakes = useLookForMistakes(game, review, learner, pool);
   const [{ notation, hideBetter }] = useSettings();
   /** What is said of every move. It is told for the whole game, so that it does not repeat. */
   const told = useMemo(
@@ -403,6 +405,7 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
                     side={side}
                     learner={learner}
                     onSide={chooseSide}
+                    hasNoMistakes={hasNoMistakes}
                   />
                 ) : (
                   <MoveList

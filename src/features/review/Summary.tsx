@@ -16,6 +16,7 @@ import { sumUp } from '@/review';
 import type { GameReview } from '@/review';
 import { learnerOf, useSettings } from '@/storage';
 import { Button } from '@/ui';
+import { OwnMistakes } from './OwnMistakes';
 import { MoveWords } from './MoveWords';
 import { dayOf, tagsOf } from '@/games';
 import type { ReviewSide } from './side';
@@ -35,9 +36,11 @@ export interface SummaryProps {
   /** The learner's side, where it is known. */
   learner: Color | null;
   onSide: (side: ReviewSide) => void;
+  /** The puzzles from the learner's mistakes could not be worked out. */
+  hasNoMistakes: boolean;
 }
 
-export function Summary({ game, review, side, learner, onSide }: SummaryProps) {
+export function Summary({ game, review, side, learner, onSide, hasNoMistakes }: SummaryProps) {
   const { lang, t } = useI18n();
   const words = t.review.report;
   const names = usePlayers(game.stored);
@@ -175,6 +178,13 @@ export function Summary({ game, review, side, learner, onSide }: SummaryProps) {
           )}
         </div>
       )}
+
+      <OwnMistakes
+        game={game.stored.id}
+        learner={learner}
+        hasFailed={hasNoMistakes}
+        onSide={onSide}
+      />
 
       <details className={styles.brilliant}>
         <summary>
