@@ -271,7 +271,7 @@ for (const lang of ['en', 'ru', 'kk']) {
   }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto(`./${lang}/review/`);
-    await page.getByRole('tab').first().click();
+    await page.getByRole('tab').last().click();
     const button = page.getByRole('tabpanel').getByRole('link');
     await expect(button).toHaveAttribute('href', `/chess_learn/${lang}/play/`);
     const lines = await button.evaluate((link) => {

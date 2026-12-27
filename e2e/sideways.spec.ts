@@ -235,6 +235,7 @@ for (const [width, height] of [
       test.setTimeout(90_000);
       await withSettings(page, { reviewDepth: 'fast', sound: false });
       await page.goto('./ru/review/');
+      await openPgnTab(page);
       await page.getByRole('textbox', { name: /PGN/ }).fill(PGN);
       await page.getByRole('button', { name: 'Разобрать партию' }).click();
       await expect(page.getByTestId('coach')).toBeVisible({ timeout: 60_000 });
