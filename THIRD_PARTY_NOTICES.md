@@ -112,5 +112,46 @@ ships the third-party works listed here, each under its own licence.
   [`public/fonts/geologica/LICENSE.txt`](public/fonts/geologica/LICENSE.txt), which the site serves as
   `fonts/geologica/LICENSE.txt`.
 
+## Tools of the promo film: animation-studio, three.js, Geologica
+
+These are used only to make the film in `docs/promo/` anew. The site does not ship them.
+
+### animation-studio
+
+- **What:** parts of the engine of
+  [claude-animation-studio](https://github.com/i-afaqrashid/claude-animation-studio), version 1.1.0:
+  the page that draws a film picture by picture, the mixing and mastering of the sound and the check
+  that sound and picture meet.
+- **Files:** `util.js`, `render.js`, `audio/dsp.js`, `audio/mix.js`, `video/boot.js` and
+  `video/gfx.js` in `docs/promo/source/film/engine/`.
+- **Changes:** none. The files are byte-for-byte copies; the other files of the engine, its fonts
+  among them, are left out.
+- **Copyright:** Copyright (c) 2026 Afaq Rashid.
+- **Licence:** MIT. The full text is in
+  [`docs/promo/source/film/engine/LICENSE`](docs/promo/source/film/engine/LICENSE).
+
+### three.js
+
+- **What:** [three.js](https://threejs.org/), which draws the board of the film in three dimensions.
+- **Files:** `docs/promo/source/film/vendor/three.module.min.js`.
+- **Origin:** the file `build/three.module.min.js` of the npm package
+  [`three`](https://www.npmjs.com/package/three), version 0.170.0.
+- **Changes:** none. The file is a byte-for-byte copy.
+- **Copyright:** Copyright © 2010-2024 three.js authors.
+- **Licence:** MIT. The full text is in
+  [`docs/promo/source/film/vendor/LICENSE`](docs/promo/source/film/vendor/LICENSE).
+
+### Geologica, as a font
+
+- **What:** Geologica in weight 800, for the words of the film.
+- **Files:** the three `geologica-*.woff2` files in `docs/promo/source/film/fonts/`.
+- **Origin:** the npm package
+  [`@fontsource/geologica`](https://www.npmjs.com/package/@fontsource/geologica), version 5.3.1.
+- **Changes:** none. The files are copies of the ones in the package.
+- **Copyright:** Copyright 2020 The Geologica Project Authors
+  (<https://github.com/googlefonts/geologica>).
+- **Licence:** SIL Open Font License, Version 1.1. The full text is in
+  [`docs/promo/source/film/fonts/LICENSE.txt`](docs/promo/source/film/fonts/LICENSE.txt).
+
 Tai, the mark, the icons, the pictures of the ranks and the pawn of the sharing pictures are drawn for
 this project and are under its own licence.

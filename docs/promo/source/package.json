@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "description": "Sources of the promo film. Nothing to install: this file only says that the .js files here are CommonJS.",
+  "type": "commonjs"
+}

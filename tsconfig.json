@@ -8,7 +8,8 @@
     ".worktrees",
     "playwright-report",
     "test-results",
-    "public"
+    "public",
+    "docs/promo/source"
   ],
   "compilerOptions": {
     "jsx": "react-jsx",
