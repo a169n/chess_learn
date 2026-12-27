@@ -183,7 +183,7 @@ The marked squares are all the squares this bishop can move to.`,
         ru: 'Слон ходит не только вперёд, но и назад. Проследите его диагонали в сторону вашего края доски.',
       },
       success: {
-        en: "The bishop went back along the diagonal from h6 to c1 and landed on the rook's square, so the rook left the board.",
+        en: 'The bishop moved backwards along its diagonal, from h6 all the way to c1, and captured the rook there.',
         ru: 'Слон прошёл назад по диагонали с h6 на c1 и встал на поле ладьи, поэтому ладью сняли с доски.',
       },
     },
@@ -221,7 +221,7 @@ The marked squares are all the squares this bishop can move to.`,
         {
           move: 'Bb6',
           text: {
-            en: "The bishop stopped one square short of the rook: to capture, it has to land on the rook's own square.",
+            en: 'The right diagonal, but the bishop stopped too early: to capture the rook, it has to land on a7.',
             ru: 'Диагональ верная, но слон не дошёл до ладьи: чтобы взять её, он должен встать прямо на её поле.',
           },
         },

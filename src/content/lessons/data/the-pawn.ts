@@ -180,7 +180,7 @@ The pawn also has two special rules, which come later in the course.`,
         ru: 'У одной из ваших пешек чёрная фигура стоит по диагонали впереди.',
       },
       success: {
-        en: 'The pawn on c4 captured the knight, which stood diagonally in front of it; the bishop on b4 stands straight in front of a pawn, so the pawns could not capture it.',
+        en: 'The pawn on c4 captured the knight, which stood diagonally in front of it; the bishop on b4 stands straight in front of the pawn on b3, so that pawn cannot capture it.',
         ru: 'Пешка c4 взяла коня, потому что он стоял по диагонали перед ней, а слон на b4 стоит прямо перед пешкой b3, поэтому она взять его не может.',
       },
     },

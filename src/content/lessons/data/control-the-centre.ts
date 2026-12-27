@@ -245,11 +245,11 @@ So knights usually come out to f3 and c3 for White, to f6 and c6 for Black. Bish
       },
       answer: ['c3', 'c4', 'e4'],
       hint: {
-        en: "A pawn captures one square diagonally forward. The queen's file is blocked by her own pawn.",
+        en: "A pawn captures one square diagonally forward. White's own pawn blocks the queen's file.",
         ru: 'Пешка берёт на одно поле вперёд по диагонали. Вертикаль ферзя закрыта его же пешкой.',
       },
       success: {
-        en: "White controls d5 three times, with the knight, the bishop and the pawn, while the queen's way is blocked by her own pawn on d3.",
+        en: 'White controls d5 three times, with the knight, the bishop and the pawn, while the pawn on d3 blocks the way of its own queen.',
         ru: 'Белые контролируют поле d5 трижды: конём, слоном и пешкой, а ферзю мешает своя же пешка d3.',
       },
     },
@@ -278,7 +278,7 @@ So knights usually come out to f3 and c3 for White, to f6 and c6 for Black. Bish
         {
           move: 'Qe7',
           text: {
-            en: 'The queen defends the pawn but controls no other central square, and she stands in the way of the bishop on f8.',
+            en: 'The queen defends the pawn but controls no other central square, and it stands in the way of the bishop on f8.',
             ru: 'Ферзь защитил пешку, но другого центрального поля не контролирует, да ещё и загородил дорогу слону f8.',
           },
         },

@@ -67,7 +67,7 @@ The rook moves in a straight line: forwards, backwards, left or right, as many s
       // Counted from 0: the second option. The right answer is not always the first one.
       answer: 1,
       explain: {
-        en: 'Two moves. The squares a1 and h8 are on the same diagonal, and the rook does not move along diagonals. So it goes by a file and a rank: for example from a1 to a8, and then from a8 to h8.',
+        en: 'Two moves. The squares a1 and h8 are on the same diagonal, and the rook does not move along diagonals. So it needs one move along a file and one along a rank: for example from a1 to a8, and then from a8 to h8.',
         ru: 'За два хода. Поля a1 и h8 лежат на одной диагонали, а по диагонали ладья не ходит. Ей нужны вертикаль и горизонталь: например, сначала с a1 на a8, а потом с a8 на h8.',
       },
     },
@@ -160,7 +160,7 @@ The rook captures the same way it moves: in a straight line, with nothing in bet
         ru: 'Конь стоит на одной вертикали с вашей ладьёй, и между ними никого нет.',
       },
       success: {
-        en: "The rook went up the open file and landed on the knight's square, so the knight left the board.",
+        en: "The rook went up the file and landed on the knight's square, so the knight left the board.",
         ru: 'Ладья прошла по свободной вертикали и встала на поле коня, поэтому коня сняли с доски.',
       },
     },

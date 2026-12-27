@@ -134,7 +134,7 @@ A square is named after its file and its rank, the letter first. The arrows show
       text: {
         en: `Every game starts like this. Each side has sixteen pieces: a row of eight pawns and, behind them, rooks in the corners, then knights, then bishops, and the queen and the king in the middle.
 
-The queens are marked. A queen has a crown with tall points. She starts on a square of her own colour: the white queen on d1, a light square, and the black queen on d8, a dark one.
+The queens are marked. A queen has a crown with tall points and starts on a square of its own colour: the white queen on d1, a light square, and the black queen on d8, a dark one.
 
 White always makes the first move.`,
         ru: `С этой позиции начинается каждая партия. У каждой стороны восемь пешек в ряд, а за ними восемь фигур: по углам ладьи, рядом с ними кони, дальше слоны, а в середине ферзь и король.
@@ -180,7 +180,7 @@ White always makes the first move.`,
       },
       answer: ['d1', 'd8'],
       hint: {
-        en: 'A queen starts on a square of her own colour.',
+        en: 'A queen starts on a square of its own colour.',
         ru: 'Вспомните правило: ферзь любит свой цвет.',
       },
       success: {
@@ -199,11 +199,11 @@ White always makes the first move.`,
       },
       answer: ['d8', 'e8'],
       hint: {
-        en: 'Look at each queen: does she stand on a square of her own colour?',
+        en: 'Look at each queen: does it stand on a square of its own colour?',
         ru: 'Посмотрите на ферзей: каждый ли из них стоит на поле своего цвета?',
       },
       success: {
-        en: 'The black queen stood on the light square e8: she and the black king have to change places, so that she stands on the dark square d8, facing the white queen.',
+        en: 'The black queen stood on the light square e8: it has to change places with the black king and stand on the dark square d8, facing the white queen.',
         ru: 'Чёрный ферзь стоял на белом поле e8: его нужно поменять местами с королём, чтобы он оказался на чёрном поле d8, напротив белого ферзя.',
       },
     },

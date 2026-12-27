@@ -131,7 +131,7 @@ Only the square where the knight lands matters. It can be empty, or it can hold 
         ru: 'От вашего коня до ладьи — один ход буквой «Г», и пешки между ними коню не мешают.',
       },
       success: {
-        en: "The knight jumped over its own pawn and landed on the rook's square, so the rook left the board.",
+        en: 'The knight jumped over its own pawn and captured the rook: it does not matter what stands between the two squares.',
         ru: 'Конь перепрыгнул через свою пешку и встал на поле ладьи — ладью сняли с доски.',
       },
     },
