@@ -1,5 +1,16 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { clickMove, fenOf, openPage, square } from './helpers';
+import {
+  centre,
+  clickMove,
+  drag,
+  dragTo,
+  fenOf,
+  openPage,
+  square,
+  swipe,
+  watch,
+  withSettings,
+} from './helpers';
 
 // The board kit in a real browser, on the page for developers (/en/dev/board/). The site
 // is served under /chess_learn/ (see playwright.config.ts), so every path here is relative
@@ -21,73 +32,6 @@ const BLACK_AHEAD = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNB1KBNR w KQkq - 0 1';
 
 const boardPage = (query = '') => `./en/dev/board/${query}`;
 const withFen = (fen: string, more = '') => boardPage(`?fen=${encodeURIComponent(fen)}${more}`);
-
-/** Collects what must not happen on a page: errors, and requests to other hosts. */
-function watch(page: Page, baseURL: string | undefined) {
-  const site = new URL(baseURL!).origin;
-  const problems: string[] = [];
-  page.on('pageerror', (error) => problems.push(`error: ${error.message}`));
-  page.on('console', (message) => {
-    if (message.type() === 'error') problems.push(`console: ${message.text()}`);
-  });
-  page.on('request', (request) => {
-    const url = new URL(request.url());
-    if (url.protocol.startsWith('http') && url.origin !== site) {
-      problems.push(`request: ${request.url()}`);
-    }
-  });
-  return problems;
-}
-
-async function centre(page: Page, name: string): Promise<{ x: number; y: number }> {
-  const box = (await square(page, name).boundingBox())!;
-  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-}
-
-/** Presses a mouse button on one square and moves to another. The button stays down. */
-async function dragTo(page: Page, from: string, to: string, button: 'left' | 'right' = 'left') {
-  const start = await centre(page, from);
-  const end = await centre(page, to);
-  await page.mouse.move(start.x, start.y);
-  await page.mouse.down({ button });
-  await page.mouse.move((start.x + end.x) / 2, (start.y + end.y) / 2, { steps: 5 });
-  await page.mouse.move(end.x, end.y, { steps: 5 });
-}
-
-/** A whole drag with the mouse, from one square to another. */
-async function drag(page: Page, from: string, to: string, button: 'left' | 'right' = 'left') {
-  await dragTo(page, from, to, button);
-  await page.mouse.up({ button });
-}
-
-/** One finger put down at a point, moved to another and lifted, as a touch screen reports it. */
-async function swipe(
-  page: Page,
-  from: { x: number; y: number },
-  to: { x: number; y: number },
-): Promise<void> {
-  const client = await page.context().newCDPSession(page);
-  const steps = 10;
-  await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
-  for (let step = 1; step <= steps; step++) {
-    const point = {
-      x: from.x + ((to.x - from.x) * step) / steps,
-      y: from.y + ((to.y - from.y) * step) / steps,
-    };
-    await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [point] });
-    await page.waitForTimeout(16);
-  }
-  await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  await client.detach();
-}
-
-/** Sets some of the learner's settings before the page loads. */
-function withSettings(page: Page, settings: Record<string, unknown>) {
-  return page.addInitScript(
-    (stored) => localStorage.setItem('cl.settings.v1', JSON.stringify(stored)),
-    settings,
-  );
-}
 
 /**
  * Picks a piece up with the keyboard: the focus goes to it, and Space lifts it. The drag
