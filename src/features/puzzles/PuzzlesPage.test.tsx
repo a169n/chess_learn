@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, configure, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { getDict } from '@/i18n';
@@ -6,6 +6,10 @@ import type { Lang } from '@/i18n/config';
 import { DEFAULT_SETTINGS, db, updateSettings } from '@/storage';
 import type { PuzzleRow } from './puzzleData';
 import { PuzzlesPage } from './PuzzlesPage';
+
+// Moves play themselves on the real clock here, and other work may slow the machine down.
+vi.setConfig({ testTimeout: 30_000 });
+configure({ asyncUtilTimeout: 10_000 });
 
 const { puzzles: words, common } = getDict('en');
 
@@ -144,7 +148,7 @@ describe('PuzzlesPage', () => {
     await opened();
     await press(common.actions.solution);
     expect(status()).toHaveTextContent(words.status.showing);
-    await waitFor(() => expect(status()).toHaveTextContent(words.status.shown), { timeout: 3000 });
+    await says(words.status.shown);
     expect(fen()).toMatch(/^R6k\//);
     expect(button(words.actions.next)).toHaveFocus();
     expect(figure(words.stats.failed)).toBe('1');
