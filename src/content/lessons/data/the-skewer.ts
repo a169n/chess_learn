@@ -12,7 +12,7 @@ export const lesson: Lesson = {
   id: 'the-skewer',
   title: { en: 'The skewer', ru: 'Линейный удар' },
   summary: {
-    en: 'A pin turned round: the more valuable piece stands in front, has to move, and the one behind it is taken.',
+    en: 'A pin turned round: the more valuable piece stands in front, has to move, and the one behind it is captured.',
     ru: 'Связка наоборот: впереди стоит более ценная фигура. Ей приходится уйти, и вы берёте ту, что стояла за ней.',
   },
   puzzleTheme: 'skewer',
@@ -21,12 +21,12 @@ export const lesson: Lesson = {
       type: 'explain',
       title: { en: 'A pin turned round', ru: 'Связка наоборот' },
       text: {
-        en: `The white bishop gives check. The king has to leave the diagonal, and then the bishop captures the rook that stood behind it on b7.
+        en: `The white bishop gives check. The king has to leave the diagonal, and then the bishop captures the rook on b7, which stood behind the king.
 
 This is a **skewer**: an attack along a line on two pieces, with the more valuable one in front. In a pin the front piece cannot leave without loss, or cannot leave at all. In a skewer it has to leave, and the piece behind it is usually lost.
 
 Bishops, rooks and queens can skewer.`,
-        ru: `Белый слон объявил шах. Королю придётся уйти с диагонали, и тогда слон возьмёт ладью b7, которая стояла за ним.
+        ru: `Белый слон объявил шах. Королю придётся уйти с диагонали, и тогда слон возьмёт ладью b7, которая стояла за королём.
 
 Это **линейный удар**: нападение по одной линии сразу на две фигуры, из которых более ценная стоит впереди. При связке передняя фигура не может уйти без потерь или не может уйти вовсе. При линейном ударе ей приходится уйти, и задняя обычно пропадает.
 
@@ -49,7 +49,7 @@ Bishops, rooks and queens can skewer.`,
       },
       answer: ['a5'],
       hint: {
-        en: 'The king and the black rook stand on one line. Your rook has to come to the same line, on the side of the king.',
+        en: 'The king and the black rook stand on the same line. Your rook has to come to that line too, on the side of the king.',
         ru: 'Король и чёрная ладья стоят на одной линии. Вашей ладье нужно встать на неё со стороны короля.',
       },
       success: {
@@ -140,7 +140,7 @@ Bishops, rooks and queens can skewer.`,
         en: `A skewer works without check too. Here the bishop attacks the queen, and behind her stands the rook on f8. The queen is worth far more than a bishop, so she leaves, and the bishop captures the rook.
 
 But a queen can hit back along the same line. So the bishop must be defended: if the queen captures it on a3, the pawn on b2 captures her.`,
-        ru: `Линейный удар бывает и без шаха. Здесь слон напал на ферзя, а за ферзём стоит ладья f8. Ферзь намного дороже слона, поэтому он уйдёт, и слон возьмёт ладью.
+        ru: `Линейный удар бывает и без шаха. Здесь слон напал на ферзя, а за ферзём стоит ладья f8. Ферзь намного дороже слона и потому уйдёт, а слон возьмёт ладью.
 
 Но ферзь может ударить по той же линии в ответ. Поэтому слон должен быть защищён: если ферзь возьмёт его на a3, пешка b2 возьмёт ферзя.`,
       },
@@ -171,13 +171,13 @@ But a queen can hit back along the same line. So the bishop must be defended: if
         {
           move: 'Bf3',
           text: {
-            en: 'From f3 the bishop attacks only a pawn, and it has to attack the queen.',
+            en: 'From f3 the bishop attacks only a pawn, but you need to attack the queen.',
             ru: 'С f3 слон напал только на пешку, а нужно напасть на ферзя.',
           },
         },
       ],
       hint: {
-        en: 'Which rook stands on one diagonal with the queen? Find a defended square on that diagonal.',
+        en: 'Which rook stands on the same diagonal as the queen? Find a defended square on that diagonal.',
         ru: 'Какая ладья стоит с ферзём на одной диагонали? Найдите на этой диагонали защищённое поле.',
       },
       success: {
@@ -193,17 +193,17 @@ But a queen can hit back along the same line. So the bishop must be defended: if
       // leaves Black no useful check first: Rh2+ loses the rook at once.
       board: { fen: '7R/2k4P/1p6/7r/6p1/8/6K1/8 w - - 0 1' },
       prompt: {
-        en: 'You play White. Your rook stands in the way of your own pawn. Move it so that Black must capture the pawn and loses the rook.',
-        ru: 'Вы играете белыми. Ваша ладья мешает вашей же пешке пройти. Уведите её так, чтобы чёрным пришлось взять пешку и потерять ладью.',
+        en: 'You play White. Your rook stands in the way of your own pawn. Move the rook so that Black must capture the pawn and loses a rook for it.',
+        ru: 'Вы играете белыми. Ваша ладья мешает вашей же пешке пройти. Уведите ладью так, чтобы чёрным пришлось взять пешку и отдать за неё свою ладью.',
       },
       moves: ['Ra8', 'Rxh7', 'Ra7+', 'Kd6', 'Rxh7'],
       hint: {
-        en: 'When the black rook captures on h7, it stands on one rank with its king. From which side can you give check along that rank?',
+        en: 'When the black rook captures on h7, it stands on the same rank as its king. From which side can you give check along that rank?',
         ru: 'Взяв на h7, чёрная ладья встанет на одну горизонталь со своим королём. С какой стороны объявить шах по этой горизонтали?',
       },
       success: {
-        en: 'The pawn threatened to become a queen, so the rook had to capture it, and then the check from a7 won the rook behind the king.',
-        ru: 'Пешка грозила стать ферзём, ладье пришлось её взять, и шах с поля a7 выиграл ладью, которая встала за королём.',
+        en: 'The pawn threatened to become a queen, so the black rook had to capture it, and then the check from a7 won that rook, because it stood behind the king.',
+        ru: 'Пешка грозила стать ферзём, чёрной ладье пришлось её взять, и шах с поля a7 выиграл эту ладью, потому что она стояла за королём.',
       },
     },
     {
@@ -238,7 +238,7 @@ But a queen can hit back along the same line. So the bishop must be defended: if
         {
           move: 'Rc7',
           text: {
-            en: 'The rook attacks the queen, but nothing defends it, and she captures it.',
+            en: 'The rook attacks the queen, but nothing defends the rook, so the queen captures it.',
             ru: 'Ладья напала на ферзя, но сама без защиты, и ферзь её возьмёт.',
           },
         },
@@ -248,8 +248,8 @@ But a queen can hit back along the same line. So the bishop must be defended: if
         ru: 'Посмотрите, какие белые фигуры стоят на одной линии и какая из них впереди.',
       },
       success: {
-        en: 'The king has to leave the d-file, and the rook captures the queen behind it, which is worth far more than the bishop on g1.',
-        ru: 'Королю придётся уйти с вертикали d, и ладья возьмёт ферзя, который стоял за ним: это намного ценнее слона g1.',
+        en: 'The king has to leave the d-file, and the rook captures the queen that stood behind the king: she is worth far more than the bishop on g1.',
+        ru: 'Королю придётся уйти с вертикали d, и ладья возьмёт ферзя, который стоял за королём, а ферзь намного ценнее слона g1.',
       },
     },
   ],
