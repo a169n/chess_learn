@@ -1,0 +1,12 @@
+[
+["h70cb","8/p1n3k1/1p2p3/1P1pP1p1/q1pB1pP1/2P2P2/1R2K1Q1/8 w - - 1 63","e2e1 a4a1 e1f2 a1b2",761,"endgame interference"],
+["Fh8ln","8/7p/4k3/p1r1pp2/P1P4R/2K5/7P/8 b - - 1 41","c5c7 h4h6 e6d7 h6h7 d7c6 h7c7",783,"endgame interference rookEndgame"],
+["Tqfht","r5r1/p1p1kp1p/2pb4/8/3pN3/5P2/PPP4P/R2KR3 b - - 4 18","e7d7 e4f6 d7c8 f6g8",750,"endgame fork interference"],
+["U9e9Q","5rk1/6bp/8/3Pp1q1/1pP1Ppr1/p4P2/P4QK1/2BR3R w - - 0 36","f3g4 g5g4 g2f1 g4d1",793,"interference middlegame"],
+["0lZwO","8/pr5p/3k4/R2p2p1/3Pp1P1/1P5P/P2K4/8 b - - 1 39","b7f7 a5a6 d6d7 a6a7",768,"endgame interference rookEndgame"],
+["gPyVt","1R6/p1q1k3/2p1pppp/3pb3/3N4/2NP2P1/P1P4P/5R1K b - - 0 27","c7b8 d4c6 e7d6 c6b8",798,"endgame fork interference"],
+["6fYsR","8/1p6/pr2k3/5Rpp/P3K3/1P5P/5PP1/8 w - - 6 45","f5f3 b6b4 e4e3 b4b3",767,"endgame interference rookEndgame"],
+["KfaoJ","r1bqrbk1/p4p2/1p2p1p1/3pP3/2p1nBQ1/2P1PN2/PPB2P1P/R4R1K w - - 1 19","f1g1 e4f2 h1g2 f2g4",721,"fork interference middlegame"],
+["2l3qB","8/7p/3pk3/2p2pP1/2P1pK2/1r2P3/7R/8 b - - 1 39","b3b7 h2h6 e6d7 h6h7",779,"endgame interference rookEndgame"],
+["0mezG","8/6rp/3p4/3k4/1P5P/1R1K4/6P1/8 w - - 1 39","b3b2 g7g3 d3d2 g3g2",721,"endgame interference rookEndgame"]
+]

@@ -1,0 +1,13 @@
+[
+["ZuvC7","8/8/1K6/2P5/1p6/1k6/8/8 b - - 0 63","b3c4 c5c6 b4b3 c6c7 b3b2 c7c8q",498,"advancedPawn endgame pawnEndgame promotion"],
+["SiENe","8/8/8/3PK3/6k1/5p2/8/8 w - - 0 72","e5e4 f3f2 d5d6 f2f1q",492,"advancedPawn endgame pawnEndgame promotion"],
+["ZcdKW","3k4/3P4/3K2P1/7p/5p2/6P1/8/8 b - - 0 52","f4g3 g6g7 g3g2 g7g8q",479,"advancedPawn endgame mateIn2 pawnEndgame promotion"],
+["NtEAl","8/8/8/P7/1K4pp/1P3k1P/8/8 b - - 0 51","g4h3 a5a6 f3f2 a6a7 f2g1 a7a8q",490,"advancedPawn endgame pawnEndgame promotion"],
+["0b6iA","8/8/8/3K1k2/Pp2p3/1P6/8/8 w - - 0 81","a4a5 e4e3 a5a6 e3e2 a6a7 e2e1q",434,"advancedPawn endgame pawnEndgame promotion"],
+["a0pJ5","8/8/4K3/1k2P3/2pp4/2P5/8/8 w - - 0 70","c3d4 c4c3 e6f7 c3c2 e5e6 c2c1q",486,"advancedPawn endgame pawnEndgame promotion"],
+["S9SCc","r1r3k1/p3ppbp/5np1/6N1/4P2P/3q4/PPQp1PP1/RKBN3R w - - 3 18","c2d3 d2c1q",418,"advancedPawn mateIn1 middlegame promotion"],
+["FzOLu","8/8/8/k1p4K/q7/8/Q6P/8 w - - 8 47","a2a4 a5a4 h2h4 c5c4 h5g6 c4c3 h4h5 c3c2",481,"advancedPawn endgame quietMove"],
+["qW9gn","8/8/7K/1k5P/p7/8/8/8 w - - 0 56","h6g6 a4a3 g6g7 a3a2 h5h6 a2a1q",459,"advancedPawn endgame pawnEndgame promotion"],
+["V9HVK","8/8/8/8/3K3p/5k2/4N3/8 w - - 6 68","e2c3 h4h3 c3d5 h3h2",416,"advancedPawn endgame"],
+["ulv09","5k2/7P/5K2/2p1p3/2P1P2r/8/8/8 b - - 6 51","h4e4 h7h8q",453,"advancedPawn endgame mateIn1 promotion"]
+]
