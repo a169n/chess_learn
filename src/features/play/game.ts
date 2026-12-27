@@ -28,12 +28,7 @@ export interface GameSetup {
 }
 
 export type EndReason =
-  | 'checkmate'
-  | 'stalemate'
-  | 'insufficient'
-  | 'threefold'
-  | 'fifty-move'
-  | 'resignation';
+  'checkmate' | 'stalemate' | 'insufficient' | 'threefold' | 'fifty-move' | 'resignation';
 
 export interface Outcome {
   reason: EndReason;

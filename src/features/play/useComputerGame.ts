@@ -1,0 +1,199 @@
+// A game against the computer while it is played: whose move it is, the computer's
+// replies, the hints, taking back, resigning, and saving the game when it is over.
+//
+// The game is the main line of a `GameTree`. The learner can look at earlier positions
+// while the game goes on; moves are only made at its end. Everything the screen shows is
+// worked out from the game itself, so there is little state here: whether the learner has
+// resigned, the hint on the board, and whether the computer has failed to answer.
+import { useEffect, useRef, useState } from 'react';
+import { playSound, soundFor, useGameTree, type BoardMove } from '@/board';
+import { positionStatus, turnOf } from '@/chess';
+import type { TreeNode } from '@/chess';
+import { BOT_LEVELS, botMove, hintMove } from '@/engine/bot';
+import { useI18n } from '@/i18n/react';
+import { db } from '@/storage';
+import { useToast } from '@/ui';
+import { clearCurrent, saveCurrent } from './current';
+import type { EngineKeeper } from './engineKeeper';
+import {
+  legalUciMoves,
+  liveNode,
+  outcomeOf,
+  sideOf,
+  takeBackFrom,
+  toStoredGame,
+  type CurrentGame,
+} from './game';
+import { useEvaluation } from './useEvaluation';
+
+/** The computer takes at least this long over a move, in milliseconds. */
+const MIN_THINKING = 500;
+
+interface Hint {
+  /** The move after which it was asked for: it belongs to that position only. */
+  nodeId: string;
+  from: string;
+  to: string;
+}
+
+const pause = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
+
+export function useComputerGame(initial: CurrentGame, keeper: EngineKeeper) {
+  const { t } = useI18n();
+  const { show } = useToast();
+  const game = useGameTree(initial.tree, 'end');
+  const { tree, goTo, play, remove } = game;
+  const [setup, setSetup] = useState(initial.setup);
+  const [hints, setHints] = useState(initial.hints);
+  const [hint, setHint] = useState<Hint | null>(null);
+  const [lookingForHint, setLookingForHint] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  const live = liveNode(tree);
+  const status = positionStatus(live.fen);
+  const outcome = outcomeOf(tree, setup);
+  const learnersTurn = outcome === null && sideOf(turnOf(live.fen)) === setup.learner;
+  const computersTurn = outcome === null && !learnersTurn;
+  const thinking = computersTurn && !failed;
+  const atLive = game.currentId === live.id;
+  const takeBackId = outcome === null ? takeBackFrom(tree, setup.learner) : null;
+
+  // The engine starts with the game and not with the first move. This effect stands before
+  // the others that use the engine, and the evaluation before the computer's move: they
+  // are carried out in this order, and the evaluation takes far less time.
+  useEffect(() => keeper.prepare(), [keeper]);
+  const score = useEvaluation(keeper, game.fen, setup.evalBar);
+
+  /** The sound of a move; the sound of the end when the game is over with it. */
+  function sound(node: TreeNode): void {
+    if (node.move) playSound(outcomeOf(tree, setup) ? 'end' : soundFor(node.move));
+  }
+
+  useEffect(() => {
+    if (!thinking) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const { fen, id } = live;
+    const level = BOT_LEVELS[setup.level - 1];
+    const answer = keeper.ask(
+      (engine) => botMove(engine, fen, legalUciMoves(fen), level, Math.random, signal),
+      signal,
+    );
+    Promise.all([answer, pause(MIN_THINKING)]).then(
+      ([move]) => {
+        if (signal.aborted) return;
+        // The learner may be looking at an earlier position: the reply brings the board
+        // back to the game.
+        goTo(id);
+        const node = play(move);
+        if (node) sound(node);
+      },
+      () => {
+        if (!signal.aborted) setFailed(true);
+      },
+    );
+    // The learner has taken the move back, resigned or left: the answer is not wanted.
+    return () => controller.abort();
+    // `live.id` stands for the game as it is; `sound` reads nothing that changes with it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [keeper, thinking, live.id]);
+
+  // The game is kept after every change. A finished game is saved for the review page, and
+  // only then let go, so that a page closed in between saves it when it is opened again.
+  const saved = useRef<Promise<void>>(Promise.resolve());
+  useEffect(() => {
+    saveCurrent({ setup, tree, hints });
+    if (!outcome) return;
+    const names = { learner: t.play.players.you, computer: t.play.players.computer };
+    saved.current = db.games
+      .put(toStoredGame({ tree, setup, outcome, names, hints, now: Date.now() }))
+      .then(() => clearCurrent(setup.id));
+    // As above: `live.id` stands for the tree and the outcome.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [live.id, setup, hints]);
+
+  const hintSearch = useRef<AbortController | null>(null);
+  useEffect(() => () => hintSearch.current?.abort(), []);
+
+  function dropHint(): void {
+    hintSearch.current?.abort();
+    hintSearch.current = null;
+    setLookingForHint(false);
+    setHint(null);
+  }
+
+  async function askForHint(): Promise<void> {
+    if (!learnersTurn || lookingForHint) return;
+    goTo(live.id);
+    if (hint) return; // It is on the board already.
+    const controller = new AbortController();
+    const { signal } = controller;
+    hintSearch.current = controller;
+    setLookingForHint(true);
+    try {
+      const move = await keeper.ask((engine) => hintMove(engine, live.fen, signal), signal);
+      if (signal.aborted || !move) return;
+      setHint({ nodeId: live.id, from: move.slice(0, 2), to: move.slice(2, 4) });
+      setHints((count) => count + 1);
+    } catch {
+      if (!signal.aborted) show(t.play.hintFailed, 'error');
+    } finally {
+      if (!signal.aborted) setLookingForHint(false);
+    }
+  }
+
+  /** The learner's move, as the board reports it. */
+  function move(chosen: BoardMove): boolean {
+    if (!learnersTurn || !atLive) return false;
+    const node = play(chosen);
+    if (!node) return false;
+    dropHint();
+    sound(node);
+    return true;
+  }
+
+  function takeBack(): void {
+    if (takeBackId === null) return;
+    dropHint();
+    setFailed(false);
+    const before = tree.get(takeBackId).parentId;
+    remove(takeBackId);
+    if (before !== null) goTo(before);
+  }
+
+  function resign(): void {
+    if (outcome) return;
+    dropHint();
+    goTo(live.id);
+    setSetup({ ...setup, resigned: true });
+    playSound('end');
+  }
+
+  return {
+    game,
+    setup,
+    outcome,
+    hints,
+    /** The hint for the position on the board, if there is one. */
+    hint: hint?.nodeId === game.currentId ? hint : null,
+    lookingForHint,
+    /** The evaluation of the position on the board, when the bar is switched on. */
+    score,
+    learnersTurn,
+    computersTurn,
+    inCheck: status.inCheck,
+    /** The board shows the position the game stands at, not an earlier one. */
+    atLive,
+    /** The engine could not be started or stopped working: `retry` asks it again. */
+    failed: computersTurn && failed,
+    canTakeBack: takeBackId !== null,
+    move,
+    askForHint,
+    takeBack,
+    resign,
+    retry: () => setFailed(false),
+    backToGame: () => goTo(live.id),
+    /** Settles when the finished game has been saved. */
+    whenSaved: () => saved.current,
+  };
+}

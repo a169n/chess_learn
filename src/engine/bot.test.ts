@@ -287,13 +287,7 @@ describe('botMove', () => {
     const moves: string[] = [];
     for (let i = 0; i < 50; i++) {
       moves.push(
-        await botMove(
-          engine,
-          AFTER_E4,
-          ['e7e5', 'f7f6'],
-          { ...BOT_LEVELS[4], randomMove: 0 },
-          rng,
-        ),
+        await botMove(engine, AFTER_E4, ['e7e5', 'f7f6'], { ...BOT_LEVELS[4], randomMove: 0 }, rng),
       );
     }
 

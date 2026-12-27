@@ -1,0 +1,19 @@
+---
+import { PlayPage } from '@/features/play/PlayPage';
+import { getDict, langStaticPaths } from '@/i18n';
+import type { Lang } from '@/i18n/config';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+
+export const getStaticPaths = langStaticPaths;
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = getDict(lang).play;
+---
+
+<BaseLayout lang={lang} title={t.title} description={t.description} path="play">
+  <PlayPage lang={lang} client:only="react" />
+</BaseLayout>
