@@ -25,7 +25,7 @@ export const lesson: Lesson = {
       text: {
         en: `When a piece attacks the enemy king, the king is in **check**. Here the white rook attacks the black king: Black is in check. We say that the rook gives check.
 
-Check is not like other attacks: it may not be ignored. The player whose king is in check must get the king out of check with the very next move.`,
+Check is not like other attacks: you cannot ignore it. The player whose king is in check must get the king out of check with the very next move.`,
         ru: `Нападение на короля — это **шах**. Здесь белая ладья напала на чёрного короля: чёрным шах. Говорят, что ладья объявила шах.
 
 Шах — не обычное нападение: оставить его без ответа нельзя. Тот, чьему королю объявлен шах, обязан избавиться от шаха следующим же ходом.`,
@@ -177,7 +177,7 @@ While the king is in check, no other move is allowed.`,
       text: {
         en: `A move that leaves your own king in check is not allowed. That is why the king may not step onto an attacked square. It is also why a piece that shields the king may not step aside. Here the white knight cannot move at all: without it, the black rook would give check.
 
-So in chess the king is never captured. The game never gets that far. How it ends instead, the next lesson will show.`,
+So in chess the king is never captured. The game never gets that far. The next lesson shows how it ends instead.`,
         ru: `Ход, после которого ваш король остаётся под шахом, сделать нельзя. Поэтому король не может встать на поле, которое под боем. По той же причине нельзя увести фигуру, которая заслоняет короля. Здесь белый конь не может сделать ни одного хода: без него чёрная ладья объявила бы шах.
 
 Вот почему короля в шахматах никогда не берут: до этого просто не доходит. А чем тогда кончается партия, вы узнаете в следующем уроке.`,
@@ -238,14 +238,14 @@ So in chess the king is never captured. The game never gets that far. How it end
           move: 'Qxc5',
           text: {
             en: 'The queen captured the checking bishop, but the pawn on d6 defends it and captures the queen.',
-            ru: 'Ферзь взял объявившего шах слона, но слон защищён пешкой d6, и она возьмёт ферзя.',
+            ru: 'Ферзь взял слона, объявившего шах, но слона защищает пешка d6, и она возьмёт ферзя.',
           },
         },
         {
           move: 'Qf2',
           text: {
-            en: 'The queen blocks the check, but the bishop simply captures it.',
-            ru: 'Ферзь закрыл короля от шаха, но слон его просто возьмёт.',
+            en: 'The queen blocks the check, but the bishop simply captures the queen.',
+            ru: 'Ферзь закрыл короля от шаха, но слон просто возьмёт ферзя.',
           },
         },
       ],
@@ -255,7 +255,7 @@ So in chess the king is never captured. The game never gets that far. How it end
       },
       success: {
         en: "The king's step into the corner costs nothing, while capturing the bishop or blocking the check would have cost White the queen.",
-        ru: 'Отход короля в угол ничего не стоит, а взять слона или закрыться от шаха значило бы отдать ферзя.',
+        ru: 'Отойдя королём в угол, белые ничего не теряют, а взять слона или закрыться от шаха значило бы отдать ферзя.',
       },
     },
   ],
