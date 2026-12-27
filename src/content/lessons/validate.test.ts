@@ -234,10 +234,10 @@ describe('minMovesToCollect', () => {
   });
 
   test('gives up on a board with more pieces to take than it can look through', () => {
-    // The rook can take the ten black pawns in any order, which makes a thousand boards
-    // for every square it stands on, and the star on a7 is walled in by white pawns: a
-    // search of all of them takes many seconds, and with a queen and more pawns, minutes.
-    expect(minMovesToCollect(WALLED_IN, 'a1', ['a7', 'h8', 'h1'])).toBeNull();
+    // The queen can take the sixteen black pawns in any order, which makes 65,536 boards
+    // for every square it stands on, and the star on a7 is walled in by white pawns. A
+    // search of all of them took seven minutes. (The rook's board, which took nine
+    // seconds, is searched in the tests of a collect step.)
     expect(minMovesToCollect(WALLED_IN_FOR_A_QUEEN, 'a1', ['a7', 'h8'])).toBeNull();
   });
 
