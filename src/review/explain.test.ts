@@ -170,6 +170,23 @@ describe('moves that were fine', () => {
       'Ничем не хуже хода, который выбирает движок: Nf3.',
     ],
     [
+      'best: another move that also mates, only later',
+      {
+        label: 'best',
+        winBefore: 100,
+        winAfter: 100,
+        best: { uci: 'a1a8', san: 'Ra8#', line: [] },
+      },
+      'This move leads to checkmate too. The engine’s first choice was Ra8#.',
+      'Этот ход тоже ведёт к мату. Движок выбирает Ra8#.',
+    ],
+    [
+      'best: another move, and mated all the same',
+      { label: 'best', winBefore: 0, winAfter: 0 },
+      'Checkmate can no longer be avoided. The engine’s first choice was Nf3.',
+      'Мата уже не избежать. Движок выбирает Nf3.',
+    ],
+    [
       'played on in a dead draw',
       { label: 'best', best: null },
       'This move changes nothing: neither side has enough pieces left to give checkmate.',

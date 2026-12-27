@@ -9,6 +9,7 @@ import {
   type MoveResult,
   type Square,
 } from '@/chess';
+import type { PositionEval } from './types';
 
 /** Plays the first `plies` moves of a line. It stops early where the line ends. */
 export function playLine(fen: string, uciMoves: string[], plies: number): MoveResult[] {
@@ -19,6 +20,22 @@ export function playLine(fen: string, uciMoves: string[], plies: number): MoveRe
     line.push(move);
   }
   return line;
+}
+
+/** The moves of a position's best line, played once however often they are asked for. */
+const played = new WeakMap<PositionEval, MoveResult[]>();
+
+/** How much of a line the review looks at. */
+export const LINE_PLIES = 6;
+
+/** The first `plies` moves, at most `LINE_PLIES`, of the engine's best line at a position. */
+export function bestLine(evaluation: PositionEval, plies: number): MoveResult[] {
+  let line = played.get(evaluation);
+  if (!line) {
+    line = playLine(evaluation.fen, evaluation.lines[0]?.pv ?? [], LINE_PLIES);
+    played.set(evaluation, line);
+  }
+  return line.slice(0, plies);
 }
 
 /**

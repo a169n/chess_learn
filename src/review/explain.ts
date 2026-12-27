@@ -62,7 +62,12 @@ export function explain(
         return [t.strong];
       case 'best':
         if (!best) return [t.deadDraw];
-        return [best.uci === move.uci ? t.best : t.asGoodAsBest(text(best.san))];
+        if (best.uci === move.uci) return [t.best];
+        // Only a forced mate counts as 100 or 0. The engine may know a quicker one, or a
+        // defence that lasts longer, so the two moves are not simply "as good".
+        if (move.winBefore === 100 && move.winAfter === 100) return [t.stillMates(text(best.san))];
+        if (move.winBefore === 0) return [t.matedAnyway(text(best.san))];
+        return [t.asGoodAsBest(text(best.san))];
       case 'excellent':
         return [best ? t.excellent(text(best.san)) : t.good];
       case 'good': {

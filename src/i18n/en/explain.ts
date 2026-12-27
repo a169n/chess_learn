@@ -39,6 +39,12 @@ export const explain = {
   strong: 'The best move, and every other move is clearly worse.',
   best: 'The best move in this position.',
   asGoodAsBest: (san: string) => `As good as the engine’s first choice, ${san}.`,
+  /** Another move than the engine's first choice, but the checkmate is still forced. */
+  stillMates: (san: string) =>
+    `This move leads to checkmate too. The engine’s first choice was ${san}.`,
+  /** Another move than the engine's first choice, in a position that is lost by force. */
+  matedAnyway: (san: string) =>
+    `Checkmate can no longer be avoided. The engine’s first choice was ${san}.`,
   excellent: (san: string) => `Almost as good as the best move, ${san}.`,
   good: 'A good move.',
   slightlyBetter: (color: Color, san: string, from: number, to: number) =>

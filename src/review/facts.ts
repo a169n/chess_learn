@@ -2,7 +2,7 @@
 // from the engine's lines before and after the move; what they do not confirm is not said.
 import { PIECE_VALUE, attackers, materialBalance, positionStatus } from '@/chess';
 import type { MoveResult } from '@/chess';
-import { givenUp, playLine } from './lines';
+import { bestLine, givenUp } from './lines';
 import type { Fact, PositionEval } from './types';
 
 /** Differences in material below this are not worth a sentence, in pawns. */
@@ -25,7 +25,7 @@ const isOver = (fen: string) => {
 
 /** The piece the opponent takes at once and keeps, by the engine's line after the move. */
 function lostPiece(move: MoveResult, after: PositionEval): Fact | null {
-  const line = playLine(move.fen, after.lines[0]?.pv ?? [], COMPARED_PLIES);
+  const line = bestLine(after, COMPARED_PLIES);
   const [reply] = line;
   if (!reply?.captured || PIECE_VALUE[reply.captured] < 3) return null;
   // The line has to show the mover's answer, unless there can be none.
@@ -57,8 +57,8 @@ function winsMaterial(fenBefore: string, best: MoveResult[], played: MoveResult[
  * engine's own choice or the engine was not asked.
  */
 export function factsOf(move: MoveResult, before: PositionEval, after: PositionEval): Fact[] {
-  const bestLine = playLine(before.fen, before.lines[0]?.pv ?? [], COMPARED_PLIES);
-  const [best] = bestLine;
+  const expected = bestLine(before, COMPARED_PLIES);
+  const [best] = expected;
   if (!best || best.uci === move.uci) return [];
 
   const facts: Fact[] = [];
@@ -74,8 +74,8 @@ export function factsOf(move: MoveResult, before: PositionEval, after: PositionE
 
   // Of a move that begins a forced mate there is something better to say than what it takes.
   if (best.captured && mateBefore <= 0) {
-    const played = [move, ...playLine(move.fen, after.lines[0]?.pv ?? [], COMPARED_PLIES - 1)];
-    if (winsMaterial(before.fen, bestLine, played)) {
+    const played = [move, ...bestLine(after, COMPARED_PLIES - 1)];
+    if (winsMaterial(before.fen, expected, played)) {
       facts.push({ kind: 'missed-capture', piece: best.captured, san: best.san });
     }
   }

@@ -6,12 +6,9 @@ import { moveAccuracy, scoreWinPercent } from '@/engine';
 import { gameAccuracy } from './accuracy';
 import { factsOf } from './facts';
 import { labelOf } from './label';
-import { exchangeGain, givenUp, playLine } from './lines';
+import { LINE_PLIES, bestLine, exchangeGain, givenUp } from './lines';
 import { whiteWinAt } from './positions';
 import type { GameReview, MoveReview, PositionEval } from './types';
-
-/** How many plies of the engine's line go with its best move. */
-const BEST_LINE_PLIES = 6;
 
 /** What a sacrifice gives up at least, in pawns. */
 const SACRIFICE = 2;
@@ -24,7 +21,7 @@ const SACRIFICE = 2;
 function isSacrifice(move: MoveResult, after: PositionEval): boolean {
   if (givenUp([move], move.color) + exchangeGain(move.fen, move.to) >= SACRIFICE) return true;
   // One ply is not enough: the mover may take back with the second.
-  const line = playLine(move.fen, after.lines[0]?.pv ?? [], 2);
+  const line = bestLine(after, 2);
   return line.length === 2 && givenUp([move, ...line], move.color) >= SACRIFICE;
 }
 
@@ -37,7 +34,7 @@ function countMoves(fen: string, move: MoveResult): number {
 
 /** The engine's first choice at a position with its line in SAN. */
 function bestAt(evaluation: PositionEval): MoveReview['best'] {
-  const line = playLine(evaluation.fen, evaluation.lines[0]?.pv ?? [], BEST_LINE_PLIES);
+  const line = bestLine(evaluation, LINE_PLIES);
   if (line.length === 0) return null;
   return { uci: line[0].uci, san: line[0].san, line: line.map((move) => move.san) };
 }

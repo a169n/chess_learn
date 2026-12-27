@@ -51,6 +51,8 @@ export const explain: typeof en = {
   strong: 'Лучший ход, и\u00A0все остальные заметно слабее.',
   best: 'Лучший ход в\u00A0этой позиции.',
   asGoodAsBest: (san) => tieShortWords(`Ничем не хуже хода, который выбирает движок: ${san}.`),
+  stillMates: (san) => tieShortWords(`Этот ход тоже ведёт к мату. Движок выбирает ${san}.`),
+  matedAnyway: (san) => tieShortWords(`Мата уже не избежать. Движок выбирает ${san}.`),
   excellent: (san) => tieShortWords(`Почти не уступает лучшему ходу: ${san}.`),
   good: 'Хороший ход.',
   slightlyBetter: (color, san, from, to) =>
