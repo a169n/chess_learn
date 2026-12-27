@@ -43,6 +43,14 @@
 .byKeys [data-piece]:not([data-square] *) {
   visibility: hidden;
 }
+/* Hidden, it still has its box over the square it came from. A press there is for the
+   square: while the keyboard carries a piece only the squares can be pressed. */
+.byKeys > * {
+  pointer-events: none;
+}
+.byKeys [data-square] {
+  pointer-events: auto;
+}
 
 /* A board that can be played on keeps every touch to itself: dragging a piece or tapping
    twice on a square neither scrolls nor zooms the page. */
