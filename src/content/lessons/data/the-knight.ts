@@ -153,17 +153,17 @@ Only the square where the knight lands matters. It can be empty, or it can hold 
       },
       prompt: {
         en: 'This knight stands on a dark square. The arrows show its eight moves. What colour are the squares it can move to?',
-        ru: 'Этот конь стоит на тёмном поле. Стрелки показывают восемь его ходов. Какого цвета поля, на которые он может пойти?',
+        ru: 'Этот конь стоит на чёрном поле. Стрелки показывают восемь его ходов. Какого цвета поля, на которые он может пойти?',
       },
       options: [
-        { en: 'All light', ru: 'Все светлые' },
-        { en: 'All dark', ru: 'Все тёмные' },
-        { en: 'Some are light and some are dark', ru: 'Есть и светлые, и тёмные' },
+        { en: 'All light', ru: 'Все белые' },
+        { en: 'All dark', ru: 'Все чёрные' },
+        { en: 'Some are light and some are dark', ru: 'Есть и белые, и чёрные' },
       ],
       answer: 0,
       explain: {
         en: 'All light. Every move of the knight changes the colour of its square: from a dark square it always lands on a light one, and from a light square on a dark one.',
-        ru: 'Все светлые. Каждым ходом конь меняет цвет поля: с тёмного он всегда попадает на светлое, а со светлого — на тёмное.',
+        ru: 'Все белые. Каждым ходом конь меняет цвет поля: с чёрного он всегда попадает на белое, а с белого — на чёрное.',
       },
     },
     {
@@ -231,7 +231,7 @@ The more squares a knight can reach, the more it can do. So the knight is strong
       },
       success: {
         en: 'The knight had one way out of the corner, and both stars stood on light squares, like the knight itself, so each star took two moves; on the way to the second one the knight captured the black pawn on d6.',
-        ru: 'Из угла у коня был один выход, а обе звезды стояли на светлых полях, как и сам конь, поэтому до каждой было два хода; по пути ко второй конь взял чёрную пешку на d6.',
+        ru: 'Из угла у коня был один выход, а обе звезды стояли на белых полях, как и сам конь, поэтому до каждой было два хода; по пути ко второй конь взял чёрную пешку на d6.',
       },
     },
   ],
