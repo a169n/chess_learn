@@ -818,6 +818,25 @@ test.describe('with the keyboard', () => {
     await expect(page.getByTestId('board').locator('[data-piece]')).toHaveCount(4);
   });
 
+  test('a picker that was opened with the mouse and is closed with Escape at once gives the pawn the focus too', async ({
+    page,
+  }) => {
+    await openPage(page, withFen(WHITE_PROMOTES));
+
+    // The pawn is still sliding to the last rank when the key comes: the library puts
+    // another element in its place when it arrives there, and again when it is back.
+    await clickMove(page, 'a7', 'a8');
+    await expect(page.getByRole('dialog')).toBeFocused();
+    await page.keyboard.press('Escape');
+
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(pieceOn(page, 'a7')).toHaveAttribute('data-piece', 'wP');
+    await expect(square(page, 'a7').getByRole('button')).toBeFocused();
+    await page.waitForTimeout(500);
+    await expect(square(page, 'a7').getByRole('button')).toBeFocused();
+    expect(await fenOf(page)).toBe(WHITE_PROMOTES);
+  });
+
   test('a promotion made with the mouse gives no piece the focus', async ({ page }) => {
     await openPage(page, withFen(WHITE_PROMOTES));
 

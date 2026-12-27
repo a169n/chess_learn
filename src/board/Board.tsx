@@ -341,8 +341,9 @@ export function Board({
   const carried = useRef<Carried | null>(null);
   // Whether the learner last used the keyboard on the board, and not a mouse or a finger.
   const byKeyboard = useRef(false);
-  // The square whose piece is to get the focus once it is drawn there: see `focusPieceOn`.
-  const refocus = useRef<{ square: Square; until: number } | null>(null);
+  // The square whose piece is to get the focus once it is drawn there, and the piece that
+  // has got it so far: see `focusPieceOn`.
+  const refocus = useRef<{ square: Square; until: number; given: HTMLElement | null } | null>(null);
   // The finger that is on the board, or 'several' from the moment a second one comes down
   // until all of them are up again.
   const touching = useRef<Touching | 'several' | null>(null);
@@ -396,20 +397,24 @@ export function Board({
 
       const wanted = refocus.current;
       if (!wanted) return;
-      if (performance.now() > wanted.until) {
+      const focused = document.activeElement;
+      // It is over when its time is up, and when the piece that got the focus is still
+      // there without it: the learner has gone on from it.
+      const left = wanted.given !== null && wanted.given.isConnected && focused !== wanted.given;
+      if (left || performance.now() > wanted.until) {
         refocus.current = null;
         return;
       }
       // The focus is given once the piece is there and the focus is nowhere: what had it
-      // has gone with the old piece. Where it is elsewhere, the learner has moved on.
-      const focused = document.activeElement;
+      // has gone with the old piece. That can happen more than once, because the library
+      // slides a piece and then puts another element in its place.
       const free = !focused || focused === document.body || !focused.isConnected;
       const piece = element.querySelector<HTMLElement>(
         `[data-square="${wanted.square}"] [role="button"]`,
       );
       if (free && piece) {
+        wanted.given = piece;
         piece.focus({ preventScroll: true });
-        refocus.current = null;
       }
     };
     tidy.current = sync;
@@ -421,7 +426,16 @@ export function Board({
       attributes: true,
       attributeFilter: ['aria-disabled'],
     });
-    return () => observer.disconnect();
+    // Where the learner takes the focus to another part of the page, it stays there.
+    const leave = ({ target }: Event) => {
+      if (!(target instanceof Node) || target === document.body) return;
+      if (!element.contains(target)) refocus.current = null;
+    };
+    document.addEventListener('focusin', leave);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener('focusin', leave);
+    };
   }, [instructions]);
 
   // A piece the keyboard carries to a part of the board that is outside the window brings
@@ -517,10 +531,12 @@ export function Board({
    * Gives the focus to the piece on a square, as soon as that piece is drawn there and
    * the focus is nowhere. A piece that was moved with the keyboard is drawn anew on its
    * new square, and what had the focus goes with the old one; left alone, the focus
-   * would fall to the page, and the next Tab would begin at the top of it.
+   * would fall to the page, and the next Tab would begin at the top of it. For a moment
+   * the piece gets the focus again each time the library draws it anew. A press of the
+   * mouse on the board, or the focus going elsewhere, ends that.
    */
   function focusPieceOn(square: Square): void {
-    refocus.current = { square, until: performance.now() + REFOCUS_MS };
+    refocus.current = { square, until: performance.now() + REFOCUS_MS, given: null };
     tidy.current();
   }
 

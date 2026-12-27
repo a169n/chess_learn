@@ -30,9 +30,21 @@ function written(position: ChessboardOptions['position']): string {
     .join(' ');
 }
 
+/** How often a test has made the library put new elements in the place of its pieces. */
+let drawnAnew = 0;
+let drawAgain = () => {};
+
+/** Makes the library draw every piece anew, as it does when it likes: the elements are other ones. */
+function redrawPieces(): void {
+  drawnAnew += 1;
+  act(() => drawAgain());
+}
+
 vi.mock('react-chessboard', async (importOriginal) => ({
   ...(await importOriginal<typeof import('react-chessboard')>()),
-  Chessboard: (props: { options: ChessboardOptions }) => {
+  Chessboard: function Chessboard(props: { options: ChessboardOptions }) {
+    const [, draw] = useState(0);
+    drawAgain = () => draw((times) => times + 1);
     options = props.options;
     const redraw = {
       pieces: written(options.position),
@@ -41,10 +53,13 @@ vi.mock('react-chessboard', async (importOriginal) => ({
     const last = redraws.at(-1);
     if (last?.pieces !== redraw.pieces || last.slides !== redraw.slides) redraws.push(redraw);
     // What the library draws, as far as the board looks for it: a square for each piece,
-    // and in it the part of the piece that takes the focus.
-    return Object.keys(options.position as object).map((square) => (
-      <div data-square={square} key={square}>
-        <div role="button" tabIndex={0} />
+    // and in it the part of the piece that takes the focus, with the piece inside.
+    const position = options.position as Record<string, { pieceType: string }>;
+    return Object.entries(position).map(([square, piece]) => (
+      <div data-square={square} key={`${square} ${drawnAnew}`}>
+        <div role="button" tabIndex={0}>
+          <div data-piece={piece.pieceType} />
+        </div>
       </div>
     ));
   },
@@ -64,6 +79,7 @@ const EN_PASSANT = '4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 2';
 beforeEach(() => {
   options = {};
   redraws = [];
+  drawnAnew = 0;
   vi.mocked(playSound).mockClear();
 });
 
@@ -686,6 +702,58 @@ describe('Board: where the focus goes after a move made with the keyboard', () =
 
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(field).toHaveFocus();
+    // Nor is it taken when the field gives it up a moment later.
+    act(() => field.blur());
+    redrawPieces();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(document.body).toHaveFocus();
+  });
+
+  test('a piece that the library draws anew a moment later has the focus again', async () => {
+    // The library slides a piece and then puts another element in its place. A piece that
+    // got the focus while it was still on its way loses it at that moment.
+    render(<Game fen={START_FEN} />);
+    carry('g1', 'f3');
+    await vi.waitFor(() => expect(button('f3')).toHaveFocus());
+    const first = button('f3');
+
+    redrawPieces();
+    expect(button('f3')).not.toBe(first);
+
+    await vi.waitFor(() => expect(button('f3')).toHaveFocus());
+  });
+
+  test('once the learner has gone on from the piece, the focus is not taken back', async () => {
+    render(
+      <>
+        <Game fen={START_FEN} />
+        <input aria-label="A field beside the board" />
+      </>,
+    );
+    carry('g1', 'f3');
+    await vi.waitFor(() => expect(button('f3')).toHaveFocus());
+
+    const field = screen.getByRole('textbox');
+    act(() => field.focus());
+    redrawPieces();
+    act(() => field.blur());
+    redrawPieces();
+
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(document.body).toHaveFocus();
+  });
+
+  test('nor after a press of the mouse on the board', async () => {
+    render(<Game fen={START_FEN} />);
+    carry('g1', 'f3');
+    await vi.waitFor(() => expect(button('f3')).toHaveFocus());
+
+    fireEvent.pointerDown(board());
+    act(() => button('f3')!.blur());
+    redrawPieces();
+
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(document.body).toHaveFocus();
   });
 });
 
