@@ -581,8 +581,34 @@ describe('BoardDemo: the engine', () => {
 
     expect(engineSwitch()).not.toBeChecked();
     expect(within(engineLines()).getByText('The engine is off')).toBeVisible();
-    expect(screen.queryByTestId('board-eval')).toBeNull();
     expect(stub?.engines).toHaveLength(0);
+  });
+
+  test('the evaluation bar keeps its place while the engine is off, and shows nothing', async () => {
+    // A bar that came and went with the engine would move the board, and the switch
+    // that was just pressed, each time.
+    engines(TWO_LINES);
+    open();
+    const bar = () => within(screen.getByTestId('board-eval')).getByRole('img');
+
+    expect(bar()).toHaveAccessibleName('Evaluation');
+    expect(bar()).toHaveTextContent('');
+
+    await userEvent.click(engineSwitch());
+    await within(engineLines()).findByText('Depth 12');
+    expect(bar()).toHaveAccessibleName('Evaluation: +0.3');
+
+    await userEvent.click(engineSwitch());
+    expect(bar()).toHaveAccessibleName('Evaluation');
+    expect(bar()).toHaveTextContent('');
+  });
+
+  test('with the engine off the bar does not say who has won either', () => {
+    open(`?fen=${encodeURIComponent(WHITE_IS_MATED)}`);
+
+    expect(within(screen.getByTestId('board-eval')).getByRole('img')).toHaveAccessibleName(
+      'Evaluation',
+    );
   });
 
   test('switched on, it analyses the position and shows its line, the depth and the evaluation', async () => {
@@ -637,7 +663,7 @@ describe('BoardDemo: the engine', () => {
     expect(movesWritten()).toBe('1. e4 e5');
   });
 
-  test('switched off again, it stops and the evaluation bar goes away', async () => {
+  test('switched off again, it stops and the evaluation bar is empty again', async () => {
     engines(TWO_LINES);
     open();
     await userEvent.click(engineSwitch());
@@ -647,7 +673,7 @@ describe('BoardDemo: the engine', () => {
 
     expect(within(engineLines()).getByText('The engine is off')).toBeVisible();
     expect(within(engineLines()).queryByRole('listitem')).toBeNull();
-    expect(screen.queryByTestId('board-eval')).toBeNull();
+    expect(screen.queryByRole('img', { name: /Evaluation: / })).toBeNull();
     await waitFor(() => expect(stub?.engines[0].terminated).toBe(true));
   });
 

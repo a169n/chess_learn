@@ -358,8 +358,17 @@ function Demo() {
     <BoardLayout
       above={playerBar(top)}
       below={playerBar(orientation)}
+      // The bar keeps its place while the engine is off, and is empty then. A bar that came
+      // and went with the engine would move the board, and the switch that was just
+      // pressed, each time. Where the engine cannot be used there is no bar at all.
       evalBar={
-        analysing ? <EvalBar score={score} orientation={orientation} result={result} /> : undefined
+        playable ? (
+          <EvalBar
+            score={analysing ? score : null}
+            orientation={orientation}
+            result={analysing ? result : undefined}
+          />
+        ) : undefined
       }
       board={
         <Board

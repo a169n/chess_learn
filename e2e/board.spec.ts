@@ -35,6 +35,11 @@ const BLACK_AHEAD = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNB1KBNR w KQkq - 0 1';
 
 const boardPage = (query = '') => `./en/dev/board/${query}`;
 const withFen = (fen: string, more = '') => boardPage(`?fen=${encodeURIComponent(fen)}${more}`);
+/**
+ * The page with a board and no evaluation bar beside it, as a lesson or a puzzle has it:
+ * a drill has nothing for an engine, so the page keeps no place for the bar there.
+ */
+const pageWithoutBar = boardPage(`?fen=${LONE_ROOK}&dests=free`);
 
 /**
  * Picks a piece up with the keyboard: the focus goes to it, and Space lifts it. The drag
@@ -1373,12 +1378,46 @@ test.describe('the engine', () => {
     expect(page.workers()).toHaveLength(1);
     expect(problems).toEqual([]);
 
-    // Switched off again, it is gone, and so is the bar.
+    // Switched off again, it is gone, and the bar is empty.
     await engineSwitch(page).click();
     await expect(engineLines(page).getByText('The engine is off')).toBeVisible();
     await expect(lines).toHaveCount(0);
-    await expect(page.getByTestId('board-eval')).toHaveCount(0);
+    await expect(evalBar(page)).toHaveAttribute('aria-label', 'Evaluation');
+    await expect(evalBar(page)).toHaveText('');
     await expect.poll(() => page.workers().length).toBe(0);
+  });
+
+  test('switching the engine on and off moves neither the board nor the switch', async ({
+    page,
+  }) => {
+    await openPage(page, boardPage());
+    /** Where the board is, what stands round it, and the switch that is pressed. */
+    const places = async () => {
+      const parts = [
+        page.getByTestId('board'),
+        page.getByTestId('board-eval'),
+        page.getByTestId('board-above'),
+        page.getByTestId('board-below'),
+        page.getByRole('group', { name: 'Game navigation' }),
+        engineSwitch(page),
+      ];
+      const boxes = await Promise.all(parts.map((part) => part.boundingBox()));
+      return boxes.map((box) => [box!.x, box!.y, box!.width, box!.height].join(' '));
+    };
+    const off = await places();
+    // The bar is there before the engine is: empty, and as tall as the board.
+    const board = (await page.getByTestId('board').boundingBox())!;
+    const bar = (await evalBar(page).boundingBox())!;
+    expect(Math.round(bar.height)).toBe(Math.round(board.height));
+    await expect(evalBar(page)).toHaveText('');
+
+    await engineSwitch(page).click();
+    await expect(engineSwitch(page)).toBeChecked();
+    expect(await places()).toEqual(off);
+
+    await engineSwitch(page).click();
+    await expect(engineSwitch(page)).not.toBeChecked();
+    expect(await places()).toEqual(off);
   });
 
   test('a click on a move of the engine line plays the line that far, and the engine goes on from there', async ({
@@ -1902,7 +1941,7 @@ test.describe('on a phone', () => {
   });
 
   test('the board reaches from edge to edge, with the panel under it', async ({ page }) => {
-    await openPage(page, boardPage());
+    await openPage(page, pageWithoutBar);
     const viewport = page.viewportSize()!;
     const board = (await page.getByTestId('board').boundingBox())!;
     const heading = (await page.getByRole('heading', { level: 1 }).boundingBox())!;
@@ -1910,6 +1949,22 @@ test.describe('on a phone', () => {
     expect(board.x).toBe(0);
     expect(board.width).toBe(viewport.width);
     expect(heading.y).toBeGreaterThan(board.y + board.height);
+  });
+
+  test('with an evaluation bar, the bar and the board together reach from edge to edge', async ({
+    page,
+  }) => {
+    await openPage(page, boardPage());
+    const viewport = page.viewportSize()!;
+    const board = (await page.getByTestId('board').boundingBox())!;
+    const bar = (await evalBar(page).boundingBox())!;
+
+    expect(bar.x).toBe(0);
+    expect(bar.width).toBe(26);
+    expect(board.x).toBe(30);
+    expect(board.x + board.width).toBe(viewport.width);
+    expect(Math.abs(board.width - board.height)).toBeLessThanOrEqual(1);
+    expect(Math.round(bar.height)).toBe(Math.round(board.height));
   });
 });
 
@@ -1951,23 +2006,52 @@ test.describe('layout', () => {
       expect(panel.x - (board.x + board.width)).toBe(16);
       expect(Math.round(panel.y)).toBe(Math.round(above.y));
       expect(Math.round(panel.y + panel.height)).toBe(Math.round(below.y + below.height));
-      // The bars are as wide as the board.
-      expect(Math.round(above.width)).toBe(Math.round(board.width));
+      // The bars are as wide as the evaluation bar and the board together.
+      const bar = (await evalBar(page).boundingBox())!;
+      expect(Math.round(above.x)).toBe(Math.round(bar.x));
+      expect(Math.round(above.x + above.width)).toBe(Math.round(board.x + board.width));
+      expect(Math.round(below.width)).toBe(Math.round(above.width));
     });
 
-    for (const [width, height, size] of [
-      [1920, 1080, 720], // room to spare: the board stops at 720 px
-      [1280, 800, 632], // the height decides: 800 less the header, the space round it and the bars
-      [900, 1000, 472], // the width decides: 900 less the panel and the space round both
-    ]) {
-      test(`in a window of ${width} by ${height} the board is ${size} px`, async ({ page }) => {
-        await page.setViewportSize({ width, height });
-        await openPage(page, boardPage());
+    test('without an evaluation bar the bars above and below the board are as wide as the board', async ({
+      page,
+    }) => {
+      await openPage(page, pageWithoutBar);
+      const board = (await page.getByTestId('board').boundingBox())!;
+      const above = (await page.getByTestId('board-above').boundingBox())!;
+      const below = (await page.getByTestId('board-below').boundingBox())!;
+      const panel = (await page.getByTestId('board-side').boundingBox())!;
 
-        const board = (await page.getByTestId('board').boundingBox())!;
-        expect(Math.round(board.width)).toBe(size);
-        expect(Math.round(board.height)).toBe(size);
-        expect(await fitsTheWindow(page)).toBe(true);
+      expect(Math.round(above.x)).toBe(Math.round(board.x));
+      expect(Math.round(above.width)).toBe(Math.round(board.width));
+      expect(Math.round(below.width)).toBe(Math.round(board.width));
+      expect(panel.x - (board.x + board.width)).toBe(16);
+      expect(Math.round(panel.y)).toBe(Math.round(above.y));
+      expect(Math.round(panel.y + panel.height)).toBe(Math.round(below.y + below.height));
+    });
+
+    for (const [width, height, size, withBar] of [
+      [1920, 1080, 720, 720], // room to spare: the board stops at 720 px
+      [1280, 800, 632, 632], // the height decides: 800 less the header, the space round it and the bars
+      // The width decides: 900 less the panel and the space round both; an evaluation bar
+      // takes its 28 px and its space of 8 px from the board.
+      [900, 1000, 472, 436],
+    ]) {
+      test(`in a window of ${width} by ${height} the board is ${size} px, and ${withBar} px beside an evaluation bar`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height });
+        for (const [address, expected] of [
+          [pageWithoutBar, size],
+          [boardPage(), withBar],
+        ] as const) {
+          await openPage(page, address);
+
+          const board = (await page.getByTestId('board').boundingBox())!;
+          expect(Math.round(board.width), address).toBe(expected);
+          expect(Math.round(board.height), address).toBe(expected);
+          expect(await fitsTheWindow(page), address).toBe(true);
+        }
       });
     }
 
@@ -2069,25 +2153,42 @@ test.describe('layout', () => {
 
     test('below 900 px the panel goes under the board', async ({ page }) => {
       await page.setViewportSize({ width: 899, height: 1200 });
-      await openPage(page, boardPage());
+      await openPage(page, pageWithoutBar);
 
-      const board = (await page.getByTestId('board').boundingBox())!;
+      let board = (await page.getByTestId('board').boundingBox())!;
       const heading = (await page.getByRole('heading', { level: 1 }).boundingBox())!;
       expect(heading.y).toBeGreaterThan(board.y + board.height);
       // The board is as wide as it may get, in the middle of the window.
       expect(Math.round(board.width)).toBe(720);
       expect(Math.round(board.x)).toBe(Math.round((899 - 720) / 2));
       expect(await fitsTheWindow(page)).toBe(true);
+
+      // With an evaluation bar it is the bar and the board together that stand in the middle.
+      await openPage(page, boardPage());
+      board = (await page.getByTestId('board').boundingBox())!;
+      const bar = (await evalBar(page).boundingBox())!;
+      expect(Math.round(board.width)).toBe(720);
+      expect(Math.round(bar.x)).toBe(Math.round(899 - (board.x + board.width)));
+      expect(await fitsTheWindow(page)).toBe(true);
     });
 
     test('nothing overflows at 360 px', async ({ page }) => {
       await page.setViewportSize({ width: 360, height: 640 });
-      await openPage(page, boardPage());
+      await openPage(page, pageWithoutBar);
 
-      const board = (await page.getByTestId('board').boundingBox())!;
+      let board = (await page.getByTestId('board').boundingBox())!;
       expect(board.x).toBe(0);
       expect(board.width).toBe(360);
       expect(board.height).toBe(360);
+      expect(await fitsTheWindow(page)).toBe(true);
+
+      // Nor beside an evaluation bar, which takes its width from the board.
+      await openPage(page, boardPage());
+      board = (await page.getByTestId('board').boundingBox())!;
+      expect((await evalBar(page).boundingBox())!.x).toBe(0);
+      expect(board.x + board.width).toBe(360);
+      expect(board.width).toBe(330);
+      expect(board.height).toBe(330);
       expect(await fitsTheWindow(page)).toBe(true);
     });
 
