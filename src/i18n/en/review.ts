@@ -1,2 +1,155 @@
-/** Strings of the game review. Empty for now: that work fills it in. */
-export const review = {};
+import type { Color } from '@/chess';
+import { plural } from '../plural';
+
+const SIDE: Record<Color, string> = { w: 'White', b: 'Black' };
+
+/** Strings of the game review page. What it says about a move is in `explain`. */
+export const review = {
+  title: 'Game review',
+  description:
+    'Free, unlimited game review: paste a PGN or import a game from Lichess or Chess.com, see your accuracy, and learn from every mistake in plain words.',
+  lead: 'The engine looks at every move, shows where the game turned and explains why. It is free, with no limit on the number of games.',
+
+  /** The names of the players where a game does not give them. */
+  unknownPlayer: SIDE,
+  /** Two players: 'Anna – Boris'. */
+  players: (white: string, black: string) => `${white} – ${black}`,
+
+  tabs: {
+    paste: 'Paste PGN',
+    lichess: 'Lichess',
+    chesscom: 'Chess.com',
+    mine: 'My games',
+  },
+
+  depth: {
+    label: 'Analysis depth',
+    fast: 'Fast (10)',
+    standard: 'Standard (14)',
+    deep: 'Deep (18)',
+    hint: 'A deeper analysis is more exact and takes longer. It runs on your own device.',
+  },
+
+  paste: {
+    label: 'The moves of the game (PGN)',
+    placeholder: '1. e4 e5 2. Nf3 Nc6 3. Bb5 …',
+    file: 'Open a .pgn file',
+    submit: 'Review the game',
+    several: (n: number) => `This PGN holds ${n} games. Choose one:`,
+    errors: {
+      empty: 'Paste the moves of a game first, or open a file.',
+      'too-long':
+        'This is too much text to read at once (over 5 million characters). Copy out the game you want.',
+      unreadable:
+        'This cannot be read as a game. Check that it is PGN and that every move in it is legal.',
+      'no-moves': 'This game has no moves, so there is nothing to review.',
+      file: 'The file could not be read. Try again, or paste its text.',
+    },
+  },
+
+  imports: {
+    username: { lichess: 'Lichess username', chesscom: 'Chess.com username' },
+    submit: 'Find games',
+    searching: 'Looking for games…',
+    /** Under the field: what the button does. */
+    about: {
+      lichess:
+        'Shows the latest 20 games. Your browser asks lichess.org only when you press the button.',
+      chesscom:
+        'Shows the latest 20 games. Your browser asks chess.com only when you press the button. The site may be out of reach in some countries.',
+    },
+    /** `site` is 'Lichess' or 'Chess.com'. */
+    errors: {
+      'no-such-player': (site: string) => `${site} has no player with this name.`,
+      'too-many-requests': (site: string) =>
+        `${site} has had too many requests. Wait a minute and try again.`,
+      unreachable: (site: string) => `${site} could not be reached.`,
+    },
+    pasteInstead: 'You can also copy the PGN of the game there and paste it here.',
+    pasteButton: 'Paste PGN',
+    none: 'This player has no games of standard chess yet.',
+    listOf: (name: string) => `Latest games of ${name}`,
+  },
+
+  mine: {
+    name: 'Saved games',
+    empty: 'No games here yet. Play against the computer, or review a game: both are kept here.',
+    play: 'Play a game',
+    /** When a game was saved: 'added 27 Dec, 14:05'. */
+    added: (moment: string) => `added ${moment}`,
+    source: { play: 'Played here', pgn: 'PGN', lichess: 'Lichess', chesscom: 'Chess.com' },
+  },
+
+  /** A game in a list. */
+  game: {
+    as: { w: 'as White', b: 'as Black' } satisfies Record<Color, string>,
+    outcome: { won: 'Won', lost: 'Lost', draw: 'Draw', unfinished: 'Unfinished' },
+    moves: (n: number) => `${n} ${plural('en', n, { one: 'move', other: 'moves' })}`,
+    days: (n: number) => `${n} ${plural('en', n, { one: 'day', other: 'days' })} per move`,
+    more: 'Show more',
+  },
+
+  notices: {
+    'not-found': 'This game is not saved in this browser. Paste its moves to review it.',
+    unreadable: 'The moves of this game cannot be read.',
+    'no-moves': 'This game has no moves, so there is nothing to review.',
+  },
+
+  running: {
+    title: 'Reviewing the game',
+    progress: (n: number, total: number) => `Analysing position ${n} of ${total}`,
+    note: 'Keep this page open. The result is saved, so the game opens at once next time.',
+    failed: 'The engine stopped before the review was finished.',
+  },
+
+  report: {
+    /** The heading, for screen readers. */
+    title: (players: string) => `Game review: ${players}`,
+    another: 'Another game',
+    openInAnalysis: 'Open in analysis',
+    tabs: { summary: 'Summary', moves: 'Moves' },
+    youAre: 'You are',
+    side: { w: 'White', b: 'Black', both: 'Both' },
+    accuracy: 'Accuracy',
+    result: 'Result',
+    opening: 'Opening',
+    /** The data has American spelling. */
+    openingName: (name: string) =>
+      name.replaceAll('Defense', 'Defence').replaceAll('Center', 'Centre'),
+    date: 'Date',
+    engine: 'Engine',
+    engineDepth: (depth: number) => `Depth ${depth}`,
+    counts: 'Moves by label',
+  },
+
+  graph: {
+    name: 'White’s winning chances',
+    start: 'Start of the game',
+    chance: (percent: number) => `White ${percent}%`,
+  },
+
+  coach: {
+    name: 'About this move',
+    start: 'Start of the game',
+    /** What waits for the learner: `n` errors of the side that is reviewed. */
+    moments: (n: number) =>
+      n === 0
+        ? 'No mistakes were found here. Step through the moves to see what was good.'
+        : `${n} key ${plural('en', n, { one: 'moment is', other: 'moments are' })} worth a look. Go to the first one, or step through the moves.`,
+    showLine: 'Show the better line',
+    tryAgain: 'Try again',
+    next: 'Next key moment',
+    firstAgain: 'Back to the first key moment',
+    lineTitle: 'The better line',
+    lineText: 'This is how the engine would go on:',
+    replay: 'Play it again',
+    back: 'Back to the game',
+    tryTitle: 'Find a better move',
+    tryText: (color: Color, played: string) =>
+      `${SIDE[color]} to move. In the game ${played} was played. Make a better move on the board.`,
+    checking: (san: string) => `Checking ${san}…`,
+    showAnswer: 'Show answer',
+    verdict: { best: 'The best move!', good: 'Good move!', wrong: 'Not quite' },
+    failed: 'The engine did not answer. Try the move again.',
+  },
+};
