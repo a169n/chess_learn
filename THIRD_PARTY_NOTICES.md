@@ -17,6 +17,21 @@ ships the third-party works listed here, each under its own licence.
 - **Licence:** [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), a dedication to the
   public domain.
 
+## Puzzles: Lichess puzzle database
+
+- **What:** chess puzzles with their ratings and themes, from the
+  [Lichess puzzle database](https://database.lichess.org/#puzzles), made by Lichess from games
+  played there and rated by its players.
+- **Files:** everything in `public/data/puzzles/`.
+- **Origin:** <https://database.lichess.org/lichess_db_puzzle.csv.zst> as published on
+  1 December 2026, downloaded on 27 December 2026 and converted by `scripts/build-puzzles.mjs`.
+- **Changes:** a selection of 32,872 puzzles out of 6,217,718: well-liked, often played ones with a
+  rating from 400 to 2399, sorted into files by theme and rating. Of each puzzle the files keep the
+  id, the position, the moves, the rating and those of its themes that the site offers; these are
+  unchanged.
+- **Licence:** [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), a dedication to the
+  public domain.
+
 ## Chess engine: Stockfish
 
 - **What:** Stockfish 19, the "lite" single-threaded WebAssembly build of

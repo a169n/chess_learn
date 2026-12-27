@@ -1,0 +1,14 @@
+[
+["WgDbX","b7/7p/PPkB2p1/5p2/8/6P1/6PP/6K1 b - - 0 41","c6d6 b6b7 a8b7 a6b7",716,"advancedPawn endgame trappedPiece"],
+["8BI0g","2r3k1/5ppp/p3pb2/1p1p1r2/5PQq/1BP4P/PP4P1/R4R1K b - - 2 28","h4g4 h3g4 f5f4 f1f4",753,"middlegame trappedPiece"],
+["LeYrW","n7/8/1p6/1P1K4/8/5kN1/8/8 b - - 0 51","f3g3 d5c6 g3f4 c6b7 f4e3 b7a8",794,"endgame trappedPiece"],
+["GkDwa","8/8/6p1/4B3/1pk1P1P1/p7/2K5/8 w - - 2 55","e5a1 b4b3 c2d2 b3b2 a1b2 a3b2",783,"advancedPawn endgame trappedPiece"],
+["i4r2Q","r6r/1Rqk1pp1/Q1p1b3/4p3/4Pn1p/P1PP1P1P/2P3PK/R5N1 w - - 3 23","b7c7 d7c7 a6a8 h8a8",782,"middlegame trappedPiece"],
+["5C2Ku","3B4/1p4pp/p1p2kb1/3p4/1P1P1PP1/2P2K2/1P6/8 b - - 4 37","f6f7 f4f5 g6f5 g4f5",754,"endgame trappedPiece"],
+["V7hLS","7n/7P/8/4kPK1/8/8/8/8 b - - 2 50","h8f7 g5g6 f7h8 g6g7 e5f5 g7h8",743,"defensiveMove endgame trappedPiece"],
+["lGb9w","8/8/8/1K6/1p6/1P1k4/p1N5/8 w - - 5 57","c2a1 d3c3 b5c5 c3b2 c5b4 b2a1",745,"endgame trappedPiece"],
+["5Hv4O","8/2kN2b1/p2p1pP1/1p1Ppn2/8/2P5/PPK5/7R w - - 7 39","h1f1 f5e3 c2d3 e3f1 d7f6 g7f6",799,"endgame fork trappedPiece"],
+["aC6kG","8/3N3p/4p2P/2p5/2P2k2/2K5/1n6/8 b - - 1 47","b2a4 c3b3 a4b6 d7b6",795,"defensiveMove endgame trappedPiece"],
+["NHnzr","8/7p/8/1p2Nkp1/p1pP1p2/P1P2P2/1P3K2/6n1 b - - 5 52","g1h3 f2g2 h3f2 g2f2",754,"defensiveMove endgame trappedPiece"],
+["IPzPr","6k1/3b1p1p/6p1/1p1B4/4P3/P1bp4/P4PPP/2B2K2 w - - 1 25","d5b3 d3d2 c1d2 c3d2",767,"advancedPawn endgame trappedPiece"]
+]

@@ -1,0 +1,41 @@
+.badge {
+  display: block;
+  flex: none;
+  width: auto;
+  height: 100%;
+  aspect-ratio: 40 / 44;
+}
+
+.edge {
+  fill: #7c5413;
+}
+
+.light {
+  fill: #efb94b;
+}
+
+.dark {
+  fill: #dda235;
+}
+
+.figures {
+  fill: #2c1d05;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.next .edge {
+  fill: #8f8b84;
+}
+
+.next .light {
+  fill: #5f5b55;
+}
+
+.next .dark {
+  fill: #524e49;
+}
+
+.next .figures {
+  fill: #fff;
+}
