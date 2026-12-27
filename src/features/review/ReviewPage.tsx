@@ -18,11 +18,12 @@ import type { ParsedGame } from '@/chess';
 import { EnginePool } from '@/engine';
 import type { Lang } from '@/i18n/config';
 import { useI18n } from '@/i18n/react';
+import { handOver } from '@/lib/handOver';
 import { localePath } from '@/lib/paths';
 import type { GameReview } from '@/review';
-import { REVIEW_DEPTH, db, getSettings } from '@/storage';
+import { REVIEW_DEPTH, db, getSettings, learnerOf } from '@/storage';
 import type { StoredGame } from '@/storage';
-import { AppShell, Spinner } from '@/ui';
+import { AppShell, Spinner, useToast } from '@/ui';
 import { Report } from './Report';
 import { Running } from './Running';
 import { StartTabs } from './StartTabs';
@@ -54,7 +55,8 @@ function reviewOf(stored: StoredGame): State {
 }
 
 function ReviewScreen() {
-  const { lang } = useI18n();
+  const { lang, t } = useI18n();
+  const { show } = useToast();
   const [state, setState] = useState<State>(() => ({ at: gameInAddress() ? 'opening' : 'start' }));
   // The engines are started when a review needs them and stopped when the page is left.
   const [pool] = useState(() => new EnginePool());
@@ -109,6 +111,16 @@ function ReviewScreen() {
     setState(next);
   }
 
+  /** Takes a game from the start tabs to the analysis board, seen from the learner's side. */
+  function toBoard(game: StoredGame) {
+    const orientation = learnerOf(game) === 'b' ? 'black' : 'white';
+    if (handOver({ pgn: game.pgn, at: 0, orientation })) {
+      window.location.assign(localePath(lang, 'analysis'));
+    } else {
+      show(t.games.notOnBoard, 'error');
+    }
+  }
+
   /** Back to the start tabs. A review that was cancelled leaves no address behind. */
   function toStart(how: 'push' | 'replace') {
     asked.current += 1;
@@ -138,7 +150,7 @@ function ReviewScreen() {
         <StartTabs
           visible={state.at === 'start'}
           notice={state.at === 'start' ? state.notice : undefined}
-          onChoose={(game) => void begin(game)}
+          choice={{ onReview: (game) => void begin(game), onBoard: toBoard }}
         />
       </div>
       {state.at === 'opening' && (

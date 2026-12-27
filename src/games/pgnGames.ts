@@ -1,20 +1,13 @@
-// The games a review can start from: text that was pasted, a file, a game from a list. Each
-// becomes a `StoredGame`, so that a review has an address (`?game=<id>`) and can be opened
-// again. No DOM.
-import { hashEpd, parseGame, splitPgn } from '@/chess';
-import type { Color } from '@/chess';
+// Games as PGN: text that was pasted, a file, a game from a list. What is reviewed becomes a
+// `StoredGame`, so that a review has an address (`?game=<id>`) and can be opened again. No DOM.
+import { hashEpd, parseGame, splitPgnInSteps } from '@/chess';
 import type { Lang } from '@/i18n/config';
 import { dateText } from '@/i18n/format';
-import { learnerOf } from '@/storage';
 import type { StoredGame } from '@/storage';
-import { pgnTag } from './imports';
-import type { ImportedGame } from './imports';
+import { pgnTag, type ImportedGame } from './shared';
 
-/** Whose moves a review is about. */
-export type ReviewSide = Color | 'both';
-
-/** Longer text is a database, not a few games: reading it would hold the page up. */
-export const MAX_PGN_LENGTH = 5_000_000;
+/** Five megabytes. Longer text is a database, not somebody's games of a month. */
+export const MAX_PGN_LENGTH = 5 * 1024 * 1024;
 
 export type PgnText =
   | { kind: 'empty' | 'too-long' | 'unreadable' | 'no-moves' }
@@ -22,11 +15,14 @@ export type PgnText =
   /** The games as text, still unread: any of them may turn out to be unreadable. */
   | { kind: 'several'; games: string[] };
 
-/** What a text that should be PGN holds. */
-export function readPgnText(text: string): PgnText {
+/**
+ * What a text that should be PGN holds. A long one is read a little at a time, so that the
+ * page goes on answering; it rejects with an `AbortError` after `signal` was aborted.
+ */
+export async function readPgnText(text: string, signal?: AbortSignal): Promise<PgnText> {
   if (text.length > MAX_PGN_LENGTH) return { kind: 'too-long' };
   if (text.trim() === '') return { kind: 'empty' };
-  const games = splitPgn(text);
+  const games = await splitPgnInSteps(text, signal);
   if (games.length > 1) return { kind: 'several', games };
   const [pgn] = games;
   const game = pgn === undefined ? null : parseGame(pgn);
@@ -54,7 +50,8 @@ export function decodePgn(data: ArrayBuffer, lang: Lang): string {
 }
 
 /** A name from a tag; empty where the PGN says it is not known. */
-const known = (name: string | undefined) => (name && !/^[?\s]*$/.test(name) ? name.trim() : '');
+export const known = (name: string | undefined) =>
+  name && !/^[?\s]*$/.test(name) ? name.trim() : '';
 
 /** What a list shows of a game, read from its tags without playing it through. */
 export function tagsOf(pgn: string): {
@@ -106,17 +103,14 @@ export function storedFromPgn(pgn: string, now: number): StoredGame | null {
   return { id, pgn, white, black, result: game.result, source: 'pgn', createdAt: now };
 }
 
-export function storedFromImport(game: ImportedGame, now: number): StoredGame {
+/** A game of one of the two sites, to be saved: its id there is its id here. */
+export function storedFromImport(
+  game: Omit<ImportedGame, 'playedAt' | 'timeControl'>,
+  now: number,
+): StoredGame {
   const { id, pgn, white, black, result, source, learner } = game;
   const meta = learner ? { learner: learner === 'w' ? 'white' : 'black' } : undefined;
   return { id, pgn, white, black, result, source, createdAt: now, ...(meta && { meta }) };
-}
-
-/** Whose moves the review of a game is about: as it was last chosen, or the learner's own. */
-export function sideOfReview(game: StoredGame): ReviewSide {
-  const chosen = game.meta?.reviewSide;
-  if (chosen === 'w' || chosen === 'b' || chosen === 'both') return chosen;
-  return learnerOf(game) ?? 'both';
 }
 
 /** A moment as a day, in the time of the learner. */

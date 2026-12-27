@@ -1,20 +1,26 @@
 // The latest games of a player on Lichess. Only for the moment a learner asks for them:
 // nothing else on the site needs lichess.org.
 //
-//     const games = await fetchLichessGames(name, { signal });
+//     const { games, older } = await fetchLichessGames(name, { signal });
+//     const game = await fetchLichessGame(id, name, { signal });
 //
-// It rejects with an `ImportError`, whose `reason` says what to tell the learner, or with an
+// They reject with an `ImportError`, whose `reason` says what to tell the learner, or with an
 // `AbortError` after `signal` was aborted.
 import {
-  LIST_LENGTH,
+  ImportError,
   ask,
   newestFirst,
   pgnTag,
   playerName,
   sideOf,
+  type AskOptions,
+  type GamePage,
   type ImportedGame,
   type TimeControl,
 } from './shared';
+
+/** How many games are asked for at once. */
+const PAGE = 20;
 
 /** The parts of a game used here, as Lichess writes them. Any of them may be missing. */
 interface LichessGame {
@@ -80,12 +86,49 @@ export function parseLichessGames(ndjson: string, player: string): ImportedGame[
   return newestFirst(games.filter((game) => game !== null));
 }
 
-/** Asks Lichess for the latest games of a player. An empty list: the player has none. */
+/** The games a player has begun before a moment, or the latest ones. */
+async function askGames(
+  name: string,
+  before: number | null,
+  { signal }: AskOptions = {},
+): Promise<GamePage> {
+  const url =
+    `https://lichess.org/api/games/user/${name}?max=${PAGE}&opening=true&pgnInJson=true` +
+    (before === null ? '' : `&until=${before - 1}`);
+  const answer = await ask(url, 'application/x-ndjson', signal);
+  // Counted with the games that are left out of the list: a full page has more behind it.
+  const begun = [...answer.matchAll(/^\{.*?"createdAt":(\d+)/gm)].map((match) => Number(match[1]));
+  return {
+    games: parseLichessGames(answer, name),
+    older: begun.length < PAGE ? null : (options) => askGames(name, Math.min(...begun), options),
+  };
+}
+
+/** Asks Lichess for the latest games of a player. */
 export async function fetchLichessGames(
   typedName: string,
-  { signal }: { signal?: AbortSignal } = {},
-): Promise<ImportedGame[]> {
-  const name = playerName(typedName);
-  const url = `https://lichess.org/api/games/user/${name}?max=${LIST_LENGTH}&opening=true&pgnInJson=true`;
-  return parseLichessGames(await ask(url, 'application/x-ndjson', signal), name);
+  options?: AskOptions,
+): Promise<GamePage> {
+  return askGames(playerName(typedName), null, options);
+}
+
+/** Asks Lichess for one game. `player` is who the learner is, where that is known. */
+export async function fetchLichessGame(
+  id: string,
+  player: string,
+  { signal }: AskOptions = {},
+): Promise<ImportedGame> {
+  const url = `https://lichess.org/game/export/${id}?opening=true&pgnInJson=true`;
+  const answer = await ask(url, 'application/json', signal, 'no-such-game');
+  const game = readGame(answer, player);
+  if (game) return game;
+  let data: Partial<LichessGame> | null = null;
+  try {
+    data = JSON.parse(answer) as Partial<LichessGame> | null;
+  } catch {
+    // Something else than Lichess has answered.
+  }
+  if (!data?.id) throw new ImportError('unreachable');
+  // Without moves there is nothing to look at yet.
+  throw new ImportError(CHESS.includes(data.variant ?? '') ? 'no-such-game' : 'variant');
 }

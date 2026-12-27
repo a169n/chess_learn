@@ -1,0 +1,154 @@
+.box {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  min-width: 0;
+  container-type: inline-size;
+}
+
+/* Three buttons in one frame, as the choice of the lines on the analysis page. */
+.filter {
+  display: flex;
+  justify-self: start;
+  max-width: 100%;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.filter > button {
+  min-height: var(--control-sm);
+  padding: 0 var(--space-3);
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.filter > button + button {
+  border-left: 1px solid var(--border);
+}
+
+.filter > button[aria-pressed='true'] {
+  background: var(--surface-active);
+  color: var(--text);
+}
+
+.filter > button:focus-visible {
+  outline-offset: -3px;
+}
+
+.nothing {
+  color: var(--text-dim);
+}
+
+.list {
+  min-width: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  list-style: none;
+  overflow: hidden;
+}
+
+/* The names and the result in one row, what else is known under them, then the buttons. */
+.game {
+  position: relative;
+  display: grid;
+  grid-template-areas: 'names result' 'details details' 'actions actions';
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-3);
+  padding: var(--space-3);
+  color: var(--text);
+  transition: background-color var(--transition);
+}
+
+.game + .game {
+  border-top: 1px solid var(--border);
+}
+
+@media (hover: hover) {
+  .game:hover {
+    background: var(--hover-overlay);
+  }
+}
+
+.names {
+  grid-area: names;
+  min-width: 0;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.rating {
+  color: var(--text-dim);
+  font-weight: 400;
+}
+
+.result {
+  grid-area: result;
+}
+
+.details {
+  grid-area: details;
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+}
+
+.actions {
+  display: flex;
+  grid-area: actions;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+/* Both buttons in one row of a phone: the words matter more than the signs before them. */
+.action {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  padding-inline: var(--space-2);
+}
+
+.action > span {
+  display: none;
+}
+
+/* The main button takes a tap anywhere in the row. */
+.main {
+  position: static;
+}
+
+.main::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+/* Room for everything in one row. */
+@container (min-width: 600px) {
+  .game {
+    grid-template-areas: 'names result actions' 'details result actions';
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+
+  .actions {
+    margin-top: 0;
+  }
+
+  .action {
+    padding-inline: var(--space-3);
+  }
+
+  .action > span {
+    display: inline-flex;
+  }
+}
+
+@media (max-width: 359px) {
+  .action {
+    font-size: 0.8125rem;
+  }
+}

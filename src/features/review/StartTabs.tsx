@@ -1,89 +1,75 @@
 // Where a review begins: four tabs to get a game from, and how deep the engine should look.
-// Lichess and Chess.com are asked only from their own tabs, when the button is pressed.
-import { FileUp, Swords } from 'lucide-react';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import type { ReactNode, SubmitEvent } from 'react';
+// Whoever has games here finds them first; everybody else the way to bring them from the site
+// they play on. Lichess and Chess.com are asked only when a button is pressed.
+import { Download, Swords } from 'lucide-react';
+import { useEffect, useId, useRef, useState } from 'react';
+import type { ClipboardEvent, ReactNode, SubmitEvent } from 'react';
+import { flushSync } from 'react-dom';
+import {
+  GameList,
+  OpenFile,
+  PgnFindings,
+  Problem,
+  SITE_NAMES,
+  SitePanel,
+  dayOf,
+  dayText,
+  lastUsername,
+  momentText,
+  moveCountOf,
+  playedAt,
+  storedFrom,
+  tagsOf,
+  usePgnReader,
+  type GameActions,
+  type ListedGame,
+  type Site,
+  type SitePanelHandle,
+} from '@/games';
 import { useI18n } from '@/i18n/react';
-import { isAbortError } from '@/engine';
 import { localePath } from '@/lib/paths';
 import { db, learnerOf, useSettings } from '@/storage';
 import type { Settings, StoredGame } from '@/storage';
 import { Button, Card, LinkButton, Select, Spinner, Tabs } from '@/ui';
-import { GameList } from './GameList';
-import {
-  dayOf,
-  dayText,
-  decodePgn,
-  momentText,
-  moveCountOf,
-  readPgnText,
-  storedFromImport,
-  storedFromPgn,
-  tagsOf,
-  type PgnText,
-} from './games';
-import { ImportError, clockText, fetchChesscomGames, fetchLichessGames } from './imports';
-import type { ImportFailure, ImportedGame } from './imports';
 import type { Notice } from './ReviewPage';
 import styles from './StartTabs.module.css';
-import { lastUsername, rememberUsername, type Site } from './usernames';
 
 type Tab = 'paste' | Site | 'mine';
-type Choose = (game: StoredGame) => void;
-
-function Problem({ children }: { children: ReactNode }) {
-  return (
-    <div className={styles.problem} role="alert">
-      {children}
-    </div>
-  );
+/** What is done with a game: it is reviewed, or taken to the analysis board. */
+export interface GameChoice {
+  onReview: (game: StoredGame) => void;
+  onBoard: (game: StoredGame) => void;
 }
 
-function PasteTab({ onChoose }: { onChoose: Choose }) {
-  const { lang, t } = useI18n();
+/** A longer text makes the box crawl: the games in it are listed instead. */
+const LONG_TEXT = 100_000;
+
+function PasteTab({ actions }: { actions: GameActions<ListedGame> }) {
+  const { t } = useI18n();
   const words = t.review.paste;
   const field = useId();
-  const picker = useRef<HTMLInputElement>(null);
   const [text, setText] = useState('');
-  const [problem, setProblem] = useState<
-    Exclude<PgnText['kind'], 'one' | 'several'> | 'file' | null
-  >(null);
-  const [several, setSeveral] = useState<string[]>([]);
+  const { reading, readFile, readText, clear } = usePgnReader();
 
-  function change(next: string) {
-    setText(next);
-    setProblem(null);
-    setSeveral([]);
-  }
-
-  function choose(pgn: string) {
-    const game = storedFromPgn(pgn, Date.now());
-    if (!game) return setProblem('unreadable');
-    setProblem(null);
-    onChoose(game);
-  }
-
-  function read(from: string) {
-    const found = readPgnText(from);
-    setSeveral(found.kind === 'several' ? found.games : []);
-    if (found.kind === 'one') choose(found.pgn);
-    else setProblem(found.kind === 'several' ? null : found.kind);
-  }
-
-  async function open(file: File) {
-    try {
-      const content = decodePgn(await file.arrayBuffer(), lang);
-      // A whole collection would make the text box crawl: its games are listed instead.
-      setText(content.length > 100_000 ? '' : content);
-      read(content);
-    } catch {
-      setProblem('file');
-    }
+  /** One game needs no list to choose it from. */
+  async function take(found: Promise<ListedGame[] | null>) {
+    const games = await found;
+    if (games?.length !== 1) return;
+    clear();
+    actions.onReview(games[0]);
   }
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    read(text);
+    void take(readText(text));
+  }
+
+  function pasted(event: ClipboardEvent<HTMLTextAreaElement>) {
+    const content = event.clipboardData.getData('text');
+    if (content.length <= LONG_TEXT) return;
+    event.preventDefault();
+    setText('');
+    void take(readText(content));
   }
 
   return (
@@ -101,175 +87,56 @@ function PasteTab({ onChoose }: { onChoose: Choose }) {
         spellCheck={false}
         autoCapitalize="off"
         autoCorrect="off"
-        onChange={(event) => change(event.target.value)}
+        onPaste={pasted}
+        onChange={(event) => {
+          setText(event.target.value);
+          clear();
+        }}
       />
       <p className={styles.note} id={`${field}-help`}>
         {words.help}
       </p>
-      {problem && <Problem>{words.errors[problem]}</Problem>}
       <div className={styles.buttons}>
         <Button type="submit" variant="primary">
           {words.submit}
         </Button>
-        <Button icon={<FileUp />} onClick={() => picker.current?.click()}>
-          {words.file}
-        </Button>
-        <input
-          ref={picker}
-          type="file"
-          accept=".pgn,.txt,application/x-chess-pgn,text/plain"
-          hidden
-          aria-label={words.file}
-          onChange={(event) => {
-            const [file] = event.target.files ?? [];
-            event.target.value = ''; // So that the same file can be chosen again.
-            if (file) void open(file);
-          }}
-        />
+        <OpenFile label={words.file} onFile={(file) => void take(readFile(file))} />
       </div>
-      {several.length > 0 && (
-        <>
-          <p>{words.several(several.length)}</p>
-          <PgnList games={several} label={t.review.tabs.paste} onChoose={choose} />
-        </>
-      )}
+      <PgnFindings reading={reading} actions={actions} />
     </form>
   );
 }
 
-/** The games of one PGN text. Only their tags are read before one is chosen. */
-function PgnList({
-  games,
-  label,
-  onChoose,
-}: {
-  games: string[];
-  label: string;
-  onChoose: (pgn: string) => void;
-}) {
-  const { lang, t } = useI18n();
-  const items = useMemo(
-    () =>
-      games.map((pgn, index) => {
-        const { date, event, ...tags } = tagsOf(pgn);
-        const known = [dayOf(date, lang), event].filter(Boolean);
-        // Without a date or an event the length may be all that tells two games apart.
-        const details = known.length > 0 ? known : [t.review.game.moves(moveCountOf(pgn))];
-        return { id: String(index), learner: null, details, ...tags };
-      }),
-    [games, lang, t],
-  );
-  return <GameList label={label} items={items} onChoose={(index) => onChoose(games[index])} />;
-}
-
-const SITES = {
-  lichess: { name: 'Lichess', fetch: fetchLichessGames },
-  chesscom: { name: 'Chess.com', fetch: fetchChesscomGames },
-};
-
-type Search =
-  | { is: 'idle' | 'busy' }
-  | { is: 'failed'; reason: ImportFailure }
-  | { is: 'found'; name: string; games: ImportedGame[] };
-
-function ImportTab({
-  site,
-  onChoose,
-  onPaste,
-}: {
-  site: Site;
-  onChoose: Choose;
-  onPaste: () => void;
-}) {
-  const { lang, t } = useI18n();
-  const words = t.review.imports;
-  const field = useId();
-  const [name, setName] = useState(() => lastUsername(site));
-  const [search, setSearch] = useState<Search>({ is: 'idle' });
-  const running = useRef<AbortController>(null);
-  useEffect(() => () => running.current?.abort(), []);
-
-  async function find(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const wanted = name.trim();
-    if (!wanted) return;
-    running.current?.abort();
-    const stopper = (running.current = new AbortController());
-    setSearch({ is: 'busy' });
-    try {
-      const games = await SITES[site].fetch(wanted, { signal: stopper.signal });
-      if (stopper.signal.aborted) return;
-      rememberUsername(site, wanted);
-      setSearch({ is: 'found', name: wanted, games });
-    } catch (error) {
-      if (stopper.signal.aborted || isAbortError(error)) return;
-      const reason = error instanceof ImportError ? error.reason : 'unreachable';
-      setSearch({ is: 'failed', reason });
-    }
-  }
-
-  const clock = ({ timeControl }: ImportedGame) => {
-    if (!timeControl) return null;
-    return timeControl.kind === 'clock'
-      ? clockText(timeControl)
-      : t.review.game.days(timeControl.days);
-  };
-
+/** The way to the games of another site, above the saved ones. */
+function MoreGames({ onSite }: { onSite: (site: Site, name: string) => void }) {
+  const words = useI18n().t.games.more;
   return (
-    <div className={styles.form}>
-      <form className={styles.form} onSubmit={(event) => void find(event)}>
-        <label className={styles.label} htmlFor={field}>
-          {words.username[site]}
-        </label>
-        <div className={styles.search}>
-          <input
-            id={field}
-            type="text"
-            value={name}
-            autoComplete="off"
-            autoCapitalize="off"
-            autoCorrect="off"
-            spellCheck={false}
-            required
-            onChange={(event) => setName(event.target.value)}
-          />
-          <Button type="submit" variant="primary" disabled={search.is === 'busy'}>
-            {words.submit}
-          </Button>
-        </div>
-        <p className={styles.note}>{words.about[site]}</p>
-      </form>
-      {search.is === 'busy' && <Spinner label={words.searching} />}
-      {search.is === 'failed' && (
-        <Problem>
-          <p>
-            {words.errors[search.reason](SITES[site].name)} {words.pasteInstead}
-          </p>
-          <Button size="sm" onClick={onPaste}>
-            {words.pasteButton}
-          </Button>
-        </Problem>
-      )}
-      {search.is === 'found' &&
-        (search.games.length === 0 ? (
-          <p role="status">{words.none}</p>
-        ) : (
-          <GameList
-            key={search.games[0].id}
-            label={words.listOf(search.name)}
-            items={search.games.map((game) => ({
-              ...game,
-              details: [dayText(new Date(game.playedAt), lang), clock(game)],
-            }))}
-            onChoose={(index) => onChoose(storedFromImport(search.games[index], Date.now()))}
-          />
-        ))}
+    <div className={styles.more}>
+      <p>{words.text}</p>
+      <div className={styles.buttons}>
+        {SITES.map((site) => {
+          const name = lastUsername(site);
+          return (
+            <Button key={site} icon={<Download />} onClick={() => onSite(site, name)}>
+              {name ? words.newest(SITE_NAMES[site], name) : words.site(SITE_NAMES[site])}
+            </Button>
+          );
+        })}
+      </div>
     </div>
   );
 }
 
 /** The games kept in this browser: those played here and those reviewed before. */
-function MyGamesTab({ shown, onChoose }: { shown: boolean; onChoose: Choose }) {
+function MyGamesTab({
+  shown,
+  choice,
+  onSite,
+}: {
+  shown: boolean;
+  choice: GameChoice;
+  onSite: (site: Site, name: string) => void;
+}) {
   const { lang, t } = useI18n();
   const words = t.review.mine;
   const [games, setGames] = useState<StoredGame[] | null>(null);
@@ -285,27 +152,6 @@ function MyGamesTab({ shown, onChoose }: { shown: boolean; onChoose: Choose }) {
     };
   }, [shown]);
 
-  const items = useMemo(
-    () =>
-      (games ?? []).map((game) => {
-        const day = dayOf(tagsOf(game.pgn).date, lang);
-        // Games pasted without a date often have no names either: the time and the length
-        // tell them apart.
-        const known = day
-          ? [day]
-          : [
-              words.added(momentText(new Date(game.createdAt), lang)),
-              t.review.game.moves(moveCountOf(game.pgn)),
-            ];
-        return {
-          ...game,
-          learner: learnerOf(game),
-          details: [...known, words.source[game.source]],
-        };
-      }),
-    [games, lang, words, t],
-  );
-
   if (!games) return <Spinner />;
   if (games.length === 0) {
     return (
@@ -314,42 +160,112 @@ function MyGamesTab({ shown, onChoose }: { shown: boolean; onChoose: Choose }) {
         <LinkButton href={localePath(lang, 'play')} icon={<Swords />}>
           {words.play}
         </LinkButton>
+        <MoreGames onSite={onSite} />
       </div>
     );
   }
-  return <GameList label={words.name} items={items} onChoose={(index) => onChoose(games[index])} />;
+
+  function details(game: StoredGame) {
+    // The same day as in the list of the site: a game may have been begun days before.
+    const moment = playedAt(game.pgn);
+    const day =
+      moment === null ? dayOf(tagsOf(game.pgn).date, lang) : dayText(new Date(moment), lang);
+    // Games pasted without a date often have no names either: the time and the length
+    // tell them apart.
+    const known = day
+      ? [day]
+      : [
+          words.added(momentText(new Date(game.createdAt), lang)),
+          t.review.game.moves(moveCountOf(game.pgn)),
+        ];
+    return [...known, words.source[game.source]];
+  }
+
+  return (
+    <div className={styles.form}>
+      <MoreGames onSite={onSite} />
+      <GameList
+        label={words.name}
+        games={games.map((game) => ({ ...game, learner: learnerOf(game) }))}
+        details={details}
+        actions={{ main: 'review', ...choice }}
+      />
+    </div>
+  );
 }
 
-const TABS: Tab[] = ['mine', 'paste', 'lichess', 'chesscom'];
+const SITES: Site[] = ['chesscom', 'lichess'];
+const TABS: Tab[] = [...SITES, 'paste'];
+
+/** The site whose tab the address asks for: `?from=chesscom`. */
+function siteInAddress(): Site | null {
+  const from = new URLSearchParams(window.location.search).get('from');
+  return SITES.find((site) => site === from) ?? null;
+}
+
 const DEPTHS: Settings['reviewDepth'][] = ['fast', 'standard', 'deep'];
 
 export function StartTabs({
   visible,
   notice,
-  onChoose,
+  choice,
 }: {
   /** False while a game is shown in place of the tabs. */
   visible: boolean;
   /** Why the game that was asked for is not shown. */
   notice?: Notice;
-  onChoose: Choose;
+  choice: GameChoice;
 }) {
   const { t } = useI18n();
   const words = t.review;
   const [{ reviewDepth }, updateSettings] = useSettings();
-  // Whoever has games here finds them first. Until that is known no panel is seen.
+  // Whoever has games here finds them first. Until that is known no tab is seen: which one is
+  // chosen and where "My games" stands would change before the visitor's eyes.
+  const [asked] = useState(siteInAddress);
   const [chosen, setTab] = useState<Tab | null>(null);
+  const [order, setOrder] = useState<Tab[]>([...TABS, 'mine']);
+  const chesscom = useRef<SitePanelHandle>(null);
+  const lichess = useRef<SitePanelHandle>(null);
+  const pending = chosen === null;
   useEffect(() => {
-    void db.games
-      .list()
-      .then((games) => setTab((before) => before ?? (games.length > 0 ? 'mine' : 'paste')));
-  }, []);
-  const tab = chosen ?? 'paste';
+    void db.games.list().then((games) => {
+      if (games.length > 0) setOrder(['mine', ...TABS]);
+      setTab((before) => before ?? asked ?? (games.length > 0 ? 'mine' : 'chesscom'));
+    });
+  }, [asked]);
+  const tab = chosen ?? 'chesscom';
+
+  // Whoever followed a link to one of the sites goes straight on to the name.
+  useEffect(() => {
+    if (!pending && asked) (asked === 'chesscom' ? chesscom : lichess).current?.focus();
+  }, [pending, asked]);
+
+  /** To the tab of a site; where the name is known its newest games are asked for at once. */
+  function openSite(site: Site, name: string) {
+    flushSync(() => setTab(site));
+    const panel = (site === 'chesscom' ? chesscom : lichess).current;
+    if (name) panel?.showNewest();
+    else panel?.focus();
+  }
+
+  const actions: GameActions<ListedGame> = {
+    main: 'review',
+    onReview: (game) => take(game, choice.onReview),
+    onBoard: (game) => take(game, choice.onBoard),
+  };
+  const [unreadable, setUnreadable] = useState(false);
+  function take(game: ListedGame, then: (stored: StoredGame) => void) {
+    const stored = storedFrom(game, Date.now());
+    setUnreadable(!stored);
+    if (stored) then(stored);
+  }
+  const problem = unreadable ? 'unreadable' : notice;
+
   const top = useRef<HTMLDivElement>(null);
   // A game chosen far down a list may turn out to be unreadable: that is said at the top.
   useEffect(() => {
-    if (notice) top.current?.scrollIntoView({ block: 'nearest' });
-  }, [notice]);
+    if (problem) top.current?.scrollIntoView({ block: 'nearest' });
+  }, [problem]);
 
   const panel = (id: Tab, content: ReactNode) => (
     <div role="tabpanel" aria-label={words.tabs[id]} hidden={tab !== id} data-tab={id}>
@@ -362,25 +278,36 @@ export function StartTabs({
       <div className={styles.intro} ref={top}>
         <h1 tabIndex={-1}>{words.title}</h1>
         <p className={styles.lead}>{words.lead}</p>
-        {notice && <Problem>{words.notices[notice]}</Problem>}
+        {problem && <Problem>{words.notices[problem]}</Problem>}
       </div>
       <Card padded={false}>
-        <Tabs
-          tabs={TABS.map((id) => ({ id, label: words.tabs[id] }))}
-          active={tab}
-          onChange={(id) => setTab(id as Tab)}
-        />
-        <div className={styles.panels} data-pending={chosen === null ? '' : undefined}>
-          {panel('paste', <PasteTab onChoose={onChoose} />)}
-          {(['lichess', 'chesscom'] as const).map((site) => (
-            <div key={site}>
-              {panel(
-                site,
-                <ImportTab site={site} onChoose={onChoose} onPaste={() => setTab('paste')} />,
-              )}
-            </div>
-          ))}
-          {panel('mine', <MyGamesTab shown={visible && tab === 'mine'} onChoose={onChoose} />)}
+        <div data-pending={pending ? '' : undefined} className={styles.tabs}>
+          <Tabs
+            tabs={order.map((id) => ({ id, label: words.tabs[id] }))}
+            active={tab}
+            onChange={(id) => setTab(id as Tab)}
+          />
+          <div className={styles.panels}>
+            {SITES.map((site) => (
+              <div key={site}>
+                {panel(
+                  site,
+                  <SitePanel
+                    ref={site === 'chesscom' ? chesscom : lichess}
+                    site={site}
+                    actions={actions}
+                    onPaste={() => setTab('paste')}
+                    withTitle
+                  />,
+                )}
+              </div>
+            ))}
+            {panel('paste', <PasteTab actions={actions} />)}
+            {panel(
+              'mine',
+              <MyGamesTab shown={visible && tab === 'mine'} choice={choice} onSite={openSite} />,
+            )}
+          </div>
         </div>
       </Card>
       <div className={styles.depth}>

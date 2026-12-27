@@ -18,7 +18,7 @@
 }
 
 /* Which tab comes first is known a moment later: nothing is seen that would then change. */
-.panels[data-pending] {
+.tabs[data-pending] {
   visibility: hidden;
 }
 
@@ -50,30 +50,24 @@
   gap: var(--space-2);
 }
 
-.search {
-  display: flex;
-  gap: var(--space-2);
-}
-
-.search > input {
-  flex: 1;
-  min-width: 0;
-}
-
 .note {
   color: var(--text-dim);
   font-size: var(--fs-sm);
 }
 
-/* What went wrong, in plain words, with a red edge. */
-.problem {
+/* Above the saved games: how to get more of them. */
+.more {
   display: grid;
-  gap: var(--space-3);
-  justify-items: start;
-  padding: var(--space-3);
-  border: 1px solid color-mix(in srgb, var(--danger) 50%, transparent);
-  border-radius: var(--radius);
-  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.more > p {
+  color: var(--text-dim);
+}
+
+.more button {
+  max-width: 100%;
 }
 
 .empty {

@@ -1,4 +1,4 @@
-// What the imports from Lichess and from Chess.com have in common.
+// What asking Lichess and asking Chess.com have in common.
 import type { Color } from '@/chess';
 
 export type TimeControl =
@@ -28,8 +28,28 @@ export interface ImportedGame {
   timeControl: TimeControl | null;
 }
 
-/** Why a list of games could not be had. Each reason has its own words on the screen. */
-export type ImportFailure = 'no-such-player' | 'too-many-requests' | 'unreachable';
+/** The latest games of a player, or the ones before those. */
+export interface GamePage {
+  /** Newest first. Empty: the player has none. */
+  games: ImportedGame[];
+  /** Asks for the games before these; null when there are none. */
+  older: ((options?: AskOptions) => Promise<GamePage>) | null;
+}
+
+export interface AskOptions {
+  signal?: AbortSignal;
+}
+
+/** Why games could not be had. Each reason has its own words on the screen. */
+export type ImportFailure =
+  | 'no-such-player'
+  | 'no-such-game'
+  /** The game is not one of standard chess. */
+  | 'variant'
+  | 'too-many-requests'
+  /** The browser itself says that it has no connection. */
+  | 'offline'
+  | 'unreachable';
 
 export class ImportError extends Error {
   readonly reason: ImportFailure;
@@ -41,9 +61,6 @@ export class ImportError extends Error {
   }
 }
 
-/** How many games a list shows. */
-export const LIST_LENGTH = 20;
-
 /** How long a site may take to answer, in milliseconds. */
 const PATIENCE = 30_000;
 
@@ -53,8 +70,16 @@ export function pgnTag(pgn: string, name: string): string | undefined {
   return value?.replace(/\\(.)/g, '$1'); // A quote inside a value is written \".
 }
 
-export function newestFirst(games: ImportedGame[]): ImportedGame[] {
+export function newestFirst<Game extends { playedAt: number }>(games: Game[]): Game[] {
   return [...games].sort((a, b) => b.playedAt - a.playedAt);
+}
+
+/** The time control as Chess.com and PGN files write it: '600', '180+2'; '1/86400' for days. */
+export function readTimeControl(text: string): TimeControl | null {
+  const daily = /^1\/(\d+)$/.exec(text);
+  if (daily) return { kind: 'daily', days: Math.max(1, Math.round(Number(daily[1]) / 86_400)) };
+  const clock = /^(\d+)(?:\+(\d+))?$/.exec(text);
+  return clock && { kind: 'clock', initial: Number(clock[1]), increment: Number(clock[2] ?? 0) };
 }
 
 /** The side a player had. Neither site tells names apart by capital letters. */
@@ -80,9 +105,14 @@ export function playerName(typed: string): string {
 
 /**
  * The text a site answers with. Rejects with an `ImportError`, or with an `AbortError` when
- * `signal` was aborted.
+ * `signal` was aborted. `missing` is what an answer of 404 means.
  */
-export async function ask(url: string, accept: string, signal?: AbortSignal): Promise<string> {
+export async function ask(
+  url: string,
+  accept: string,
+  signal?: AbortSignal,
+  missing: ImportFailure = 'no-such-player',
+): Promise<string> {
   const stopper = new AbortController();
   const stop = () => stopper.abort();
   if (signal?.aborted) stop();
@@ -90,13 +120,15 @@ export async function ask(url: string, accept: string, signal?: AbortSignal): Pr
   const timer = setTimeout(stop, PATIENCE);
   try {
     const response = await fetch(url, { headers: { Accept: accept }, signal: stopper.signal });
-    if (response.status === 404) throw new ImportError('no-such-player');
+    if (response.status === 404) throw new ImportError(missing);
     if (response.status === 429) throw new ImportError('too-many-requests');
     if (!response.ok) throw new ImportError('unreachable');
     return await response.text();
   } catch (error) {
     if (signal?.aborted) throw new DOMException('The import was cancelled', 'AbortError');
-    throw error instanceof ImportError ? error : new ImportError('unreachable');
+    if (error instanceof ImportError) throw error;
+    // A refusal without the header that lets this site read it looks like no answer at all.
+    throw new ImportError(navigator.onLine === false ? 'offline' : 'unreachable');
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener('abort', stop);

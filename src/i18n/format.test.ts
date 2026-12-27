@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { dateText, numberText } from './format';
+import { dateText, monthText, numberText } from './format';
 
 const moment = new Date(2024, 2, 9, 4, 5);
 
@@ -33,4 +33,10 @@ test('numberText writes a fraction as the language does', () => {
   expect(numberText(98.6, 'en')).toBe('98.6');
   expect(numberText(98.6, 'ru')).toBe('98,6');
   expect(numberText(98.6, 'kk')).toBe('98,6');
+});
+
+test('monthText writes a whole month with its year', () => {
+  expect(monthText(moment, 'en')).toBe('March 2024');
+  expect(monthText(moment, 'ru')).toBe('март 2024');
+  expect(monthText(moment, 'kk')).toBe('2024 ж. наурыз');
 });

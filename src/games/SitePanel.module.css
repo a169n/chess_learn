@@ -1,0 +1,112 @@
+.panel,
+.form,
+.byHand {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.title {
+  font-size: 1.25rem;
+}
+
+.label {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.search {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* A narrow phone has no room for the button beside a link. */
+.search > input {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.search > button {
+  flex: 0 1 auto;
+}
+
+@media (max-width: 479px) {
+  .search > button {
+    flex-grow: 1;
+  }
+}
+
+.note {
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+}
+
+.heading {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.problem {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  padding: var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--danger) 50%, transparent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  color: var(--text);
+}
+
+/* ---------- Another way, step by step ---------- */
+
+.byHand {
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+}
+
+.byHand h3 {
+  font-size: 1rem;
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.steps > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  justify-items: start;
+  padding-left: 36px;
+  counter-increment: step;
+}
+
+.steps > li::before {
+  content: counter(step);
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--surface-active);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  line-height: 24px;
+  text-align: center;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

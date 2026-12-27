@@ -3,8 +3,14 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { parseGame } from '@/chess';
-import { fetchChesscomGames, parseChesscomArchives, parseChesscomMonth } from './chesscom';
-import { fetchLichessGames, parseLichessGames } from './lichess';
+import {
+  chesscomFile,
+  fetchChesscomGames,
+  findChesscomGame,
+  parseChesscomArchives,
+  parseChesscomMonth,
+} from './chesscom';
+import { fetchLichessGame, fetchLichessGames, parseLichessGames } from './lichess';
 import { clockText } from './shared';
 
 // Answers of both sites as they were on 2026-12-27, a few games of each. The names of the
@@ -145,19 +151,25 @@ describe('asking the sites', () => {
     vi.useRealTimers();
   });
 
+  const archives = (...months: string[]) => ({
+    body: JSON.stringify({ archives: months.map((month) => `${MONTHS}/2026/${month}`) }),
+  });
+
   const LICHESS_URL =
     'https://lichess.org/api/games/user/Learner?max=20&opening=true&pgnInJson=true';
 
   test('Lichess: one request, for games with their PGN', async () => {
     answers[LICHESS_URL] = { body: LICHESS };
-    expect(await fetchLichessGames(' @Learner ')).toHaveLength(6);
+    const { games, older } = await fetchLichessGames(' @Learner ');
+    expect(games).toHaveLength(6);
+    expect(older).toBeNull(); // Fewer than twenty: there are no others.
     expect(asked()).toEqual([LICHESS_URL]);
     expect(fetchMock.mock.calls[0][1]?.headers).toEqual({ Accept: 'application/x-ndjson' });
   });
 
   test('Lichess: a player without games', async () => {
     answers[LICHESS_URL] = {};
-    expect(await fetchLichessGames('Learner')).toEqual([]);
+    expect(await fetchLichessGames('Learner')).toEqual({ games: [], older: null });
   });
 
   test.each([
@@ -212,44 +224,140 @@ describe('asking the sites', () => {
   });
 
   test('Chess.com: the latest month, and the one before when it has fewer than ten games', async () => {
-    answers[`${MONTHS}/archives`] = {
-      body: JSON.stringify({ archives: ['10', '11', '12'].map((m) => `${MONTHS}/2026/${m}`) }),
-    };
+    answers[`${MONTHS}/archives`] = archives('10', '11', '12');
     answers[`${MONTHS}/2026/12`] = { body: DECEMBER };
     answers[`${MONTHS}/2026/11`] = { body: NOVEMBER };
-    const games = await fetchChesscomGames('Learner');
+    const { games, older } = await fetchChesscomGames('Learner');
     expect(asked()).toEqual([`${MONTHS}/archives`, `${MONTHS}/2026/12`, `${MONTHS}/2026/11`]);
     expect(games).toHaveLength(7);
     expect(games[0].playedAt).toBe(1798213895000);
     expect(games.at(-1)?.playedAt).toBe(1793729902000);
+
+    // The month before those, when it is asked for; then there are no more.
+    answers[`${MONTHS}/2026/10`] = { body: DECEMBER };
+    expect(await older!()).toMatchObject({ games: [{}, {}], older: null });
+    expect(asked().at(-1)).toBe(`${MONTHS}/2026/10`);
   });
 
-  test('Chess.com: ten games are enough, and twenty are the most', async () => {
+  test('Chess.com: ten games are enough, and all of the month are given', async () => {
     const { games: some } = JSON.parse(NOVEMBER) as { games: object[] };
     const month = (count: number) =>
       JSON.stringify({ games: Array.from({ length: count }, (_, i) => some[i % some.length]) });
-    answers[`${MONTHS}/archives`] = {
-      body: JSON.stringify({ archives: [`${MONTHS}/2026/11`, `${MONTHS}/2026/12`] }),
-    };
+    answers[`${MONTHS}/archives`] = archives('11', '12');
     answers[`${MONTHS}/2026/12`] = { body: month(10) };
-    expect(await fetchChesscomGames('Learner')).toHaveLength(10);
+    expect((await fetchChesscomGames('Learner')).games).toHaveLength(10);
     answers[`${MONTHS}/2026/12`] = { body: month(25) };
-    expect(await fetchChesscomGames('Learner')).toHaveLength(20);
+    expect((await fetchChesscomGames('Learner')).games).toHaveLength(25);
     expect(asked()).not.toContain(`${MONTHS}/2026/11`);
   });
 
+  test('Chess.com: months without a game of standard chess are passed over', async () => {
+    answers[`${MONTHS}/archives`] = archives('08', '09', '10', '11', '12');
+    for (const month of ['12', '11', '10']) answers[`${MONTHS}/2026/${month}`] = { body: '{}' };
+    answers[`${MONTHS}/2026/09`] = { body: DECEMBER };
+    const { games, older } = await fetchChesscomGames('Learner');
+    expect(games).toHaveLength(2);
+    expect(older).not.toBeNull();
+  });
+
   test('Chess.com: what the latest month gave is kept when the one before fails', async () => {
-    answers[`${MONTHS}/archives`] = {
-      body: JSON.stringify({ archives: [`${MONTHS}/2026/11`, `${MONTHS}/2026/12`] }),
-    };
+    answers[`${MONTHS}/archives`] = archives('11', '12');
     answers[`${MONTHS}/2026/12`] = { body: DECEMBER };
     answers[`${MONTHS}/2026/11`] = { status: 429 };
-    expect(await fetchChesscomGames('Learner')).toHaveLength(2);
+    const { games, older } = await fetchChesscomGames('Learner');
+    expect(games).toHaveLength(2);
+    // And the one that failed can be asked for again.
+    await expect(older!()).rejects.toMatchObject({ reason: 'too-many-requests' });
+    answers[`${MONTHS}/2026/11`] = { body: NOVEMBER };
+    expect((await older!()).games).toHaveLength(5);
+  });
+
+  describe('Chess.com: the game of a link', () => {
+    beforeEach(() => {
+      answers[`${MONTHS}/archives`] = archives('07', '08', '09', '10', '11', '12');
+      for (const month of ['07', '08', '09', '10', '12']) {
+        answers[`${MONTHS}/2026/${month}`] = { body: '{"games":[]}' };
+      }
+      answers[`${MONTHS}/2026/11`] = { body: NOVEMBER };
+    });
+
+    test.each(['186857487618', 'd51c1cc1-dc5b-11f1-b989-31c0c501000f'])(
+      'is found by its number and by its id: %s',
+      async (id) => {
+        const search = await findChesscomGame('@Learner', id);
+        expect(search).toMatchObject({
+          game: { id: 'chesscom:d51c1cc1-dc5b-11f1-b989-31c0c501000f', learner: 'b' },
+          looked: 2,
+        });
+        expect(asked()).toHaveLength(3); // Not a month more than it takes.
+      },
+    );
+
+    test('a game that is not there is looked for in three months, then further back', async () => {
+      const search = await findChesscomGame('Learner', '123456789');
+      expect(search).toMatchObject({ game: null, looked: 3 });
+      expect(asked()).toHaveLength(4);
+      expect(await search.older!()).toEqual({ game: null, looked: 6, older: null });
+    });
+
+    test('a game of Chess960 is told apart', async () => {
+      const { games } = JSON.parse(DECEMBER) as { games: { rules: string; url: string }[] };
+      const id = games
+        .find((game) => game.rules !== 'chess')!
+        .url.split('/')
+        .at(-1)!;
+      answers[`${MONTHS}/2026/12`] = { body: DECEMBER };
+      await expect(findChesscomGame('Learner', id)).rejects.toMatchObject({ reason: 'variant' });
+    });
+  });
+
+  test('chesscomFile: the address of a month as one file', () => {
+    expect(chesscomFile('Erik', new Date(2026, 1, 3))).toBe(
+      'https://api.chess.com/pub/player/erik/games/2026/02/pgn',
+    );
+  });
+
+  test('Lichess: a full page has older games behind it', async () => {
+    const line = (i: number) => LICHESS.split('\n')[0].replace('1798216571490', String(5000 + i));
+    answers[LICHESS_URL] = { body: Array.from({ length: 20 }, (_, i) => line(i)).join('\n') };
+    answers[`${LICHESS_URL}&until=4999`] = { body: LICHESS };
+    const { older } = await fetchLichessGames('Learner');
+    expect((await older!()).games).toHaveLength(6);
+  });
+
+  describe('Lichess: the game of a link', () => {
+    const url = 'https://lichess.org/game/export/lkJHPrYa?opening=true&pgnInJson=true';
+    const [game] = LICHESS.split('\n');
+
+    test('is asked for directly', async () => {
+      answers[url] = { body: game };
+      expect(await fetchLichessGame('lkJHPrYa', 'learner')).toMatchObject({
+        id: 'lichess:lkJHPrYa',
+        learner: 'b',
+      });
+      expect((await fetchLichessGame('lkJHPrYa', '')).learner).toBeNull();
+      expect(fetchMock.mock.calls[0][1]?.headers).toEqual({ Accept: 'application/json' });
+    });
+
+    test.each([
+      [{ status: 404 }, 'no-such-game'],
+      [{ body: game.replace('"standard"', '"atomic"') }, 'variant'],
+      [{ body: game.replace(/"moves":"[^"]*"/, '"moves":""') }, 'no-such-game'],
+      [{ body: '<!DOCTYPE html>' }, 'unreachable'],
+    ])('what goes wrong is told apart (%#)', async (answer, reason) => {
+      answers[url] = answer;
+      await expect(fetchLichessGame('lkJHPrYa', '')).rejects.toMatchObject({ reason });
+    });
+  });
+
+  test('a browser without a connection says so', async () => {
+    vi.stubGlobal('navigator', { onLine: false });
+    await expect(fetchChesscomGames('Learner')).rejects.toMatchObject({ reason: 'offline' });
   });
 
   test('Chess.com: a player without games, and an answer that is no data', async () => {
     answers[`${MONTHS}/archives`] = { body: '{"archives":[]}' };
-    expect(await fetchChesscomGames('Learner')).toEqual([]);
+    expect(await fetchChesscomGames('Learner')).toEqual({ games: [], older: null });
     answers[`${MONTHS}/archives`] = { body: '<!DOCTYPE html>' };
     await expect(fetchChesscomGames('Learner')).rejects.toMatchObject({ reason: 'unreachable' });
   });

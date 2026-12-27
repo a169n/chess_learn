@@ -20,7 +20,7 @@ interface Props {
 }
 
 const { lang, lessons } = Astro.props;
-const { common, home: t } = getDict(lang);
+const { common, games, home: t } = getDict(lang);
 
 const [firstLesson] = lessons;
 const start = localePath(lang, firstLesson ? `learn/${firstLesson.id}` : 'learn');
@@ -108,7 +108,7 @@ const promises = [t.free.pay, t.free.ads, t.free.account];
     <h2>{t.cards.title}</h2>
     <ul class="cards" role="list">
       {CARDS.map(({ section, piece }, index) => (
-        <li>
+        <li class:list={{ 'with-link': section === 'review' }}>
           <a class="card" href={localePath(lang, section)}>
             <span class="square" style={squareTexture(BOARD_THEMES.wood, index % 2 ? 'a1' : 'c2')}>
               <img src={pieceImage(piece, 'standard')} alt="" width="52" height="52" />
@@ -118,6 +118,12 @@ const promises = [t.free.pay, t.free.ads, t.free.account];
               <p>{t.cards[section]}</p>
             </span>
           </a>
+          {section === 'review' && (
+            <a class="bring" href={`${localePath(lang, 'review')}?from=chesscom`}>
+              {games.home}
+              <ChevronRight size={16} aria-hidden="true" />
+            </a>
+          )}
         </li>
       ))}
     </ul>
@@ -400,6 +406,42 @@ const promises = [t.free.pay, t.free.ads, t.free.account];
   @media (max-width: 599px) {
     .card {
       flex-direction: row;
+    }
+  }
+
+  /* Under the card of the review, as its last line: a link of its own. */
+  .cards > .with-link {
+    grid-template-rows: 1fr auto;
+  }
+
+  .with-link > .card {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+
+  .bring {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    min-height: 44px;
+    padding: var(--space-2) var(--space-4);
+    border: 1px solid var(--border);
+    border-top: 0;
+    border-radius: 0 0 var(--radius) var(--radius);
+    background: var(--surface);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .bring :global(svg) {
+    flex: none;
+  }
+
+  @media (hover: hover) {
+    .bring:hover {
+      background: var(--surface-2);
     }
   }
 
