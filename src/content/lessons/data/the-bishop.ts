@@ -222,7 +222,7 @@ The marked squares are all the squares this bishop can move to.`,
           move: 'Bb6',
           text: {
             en: "The bishop stopped one square short of the rook: to capture, it has to land on the rook's own square.",
-            ru: 'Слон остановился за одно поле до ладьи: чтобы взять её, нужно встать на то поле, где она стоит.',
+            ru: 'Диагональ верная, но слон не дошёл до ладьи: чтобы взять её, он должен встать прямо на её поле.',
           },
         },
       ],

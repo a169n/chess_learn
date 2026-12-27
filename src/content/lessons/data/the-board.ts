@@ -46,7 +46,7 @@ The board has to lie the correct way round: each player must have a light square
       },
       success: {
         en: "Both squares are light, and the corner at Black's right hand is at the top left for you, because Black looks at the board from the other side.",
-        ru: 'Оба поля белые, а правый угол чёрных для вас слева вверху: чёрные смотрят на доску с другой стороны.',
+        ru: 'Оба поля белые. Правый угол чёрных вы видите слева вверху, потому что чёрные сидят напротив.',
       },
     },
     {

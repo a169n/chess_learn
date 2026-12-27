@@ -11,7 +11,7 @@ export const lesson: Lesson = {
   title: { en: 'The queen', ru: 'Ферзь' },
   summary: {
     en: 'The queen is the strongest piece: she moves like a rook and like a bishop. She cannot jump, and she captures the way she moves.',
-    ru: 'Ферзь — самая сильная фигура: он ходит и как ладья, и как слон. Перепрыгивать не умеет, берёт так же, как ходит.',
+    ru: 'Ферзь — самая сильная фигура: он ходит и как ладья, и как слон, и так же берёт. Но перепрыгивать не умеет даже он.',
   },
   steps: [
     {
@@ -155,7 +155,7 @@ An enemy piece in her way can be captured. The queen moves onto its square, and 
           move: 'Qg5',
           text: {
             en: "The queen stopped one square short of the knight: to capture, she has to land on the knight's own square.",
-            ru: 'Ферзь остановился за одно поле до коня: чтобы взять его, нужно встать на то поле, где он стоит.',
+            ru: 'Ферзь подошёл к коню вплотную, но не взял его: нужно было пройти ещё одно поле и встать на место коня.',
           },
         },
       ],
@@ -165,7 +165,7 @@ An enemy piece in her way can be captured. The queen moves onto its square, and 
       },
       success: {
         en: "The queen went along the fifth rank like a rook, from b5 to h5, and landed on the knight's square, so the knight left the board.",
-        ru: 'Ферзь прошёл, как ладья, по пятой горизонтали с b5 на h5 и встал на поле коня, поэтому коня сняли с доски.',
+        ru: 'Здесь ферзь пошёл как ладья: по пятой горизонтали, с b5 на h5. На пути никого не было, поэтому он смог взять коня.',
       },
     },
     {
@@ -203,7 +203,7 @@ An enemy piece in her way can be captured. The queen moves onto its square, and 
           move: 'Qb2',
           text: {
             en: "The queen stopped one square short of the rook: to capture, she has to land on the rook's own square.",
-            ru: 'Ферзь остановился за одно поле до ладьи: чтобы взять её, нужно встать на то поле, где она стоит.',
+            ru: 'Направление верное, но ферзь не дошёл до ладьи: берут фигуру только на том поле, где она стоит.',
           },
         },
         {
