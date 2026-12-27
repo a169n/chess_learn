@@ -118,8 +118,8 @@ describe('MoveList: the main line', () => {
 
     const [e4, e5, nf3] = moves();
     expect(within(e4).queryByRole('img')).toBeNull();
-    expect(within(e5).getByRole('img', { name: 'Blunder' })).toHaveTextContent('??');
-    expect(within(nf3).getByRole('img', { name: 'Best' })).toHaveTextContent('★');
+    expect(within(e5).getByRole('img', { name: 'Blunder' })).toBeInTheDocument();
+    expect(within(nf3).getByRole('img', { name: 'Best' })).toBeInTheDocument();
     expect(within(list()).getAllByRole('img')).toHaveLength(2);
   });
 
@@ -353,9 +353,8 @@ describe('MoveList: the tree', () => {
     const { tree, nf3 } = opening();
     renderList(tree, { mode: 'tree', labels: new Map<string, Label>([[nf3, 'strong']]) });
 
-    // The glyph of the badge stands behind its move.
-    expect(written()).toEqual(['e4', 'e5', 'Кf3!', 'Кc6']);
-    expect(within(moves()[2]).getByRole('img', { name: 'Strong' })).toHaveTextContent('!');
+    expect(written()).toEqual(['e4', 'e5', 'Кf3', 'Кc6']);
+    expect(within(moves()[2]).getByRole('img', { name: 'Strong' })).toBeInTheDocument();
     expect(within(list()).getAllByRole('img')).toHaveLength(1);
   });
 

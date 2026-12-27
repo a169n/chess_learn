@@ -37,9 +37,18 @@ export type Fact =
     }
   /**
    * The reply `after` takes a defended piece, and the mover does not get enough for it.
-   * `piece` is null where that piece is only traded and the loss is another one.
+   * `piece` is null where that piece is only traded and the loss is another one. `on` and `by`:
+   * it is the piece that has just moved, and cheaper ones (each kind once, the reply's first)
+   * can take it there.
    */
-  | { kind: 'loses-material'; piece: PieceSymbol | null; after: string; attackedOn?: Square }
+  | {
+      kind: 'loses-material';
+      piece: PieceSymbol | null;
+      after: string;
+      attackedOn?: Square;
+      on?: Square;
+      by?: PieceSymbol[];
+    }
   /**
    * The opponent plays `after` and takes the piece with the move behind it, `then`.
    * `attackedOn`: it stood there and could be taken already before the move.
@@ -100,7 +109,8 @@ export type Deed =
   | { kind: 'other-promotion'; piece: PieceSymbol }
   /** A piece that could be taken with gain cannot be any more: it has moved, or is defended. */
   | { kind: 'saves'; piece: PieceSymbol; square: Square; how: 'moves' | 'defends' | 'other' }
-  | { kind: 'takes'; piece: PieceSymbol; square: Square }
+  /** `isWon`: a knight or more, and it is not paid for. */
+  | { kind: 'takes'; piece: PieceSymbol; square: Square; isWon?: true }
   /** It takes where the opponent has just taken. */
   | { kind: 'takes-back'; square: Square }
   /** A trade of two pieces of the same worth. */
@@ -128,7 +138,61 @@ export type Deed =
   /** The piece can go to more squares than before. */
   | { kind: 'frees'; piece: PieceSymbol; from: number; to: number }
   /** The opponent's strongest reply to the played move is not possible after it. */
-  | { kind: 'prevents'; san: string };
+  | { kind: 'prevents'; san: string }
+  // The rest is said of played moves alone (`playedDeeds`).
+  /** A pawn becomes this piece. */
+  | { kind: 'promotes'; piece: PieceSymbol }
+  /** It defends a piece of its own that had no defender. */
+  | { kind: 'guards'; piece: PieceSymbol; square: Square; wasAttacked?: true }
+  /** It attacks a piece that cannot be taken with gain yet. `isLoose`: nothing defends it. */
+  | { kind: 'presses'; piece: PieceSymbol; square: Square; isLoose?: true }
+  /** Nothing stands between the two rooks any more. */
+  | { kind: 'connects-rooks' }
+  /** A pawn before the king makes room for it to step off the first rank. */
+  | { kind: 'gives-air' };
+
+/** What a line does some moves later: the move `san` of the side that began it. */
+export interface Later {
+  san: string;
+  deed: Deed;
+  /** It is the very next move of that side. */
+  isSoon: boolean;
+  /**
+   * The opponent's move that it needs first. null where it could be played on the board as it
+   * stands, and says the same there.
+   */
+  reply: string | null;
+}
+
+/** What a sacrifice gives up, and what the engine's line shows for it. */
+export interface Gift {
+  /** The piece that can be taken, and what the move itself has taken. */
+  gives: PieceSymbol;
+  got: PieceSymbol | null;
+  /** The opponent's best answer takes it. */
+  isTaken: boolean;
+  gain:
+    | { kind: 'mate'; n: number }
+    /** Whoever takes the piece is checkmated in `n` moves. */
+    | { kind: 'punishes'; n: number }
+    | { kind: 'winsBack'; san: string; piece: PieceSymbol; isMore: boolean }
+    | { kind: 'promotes'; san: string }
+    | { kind: 'checks'; sans: string[] }
+    /** The best answer is `reply`, and it does not take the piece. */
+    | { kind: 'declined'; reply: string }
+    /** `isBehind`: at the end of the line the piece is still missing. */
+    | { kind: 'keeps'; isBehind: boolean };
+}
+
+/** A piece that is put where it can be taken, by a move that begins a forced mate. */
+export interface MateOffer {
+  piece: PieceSymbol;
+  /** The capture, and the move behind it. */
+  reply: string;
+  then: string;
+  /** There is no other move than to take it. */
+  isForced: boolean;
+}
 
 export interface MoveReview {
   /** The ply of the position after the move, counted as `TreeNode.ply` is: 1 for 1.e4. */
@@ -157,8 +221,35 @@ export interface MoveReview {
   best: { uci: string; san: string; line: string[] } | null;
   /** At most two, most important first. Empty for a move that was as good as the best one. */
   facts: Fact[];
-  /** Of an error: what the best move does and this one does not. At most two, perhaps none. */
+  /**
+   * Of an error or a good move: what the best move does and this one does not. At most two,
+   * perhaps none.
+   */
   deeds: Deed[];
+  /** Of a move that is no error: what it does, most important first. Perhaps nothing. */
+  done: Deed[];
+  /**
+   * What the engine's line does later on: of an error the line of the best move, where the
+   * played one does not come to it; of another move the line behind it.
+   */
+  later: Later | null;
+  /** The best line plays this very move later on: it came too early. */
+  tooSoon: boolean;
+  /**
+   * Of a mistake or worse for which no fact speaks: the opponent's best answer, where it takes,
+   * checks or threatens something. `takes` is the piece it takes.
+   */
+  answer: { san: string; takes: PieceSymbol | null } | null;
+  /** Checkmate in so many moves after this one: more than 0 when the mover gives it. */
+  mateIn: number | null;
+  /** The same before the move. */
+  mateBefore: number | null;
+  /** Of a move that begins a forced mate by giving up a piece; `gift` says it of a brilliant one. */
+  mateOffer: MateOffer | null;
+  /** Of a brilliant move (`superb`): what it gives up and gets. */
+  gift: Gift | null;
+  /** Of a move of the opening book: the name of the opening, where this move gives it one. */
+  opening: string | null;
 }
 
 export interface GameReview {

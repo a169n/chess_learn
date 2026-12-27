@@ -21,7 +21,7 @@ export const settings: typeof en = {
     theme: 'Тақтаның түсі',
     themes: { wood: 'Ағаш', green: 'Жасыл', brown: 'Қоңыр', blue: 'Көк', grey: 'Сұр' },
     pieces: 'Тастар',
-    pieceSets: { standard: 'Әдеттегі', kaneo: 'Kaneo', classic: 'Классика' },
+    pieceSets: { carved: 'Ойма', standard: 'Әдеттегі', kaneo: 'Kaneo', classic: 'Классика' },
     coordinates: 'Тақтадағы әріптер мен сандар',
     legalMoves: 'Мүмкін жүрістерді көрсету',
     animation: 'Тастардың қозғалысы',
@@ -50,6 +50,8 @@ export const settings: typeof en = {
     depth: 'Партияны талдау тереңдігі',
     depths: { fast: 'Жылдам', standard: 'Қалыпты', deep: 'Терең' },
     depthHint: 'Терең талдау қателерді көбірек табады, бірақ ұзағырақ жүреді.',
+    hideBetter: 'Менің қателерімде үздік жүрісті жасыру',
+    hideBetterHint: 'Алдымен оны өзіңіз іздейсіз, жауабы сұрағанда ғана көрсетіледі.',
     lines: 'Талдау тақтасындағы нұсқа саны',
   },
   data: {

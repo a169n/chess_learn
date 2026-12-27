@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } fro
 
 const DEFAULT_SETTINGS = {
   boardTheme: 'wood',
-  pieceSet: 'standard',
+  pieceSet: 'carved',
   showCoordinates: true,
   showLegalMoves: true,
   animation: 'normal',
@@ -13,6 +13,7 @@ const DEFAULT_SETTINGS = {
   notation: 'figurine',
   autoQueen: false,
   reviewDepth: 'standard',
+  hideBetter: false,
   analysisLines: 1,
   rulesSkipped: false,
 } as const;
@@ -35,6 +36,7 @@ const SETTINGS = {
   notation: 'russian',
   autoQueen: true,
   reviewDepth: 'deep',
+  hideBetter: true,
   analysisLines: 2,
   rulesSkipped: true,
 } as const;
@@ -97,7 +99,7 @@ function backupFile() {
     app: 'chess-learn',
     version: 1,
     exportedAt: 1_766_760_000_000,
-    settings: SETTINGS,
+    settings: { ...SETTINGS, look: 2 },
     lessons: LESSONS,
     puzzleProfile: PROFILE,
     puzzleAttempts: ATTEMPTS,
@@ -194,7 +196,7 @@ describe('exportBackup', () => {
       app: 'chess-learn',
       version: 1,
       exportedAt: 1_766_760_000_000,
-      settings: SETTINGS,
+      settings: { ...SETTINGS, look: 2 },
       lessons: LESSONS,
       puzzleProfile: PROFILE,
       puzzleAttempts: ATTEMPTS,
@@ -211,7 +213,7 @@ describe('exportBackup', () => {
       app: 'chess-learn',
       version: 1,
       exportedAt: expect.any(Number),
-      settings: DEFAULT_SETTINGS,
+      settings: { ...DEFAULT_SETTINGS, look: 2 },
       lessons: [],
       puzzleProfile: DEFAULT_PROFILE,
       puzzleAttempts: [],
@@ -514,6 +516,20 @@ describe('importBackup', () => {
       { ...LESSONS[1], skippedSteps: [2, 5] },
     ]);
     expect(settings.rulesSkipped).toBe(true);
+  });
+
+  test('the pieces of an older backup give way to the new ones, those of a newer one stay', async () => {
+    const page = await loadPage();
+    const file = backupFile();
+    delete file.settings.look;
+    expect(await page.importBackup(file)).toEqual({ ok: true });
+    expect(page.getSettings()).toEqual({ ...SETTINGS, pieceSet: 'carved' });
+
+    page.updateSettings({ pieceSet: 'standard' });
+    const newer = JSON.parse(JSON.stringify(await page.exportBackup()));
+    page.updateSettings({ pieceSet: 'kaneo' });
+    expect(await page.importBackup(newer)).toEqual({ ok: true });
+    expect(page.getSettings().pieceSet).toBe('standard');
   });
 
   test('a backup made before anything could be skipped is still read', async () => {

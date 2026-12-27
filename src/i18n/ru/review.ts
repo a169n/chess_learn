@@ -85,7 +85,7 @@ export const review: typeof en = {
     openInAnalysis: 'Открыть в\u00A0анализе',
     tabs: { summary: 'Итоги', moves: 'Ходы' },
     side: { w: 'Белые', b: 'Чёрные' },
-    whoseMistakes: 'Показать ошибки',
+    whoseMoments: 'Смотреть ходы',
     whose: { w: 'Белых', b: 'Чёрных', both: 'Все' },
     accuracy: 'Точность',
     result: 'Результат',
@@ -94,6 +94,14 @@ export const review: typeof en = {
     engine: 'Движок',
     engineDepth: (depth) => `Глубина ${depth}`,
     counts: 'Оценки ходов',
+    whatNext: 'Что делать дальше',
+    lesson: (title) => `Урок: ${title}`,
+    puzzles: (theme) => `Задачи: ${theme}`,
+    brilliant: {
+      question: 'Когда ход называют бриллиантовым?',
+      answer:
+        'Блестящий, или бриллиантовый, ход (!!) нарочно отдаёт фигуру, остаётся при этом лучшим и\u00A0не ухудшает вашу позицию. В\u00A0партии, которая и\u00A0так выиграна, это не считается, и\u00A0размен тоже. Такие ходы редки: в\u00A0большинстве партий их нет.',
+    },
   },
 
   graph: {
@@ -105,15 +113,47 @@ export const review: typeof en = {
   coach: {
     name: 'Об этом ходе',
     start: 'Начало партии',
-    moments: (n, whose) => {
-      const side = { you: 'У вас', w: 'У белых', b: 'У чёрных', both: 'В партии' }[whose];
+    moments: (errors, strong, superb, whose) => {
+      const side = {
+        you: 'У вас',
+        opponent: 'У соперника',
+        w: 'У белых',
+        b: 'У чёрных',
+        both: 'В партии',
+      }[whose];
+      const good = strong + superb;
+      const n = errors + good;
+      const forms = (one: string, few: string, many: string, other: string) => ({
+        ...{ one, few, many, other },
+      });
+      const count = (each: number, words: ReturnType<typeof forms>) =>
+        each === 0 ? [] : [`${each}\u00A0${plural('ru', each, words)}`];
+      const goodMoves = [
+        ...count(strong, forms('сильный ход', 'сильных хода', 'сильных ходов', 'сильного хода')),
+        ...count(
+          superb,
+          forms(
+            'бриллиантовый ход',
+            'бриллиантовых хода',
+            'бриллиантовых ходов',
+            'бриллиантового хода',
+          ),
+        ),
+      ];
+      if (errors === 0) {
+        return tieShortWords(
+          `${side} ошибок не нашлось. ${good === 0 ? 'Пройдите по ходам и посмотрите, что удалось.' : `Зато есть ${goodMoves.join(' и ')}: взгляните на ${good === 1 ? 'него' : 'них'}.`}`,
+        );
+      }
+      const kinds = [...count(errors, forms('ошибка', 'ошибки', 'ошибок', 'ошибки')), ...goodMoves];
+      const listed = `${kinds.slice(0, -1).join(', ')} и ${kinds.at(-1)}`;
       return tieShortWords(
-        n === 0
-          ? `${side} ошибок не нашлось. Пройдите по ходам и посмотрите, что удалось.`
-          : `${side} ${n}\u00A0${plural('ru', n, { one: 'ключевой момент', few: 'ключевых момента', many: 'ключевых моментов', other: 'ключевого момента' })}. Перейдите к первому или просто листайте ходы.`,
+        `${side} ${n}\u00A0${plural('ru', n, { one: 'ключевой момент', few: 'ключевых момента', many: 'ключевых моментов', other: 'ключевого момента' })}${good === 0 ? '' : `: ${listed}`}. Перейдите к первому или просто листайте ходы.`,
       );
     },
+    remember: 'Запомните:',
     showLine: 'Показать вариант',
+    tryOther: 'Сыграть иначе',
     tryAgain: 'Попробовать снова',
     next: 'Следующий ключевой момент',
     firstAgain: 'К\u00A0первому ключевому моменту',
@@ -122,9 +162,9 @@ export const review: typeof en = {
     replay: 'Показать снова',
     back: 'Вернуться к\u00A0партии',
     tryTitle: 'Найдите ход лучше',
-    tryText: (color, played) =>
+    tryText: (who, played) =>
       tieShortWords(
-        `Ход ${color === 'w' ? 'белых' : 'чёрных'}. В партии было ${played}. Сделайте на доске ход получше.`,
+        `${{ w: 'Ход белых', b: 'Ход чёрных', you: 'Ваш ход', opponent: 'Ход соперника' }[who]}. В партии было ${played}. Сделайте на доске ход получше.`,
       ),
     checking: (san) => `Проверяем ${san}…`,
     showAnswer: 'Показать ответ',

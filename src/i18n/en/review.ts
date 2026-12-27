@@ -1,10 +1,11 @@
 import type { Color } from '@/chess';
+import type { Who } from '@/review/speech';
 import { plural } from '../plural';
 
 const SIDE: Record<Color, string> = { w: 'White', b: 'Black' };
 
 /** Whose moves are reviewed: `you` where they are known to be the learner's own. */
-type Whose = Color | 'both' | 'you';
+type Whose = Who | 'both';
 
 /** Strings of the game review page. What it says about a move is in `explain`. */
 export const review = {
@@ -90,8 +91,8 @@ export const review = {
     openInAnalysis: 'Open in analysis',
     tabs: { summary: 'Summary', moves: 'Moves' },
     side: SIDE,
-    /** Before three buttons: whose mistakes the review stops at. */
-    whoseMistakes: 'Show mistakes of',
+    /** Before three buttons: at whose key moments the review stops. */
+    whoseMoments: 'Key moments of',
     whose: { ...SIDE, both: 'Both' },
     accuracy: 'Accuracy',
     result: 'Result',
@@ -100,6 +101,15 @@ export const review = {
     engine: 'Engine',
     engineDepth: (depth: number) => `Depth ${depth}`,
     counts: 'Moves by label',
+    /** Before links to a lesson and to puzzles, which are named in the links. */
+    whatNext: 'What to do next',
+    lesson: (title: string) => `Lesson: ${title}`,
+    puzzles: (theme: string) => `Puzzles: ${theme}`,
+    brilliant: {
+      question: 'When is a move brilliant?',
+      answer:
+        'A move is called superb (a brilliant move, !!) when it gives up a piece on purpose, is the best move all the same, and does not leave you worse. In a game that is won anyway it does not count, and a trade does not either. Such moves are rare: most games have none.',
+    },
   },
 
   graph: {
@@ -111,27 +121,43 @@ export const review = {
   coach: {
     name: 'About this move',
     start: 'Start of the game',
-    /** What waits for the learner: `n` errors of the side that is reviewed. */
-    moments: (n: number, whose: Whose) => {
-      if (n === 0) {
+    /** What waits for the learner: errors and good moves of the side that is reviewed. */
+    moments: (errors: number, strong: number, superb: number, whose: Whose) => {
+      const good = strong + superb;
+      const count = (n: number, one: string, other: string) =>
+        n === 0 ? [] : [`${n} ${plural('en', n, { one, other })}`];
+      const goodMoves = [
+        ...count(strong, 'strong move', 'strong moves'),
+        ...count(superb, 'brilliant move', 'brilliant moves'),
+      ];
+      if (errors === 0) {
         const none = {
           you: 'You made no mistakes.',
+          opponent: 'The opponent made no mistakes.',
           w: 'White made no mistakes.',
           b: 'Black made no mistakes.',
           both: 'No mistakes were found here.',
         };
-        return `${none[whose]} Step through the moves to see what was good.`;
+        return `${none[whose]} ${good === 0 ? 'Step through the moves to see what was good.' : `Look at ${goodMoves.join(' and ')} instead.`}`;
       }
+      const n = errors + good;
       const key = `${n} key ${plural('en', n, { one: 'moment', other: 'moments' })}`;
+      const each = [...count(errors, 'mistake', 'mistakes'), ...goodMoves];
+      const kinds = `${each.slice(0, -1).join(', ')} and ${each.at(-1)}`;
       const found = {
-        you: `You have ${key} to look at.`,
-        w: `White has ${key} to look at.`,
-        b: `Black has ${key} to look at.`,
-        both: `The game has ${key} to look at.`,
+        you: `You have ${key} to look at`,
+        opponent: `The opponent has ${key} to look at`,
+        w: `White has ${key} to look at`,
+        b: `Black has ${key} to look at`,
+        both: `The game has ${key} to look at`,
       };
-      return `${found[whose]} Go to the first one, or step through the moves.`;
+      return `${found[whose]}${good === 0 ? '' : `: ${kinds}`}. Go to the first one, or step through the moves.`;
     },
+    /** Before a rule worth keeping in mind. */
+    remember: 'Remember:',
     showLine: 'Show the better line',
+    /** Takes the move of the game back; the learner plays another one on the board. */
+    tryOther: 'Play another move',
     tryAgain: 'Try again',
     next: 'Next key moment',
     firstAgain: 'Back to the first key moment',
@@ -140,8 +166,8 @@ export const review = {
     replay: 'Play it again',
     back: 'Back to the game',
     tryTitle: 'Find a better move',
-    tryText: (color: Color, played: string) =>
-      `${SIDE[color]} to move. In the game ${played} was played. Make a better move on the board.`,
+    tryText: (who: Who, played: string) =>
+      `${{ w: 'White to move', b: 'Black to move', you: 'Your move', opponent: 'The opponent’s move' }[who]}. In the game ${played} was played. Make a better move on the board.`,
     checking: (san: string) => `Checking ${san}…`,
     showAnswer: 'Show answer',
     verdict: { best: 'The best move!', good: 'Good move!', wrong: 'Not quite' },

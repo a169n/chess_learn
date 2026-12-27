@@ -70,8 +70,13 @@ function SettingsScreen() {
               value={settings.pieceSet}
               options={optionsOf(words.board.pieceSets, (set) => (
                 <span className={styles.pieces}>
-                  <PieceIcon piece="wN" set={set} className={styles.piece} />
-                  <PieceIcon piece="bQ" set={set} className={styles.piece} />
+                  {/* On two squares of the board that is chosen, as they will stand on it. */}
+                  <span style={squareStyle(settings.boardTheme, 'light')}>
+                    <PieceIcon piece="wN" set={set} />
+                  </span>
+                  <span style={squareStyle(settings.boardTheme, 'dark')}>
+                    <PieceIcon piece="bQ" set={set} />
+                  </span>
                 </span>
               ))}
               onChange={(pieceSet) => update({ pieceSet })}
@@ -157,6 +162,13 @@ function SettingsScreen() {
                 onChange={(reviewDepth) => update({ reviewDepth })}
               />
             </Hinted>
+            <Hinted hint={words.engine.hideBetterHint}>
+              <Toggle
+                label={words.engine.hideBetter}
+                checked={settings.hideBetter}
+                onChange={(hideBetter) => update({ hideBetter })}
+              />
+            </Hinted>
             <Select
               label={words.engine.lines}
               value={String(settings.analysisLines)}
@@ -190,6 +202,15 @@ function Hinted({ hint, children }: { hint: string; children: ReactNode }) {
       <p className={styles.hint}>{hint}</p>
     </div>
   );
+}
+
+/** A square of a board: its colour, and the wood where the theme has any. */
+function squareStyle(theme: Settings['boardTheme'], tone: 'light' | 'dark') {
+  const colors = BOARD_THEMES[theme];
+  return {
+    backgroundColor: colors[tone],
+    ...squareTexture(colors, tone === 'light' ? 'd5' : 'e5'),
+  };
 }
 
 /** Four squares in the colours of a board theme. */

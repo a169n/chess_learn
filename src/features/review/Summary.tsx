@@ -1,5 +1,6 @@
-// The result of the review in figures: the accuracy of both players, what the game was, and
-// how many moves of each kind they made. The learner also says here which side is theirs.
+// The result of the review: the accuracy of both players, how many moves of each kind they made,
+// the game in a few sentences with what to do next, and when it was played. The learner also
+// says here which side is theirs.
 import { LabelBadge } from '@/board';
 import { LABELS } from '@/chess';
 import type { Color, Label } from '@/chess';
@@ -7,8 +8,14 @@ import { numberText } from '@/i18n/format';
 import { openingName } from '@/i18n/openingName';
 import { useI18n } from '@/i18n/react';
 import { cx } from '@/lib/cx';
+import { LESSON_ORDER } from '@/content/lessons/curriculum';
+import { plainText, textIn } from '@/content/lessons/text';
+import { localePath } from '@/lib/paths';
+import { sumUp } from '@/review';
 import type { GameReview } from '@/review';
+import { useSettings } from '@/storage';
 import { Button } from '@/ui';
+import { MoveWords } from './MoveWords';
 import { dayOf, tagsOf } from '@/games';
 import type { ReviewSide } from './side';
 import type { OpenGame } from './ReviewPage';
@@ -24,10 +31,12 @@ export interface SummaryProps {
   game: OpenGame;
   review: GameReview;
   side: ReviewSide;
+  /** The learner's side, where it is known. */
+  learner: Color | null;
   onSide: (side: ReviewSide) => void;
 }
 
-export function Summary({ game, review, side, onSide }: SummaryProps) {
+export function Summary({ game, review, side, learner, onSide }: SummaryProps) {
   const { lang, t } = useI18n();
   const words = t.review.report;
   const names = usePlayers(game.stored);
@@ -41,12 +50,17 @@ export function Summary({ game, review, side, onSide }: SummaryProps) {
     const digits = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
     return `${numberText(review.accuracy[color], lang, digits)}%`;
   };
-  // The errors first, the worst at the top: in a low window the rest has to be scrolled to.
-  // They are listed also where there are none: that is worth knowing. Other labels only where
-  // someone earned them.
-  const rows = [...ERRORS, ...ALL_LABELS.filter((label) => !LABELS[label].isError)].filter(
+  // Brilliant moves are rare and go before everything else. Then the errors, the worst at the
+  // top: in a low window the rest has to be scrolled to. They are listed also where there are
+  // none: that is worth knowing. Other labels only where someone earned them.
+  const others = ALL_LABELS.filter((label) => !LABELS[label].isError && label !== 'superb');
+  const rows = (['superb', ...ERRORS, ...others] as Label[]).filter(
     (label) => LABELS[label].isError || counts.w[label] + counts.b[label] > 0,
   );
+
+  const [{ notation }] = useSettings();
+  const { sentences, next } = sumUp(review, side, lang, notation, { learner });
+  const lesson = LESSON_ORDER.find(({ id }) => id === next?.lesson);
 
   const player = (color: Color) => (
     <div className={styles.player}>
@@ -85,8 +99,8 @@ export function Summary({ game, review, side, onSide }: SummaryProps) {
         </span>
         {player('b')}
       </div>
-      <div className={styles.side} role="group" aria-label={words.whoseMistakes}>
-        <span className={styles.caption}>{words.whoseMistakes}</span>
+      <div className={styles.side} role="group" aria-label={words.whoseMoments}>
+        <span className={styles.caption}>{words.whoseMoments}</span>
         <span className={styles.choices}>
           {SIDES.map((choice) => (
             <Button
@@ -133,6 +147,35 @@ export function Summary({ game, review, side, onSide }: SummaryProps) {
           ))}
         </tbody>
       </table>
+
+      {sentences.length > 0 && (
+        <div className={styles.story} data-testid="review-story">
+          <p>
+            <MoveWords text={sentences.join(' ')} />
+          </p>
+          {next && lesson && (
+            <p className={styles.next}>
+              <span className={styles.caption}>{words.whatNext}:</span>{' '}
+              <a href={localePath(lang, `learn/${lesson.id}`)}>
+                {words.lesson(plainText(textIn(lesson.title, lang), lang))}
+              </a>{' '}
+              <a href={`${localePath(lang, 'puzzles')}?theme=${next.theme}`}>
+                {words.puzzles(t.puzzles.themes[next.theme].name)}
+              </a>
+            </p>
+          )}
+        </div>
+      )}
+
+      <details className={styles.brilliant}>
+        <summary>
+          <span aria-hidden="true" className={styles.badge}>
+            <LabelBadge label="superb" size={18} />
+          </span>
+          {words.brilliant.question}
+        </summary>
+        <p>{words.brilliant.answer}</p>
+      </details>
 
       {opening && (
         <p className={styles.opening}>

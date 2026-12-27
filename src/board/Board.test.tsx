@@ -182,7 +182,7 @@ describe('Board: what it shows', () => {
 describe('Board: the settings', () => {
   // Section 6 of the design: the light and the dark square of each board theme.
   test.each([
-    ['wood', '#caa972', '#82573a'],
+    ['wood', '#c8a873', '#845d38'],
     ['green', '#ebecd0', '#779556'],
     ['brown', '#f0d9b5', '#b58863'],
     ['blue', '#dee3e6', '#8ca2ad'],
@@ -200,7 +200,7 @@ describe('Board: the settings', () => {
 
   test('the theme changes at once when the setting does', () => {
     renderBoard();
-    expect(square('a1').style.backgroundColor.toLowerCase()).toBe('#82573a');
+    expect(square('a1').style.backgroundColor.toLowerCase()).toBe('#845d38');
     expect(square('a1').querySelector('[data-texture]')).not.toBeNull();
 
     act(() => updateSettings({ boardTheme: 'blue' }));
@@ -209,8 +209,11 @@ describe('Board: the settings', () => {
     expect(square('a1').querySelector('[data-texture]')).toBeNull();
   });
 
-  test('draws the standard pieces unless another set is chosen', () => {
+  test('draws the carved pieces unless another set is chosen', () => {
     renderBoard({ fen: LONE_ROOK });
+    expect(square('d4').querySelector('img')).toHaveAttribute('src', '/pieces/carved/wR.webp');
+
+    act(() => updateSettings({ pieceSet: 'standard' }));
     expect(square('d4').querySelector('img')).toHaveAttribute('src', '/pieces/standard/wR.svg');
 
     act(() => updateSettings({ pieceSet: 'kaneo' }));
@@ -591,6 +594,18 @@ describe('Board: what counts as a tap', () => {
     }
   });
 
+  test('a tap is told before the board looks for the move, a swipe is not', () => {
+    const heard: string[] = [];
+    renderBoard({
+      onTap: (name) => heard.push(`tap ${name}`),
+      onSquareClick: (name) => heard.push(`click ${name}`),
+    });
+    touch('b5');
+    touch('e6', { to: { x: 0, y: 40 } });
+    touch('e6', { cancelable: false });
+    expect(heard).toEqual(['tap b5', 'click b5']);
+  });
+
   test('a touch the browser took to scroll the page with taps nothing', () => {
     const onSquareClick = vi.fn();
     renderBoard({ onSquareClick });
@@ -765,7 +780,7 @@ describe('Board: promotion', () => {
     const picker = screen.getByRole('dialog', { name: 'Promote to' });
     expect(
       within(picker).getByRole('button', { name: 'Queen' }).querySelector('img'),
-    ).toHaveAttribute('src', '/pieces/standard/wQ.svg');
+    ).toHaveAttribute('src', '/pieces/carved/wQ.webp');
 
     await userEvent.click(within(picker).getByRole('button', { name: 'Knight' }));
 
@@ -831,7 +846,7 @@ describe('Board: promotion', () => {
     expect(picker).toHaveAttribute('data-edge', 'bottom');
     expect(
       within(picker).getByRole('button', { name: 'Rook' }).querySelector('img'),
-    ).toHaveAttribute('src', '/pieces/standard/bR.svg');
+    ).toHaveAttribute('src', '/pieces/carved/bR.webp');
 
     await userEvent.click(within(picker).getByRole('button', { name: 'Rook' }));
     expect(onMove).toHaveBeenCalledWith({ from: 'a2', to: 'a1', promotion: 'r' });

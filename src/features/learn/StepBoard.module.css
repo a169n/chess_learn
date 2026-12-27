@@ -25,7 +25,10 @@
   height: 36%;
   border-radius: 50%;
   color: #fff;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.45);
+  /* A white ring: the square under the mark has nearly the same colour. */
+  box-shadow:
+    0 0 0 1.5px #fff,
+    0 1px 4px rgb(0 0 0 / 0.45);
   /* A piece that slides there is on its square by then. */
   animation: pop 240ms ease-out 140ms backwards;
 }
@@ -33,15 +36,15 @@
 .mark > svg {
   width: 74%;
   height: 74%;
-  stroke-width: 3.5;
+  stroke-width: 4;
 }
 
 .correct {
-  background: #3f7d1c;
+  background: var(--sign-right);
 }
 
 .wrong {
-  background: #b3261e;
+  background: var(--sign-wrong);
 }
 
 /* The same as in LessonPlayer.module.css. */

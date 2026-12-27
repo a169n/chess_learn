@@ -31,6 +31,7 @@ describe('each control changes its setting', () => {
     ['Brown', { boardTheme: 'brown' }],
     ['Blue', { boardTheme: 'blue' }],
     ['Grey', { boardTheme: 'grey' }],
+    ['Standard', { pieceSet: 'standard' }],
     ['Kaneo', { pieceSet: 'kaneo' }],
     ['Classic', { pieceSet: 'classic' }],
   ] as const)('the choice %s', async (name, expected) => {
@@ -45,6 +46,7 @@ describe('each control changes its setting', () => {
     [t.board.legalMoves, { showLegalMoves: false }],
     [t.sound.on, { sound: false }],
     [t.moves.autoQueen, { autoQueen: true }],
+    [t.engine.hideBetter, { hideBetter: true }],
   ] as const)('the switch %s', async (name, expected) => {
     open();
     await userEvent.click(screen.getByRole('switch', { name }));

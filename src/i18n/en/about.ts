@@ -37,8 +37,8 @@ export const about = {
       text: 'It analyses positions, reviews games and plays as the computer. The site uses the lite single-threaded build of Stockfish.js, unchanged.',
     },
     pieces: {
-      title: 'Pieces: Kaneo by Kadagaden',
-      text: 'The Standard set is Kaneo with a softer outline and a king drawn for this site. The Kaneo set is unchanged, and Classic comes with the library react-chessboard. The wood of the board is our own drawing.',
+      title: 'Pieces: Carved, and Kaneo by Kadagaden',
+      text: 'The Carved set and the wood of the board are our own drawing. The Standard set is Kaneo with a softer outline and a king drawn for this site. The Kaneo set is unchanged, and Classic comes with the library react-chessboard.',
     },
     puzzles: {
       title: 'Puzzles: the Lichess puzzle database',

@@ -3,11 +3,13 @@ import { join } from 'node:path';
 import { expect, test, type FileChooser, type Page } from '@playwright/test';
 import {
   clickMove,
+  drag,
   fenOf,
   openPgnTab,
   recordedSites,
   square,
   switchLanguage,
+  tapMove,
   watch,
   withSettings,
 } from './helpers';
@@ -78,12 +80,23 @@ test('a pasted game is analysed, and its errors are explained', async ({ page, b
   await page.getByRole('button', { name: 'Next key moment' }).click();
   await expect(page.getByTestId('fen')).toHaveText(AFTER_ERROR);
   await expect(page.getByTestId('coach-label')).toHaveText('Blunder');
-  await expect(page.getByTestId('coach-text')).toContainText(
-    'White can now give checkmate in 1 move.',
+  await expect(page.getByTestId('coach-text')).toContainText(/checkmate in 1 move/);
+  await expect(page.getByTestId('coach-text')).not.toContainText('%');
+  // A rule to take away, and the lesson that goes with it.
+  await expect(page.getByTestId('coach-tip')).toContainText(/check/i);
+  await expect(page.getByTestId('coach-tip').getByRole('link')).toHaveAttribute(
+    'href',
+    '/chess_learn/en/learn/mating-patterns/',
   );
   // The badge stands on the square the move went to, and in the move list.
   await expect(square(page, 'f6').locator('[data-badge="blunder"]')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Move 3, Black: Nf6, Blunder' })).toBeVisible();
+  // At the last move the kings say how the game ended.
+  const crown = page.getByRole('img', { name: 'White wins' });
+  await expect(crown).toHaveCount(0);
+  await page.getByRole('button', { name: 'To the end' }).click();
+  await expect(square(page, 'e1').getByRole('img', { name: 'White wins' })).toBeVisible();
+  await expect(square(page, 'e8').getByRole('img', { name: 'Black is checkmated' })).toBeVisible();
   await fitsTheWindow(page);
   expect(problems).toEqual([]);
 });
@@ -99,20 +112,21 @@ test('the same in Russian', async ({ page, baseURL }) => {
 
   await page.getByRole('button', { name: 'Следующий ключевой момент' }).click();
   await expect(page.getByTestId('coach-label')).toHaveText('Зевок');
-  await expect(page.getByTestId('coach-text')).toContainText(
-    /Теперь белые могут поставить мат в.1.ход\.$/,
-  );
+  await expect(page.getByTestId('coach-text')).toContainText(/мат в.1.ход/);
   await fitsTheWindow(page);
   expect(problems).toEqual([]);
 });
 
-test('the better line, a move tried again, and the way through the game', async ({ page }) => {
+test('the better line, a move tried again, and the way through the game', async ({
+  page,
+  isMobile,
+}) => {
   await page.goto('./en/review/');
   await paste(page, SCHOLARS_MATE);
   await reportReady(page);
   await page.getByRole('button', { name: 'Next key moment' }).click();
 
-  await page.getByRole('button', { name: 'Show answer' }).click();
+  await page.getByRole('button', { name: 'Show the better line' }).click();
   await expect(coach(page)).toContainText('The better line');
   // The line plays by itself. Its moves are marked as they come, and the last one stays.
   const lineMoves = coach(page).getByTestId('coach-text').getByRole('button');
@@ -126,16 +140,15 @@ test('the better line, a move tried again, and the way through the game', async 
   await expect(page.getByTestId('fen')).toHaveText(BEFORE_ERROR);
   await page.getByRole('button', { name: 'Back to the game' }).click();
   await expect(page.getByTestId('fen')).toHaveText(AFTER_ERROR);
-  // Now that it has been seen, the better move is named.
-  await expect(page.getByTestId('coach-text')).toContainText('The better move was');
+  await expect(page.getByTestId('coach-text')).toContainText(/ [A-Z♕♗♘]?[a-h]?[1-8]?x?[a-h][1-8]/);
 
-  // A move that leaves f7 to its fate is no better than the one from the game.
-  await page.getByRole('button', { name: 'Try again' }).click();
-  await expect(page.getByTestId('fen')).toHaveText(BEFORE_ERROR);
-  await clickMove(page, 'a7', 'a6');
+  // The pieces can be taken as they stand: the move of the game goes back. A move that leaves
+  // f7 to its fate is no better than that one.
+  await (isMobile ? tapMove : clickMove)(page, 'a7', 'a6');
   await expect(coach(page)).toContainText('Not quite', { timeout: 30_000 });
   await page.getByRole('button', { name: 'Try again' }).click();
-  await clickMove(page, 'g7', 'g6');
+  await expect(page.getByTestId('fen')).toHaveText(BEFORE_ERROR);
+  await (isMobile ? tapMove : drag)(page, 'g7', 'g6');
   await expect(coach(page)).toContainText(/The best move!|Good move!/, { timeout: 30_000 });
 
   // The keys go through the game, and that ends the try.
@@ -149,7 +162,7 @@ test('the better line, a move tried again, and the way through the game', async 
   const graph = page.getByTestId('review-graph');
   const box = (await graph.boundingBox())!;
   await graph.click({ position: { x: box.width - 2, y: 20 } });
-  await expect(page.getByTestId('coach-text')).toHaveText('Checkmate: the game is over.');
+  await expect(page.getByTestId('coach-text')).toContainText(/checkmate/i);
 });
 
 test('a reload, the Back button and the language switch keep the game', async ({ page }) => {
@@ -195,20 +208,22 @@ test('nothing jumps while the game is clicked through, and the board stays in vi
       ),
     );
   await page.getByRole('tab', { name: 'Moves' }).click();
-  const before = await places();
+  // Before the first move the card of a laptop leaves the summary more room.
   await page.getByRole('button', { name: /^Move 1, White: e4/ }).click();
   await expect(page.getByTestId('coach-label')).toHaveText('Theory');
+  const before = await places();
+  await page.getByRole('button', { name: /^Move 1, Black: e5/ }).click();
   expect(await places()).toEqual(before);
   await expect(page.getByTestId('board')).toBeInViewport({ ratio: 0.99 });
   await page.getByRole('button', { name: 'Move 3, Black: Nf6, Blunder' }).click();
   await expect(page.getByTestId('coach-label')).toHaveText('Blunder');
   expect(await places()).toEqual(before);
   await expect(page.getByTestId('board')).toBeInViewport({ ratio: 0.99 });
-  await page.getByRole('button', { name: 'Show answer' }).click();
+  await page.getByRole('button', { name: 'Show the better line' }).click();
   await expect(coach(page)).toContainText('The better line');
   expect(await places()).toEqual(before);
   await page.getByRole('button', { name: 'Back to the game' }).click();
-  await page.getByRole('button', { name: 'Try again' }).click();
+  await page.getByRole('button', { name: 'Play another move' }).click();
   await expect(coach(page)).toContainText('Find a better move');
   expect(await places()).toEqual(before);
 });
@@ -497,6 +512,64 @@ test('on a phone every control can be hit with a finger', async ({ page, isMobil
   expect(await small()).toEqual([]);
   await page.getByRole('button', { name: 'Следующий ключевой момент' }).click();
   expect(await small()).toEqual([]);
-  await page.getByRole('button', { name: 'Показать ответ' }).click();
+  await page.getByRole('button', { name: 'Показать вариант' }).click();
   expect(await small()).toEqual([]);
+});
+
+/**
+ * Légal's mate: White lets the queen go with the fifth move. No other move of the position comes
+ * near it, so that every run of the engine finds it. (13. Rxd7 of Morphy at the opera is one of two
+ * good moves, and now and then the engine likes the other one better.)
+ */
+const LEGAL =
+  '[White "Legal"]\n[Black "Saint Brie"]\n\n1. e4 e5 2. Nf3 d6 3. Bc4 Bg4 4. Nc3 a6 5. Nxe5 Bxd1 6. Bxf7+ Ke7 7. Nd5# 1-0';
+
+test('a brilliant move is a stop of the review, with its own mark and its reason', async ({
+  page,
+}) => {
+  await withSettings(page, { reviewDepth: 'standard' });
+  await page.goto('./ru/review/');
+  await paste(page, LEGAL, 'Разобрать партию');
+  await reportReady(page);
+  const summary = page.locator('[role="tabpanel"][data-tab="summary"]');
+  await expect(summary.locator('tbody tr').first()).toHaveAttribute('data-label', 'superb');
+  await expect(page.getByTestId('review-story')).toContainText('бриллиантов');
+  await summary.getByText('Когда ход называют бриллиантовым?').click();
+  await expect(summary.getByText(/нарочно отдаёт фигуру/)).toBeVisible();
+
+  await page.getByRole('button', { name: 'Белых' }).click();
+  const next = page.getByRole('button', { name: 'Следующий ключевой момент' });
+  for (let stop = 0; stop < 12; stop++) {
+    await next.click();
+    if ((await page.getByTestId('coach-label').textContent()) === 'Блестящий ход') break;
+  }
+  await expect(page.getByTestId('coach-label')).toHaveText('Блестящий ход');
+  await expect(page.getByTestId('coach-text')).toContainText(/бриллиантовый ход/i);
+  await expect(page.getByTestId('coach-text')).toContainText(/ферз/i);
+  await expect(square(page, 'e5').locator('[data-shape="gem"]')).toBeVisible();
+  await fitsTheWindow(page);
+});
+
+test('the longest texts keep to the lines of the card on the narrowest phone', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, 'for the phone project');
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('./kk/review/');
+  await openPgnTab(page);
+  await page.getByRole('textbox', { name: /PGN/ }).fill(LONG_GAME);
+  await page
+    .locator('[data-view="start"]')
+    .getByRole('button', { name: 'Партияны талдау' })
+    .click();
+  await reportReady(page);
+  const graph = () =>
+    page.getByTestId('review-graph').evaluate((box) => box.getBoundingClientRect().top + scrollY);
+  await page.keyboard.press('ArrowRight');
+  const before = await graph();
+  for (let ply = 2; ply <= 41; ply++) {
+    await page.keyboard.press('ArrowRight');
+    expect(await graph(), (await page.getByTestId('coach-text').textContent()) ?? '').toBe(before);
+  }
 });

@@ -2,6 +2,12 @@
   width: 100%;
 }
 
+/* At an error the pieces of that side can be taken: the move of the game goes back. */
+.board[data-retake='w'] :global([data-square]:has([data-piece^='w'])),
+.board[data-retake='b'] :global([data-square]:has([data-piece^='b'])) {
+  cursor: grab;
+}
+
 /*
  * What the panel holds. The order in the page is that of a phone, where the panel follows
  * under the board: the buttons that step through the game are right under it, then the word

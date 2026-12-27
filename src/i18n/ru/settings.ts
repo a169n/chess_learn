@@ -21,7 +21,7 @@ export const settings: typeof en = {
     theme: 'Цвет доски',
     themes: { wood: 'Дерево', green: 'Зелёный', brown: 'Коричневый', blue: 'Синий', grey: 'Серый' },
     pieces: 'Фигуры',
-    pieceSets: { standard: 'Обычные', kaneo: 'Kaneo', classic: 'Классика' },
+    pieceSets: { carved: 'Резные', standard: 'Обычные', kaneo: 'Kaneo', classic: 'Классика' },
     coordinates: 'Буквы и\u00A0цифры на доске',
     legalMoves: 'Показывать возможные ходы',
     animation: 'Движение фигур',
@@ -50,6 +50,8 @@ export const settings: typeof en = {
     depth: 'Глубина разбора',
     depths: { fast: 'Быстро', standard: 'Обычно', deep: 'Глубоко' },
     depthHint: 'Глубокий разбор находит больше, но идёт дольше.',
+    hideBetter: 'Скрывать лучший ход у\u00A0моих ошибок',
+    hideBetterHint: 'Сначала вы ищете его сами, а\u00A0ответ видите, когда попросите.',
     lines: 'Число вариантов при анализе',
   },
   data: {

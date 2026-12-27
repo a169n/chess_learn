@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, test } from 'vitest';
-import { deedsOf } from './deeds';
+import { applyMove } from '@/chess';
+import { comesLater, deedsOf, laterDeed, playedDeeds } from './deeds';
 import { playLine } from './lines';
 import type { Deed } from './types';
 
@@ -203,6 +204,34 @@ describe('what the best move does', () => {
 });
 
 describe('what comes first', () => {
+  test('a new queen, also as the better move, and not a pawn it attacks', () => {
+    const fen = '3R4/P1p5/2p1b1k1/P5p1/2PP4/2K4p/1B3r1b/8 w - - 0 56';
+    expect(deeds(fen, 'a8=Q Rxb2 Qxc6 Kf5', 'Ba1 Rf1 a8=Q Rxa1')).toEqual([
+      { kind: 'promotes', piece: 'q' },
+    ]);
+  });
+
+  test('a piece that is won, before a queen that was attacked by it', () => {
+    const fen = '3qk3/8/1B6/8/8/8/8/4K3 b - - 0 1';
+    expect(playedDeeds(fen, playLine(fen, ['Qxb6', 'Kd2', 'Ke7'], 12))[0]).toEqual({
+      ...{ kind: 'takes', piece: 'b', square: 'b6', isWon: true },
+    });
+  });
+
+  test('a rook that was given for a knight is taken, but not won for nothing', () => {
+    const opera = '3rkb1r/p2nqppp/5n2/1B2p1B1/4P3/1Q6/PPP2PPP/2KR3R w k - 3 13';
+    const given = playLine(opera, ['Rxd7'], 1)[0];
+    const line = playLine(given.fen, ['Rxd7', 'Rd1', 'Qe6', 'Bxd7+'], 12);
+    const taken = { kind: 'takes', piece: 'r', square: 'd7' };
+    expect(playedDeeds(given.fen, line, given)).toContainEqual(taken);
+  });
+
+  test('a queen that was put where a rook stood is won, and not only taken back', () => {
+    const before = playLine('4k3/8/8/6q1/8/4R3/8/2Q1K3 b - - 0 1', ['Qxe3+'], 1)[0];
+    const [first] = playedDeeds(before.fen, playLine(before.fen, ['Qxe3+', 'Kf7'], 12), before);
+    expect(first).toEqual({ kind: 'takes', piece: 'q', square: 'e3', isWon: true });
+  });
+
   const first = (fen: string, best: string, played: string) => deeds(fen, best, played)[0];
 
   test('a queen that is taken, before the pawn that is defended by it', () => {
@@ -212,7 +241,7 @@ describe('what comes first', () => {
         'Nxb6 bxc1=Q+ Qxc1 Nd3+ Ke2 Nxc1+ Rxc1',
         'Rb1 Nd3+ Kd1 Qb3+ Kd2 Qxc4',
       ),
-    ).toEqual({ kind: 'takes', piece: 'q', square: 'b6' });
+    ).toEqual({ kind: 'takes', piece: 'q', square: 'b6', isWon: true });
   });
 
   test('a trade of queens, before a pawn that is saved', () => {
@@ -282,6 +311,15 @@ describe('what comes first', () => {
 });
 
 describe('what is not said', () => {
+  test('that a pawn is on its way, where it is taken or has taken something', () => {
+    const kinds = (fen: string, line: string) =>
+      playedDeeds(fen, playLine(fen, line.split(' '), 12)).map(({ kind }) => kind);
+    const free = '6k1/8/4P3/8/8/8/8/4K3 w - - 0 40';
+    expect(kinds(free, 'e7 Kf7')).toContain('pushes-passed');
+    expect(kinds('3b2k1/8/4P3/8/8/8/8/4K3 w - - 0 40', 'e7 Bxe7')).not.toContain('pushes-passed');
+    expect(kinds('6k1/3n4/4P3/8/8/8/8/4K3 w - - 0 40', 'exd7 Kf7')).not.toContain('pushes-passed');
+  });
+
   test('that a passed pawn is stopped by a piece that it takes', () => {
     const fen = '3rkb2/1p6/n1p1p2r/4p2P/Ppp1P1pR/3qQ1P1/3N1P2/2RK4 w - - 4 34';
     const line = 'c3 Qxd3 Rxd3 Rc2 Nc5 Kc1';
@@ -341,5 +379,68 @@ describe('what is not said', () => {
   test('that the best move does not allow a move to the square it goes to itself', () => {
     const fen = '2kr2nr/1pqb1ppp/3b4/2pp4/3P3P/2P2N2/PP3PP1/RNBR1QK1 b - - 2 14';
     expect(deeds(fen, 'c4 a4 Bg4 Na3', 'Ne7 c4 cxd4 Rxd4')).toEqual([]);
+  });
+});
+
+describe('what a played move does', () => {
+  const done = (fen: string, moves: string) =>
+    playedDeeds(fen, playLine(fen, moves.split(' '), 12)).map((deed) => deed.kind);
+
+  test('the same deeds as those of a better move, and a few of quiet moves', () => {
+    expect(done(START, 'Nf3 d5 d4 Nf6')[0]).toBe('develops');
+    // A window for the king.
+    const castled = '3r2k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1';
+    expect(done(castled, 'h3 h6 Rxd8+')).toContain('gives-air');
+    // It is shut in no more than before.
+    expect(done('3r2k1/5ppp/8/8/8/7P/5PP1/3R2K1 w - - 0 1', 'g3 h6')).not.toContain('gives-air');
+    const between = 'r4rk1/pp3ppp/8/8/8/8/1P4PP/R2N1RK1 w - - 0 1';
+    expect(done(between, 'Ne3 Rfe8')).toContain('connects-rooks');
+  });
+
+  test('a defender for a piece that had none, and pressure on one that is defended', () => {
+    const fen = '4k3/8/8/2p5/3p4/8/8/R3K1N1 w - - 0 1';
+    expect(playedDeeds(fen, playLine(fen, ['Nf3', 'Kd7'], 2))).toContainEqual({
+      ...{ kind: 'presses', piece: 'p', square: 'd4' },
+    });
+    const alone = '4k3/8/8/8/4P3/8/8/4K1N1 w - - 0 1';
+    const guards = { kind: 'guards', piece: 'p', square: 'e4' };
+    expect(playedDeeds(alone, playLine(alone, ['Kd1', 'Ke7'], 2))).not.toContainEqual(guards);
+    expect(playedDeeds(alone, playLine(alone, ['Kf2', 'Ke7'], 2))).not.toContainEqual(guards);
+  });
+
+  test('a pawn that becomes a queen', () => {
+    expect(done('8/P7/8/8/8/8/6k1/4K3 w - - 0 1', 'a8=Q+ Kg3')[0]).toBe('promotes');
+  });
+});
+
+describe('what a line does later on', () => {
+  const line = (moves: string) => playLine(START, moves.split(' '), 12);
+  const best = line('e4 e5 Nf3 Nc6 Bb5');
+
+  test('with its second move, or with its third', () => {
+    const attack = { kind: 'attacks', targets: [{ piece: 'p', square: 'e5' }] };
+    // There is a pawn on e5 only once the opponent has put it there.
+    expect(laterDeed(best)).toEqual({ san: 'Nf3', deed: attack, isSoon: true, reply: 'e5' });
+    const third = { san: 'Bc4', deed: { kind: 'develops' }, isSoon: false, reply: null };
+    expect(laterDeed(line('e4 e5 a4 Nc6 Bc4'))).toEqual(third);
+  });
+
+  test('but not what happens in the game as well', () => {
+    const instead = line('d3 e5 Nf3 Nc6');
+    expect(laterDeed(best, { instead })).not.toMatchObject({ san: 'Nf3' });
+    expect(laterDeed(line('a3 e5'))).toBeNull();
+  });
+
+  test('and only what can be imagined: one answer of the opponent, not two', () => {
+    // With the third move f3 attacks a bishop that has not come to g4 yet.
+    expect(laterDeed(line('h3 d6 h4 Bg4 f3'))).toBeNull();
+    expect(laterDeed(line('e4 e5 a4 Nc6 Bc4'), { isPlayed: true })).toBeNull();
+  });
+
+  test('of the move that was played it is said that it came too early', () => {
+    const played = applyMove(START, 'Nf3')!;
+    expect(comesLater(line('e4 e6 Nf3'), played)).toBe(true);
+    expect(comesLater(line('e4 e6 Nc3'), played)).toBe(false);
+    expect(laterDeed(line('e4 e6 Nf3'), { instead: [played] })).toBeNull();
   });
 });

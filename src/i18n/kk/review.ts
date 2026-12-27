@@ -78,8 +78,8 @@ export const review: typeof en = {
     openInAnalysis: 'Талдау тақтасында ашу',
     tabs: { summary: 'Қорытынды', moves: 'Жүрістер' },
     side: { w: 'Ақтар', b: 'Қаралар' },
-    // The buttons behind it have no room for «Ақтардың», «Қаралардың».
-    whoseMistakes: 'Кімнің қатесін көрсету',
+    // Read with the buttons behind it, which have no room for «Ақтардың», «Қаралардың».
+    whoseMoments: 'Маңызды сәттер',
     whose: { w: 'Ақтар', b: 'Қаралар', both: 'Екеуі' },
     accuracy: 'Дәлдік',
     result: 'Нәтиже',
@@ -88,6 +88,14 @@ export const review: typeof en = {
     engine: 'Бағдарлама',
     engineDepth: (depth) => `Тереңдігі: ${depth}`,
     counts: 'Жүрістердің бағасы',
+    whatNext: 'Енді не істеу керек',
+    lesson: (title) => `Сабақ: ${title}`,
+    puzzles: (theme) => `Есептер: ${theme}`,
+    brilliant: {
+      question: 'Қандай жүріс бриллиант деп аталады?',
+      answer:
+        'Тамаша жүріс, яғни бриллиант жүріс (!!), бір тасты әдейі береді, сонда да ең жақсы жүріс болып қалады әрі позицияңызды нашарлатпайды. Онсыз да жеңіп тұрған партияда ол есепке алынбайды, айырбас та солай. Мұндай жүріс сирек кездеседі: көп партияда ол мүлде жоқ.',
+    },
   },
 
   graph: {
@@ -99,20 +107,36 @@ export const review: typeof en = {
   coach: {
     name: 'Осы жүріс туралы',
     start: 'Партияның басы',
-    moments: (n, whose) => {
-      if (n === 0) {
+    moments: (errors, strong, superb, whose) => {
+      const good = strong + superb;
+      const goodMoves = [
+        ...(strong > 0 ? [`${strong}\u00A0күшті жүріс`] : []),
+        ...(superb > 0 ? [`${superb}\u00A0бриллиант жүріс`] : []),
+      ];
+      if (errors === 0) {
         const none = {
           you: 'Сіз қате жіберген жоқсыз.',
+          opponent: 'Қарсылас қате жіберген жоқ.',
           w: 'Ақтар қате жіберген жоқ.',
           b: 'Қаралар қате жіберген жоқ.',
           both: 'Бұл партияда қате табылмады.',
         }[whose];
-        return `${none} Жүрістерді ретімен қарап, қайсысы жақсы болғанын көріңіз.`;
+        return `${none} ${good === 0 ? 'Жүрістерді ретімен қарап, қайсысы жақсы болғанын көріңіз.' : `Оның есесіне ${goodMoves.join(' және ')} бар: соны қараңыз.`}`;
       }
-      const side = { you: 'Сізде', w: 'Ақтарда', b: 'Қараларда', both: 'Бұл партияда' }[whose];
-      return `${side} қарап шығатын ${n}\u00A0маңызды сәт бар. ${n === 1 ? 'Соған' : 'Біріншісіне'} өтіңіз немесе жүрістерді ретімен қараңыз.`;
+      const side = {
+        you: 'Сізде',
+        opponent: 'Қарсыласта',
+        w: 'Ақтарда',
+        b: 'Қараларда',
+        both: 'Бұл партияда',
+      }[whose];
+      const each = [`${errors}\u00A0қате`, ...goodMoves];
+      const kinds = good === 0 ? '' : `: ${each.slice(0, -1).join(', ')} және ${each.at(-1)}`;
+      return `${side} қарап шығатын ${errors + good}\u00A0маңызды сәт бар${kinds}. ${errors + good === 1 ? 'Соған' : 'Біріншісіне'} өтіңіз немесе жүрістерді ретімен қараңыз.`;
     },
+    remember: 'Есте сақтаңыз:',
     showLine: 'Нұсқаны көрсету',
+    tryOther: 'Басқаша жүру',
     tryAgain: 'Қайталап көру',
     next: 'Келесі маңызды сәт',
     firstAgain: 'Бірінші маңызды сәтке оралу',
@@ -121,8 +145,8 @@ export const review: typeof en = {
     replay: 'Қайта көрсету',
     back: 'Партияға оралу',
     tryTitle: 'Бұдан жақсы жүріс табыңыз',
-    tryText: (color, played) =>
-      `${color === 'w' ? 'Ақтар' : 'Қаралар'} жүреді. Партияда ${played} жүрісі жасалған. Тақтада бұдан жақсы жүріс жасаңыз.`,
+    tryText: (who, played) =>
+      `${{ w: 'Ақтар жүреді', b: 'Қаралар жүреді', you: 'Сіз жүресіз', opponent: 'Қарсылас жүреді' }[who]}. Партияда ${played} жүрісі жасалған. Тақтада бұдан жақсы жүріс жасаңыз.`,
     checking: (san) => `${san} жүрісін тексеріп жатырмыз…`,
     showAnswer: 'Жауабын көрсету',
     verdict: { best: 'Үздік жүріс!', good: 'Жақсы жүріс!', wrong: 'Әзірге дұрыс емес' },

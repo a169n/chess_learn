@@ -1,6 +1,6 @@
 // A move as it is written for the reader, in the notation of the settings: Latin letters
 // (Nf3), Russian letters (Кf3) or figurines. A figurine is the picture of the piece from
-// the piece set of the settings, so that it looks the same in every browser; the
+// the piece set of the settings (or the one that stands for it in text, `figurineSet`), so that it looks the same in every browser; the
 // figurine character (♘) is behind it for screen readers and for whoever copies the text.
 import type { ReactNode } from 'react';
 import { formatSan, type NotationStyle } from '@/chess';
@@ -8,7 +8,7 @@ import type { Lang } from '@/i18n/config';
 import { useI18n } from '@/i18n/react';
 import { useSettings } from '@/storage';
 import styles from './MoveText.module.css';
-import { PieceIcon, type PieceCode } from './pieces';
+import { figurineSet, PieceIcon, type PieceCode } from './pieces';
 
 // The characters `formatSan` writes for the pieces, and the piece each one stands for.
 // They are White's pieces for both sides, as in printed figurine notation; the dark
@@ -48,7 +48,7 @@ export function MoveText({ san }: MoveTextProps) {
     return (
       <span className={styles.figurine} key={index}>
         <span className="visually-hidden">{part}</span>
-        <PieceIcon piece={piece} set={pieceSet} />
+        <PieceIcon piece={piece} set={figurineSet(pieceSet)} />
       </span>
     );
   });

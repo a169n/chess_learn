@@ -15,7 +15,6 @@ import { analysis } from './analysis';
 import { board } from './board';
 import { brand } from './brand';
 import { common } from './common';
-import { explain } from './explain';
 import { games } from './games';
 import { home } from './home';
 import { learn } from './learn';
@@ -37,7 +36,6 @@ export const ru: typeof en = {
   puzzles,
   learn,
   about,
-  explain,
   games,
   skip,
 };

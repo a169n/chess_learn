@@ -1,5 +1,5 @@
 // The chess core: rules, piece movement for drills, game tree, notation, PGN, material,
-// review labels, openings and puzzle themes.
+// endings, review labels, openings and puzzle themes.
 // It does not touch the DOM. Other modules import from '@/chess', not from the files here.
 
 export type { Color, MoveInput, MoveResult, PieceSymbol, Square } from './types';
@@ -31,6 +31,9 @@ export { parseGame, splitPgn, splitPgnInSteps } from './pgn';
 export type { ParsedGame } from './pgn';
 
 export { PIECE_VALUE, materialBalance } from './material';
+
+export { endingAt, endingInTags, endingOnBoard } from './ending';
+export type { Ending, LossReason } from './ending';
 
 export { LABELS } from './labels';
 export type { Label } from './labels';

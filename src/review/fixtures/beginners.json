@@ -1,0 +1,298 @@
+{
+  "moves": "Nf3 Nc6 h4 Rb8 e3 Nd4 Rg1 Nf5 Na3 Ngh6 Bb5 f6 Ba6 bxa6 d3 Bb7 Bd2 e5 d4 Qe7 d5 Bxd5 c4 Be4 Rc1 Rxb2 Rc2 Nxe3 Rxb2 Bxf3 gxf3 Ng2+ Rxg2 e4 Qe2 a5 Rc2 Kd8 Qf1 Nf5 Bxa5 exf3+ Kd2 Qe3+ fxe3 Ne7 e4 h5 Bxc7+ Kxc7 Nb5+ Kc8 Nxa7+ Kc7 Rxg7 Kb7 Qxf3 Ka6 Qxf6+ Kxa7 Rxe7 Kb8 Qxh8 Kb7 Qxf8 Ka6 Rxd7 Kb6 Kd1 Ka5 Qc5+ Ka6 Qb5#",
+  "evals": [
+    [
+      ["35", "e2e4 e7e6 b1c3 d7d5 d2d4 d5e4 c3e4 g8f6 e4f6 d8f6"],
+      ["30", "g1f3"]
+    ],
+    [
+      ["32", "g8f6 d2d4 e7e6 c2c4 d7d5 b1c3 c7c6 e2e3 f8e7 f1d3 d5c4 d3c4"],
+      ["33", "d7d5"]
+    ],
+    [
+      ["47", "d2d4 d7d5 c2c4 c8g4 c4d5 g4f3 g2f3 d8d5 e2e3 e7e5 b1c3 f8b4"],
+      ["35", "e2e4"]
+    ],
+    [
+      ["-14", "e7e5 d2d4 e5d4 f3d4 g8f6 b1c3 f8b4 d4c6 b7c6 a2a3 b4c3 b2c3"],
+      ["20", "d7d5"]
+    ],
+    [
+      ["53", "d2d4 d7d5 c2c4 e7e6 e2e3 g8f6 a2a3 f8e7 b2b4 b7b6 f1d3"],
+      ["24", "e2e4"]
+    ],
+    [
+      ["21", "e7e5 c2c4 g8f6 b1c3 f8e7 d2d4 e5d4 e3d4 d7d5 c1f4 e8g8 f1e2"],
+      ["35", "d7d5"]
+    ],
+    [
+      ["684", "e3d4 g7g6 h4h5 d7d6 d4d5 f8g7 d2d4 c7c6 f1e2 c6d5 h5h6 g7f8"],
+      ["669", "f3d4"]
+    ],
+    [
+      ["17", "d4f3 d1f3 e7e5 f3g3 d7d6 d2d4 g8f6 d4e5 d6e5 b1c3 f8e7 e3e4"],
+      ["68", "d4c6"]
+    ],
+    [
+      ["155", "e3e4 f5h6 g2g4 d7d5 g4g5 d5e4 g5h6 e4f3 h6g7 f8g7 g1g7 d8d4"],
+      ["143", "g2g4"]
+    ],
+    [
+      ["50", "e7e5 f3e5 f5h4 g1h1 d8g5 g2g3 g5e5 d2d4 e5e7 h1h4 g7g5 h4h5"],
+      ["57", "e7e6"]
+    ],
+    [
+      ["194", "e3e4 f5d6 e4e5 d6e4 d2d3 e4c5 d3d4 c5e4 g2g4 d7d5 f3g5 e4g5"],
+      ["150", "g2g4"]
+    ],
+    [
+      ["-49", "c7c6 b5e2 d7d5 c2c4 e7e5 c4d5"],
+      ["-28", "e7e5"]
+    ],
+    [
+      ["60", "e3e4 f5d6 d2d4 d6b5 a3b5 a7a6 c1h6 a6b5 h6f4 d7d6 d4d5 e7e5"],
+      ["31", "g2g4"]
+    ],
+    [
+      ["-567", "b7a6 g2g4 f5d6 g4g5 h6f7 b2b3 d6f5 c1b2 d7d5 d1e2 g7g6 e1c1"],
+      ["-212", "f5e3"]
+    ],
+    [
+      ["-560", "g2g4 f5d6 b2b3 h6f7 g4g5 e7e5 c1b2 b8b6 d2d4 e5e4 f3d2 f6g5"],
+      ["-613", "e3e4"]
+    ],
+    [
+      ["-654", "d7d5 e3e4 d5e4 d3e4 d8d1 e1d1 f5d6 c1h6 g7h6 e4e5 d6e4 d1e1"],
+      ["-646", "h6g4"]
+    ],
+    [
+      ["-484", "e3e4 f5d6 c1h6 g7h6 f3d2 f8g7 d1h5 d6f7 a3c4"],
+      ["-609", "h4h5"]
+    ],
+    [
+      ["-597", "b7f3 g2f3 h6f7 f3f4 e7e6 a3c4 d7d5 c4a5 d8d7"],
+      ["-559", "f5d6"]
+    ],
+    [
+      ["-547", "e3e4 f5e7 g2g4 h6f7 g4g5 d7d5 d1e2 d8d7 e1c1 b7c6 g5f6 g7f6"],
+      ["-640", "d1e2"]
+    ],
+    [
+      ["-756", "e5e4 g2g4 e4f3 g4f5 b7e4 d4d5 h6f5 d2a5 g7g6 c2c4 f8b4 e1f1"],
+      ["-667", "h6f7"]
+    ],
+    [
+      ["-620", "d4e5 b7f3 e5f6 f3d1 f6e7 f8e7 a1d1 f5h4 d2a5"],
+      ["-681", "g2g4"]
+    ],
+    [
+      ["-790", "b7d5 d2a5 c7c6 c2c4 d5e6 g2g4 f5d6 c4c5"],
+      ["-736", "e5e4"]
+    ],
+    [
+      ["-720", "g2g4 d5f3 d1f3 f5h4 f3h1 g7g5 d2a5 e7e6 a5c7 b8c8 h1b7 h4f3"],
+      ["-776", "d1e2"]
+    ],
+    [
+      ["-797", "d5c6 g2g4 f5d6 g4g5 h6f7 d2a5 d6e4 a1c1 g7g6 a5c7 b8c8 f3d2"],
+      ["-791", "d5a8"]
+    ],
+    [
+      ["-745", "g2g4 e4f3 d1f3 f5h4 f3h1 g7g5 d2a5 e5e4 e1c1 h4f3 a5c7"],
+      ["-809", "d2a5"]
+    ],
+    [
+      ["-782", "e7e6 d2a5 h6f7 c4c5 h7h5 g1h1 e4c6 a5c7 b8c8 c7a5 f8e7 f3d2"],
+      ["-781", "h6f7"]
+    ],
+    [
+      ["-660", "c4c5 e7e6 d2a5 b2a2 g2g4 f5e7 g4g5 h6f7 f3d2"],
+      ["-702", "g2g4"]
+    ],
+    [
+      ["-828", "e7a3 c2b2 a3b2 d1b3 b2b3 a2b3 f8e7 f3h2 e8f7 e1e2 h8b8 g2g4"],
+      ["-792", "e4c2"]
+    ],
+    [
+      ["-724", "f2e3 e7a3 c2b2 a3b2 d1b3 b2b3 a2b3 h6f7 e1e2 f8e7 g1a1 f7d8"],
+      ["-739", "d2e3"]
+    ],
+    [
+      ["-975", "e3d1 b2b8 e8f7 a3b1 d1b2 b8b2 e7e6 d2h6 e6c4 f3e5 f6e5 h6d2"],
+      ["-189", "e3g2"]
+    ],
+    [
+      ["32", "d1f3 e3f5 d2h6 f5h6 b2b8 e8f7 e1e2 e7e6 g1d1 h6f5 f3d3 f5d4"],
+      ["32", "b2b8"]
+    ],
+    [
+      ["-736", "e3d1 b2b8 e8f7 d2h6 g7h6 a3c2 d1c3 a2a3 h6h5 c2e3 e7c5 b8b7"],
+      ["38", "e7a3"]
+    ],
+    [
+      ["432", "g1g2 h6f5 a3c2 f5h4 g2g4 g7g5 c2e3 e7e6"],
+      ["34", "e1f1"]
+    ],
+    [
+      ["458", "h6f5 a3c2 e7e6 c2e3 f5h4 b2b8 e8f7 g2h2 g7g5 e1f1 h7h5 d2a5"],
+      ["549", "e5e4"]
+    ],
+    [
+      ["538", "f3e4 e7e4 d1e2 e4e2 e1e2 h6f5 b2b8 e8f7 a3c2 f5h4 g2g3 h4g6"],
+      ["520", "b2b8"]
+    ],
+    [
+      ["502", "e7a3 e2e4 a3e7 d2h6 g7h6 b2b8 e8f7 e1f1 e7e5 g2g4 h6h5 e4e5"],
+      ["533", "e4f3"]
+    ],
+    [
+      ["579", "d2h6 f6f5 b2b8 e8f7 b8f8 f7f8 h6g7 f8e8 g2g3 e7a3 g7h8 a3c1"],
+      ["571", "e2e4"]
+    ],
+    [
+      ["283", "e4f3 e2e7 f8e7 g2g7 h6f5 g7g4 e7a3 c2c3 a3e7 c3f3 h7h5 g4f4"],
+      ["336", "e7a3"]
+    ],
+    [
+      ["581", "c2b2 d8e8 e2e4 h6f5 g2g4 e7e4 g4e4 e8f7 b2b8 f8a3 b8h8"],
+      ["540", "c4c5"]
+    ],
+    [
+      ["-275", "e4f3 e1d1 e7e4 g2g3 f8a3 f1e1 h6g4 e1e4 g4f2 d1e1 f2e4 g3g7"],
+      ["-118", "e7a3"]
+    ],
+    [
+      ["109", "f1e2 f5h4 g2g3 e7a3 e2e4 a3e7 e1f1 e7e4 f3e4"],
+      ["22", "c2b2"]
+    ],
+    [
+      ["-509", "e4f3 e1d1 e7a3 a5c3 f3g2 f1g2 c7c6 g2g4 a3c5 h4h5 d8c8 c2d2"],
+      ["-483", "e7a3"]
+    ],
+    [
+      ["-550", "e1d1 e7a3 a5c3 f3g2 f1g2 c7c6 g2g4 a3c5 c2b2 f8d6 c3b4 c5e5"],
+      ["-640", "e1d2"]
+    ],
+    [
+      ["-658", "e7a3 a5c3 f3g2 f1g2 c7c6 g2e4 a3c5 d2d1 f8d6 c2e2 h7h5 d1e1"],
+      ["-619", "e7d6"]
+    ],
+    [
+      ["783", "f2e3 f3g2 f1g2 f8a3 g2a8 d8e7 a8e4 e7f7 e4d5 f7g6 h4h5 g6g5"],
+      ["-616", "d2d1"]
+    ],
+    [
+      ["778", "f3g2 f1g2 f8a3 g2a8 d8e7 a8e4 e7d8 e4f5 d8c8 f5d5 c7c6 d5f5"],
+      ["1071", "f5e3"]
+    ],
+    [
+      ["1278", "f1f3 e7c6 a5c3 f8a3 g2g7 h8e8 d2d1 a3e7 f3f5 c6e5 c3e5 f6e5"],
+      ["1082", "g2g4"]
+    ],
+    [
+      ["628", "f3g2 f1g2 e7c6 a5c3 c6b4 a3b5 a7a6"],
+      ["849", "e7c6"]
+    ],
+    [
+      ["1174", "f1f3 e7c6 a5c3 f8a3 c3f6 d8c8 f6g7 a3b4 d2d1 h8e8 e4e5 c8b8"],
+      ["950", "a5c7"]
+    ],
+    [
+      ["947", "d8c7 a3b5 c7d8 f1f3 e7c6 d2d1 c6e5 f3e3 e5g4 e3g3 a7a6 g3c7"],
+      ["1107", "d8c8"]
+    ],
+    [
+      ["974", "a3b5 c7d8 f1f3 e7c6 d2d1 h8h6 f3f2 g7g5 b5a7 c6a7 f2a7 g5g4"],
+      ["974", "f1f3"]
+    ],
+    [
+      ["973", "c7d8 f1f3 e7c6 d2d1 h8h6 f3e3 g7g5 b5a7 c6e5"],
+      ["1014", "c7c8"]
+    ],
+    [
+      ["1102", "f1f3 e7c6 f3g3 c6e5 c4c5 g7g6 d2d1 a7a6 b5c3 g6g5 c3d5 g5h4"],
+      ["1009", "b5d6"]
+    ],
+    [
+      ["996", "c8b8 f1f3 b8a7 f3a3 a7b8 c2b2 b8c7 a3a7 c7d6 d2d1 d6e6 g2d2"],
+      ["1020", "c8b7"]
+    ],
+    [
+      ["1144", "f1f3 e7c6 a7c6 d7c6 c4c5 g7g6 g2g6 f8e7"],
+      ["1024", "a7b5"]
+    ],
+    [
+      ["698", "f8g7 a7b5 c7d8 d2d1 g7h6 f1f3 h8g8 c2g2 g8g2 f3g2 h6f8 e4e5"],
+      ["763", "e7c6"]
+    ],
+    [
+      ["1258", "f1f3 f8g7 c2b2 b7c7 f3g3 d7d6 g3g7 h8e8 g7f6 e7c6 a7c6 c7c6"],
+      ["1249", "c2b2"]
+    ],
+    [
+      ["1461", "f8g7 c2b2 b7c7 f3g3 d7d6 g3g7 h8e8 g7f6 e7g6 f6g6 e8d8 g6f7"],
+      ["1590", "b7c7"]
+    ],
+    [
+      ["m5", "f3a3 a6b6 c2b2 b6c7 a3c5 c7d8 b2b8 e7c8 c5c8"],
+      ["1490", "c2b2"]
+    ],
+    [
+      ["1767", "d7d6 f6d6 a6a7 d6d7 a7a8 d7e8 a8a7 g7e7 f8e7 e8e7 a7a8 e7a3"],
+      ["1768", "e7c6"]
+    ],
+    [
+      ["m7", "c2b2 h8h6 f6h6 e7g6 g7d7 a7a8 d7d8 a8a7 h6e3 f8c5 e3c5 a7a6"],
+      ["1296", "g7e7"]
+    ],
+    [
+      ["1261", "f8e7 f6e7 h8h6 e7d7 a7a8 d7a4 a8b7 c4c5 h6a6 c5c6 b7b6 a4d4"],
+      ["1786", "f8h6"]
+    ],
+    [
+      ["m2", "f6b6 b8c8 e7e8"],
+      ["m3", "c2b2"]
+    ],
+    [
+      ["m5", "b8b7 h8f8 b7c7 f8f5 c7c6 f5d7 c6c5 d7a7 c5b4 e7b7"],
+      ["m5", "b8c7"]
+    ],
+    [
+      ["m4", "c2b2 b7c6 h8f8 c6c5 e7d7 c5c4 f8c8"],
+      ["m5", "h8f8"]
+    ],
+    [
+      ["m4", "b7c7 f8f5 c7b6 f5b5 b6a7 b5d7 a7a8 d7b7"],
+      ["m3", "b7b6"]
+    ],
+    [
+      ["m2", "f8b8 a6a5 b8b5"],
+      ["m3", "e7d7"]
+    ],
+    [
+      ["m2", "a6a5 f8c5 a5a4 d7a7"],
+      ["m2", "a6b6"]
+    ],
+    [
+      ["m2", "f8d6 b6a5 d7a7"],
+      ["m2", "f8a3"]
+    ],
+    [
+      ["m2", "b6a5 f8c5 a5a6 c5b5"],
+      ["m2", "b6a6"]
+    ],
+    [
+      ["m2", "f8d6 a5a4 d7a7"],
+      ["m2", "c2b2"]
+    ],
+    [
+      ["m1", "a5a6 c5b5"],
+      ["m1", "a5a4"]
+    ],
+    [
+      ["m1", "d7a7"],
+      ["m1", "c5b5"]
+    ],
+    []
+  ]
+}

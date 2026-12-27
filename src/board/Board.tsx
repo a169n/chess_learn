@@ -43,6 +43,7 @@ import {
   positionStatus,
   validateFen,
   type Color,
+  type Ending,
   type Label,
   type PieceSymbol,
   type Square,
@@ -51,6 +52,7 @@ import { useI18n } from '@/i18n/react';
 import { cx } from '@/lib/cx';
 import { ANIMATION_MS, useSettings } from '@/storage';
 import styles from './Board.module.css';
+import { EndMark } from './EndMark';
 import { LabelBadge } from './LabelBadge';
 import { boardPieces, PieceIcon, type PieceCode } from './pieces';
 import { PromotionPicker, type PromotionPiece } from './PromotionPicker';
@@ -116,6 +118,11 @@ export interface BoardProps {
   squareTones?: Partial<Record<Square, SquareTone>>;
   /** Review labels, each drawn as a badge in the top right corner of its square. */
   badges?: Partial<Record<Square, Label>>;
+  /**
+   * The game is over at this position: a mark at the upper right corner of each king's square
+   * says who has won and why (`endingAt` of '@/chess' knows).
+   */
+  ending?: Ending | null;
   /** Anything else to draw on a square, under the piece: a star to collect, a number. */
   markers?: Partial<Record<Square, ReactNode>>;
   /**
@@ -124,6 +131,12 @@ export interface BoardProps {
    * that is dragged and let go over its own square was clicked: a hand often slips.
    */
   onSquareClick?: (square: Square) => void;
+  /**
+   * A finger has tapped a square (it did not scroll the page). It is called before the board looks
+   * at what may be moved there, so that a position set with `flushSync` takes the same tap. The
+   * browser makes no `click` of a tap on the board.
+   */
+  onTap?: (square: Square) => void;
   /** Whether the learner can mark squares and draw arrows with the right mouse button. Default true. */
   userDrawing?: boolean;
   /**
@@ -332,8 +345,10 @@ export function Board({
   arrows,
   squareTones,
   badges,
+  ending = null,
   markers,
   onSquareClick,
+  onTap,
   userDrawing = true,
   promotion: promotions = 'setting',
 }: BoardProps) {
@@ -905,7 +920,12 @@ export function Board({
       finger?.identifier === began.finger &&
       Math.hypot(finger.clientX - began.x, finger.clientY - began.y) <= TAP_SLOP &&
       stoodStill(event.currentTarget, began);
-    if (isTap) return;
+    if (isTap) {
+      const { target } = event;
+      const square = target instanceof Element && target.closest<HTMLElement>('[data-square]');
+      if (square) onTap?.(square.dataset.square as Square);
+      return;
+    }
     event.stopPropagation();
     if (event.cancelable) event.preventDefault();
   }
@@ -937,7 +957,9 @@ export function Board({
 
   const theme = BOARD_THEMES[settings.boardTheme];
   const leftFile = orientation === 'white' ? 'a' : 'h';
+  const rightFile = orientation === 'white' ? 'h' : 'a';
   const bottomRank = orientation === 'white' ? '1' : '8';
+  const topRank = orientation === 'white' ? '8' : '1';
 
   /** Everything on a square except the square itself: `children` is its piece, if any. */
   function renderSquare(square: Square, children: ReactNode) {
@@ -956,6 +978,7 @@ export function Board({
     const mark = shownMarks[square];
     const marker = markers?.[square];
     const badge = badges?.[square];
+    const isKing = ending !== null && pieces[square]?.pieceType[1] === 'K';
     const showRank = settings.showCoordinates && file === leftFile;
     const showFile = settings.showCoordinates && rank === bottomRank;
 
@@ -975,16 +998,16 @@ export function Board({
         {(isSelected || isLastMove) && <span className={styles.highlight} />}
         {tone && (
           <span
-            className={styles.tone}
+            className={cx(styles.tone, tone === 'hint' && styles.framed)}
             data-tone={tone}
-            style={{ background: TONE_COLORS[tone] }}
+            style={{ '--tone': TONE_COLORS[tone] } as CSSProperties}
           />
         )}
         {mark && (
           <span
-            className={styles.tone}
+            className={cx(styles.tone, mark === 'hint' && styles.framed)}
             data-mark={mark}
-            style={{ background: ARROW_COLORS[mark] }}
+            style={{ '--tone': ARROW_COLORS[mark] } as CSSProperties}
           />
         )}
         {isCheck && <span className={styles.check} />}
@@ -997,6 +1020,7 @@ export function Board({
                 : light
                   ? styles.onLight
                   : styles.onDark,
+              pieces[square] && styles.overPiece,
             )}
             aria-hidden="true"
           >
@@ -1028,8 +1052,23 @@ export function Board({
         )}
         {badge && (
           // Decoration here: the label is named where the move is listed.
-          <span className={styles.badge} data-badge={badge} aria-hidden="true">
-            <LabelBadge label={badge} />
+          <span
+            className={cx(styles.badge, isKing && styles.besideEnd)}
+            data-badge={badge}
+            aria-hidden="true"
+          >
+            <LabelBadge label={badge} gleams={settings.animation !== 'off'} />
+          </span>
+        )}
+        {isKing && (
+          <span
+            className={cx(
+              styles.end,
+              file === rightFile && styles.atRightEdge,
+              rank === topRank && styles.atTopEdge,
+            )}
+          >
+            <EndMark ending={ending} color={colorOn(square) ?? 'w'} />
           </span>
         )}
       </div>

@@ -4,6 +4,8 @@
 // any move of the game ends that.
 import { ArrowLeft, Microscope } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { MouseEvent, PointerEvent } from 'react';
+import { flushSync } from 'react-dom';
 import {
   Board,
   BoardLayout,
@@ -16,15 +18,23 @@ import {
   useGameTree,
 } from '@/board';
 import type { BoardMove } from '@/board';
-import { GameTree, applyMove, materialBalance, turnOf } from '@/chess';
+import {
+  GameTree,
+  applyMove,
+  endingAt,
+  endingOnBoard,
+  materialBalance,
+  pieceAt,
+  turnOf,
+} from '@/chess';
 import type { Color } from '@/chess';
 import type { EnginePool } from '@/engine';
 import { useI18n } from '@/i18n/react';
 import { handOver } from '@/lib/handOver';
 import { localePath } from '@/lib/paths';
-import { keyMoments, nextKeyMoment, scoreAt, tryMove } from '@/review';
+import { isError, keyMoments, nextKeyMoment, scoreAt, tellGame, tryMove } from '@/review';
 import type { GameReview } from '@/review';
-import { db, learnerOf } from '@/storage';
+import { db, learnerOf, useSettings } from '@/storage';
 import { Button, Tabs } from '@/ui';
 import { CoachCard } from './CoachCard';
 import { Graph } from './Graph';
@@ -60,7 +70,13 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
   const names = usePlayers(game.stored);
   const { stored } = game;
 
-  const [firstTree] = useState(() => GameTree.fromPgn(stored.pgn));
+  const [firstTree] = useState(() => {
+    const read = GameTree.fromPgn(stored.pgn);
+    // Games against the computer that were saved before 27 December 2026 do not say how they
+    // ended: without a mate on the board, by resigning.
+    if (stored.source === 'play') read.headers.Termination ??= 'Normal';
+    return read;
+  });
   /** The ids of the positions: the first one, then the one after each move. */
   const ids = useMemo(
     () => [firstTree.rootId, ...firstTree.mainline().map((node) => node.id)],
@@ -78,6 +94,15 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
 
   const [mode, setMode] = useState<Mode>(GAME);
   const [side, setSide] = useState<ReviewSide>(() => sideOfReview(stored));
+  // Who has chosen a side is taken for its player, unless the game says who was who.
+  const learner = learnerOf(stored) ?? (side === 'both' ? null : side);
+  const [{ notation, hideBetter }] = useSettings();
+  /** What is said of every move. It is told for the whole game, so that it does not repeat. */
+  const told = useMemo(
+    () => tellGame(review, lang, notation, { learner }),
+    [review, lang, notation, learner],
+  );
+  const hasTips = told.some(({ tip }) => tip !== null);
   // Seen from the side that is reviewed, until the learner turns the board.
   const [bottom, setBottom] = useState<Color>(firstPlace.bottom ?? (side === 'b' ? 'b' : 'w'));
   const flipped = bottom === 'b';
@@ -91,14 +116,22 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
   const [chosenTab, setChosenTab] = useState<'summary' | 'moves' | null>(null);
   const tab = chosenTab ?? (at === 0 ? 'summary' : 'moves');
 
-  // The errors of the side that is reviewed are questions: what was better is shown once the
-  // learner asks for it or has found it.
+  // What was better is shown at once, with an arrow. Who wants to look for it first says so in
+  // the settings: then the errors of the side that is reviewed are questions, and the answer
+  // is shown once the learner asks for it or has found it.
   const [answered, setAnswered] = useState<ReadonlySet<number>>(new Set());
-  const hidesBetter =
-    move !== undefined &&
-    hasAnswer(move) &&
-    !answered.has(at) &&
-    (side === 'both' || side === move.color);
+  /** Whether the move after so many is a question that is still open. */
+  const isOpen = (moves: number) => {
+    const asked = review.moves[moves - 1];
+    return (
+      hideBetter &&
+      asked !== undefined &&
+      hasAnswer(asked) &&
+      !answered.has(moves) &&
+      (side === 'both' || side === asked.color)
+    );
+  };
+  const hidesBetter = isOpen(at);
 
   const view = useMemo(
     () => boardView(review, at - 1, mode, hidesBetter),
@@ -131,14 +164,18 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
   const revealBoard = () => boardBox.current?.scrollIntoView({ block: 'nearest' });
 
   const moments = keyMoments(review, side);
-  const whoseMoves = side === learnerOf(stored) ? 'you' : side;
-  const hasErrors = keyMoments(review, 'both').length > 0;
+  const whoseMoves =
+    side === 'both' || learner === null ? side : side === learner ? 'you' : 'opponent';
+  const hasErrors = review.moves.some(isError);
   const nextMoment = nextKeyMoment(review, side, move?.ply ?? 0);
   const round = nextMoment !== null && move !== undefined && nextMoment.ply <= move.ply;
 
   function goToNextMoment() {
     if (!nextMoment) return;
-    goTo(review.moves.indexOf(nextMoment) + 1);
+    const moves = review.moves.indexOf(nextMoment) + 1;
+    goTo(moves);
+    // A question is asked on the board before the error, and the pieces are ready for an answer.
+    if (isOpen(moves)) show({ kind: 'try', phase: 'waiting' });
     revealBoard();
   }
 
@@ -172,6 +209,30 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
   function beginTry() {
     show({ kind: 'try', phase: 'waiting' });
     revealBoard();
+  }
+
+  // At an error the pieces can be taken as they stand: the move of the game goes back, and that
+  // very press picks the piece up. The same after a try that was no better.
+  const canRetake =
+    move !== undefined &&
+    hasAnswer(move) &&
+    (mode.kind === 'game' ||
+      (mode.kind === 'try' &&
+        (mode.phase === 'failed' || (mode.phase === 'judged' && !mode.result.accepted))));
+
+  function retakeAt(square: string) {
+    if (!canRetake || pieceAt(view.fen, square)?.color !== move.color) return;
+    flushSync(() => show({ kind: 'try', phase: 'waiting' }));
+  }
+
+  function retake({ target }: MouseEvent | PointerEvent) {
+    const square = target instanceof Element && target.closest<HTMLElement>('[data-square]');
+    if (square) retakeAt(square.dataset.square!);
+  }
+
+  /** A mouse takes a piece as soon as it is pressed; a finger may only want to scroll the page. */
+  function pressed(event: PointerEvent) {
+    if (event.pointerType === 'mouse' && event.button === 0) retake(event);
   }
 
   function judge(input: BoardMove): boolean {
@@ -233,6 +294,12 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
     );
   };
 
+  // The tags of the game speak of the game; what is tried or shown beside it ends on the board.
+  const ending = useMemo(
+    () => (mode.kind === 'game' ? endingAt(tree.tree, tree.currentId) : endingOnBoard(view.fen)),
+    [mode, tree, view.fen],
+  );
+
   const inLine = mode.kind === 'line' ? mode : null;
   return (
     <>
@@ -244,16 +311,24 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
         below={player(orientation)}
         evalBar={<EvalBar score={view.score} result={view.result} orientation={orientation} />}
         board={
-          <div ref={boardBox} className={styles.board}>
+          <div
+            ref={boardBox}
+            className={styles.board}
+            data-retake={canRetake ? move.color : undefined}
+            onPointerDownCapture={pressed}
+            onClickCapture={retake}
+          >
             <Board
               fen={view.fen}
               orientation={orientation}
               lastMove={view.lastMove}
               badges={view.badges}
               arrows={view.arrows}
+              ending={ending}
               squareTones={view.tones}
               movable={view.movable}
               promotion="ask"
+              onTap={retakeAt}
               onMove={judge}
             />
           </div>
@@ -275,12 +350,20 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
             <div className={styles.coach}>
               <CoachCard
                 move={move}
+                told={told[at - 1]}
+                learner={learner}
                 hidesBetter={hidesBetter}
+                teases={isOpen(at + 1)}
                 whose={whoseMoves}
                 score={scoreAt(review.evals[at])}
                 mode={mode}
-                moments={moments.length}
+                moments={{
+                  errors: moments.filter(isError).length,
+                  strong: moments.filter(({ label }) => label === 'strong').length,
+                  superb: moments.filter(({ label }) => label === 'superb').length,
+                }}
                 hasErrors={hasErrors}
+                hasTips={hasTips}
                 next={
                   !nextMoment || (nextMoment === move && mode.kind === 'game')
                     ? null
@@ -314,7 +397,13 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
                 data-tab={tab}
               >
                 {tab === 'summary' ? (
-                  <Summary game={game} review={review} side={side} onSide={chooseSide} />
+                  <Summary
+                    game={game}
+                    review={review}
+                    side={side}
+                    learner={learner}
+                    onSide={chooseSide}
+                  />
                 ) : (
                   <MoveList
                     tree={tree.tree}

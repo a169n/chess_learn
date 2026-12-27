@@ -30,10 +30,12 @@ export const settings = {
       grey: 'Grey',
     } satisfies Record<Settings['boardTheme'], string>,
     pieces: 'Pieces',
-    pieceSets: { standard: 'Standard', kaneo: 'Kaneo', classic: 'Classic' } satisfies Record<
-      Settings['pieceSet'],
-      string
-    >,
+    pieceSets: {
+      carved: 'Carved',
+      standard: 'Standard',
+      kaneo: 'Kaneo',
+      classic: 'Classic',
+    } satisfies Record<Settings['pieceSet'], string>,
     coordinates: 'Letters and numbers on the board',
     legalMoves: 'Show where a piece can go',
     animation: 'Piece movement',
@@ -70,6 +72,8 @@ export const settings = {
       deep: 'Deep',
     } satisfies Record<Settings['reviewDepth'], string>,
     depthHint: 'A deeper review finds more and takes longer.',
+    hideBetter: 'Hide the better move at my mistakes',
+    hideBetterHint: 'You look for it first and see the answer when you ask for it.',
     lines: 'Engine lines in analysis',
   },
   data: {

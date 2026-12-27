@@ -4,20 +4,20 @@ import type { Label } from '@/chess';
 import { AppShell } from '@/ui';
 import { LabelBadge } from './LabelBadge';
 
-// The table of labels in section 5.4 of the design document: the glyph and the colour of
-// each label, and its name in English and in Russian.
-const TABLE: [label: Label, glyph: string, color: string, english: string, russian: string][] = [
-  ['superb', '!!', '#26a69a', 'Superb', 'Блестящий ход'],
-  ['strong', '!', '#4f8fd0', 'Strong', 'Сильный ход'],
-  ['best', '★', '#7fb347', 'Best', 'Лучший ход'],
-  ['excellent', '✓', '#8fbf5a', 'Excellent', 'Отличный ход'],
-  ['good', '✓', '#9bb08a', 'Good', 'Хороший ход'],
-  ['theory', '', '#a98a62', 'Theory', 'Теория'],
-  ['forced', '→', '#8c8a86', 'Forced', 'Единственный ход'],
-  ['inaccuracy', '?!', '#e8b93a', 'Inaccuracy', 'Неточность'],
-  ['mistake', '?', '#e8923a', 'Mistake', 'Ошибка'],
-  ['blunder', '??', '#d64541', 'Blunder', 'Зевок'],
-  ['missed', '×', '#e06c5a', 'Missed chance', 'Упущенная возможность'],
+// The table of labels in section 5.4 of the design document: the colour of each label, and
+// its name in English and in Russian.
+const TABLE: [label: Label, color: string, english: string, russian: string][] = [
+  ['superb', '#0fc4b4', 'Superb', 'Блестящий ход'],
+  ['strong', '#3489ec', 'Strong', 'Сильный ход'],
+  ['best', '#63b52f', 'Best', 'Лучший ход'],
+  ['excellent', '#63b52f', 'Excellent', 'Отличный ход'],
+  ['good', '#8fc451', 'Good', 'Хороший ход'],
+  ['theory', '#c28e54', 'Theory', 'Теория'],
+  ['forced', '#7f91a7', 'Forced', 'Единственный ход'],
+  ['inaccuracy', '#fcc419', 'Inaccuracy', 'Неточность'],
+  ['mistake', '#f98b1c', 'Mistake', 'Ошибка'],
+  ['blunder', '#ea2f2c', 'Blunder', 'Зевок'],
+  ['missed', '#fa7260', 'Missed chance', 'Упущенная возможность'],
 ];
 
 function renderBadge(label: Label, lang: 'en' | 'ru' = 'en', size?: number) {
@@ -29,32 +29,49 @@ function renderBadge(label: Label, lang: 'en' | 'ru' = 'en', size?: number) {
 }
 
 describe('LabelBadge', () => {
-  test.each(TABLE)('%s: the glyph "%s" on %s, named "%s"', (label, glyph, color, english) => {
+  // A brilliant move has a gem in place of the disc.
+  const discs = TABLE.filter(([label]) => label !== 'superb');
+
+  test.each(discs)('%s: a sign on %s, named "%s"', (label, color, english) => {
     renderBadge(label);
 
     const badge = screen.getByRole('img', { name: english });
-    expect(badge.textContent).toBe(glyph);
+    // A drawing, not a letter: it looks the same with every font.
+    expect(badge.textContent).toBe('');
+    expect(badge.querySelector('path')).not.toBeNull();
     expect(badge).toHaveStyle({ backgroundColor: color });
   });
 
   test.each(TABLE)('%s has its Russian name on a Russian page', (label, ...rest) => {
     renderBadge(label, 'ru');
 
-    expect(screen.getByRole('img', { name: rest[3] })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: rest[2] })).toBeInTheDocument();
   });
 
-  test('theory shows a book as a drawing, not as the word', () => {
-    renderBadge('theory');
+  test('superb is a gem in its colour, and gleams only where it is told to', () => {
+    const { container, unmount } = renderBadge('superb');
+    const badge = screen.getByRole('img', { name: 'Superb' });
+    expect(badge).toHaveAttribute('data-shape', 'gem');
+    expect(badge.querySelector('path[fill="#0fc4b4"]')).not.toBeNull();
+    expect(container.querySelector('clipPath')).toBeNull();
+    unmount();
 
-    const badge = screen.getByRole('img', { name: 'Theory' });
-    expect(badge.querySelector('svg')).not.toBeNull();
-    expect(badge).not.toHaveTextContent('book');
+    const gleaming = render(
+      <AppShell lang="en">
+        <LabelBadge label="superb" gleams />
+      </AppShell>,
+    );
+    expect(gleaming.container.querySelector('clipPath')).not.toBeNull();
   });
 
-  test('only theory is drawn with an icon', () => {
-    renderBadge('blunder');
-
-    expect(screen.getByRole('img', { name: 'Blunder' }).querySelector('svg')).toBeNull();
+  test('no two labels have the same sign', () => {
+    const signs = TABLE.map(([label]) => {
+      const { container, unmount } = renderBadge(label);
+      const drawn = [...container.querySelectorAll('path')].map((path) => path.getAttribute('d'));
+      unmount();
+      return drawn.join();
+    });
+    expect(new Set(signs).size).toBe(TABLE.length);
   });
 
   test('is as large as it is asked to be', () => {

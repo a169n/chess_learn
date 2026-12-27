@@ -1,8 +1,8 @@
 // What can be said for certain about a move that was not the best one. Every fact is read
 // from the engine's lines before and after the move; what they do not confirm is not said.
-import { PIECE_VALUE, attackers, materialBalance, positionStatus } from '@/chess';
+import { PIECE_VALUE, attackers, materialBalance, pieceAt, positionStatus } from '@/chess';
 import type { MoveResult, PieceSymbol, Square } from '@/chess';
-import { attacks, canSave, piecesOf, threatTo } from './board';
+import { attacks, canSave, isLegal, piecesOf, threatTo } from './board';
 import { habitOf } from './habits';
 import { READ_PLIES, bestLine, givenUp, untilQuiet } from './lines';
 import { whiteWinAt } from './positions';
@@ -28,7 +28,7 @@ const LATER_PLIES = 6;
 const KNOWN_BEHIND = 2;
 
 /** A mate from the mover's side: more than 0 when the mover gives it. null without a mate. */
-function mateFor(move: MoveResult, evaluation: PositionEval): number | null {
+export function mateFor(move: MoveResult, evaluation: PositionEval): number | null {
   const score = evaluation.lines[0]?.score;
   if (score?.type !== 'mate') return null;
   return move.color === 'w' ? score.value : -score.value;
@@ -172,7 +172,26 @@ function lostPiece(
     return why ? { ...fact, why } : fact;
   }
   const fact: Fact = { kind: 'loses-material', piece: reply.captured, after: reply.san };
-  return why === 'attacked' ? { ...fact, attackedOn: reply.to } : fact;
+  if (why === 'attacked') return { ...fact, attackedOn: reply.to };
+  const by = reply.to === move.to ? cheaperTakers(move, reply) : [];
+  return by.length > 0 ? { ...fact, on: move.to, by } : fact;
+}
+
+/**
+ * The kinds of pieces that take the piece which has just moved and are worth less than it, the
+ * one that does it in the line first. None where the move has taken more than a pawn itself:
+ * then it was an exchange.
+ */
+function cheaperTakers(move: MoveResult, reply: MoveResult): PieceSymbol[] {
+  if (move.captured && move.captured !== 'p') return [];
+  const isCheaper = (type: PieceSymbol) =>
+    type !== 'k' && PIECE_VALUE[type] < PIECE_VALUE[move.piece];
+  if (!isCheaper(reply.piece)) return [];
+  const others = attackers(move.fen, move.to, reply.color).flatMap((from) => {
+    const type = pieceAt(move.fen, from)?.type;
+    return type && isCheaper(type) && isLegal(move.fen, from + move.to) ? [type] : [];
+  });
+  return [...new Set([reply.piece, ...others])];
 }
 
 /** What a side wins with the move at a place in a line; no `piece`: it is no piece's worth. */

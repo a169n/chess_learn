@@ -119,13 +119,13 @@ describe('a piece that is lost', () => {
 
   test('with a defender, to a cheaper piece', () => {
     expect(lost('1. Nd4', '4k3/8/8/4p3/8/2P2N2/8/4K3 w - - 0 1', 'e5d4 c3d4 e8e7 e1e2')).toEqual([
-      { kind: 'loses-material', piece: 'n', after: 'exd4' },
+      { kind: 'loses-material', piece: 'n', after: 'exd4', on: 'd4', by: ['p'] },
     ]);
   });
 
   test('a rook for a bishop', () => {
     expect(lost('1. Rd4', '4k3/8/8/4b3/8/2P5/8/3RK3 w - - 0 1', 'e5d4 c3d4 e8e7 e1e2')).toEqual([
-      { kind: 'loses-material', piece: 'r', after: 'Bxd4' },
+      { kind: 'loses-material', piece: 'r', after: 'Bxd4', on: 'd4', by: ['b'] },
     ]);
   });
 

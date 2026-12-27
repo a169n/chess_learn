@@ -122,6 +122,8 @@ export interface GraphPoint {
   white: number;
   /** The label of the move that led here, when it was an error. */
   error: Label | null;
+  /** It was a brilliant move. */
+  isBrilliant: boolean;
 }
 
 /** One point for each position of the game. */
@@ -132,6 +134,7 @@ export function graphPoints(review: GameReview): GraphPoint[] {
       x: (100 * i) / Math.max(1, review.evals.length - 1),
       white: whiteWinAt(evaluation),
       error: label && LABELS[label].isError ? label : null,
+      isBrilliant: label === 'superb',
     };
   });
 }

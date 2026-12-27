@@ -87,18 +87,21 @@ export function Graph({ review, at, onGo, onChosen }: GraphProps) {
       {pointed !== null && pointed !== at && (
         <span className={styles.pointed} style={{ left: `${points[pointed].x}%` }} />
       )}
-      {points.map(
-        ({ x, white, error }, index) =>
-          error && (
+      {points.map(({ x, white, error, isBrilliant }, index) => {
+        const label = isBrilliant ? 'superb' : error;
+        return (
+          label && (
             <span
               className={styles.dot}
-              data-error={error}
+              data-error={error ?? undefined}
+              data-brilliant={isBrilliant ? '' : undefined}
               data-current={index === at ? '' : undefined}
               key={index}
-              style={{ left: `${x}%`, top: `${100 - white}%`, background: LABELS[error].color }}
+              style={{ left: `${x}%`, top: `${100 - white}%`, background: LABELS[label].color }}
             />
-          ),
-      )}
+          )
+        );
+      })}
       {pointed !== null && (
         <span
           className={styles.tip}

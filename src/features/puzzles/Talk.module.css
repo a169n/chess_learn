@@ -48,14 +48,14 @@
 }
 
 .right {
-  --edge: #6fa339;
+  --edge: #63b52f;
   --ink: #2c5210;
 
   background: #f1f8e8;
 }
 
 .wrong {
-  --edge: #cf4a44;
+  --edge: #ea4b45;
   --ink: #98221d;
 
   background: #fdf1ef;
@@ -88,15 +88,15 @@
 .mark > svg {
   width: 15px;
   height: 15px;
-  stroke-width: 3.25;
+  stroke-width: 4;
 }
 
 .right .mark {
-  background: #47791b;
+  background: var(--sign-right);
 }
 
 .wrong .mark {
-  background: #b5322c;
+  background: var(--sign-wrong);
 }
 
 /* The picture of a new rank, as high as a line of the heading allows. */

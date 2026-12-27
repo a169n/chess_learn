@@ -57,6 +57,9 @@ const open = (lang: Lang = 'en') => render(<ReviewPage lang={lang} />);
 const button = (name: string) => screen.getByRole('button', { name });
 const press = (name: string) => userEvent.click(button(name));
 const fen = () => screen.getByTestId('fen').textContent;
+/** How many arrows the board shows. */
+const arrows = () => screen.getByTestId('board').querySelectorAll('[marker-end]').length;
+
 const said = () => screen.getByTestId('coach-text').textContent;
 
 function click(name: string) {
@@ -137,26 +140,70 @@ describe('the report', () => {
     await review();
     await press('Next key moment');
     expect(screen.getByTestId('coach-label')).toHaveTextContent('Blunder');
-    expect(said()).toContain('Nxg5 wins it');
+    expect(said()).toContain('Nxg5');
+    expect(said()).toMatch(/the queen on g5/i);
     expect(fen()).toContain('4p1q1');
     // There is only this one.
     expect(button('Next key moment')).toBeDisabled();
   });
 
-  test('names the better move of a key moment only once the learner asks for it', async () => {
+  test('names the better move of a key moment at once, with an arrow', async () => {
     await review();
     await press('Next key moment');
-    expect(said()).not.toContain('The better move was');
-    await press('Show answer');
-    await press('Back to the game');
-    expect(said()).toContain('The better move was Nc6');
+    expect(said()).toContain('Nc6');
     expect(button('Show the better line')).toBeEnabled();
+    expect(arrows()).toBe(1);
+  });
+
+  test('at an error the pieces can be taken as they stand', async () => {
+    await review();
+    await press('Next key moment');
+    expect(fen()).toContain('4p1q1');
+    // Not those of the opponent, and not an empty square.
+    await click('e4');
+    await click('a6');
+    expect(fen()).toContain('4p1q1');
+    // The move of the game goes back, and the same press picks the knight up.
+    await click('b8');
+    expect(fen()).toBe(BEFORE_BLUNDER);
+    expect(arrows()).toBe(0);
+    await click('c6');
+    expect(await screen.findByText('The best move!')).toBeVisible();
+  });
+
+  test('also with a finger, of whose tap the browser makes no click', async () => {
+    const tap = (name: string) => {
+      const square = screen.getByTestId('board').querySelector(`[data-square="${name}"]`)!;
+      const finger = { identifier: 1, target: square, clientX: 0, clientY: 0 };
+      fireEvent.touchStart(square, { touches: [finger], changedTouches: [finger] });
+      fireEvent.touchEnd(square, { touches: [], changedTouches: [finger] });
+    };
+    await review();
+    await press('Next key moment');
+    tap('e4');
+    expect(fen()).toContain('4p1q1');
+    tap('b8');
+    expect(fen()).toBe(BEFORE_BLUNDER);
+    tap('c6');
+    expect(await screen.findByText('The best move!')).toBeVisible();
+  });
+
+  test('and again after a try that was no better', async () => {
+    await review();
+    await press('Next key moment');
+    await click('f7');
+    await click('f6');
+    expect(await screen.findByText('Not quite')).toBeVisible();
+    await click('d7');
+    expect(fen()).toBe(BEFORE_BLUNDER);
+    await click('d6');
+    expect(await screen.findByText('Good move!')).toBeVisible();
   });
 
   test('plays the better line and comes back', async () => {
     await review();
     await press('Next key moment');
-    await press('Show answer');
+    await press('Show the better line');
     expect(fen()).toBe(BEFORE_BLUNDER);
     await userEvent.click(within(screen.getByTestId('coach')).getByRole('button', { name: 'Bb5' }));
     expect(fen()).toContain('1B2p3');
@@ -169,7 +216,8 @@ describe('the report', () => {
   test('the side of the learner turns the board and is remembered', async () => {
     await review();
     await press('White');
-    expect(said()).toContain('White made no mistakes');
+    // Who chooses a side is spoken to as its player.
+    expect(said()).toContain('You made no mistakes');
     expect(screen.queryByRole('button', { name: 'Next key moment' })).toBeNull();
     await press('Black');
     expect(screen.getByTestId('board-below')).toHaveTextContent('Boris');
@@ -190,6 +238,132 @@ describe('the report', () => {
   });
 });
 
+describe('what a learner takes away', () => {
+  test('a rule to remember with the lesson that teaches it', async () => {
+    await review();
+    expect(screen.getByTestId('coach-tip')).toBeEmptyDOMElement();
+    await press('Next key moment');
+    const tip = within(screen.getByTestId('coach-tip'));
+    expect(tip.getByText(/what can be taken now\?/)).toBeVisible();
+    expect(tip.getByRole('link', { name: 'Lesson: Hanging pieces' })).toHaveAttribute(
+      'href',
+      '/en/learn/hanging-pieces/',
+    );
+  });
+
+  test('the game in a few sentences, with a lesson and puzzles', async () => {
+    await review();
+    await press('Black');
+    const story = within(screen.getByTestId('review-story'));
+    expect(story.getByText(/^What cost most was 2….*gave away the queen\./)).toBeVisible();
+    expect(story.getByRole('link', { name: /^Puzzles: / })).toHaveAttribute(
+      'href',
+      '/en/puzzles/?theme=hangingPiece',
+    );
+  });
+
+  test('a game of the learner speaks to them from the start', async () => {
+    await db.games.put({
+      ...{ id: 'mine', pgn: PGN, white: 'Anna', black: 'You', result: '1-0' },
+      ...{ source: 'play', createdAt: 1, meta: { learner: 'black' } },
+    });
+    window.history.replaceState(null, '', '/en/review/?game=mine');
+    open();
+    await screen.findByTestId('coach');
+    expect(said()).toContain('You have 1 key moment');
+    await press('Next key moment');
+    expect(said()).not.toMatch(/White|Black/);
+    await press('Play another move');
+    expect(said()).toMatch(/^Your move\./);
+  });
+});
+
+describe('who wants to look for the better move first', () => {
+  beforeEach(() => updateSettings({ hideBetter: true }));
+
+  test('stands before the error, with the pieces ready, and is not told the answer', async () => {
+    await review();
+    await press('Next key moment');
+    expect(fen()).toBe(BEFORE_BLUNDER);
+    expect(said()).not.toContain('Nc6');
+    expect(arrows()).toBe(0);
+    await click('b8');
+    await click('c6');
+    expect(await screen.findByText('The best move!')).toBeVisible();
+    await press('Back to the game');
+    expect(said()).toContain('Nc6');
+    expect(arrows()).toBe(1);
+  });
+
+  test('sees the error and what went wrong when stepping through the game', async () => {
+    await review();
+    for (let step = 0; step < 4; step++) await press('Next move');
+    expect(screen.getByTestId('coach-label')).toHaveTextContent('Blunder');
+    expect(said()).not.toContain('Nc6');
+    await press('Show answer');
+    await press('Back to the game');
+    expect(said()).toContain('Nc6');
+  });
+
+  test('is not given the answer by the opponent’s mistake', async () => {
+    open();
+    await paste('1. e4 e5 2. Nf3 Qg5 3. Nc3 *');
+    await screen.findByTestId('coach');
+    await press('White');
+    for (let step = 0; step < 4; step++) await press('Next move');
+    expect(screen.getByTestId('coach-label')).toHaveTextContent('Blunder');
+    expect(said()).not.toContain('Nxg5');
+    // The learner missed it, sees the answer, and goes back.
+    await press('Next move');
+    await press('Show answer');
+    await press('Back to the game');
+    expect(said()).toContain('Nxg5');
+    await press('Previous move');
+    expect(said()).toContain('Nxg5');
+  });
+});
+
+describe('a brilliant move', () => {
+  const FEN = '3rkb1r/p2nqppp/5n2/1B2p1B1/4P3/1Q6/PPP2PPP/2KR3R w k - 3 13';
+  const sacrifice = `[White "Paul"]\n[Black "Karl"]\n[SetUp "1"]\n[FEN "${FEN}"]\n\n13. Rxd7 Rxd7 *`;
+
+  beforeEach(() => {
+    stub.restore();
+    stub = stubEngineWorker(
+      answerSearches((fen) => {
+        const [board, turn] = fen.split(' ');
+        const isBefore = board === FEN.split(' ')[0];
+        const moves = isBefore ? 'd1d7 d8d7 h1d1' : turn === 'b' ? 'd8d7 h1d1 e7e6' : 'h1d1 e7e6';
+        const score = turn === 'w' ? 300 : -300;
+        return [
+          `info depth 14 multipv 1 score cp ${score} pv ${moves}`,
+          `bestmove ${moves.split(' ')[0]}`,
+        ];
+      }),
+    );
+  });
+
+  test('is a stop of its own, with its mark, and is counted first', async () => {
+    open();
+    await paste(sacrifice);
+    await screen.findByTestId('coach');
+    expect(said()).toContain('No mistakes were found here. Look at 1 brilliant move instead.');
+    const [first] = within(screen.getByRole('table')).getAllByRole('rowheader');
+    expect(first).toHaveTextContent('Superb');
+    await press('Next key moment');
+    expect(screen.getByTestId('coach-label')).toHaveTextContent('Superb');
+    expect(said()).toMatch(/brilliant/i);
+    expect(said()).toContain('rook');
+    expect(screen.getByTestId('board').querySelector('[data-shape="gem"]')).not.toBeNull();
+  });
+
+  test('and it is explained when a move is one', async () => {
+    await review();
+    expect(screen.getByText('When is a move brilliant?')).toBeVisible();
+    expect(screen.getByText(/gives up a piece on purpose/)).toBeInTheDocument();
+  });
+});
+
 describe('the address', () => {
   /** The skip link of the site and any other link inside the page change only the hash. */
   function followHashLink() {
@@ -200,7 +374,7 @@ describe('the address', () => {
   test('a link inside the page leaves the report where it is', async () => {
     await review();
     await press('Next key moment');
-    await press('Try again');
+    await press('Play another move');
     followHashLink();
     // What the page would do, it would do only once the game is read from storage.
     await new Promise((done) => setTimeout(done, 50));
@@ -262,7 +436,7 @@ describe('try again', () => {
   beforeEach(async () => {
     await review();
     await press('Next key moment');
-    await press('Try again');
+    await press('Play another move');
   });
 
   test('shows the position before the move and does not give the answer away', () => {
@@ -274,7 +448,9 @@ describe('try again', () => {
     await click('f7');
     await click('f6');
     expect(await screen.findByText('Not quite')).toBeVisible();
-    expect(said()).toMatch(/^After f6 Black’s winning chances would fall from 47% to 25%\.$/);
+    // The opponent's answer tells why, and no figure does.
+    expect(said()).toMatch(/Nxe5.*f6/);
+    expect(said()).not.toMatch(/%/);
     expect(screen.getByTestId('coach')).not.toHaveTextContent('Nc6');
     await press('Try again');
     expect(fen()).toBe(BEFORE_BLUNDER);
