@@ -1,0 +1,176 @@
+---
+// The course map: levels, units and lessons as plain HTML. `CourseProgress` adds what the
+// learner has done.
+import { LESSONS, lessonsByUnit } from '@/content/lessons';
+import { plainText } from '@/content/lessons/text';
+import { CourseProgress } from '@/features/learn/CourseProgress';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { getDict, langStaticPaths } from '@/i18n';
+import type { Lang } from '@/i18n/config';
+import { localePath } from '@/lib/paths';
+
+export const getStaticPaths = langStaticPaths;
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = getDict(lang).learn;
+
+const units = lessonsByUnit();
+const levels = ([0, 1] as const)
+  .map((level) => ({ level, units: units.filter(({ unit }) => unit.level === level) }))
+  .filter((each) => each.units.length > 0);
+
+const number = new Map(LESSONS.map((lesson, index) => [lesson.id, index + 1]));
+const course = LESSONS.map((lesson) => ({
+  id: lesson.id,
+  title: plainText(lesson.title[lang], lang),
+  steps: lesson.steps.length,
+}));
+---
+
+<BaseLayout lang={lang} title={t.title} description={t.description} path="learn">
+  <div class="container">
+    <h1>{t.title}</h1>
+    <p class="lead">{t.lead}</p>
+    <div class="progress">
+      <CourseProgress lang={lang} lessons={course} client:only="react" />
+    </div>
+
+    {levels.map(({ level, units: inLevel }) => (
+      <section class="level" aria-labelledby={`level-${level}`}>
+        <h2 id={`level-${level}`}>{t.levels[level].title}</h2>
+        <p class="level-text">{t.levels[level].text}</p>
+        {inLevel.map(({ unit, lessons }) => (
+          <section class="unit" aria-labelledby={unit.id}>
+            <h3 id={unit.id}>{plainText(unit.title[lang], lang)}</h3>
+            <ol class="lessons" role="list">
+              {lessons.map((lesson) => (
+                <li>
+                  <a class="lesson" href={localePath(lang, `learn/${lesson.id}`)}>
+                    <span class="number" aria-hidden="true">
+                      {number.get(lesson.id)}
+                    </span>
+                    <span class="title">{plainText(lesson.title[lang], lang)}</span>
+                    <span class="summary">{plainText(lesson.summary[lang], lang)}</span>
+                    <span class="meta">
+                      <span>{t.map.steps(lesson.steps.length)}</span>
+                      {/* The state of the lesson comes here (CourseProgress.tsx). */}
+                      <span data-lesson={lesson.id} />
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </section>
+        ))}
+      </section>
+    ))}
+  </div>
+</BaseLayout>
+
+<style>
+  .lead {
+    max-width: 65ch;
+    margin-top: var(--space-2);
+    color: var(--text-dim);
+  }
+
+  /* As tall as the panel that comes here with its script. */
+  .progress {
+    min-height: 148px;
+    margin-top: var(--space-5);
+  }
+
+  .level {
+    margin-top: 48px;
+  }
+
+  .level-text {
+    margin-top: var(--space-1);
+    color: var(--text-dim);
+  }
+
+  .unit {
+    margin-top: var(--space-5);
+  }
+
+  .lessons {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+    gap: var(--space-3);
+    margin-top: var(--space-3);
+    padding: 0;
+    list-style: none;
+  }
+
+  .lesson {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
+    column-gap: var(--space-3);
+    height: 100%;
+    padding: var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    text-decoration: none;
+    transition:
+      background-color var(--transition),
+      border-color var(--transition);
+  }
+
+  @media (hover: hover) {
+    .lesson:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-2);
+    }
+  }
+
+  .number {
+    grid-row: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--border);
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .title {
+    align-self: center;
+    font-size: var(--fs-lg);
+    font-weight: 650;
+    line-height: 1.3;
+  }
+
+  .summary {
+    margin-top: var(--space-1);
+    color: var(--text-dim);
+    font-size: 0.9375rem;
+    line-height: 1.45;
+  }
+
+  .meta {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-height: 1.5em;
+    margin-top: var(--space-3);
+    color: var(--text-dim);
+    font-size: var(--fs-sm);
+  }
+
+  @media (max-width: 519px) {
+    .progress {
+      min-height: 200px;
+    }
+  }
+</style>
