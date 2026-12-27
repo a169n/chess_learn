@@ -8,11 +8,12 @@ import styles from './EvalBar.module.css';
 export interface EvalBarProps {
   /**
    * The evaluation from White's side, as the lines of `useAnalysis` have it
-   * (`analysis.lines[0]?.score`). null while there is none: the bar then stands at the
-   * middle and shows no number.
+   * (`analysis.lines[0]?.score`). null while there is none (the engine is off, say): the
+   * bar then keeps its place and is one flat grey without a number. Half white and half
+   * black would say that the position is equal.
    *
    * A search that has just begun has no line yet. A screen that passes null for that
-   * moment sends the bar to the middle and back with every move; keep the last score
+   * moment turns the bar grey and back with every move; keep the last score
    * until the next one is there.
    */
   score: Score | null;
@@ -54,6 +55,7 @@ export function EvalBar({ score, orientation = 'white', result }: EvalBarProps) 
       role="img"
       aria-label={text ? `${t.board.evaluation}: ${text}` : t.board.evaluation}
       data-orientation={orientation}
+      data-idle={text ? undefined : ''}
     >
       <div className={styles.white} data-part="white" style={{ height: `${share}%` }} />
       {text && (
