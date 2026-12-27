@@ -13,8 +13,9 @@
 //     stars that can be collected in the moves given, the board turned for Black;
 //   - the texts: both languages, what each may look like and say (textRules.ts), and a
 //     term marked in bold once in a lesson.
-// What the guide asks for beyond these hard limits is in `lessonNotes`, and what shows
-// only when the lessons come together is in `repeatedBoards`.
+// What the guide asks for beyond these hard limits is in `lessonNotes`. What shows only
+// when a lesson is held against the others (no two lessons set an exercise on the same
+// board) is in `repeatedBoards` for the whole course and in `sharedBoards` for one lesson.
 //
 // A lesson file is checked as it is, without the type checker having seen it, so
 // nothing here trusts the shape of what it is given.
@@ -857,35 +858,81 @@ export function lessonNotes(lesson: Lesson): string[] {
 
 /** The boards that belong to nobody: the empty one and the one every game starts from. */
 const COMMON_BOARDS = [EMPTY_BOARD, 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR'];
+/** A board with fewer pieces than this is a drill that two authors set up alike: a lone rook on d4. */
+const FEWEST_PIECES_OF_A_POSITION = 3;
 
 /**
- * The boards that more than one of these lessons shows. The writing guide asks that no
- * lesson repeats a position of another one, and two authors cannot see each other's
- * lessons while they write: this is checked when the lessons come together. A board is
- * its pieces, whoever is to move. Each problem names both lessons and their steps.
+ * The boards a lesson sets an exercise on, each with the number of the first step that
+ * does. These are the boards no other lesson may set an exercise on.
+ *
+ * A board is its pieces, whoever is to move. Left out are the boards of explain steps
+ * (pictures: two lessons on the opening both show the position after 1. e4), the boards
+ * of one or two pieces, the empty board and the starting position.
+ */
+function exerciseBoards(lesson: unknown): Map<string, number> {
+  const boards = new Map<string, number>();
+  if (!isFields(lesson) || !Array.isArray(lesson.steps)) return boards;
+  for (const [index, step] of (lesson.steps as unknown[]).entries()) {
+    if (!isFields(step) || !isStepType(step.type) || step.type === 'explain') continue;
+    const fen = isFields(step.board) ? step.board.fen : undefined;
+    if (typeof fen !== 'string' || !isReadable(fen)) continue;
+    const board = placementOf(fen);
+    const pieces = board.replace(/[^A-Za-z]/g, '').length;
+    if (pieces < FEWEST_PIECES_OF_A_POSITION || COMMON_BOARDS.includes(board)) continue;
+    if (!boards.has(board)) boards.set(board, index + 1);
+  }
+  return boards;
+}
+
+/**
+ * The boards on which more than one of these lessons sets an exercise. The writing guide
+ * asks that no lesson repeats a position of another one, and two authors cannot see each
+ * other's lessons while they write: `npm test` checks it when the lessons come together.
+ * Each problem names both lessons and their steps. (`exerciseBoards` says which boards
+ * count.)
  */
 export function repeatedBoards(lessons: Lesson[]): string[] {
   const problems: string[] = [];
-  /** Where each board was shown first. */
+  /** Where each board was first set as an exercise. */
   const first = new Map<string, { id: unknown; step: number }>();
   for (const lesson of lessons as unknown[]) {
-    if (!isFields(lesson) || !Array.isArray(lesson.steps)) continue;
-    const told = new Set<string>();
-    for (const [index, step] of (lesson.steps as unknown[]).entries()) {
-      const fen = isFields(step) && isFields(step.board) ? step.board.fen : undefined;
-      if (typeof fen !== 'string' || !isReadable(fen)) continue;
-      const board = placementOf(fen);
-      if (COMMON_BOARDS.includes(board)) continue;
-      const shown = first.get(board);
-      if (!shown) {
-        first.set(board, { id: lesson.id, step: index + 1 });
-      } else if (shown.id !== lesson.id && !told.has(board)) {
-        told.add(board);
+    if (!isFields(lesson)) continue;
+    for (const [board, step] of exerciseBoards(lesson)) {
+      const set = first.get(board);
+      if (!set) {
+        first.set(board, { id: lesson.id, step });
+      } else if (set.id !== lesson.id) {
         problems.push(
-          `${String(shown.id)} (step ${shown.step}) and ${String(lesson.id)} (step ${index + 1}) show the same board: ${board}`,
+          `${String(set.id)} (step ${set.step}) and ${String(lesson.id)} (step ${step}) set an exercise on the same board: ${board}`,
         );
       }
     }
   }
   return problems;
+}
+
+/**
+ * The same rule from the side of one lesson, for `npm run lessons:check`: the exercises
+ * of `lesson` that stand on the board of an exercise in one of `others`. Each is a
+ * problem of `lesson` and starts with its step, like the problems of `validateLesson`.
+ * The other lesson has the same problem, whichever of the two comes first in the course.
+ */
+export function sharedBoards(lesson: Lesson, others: Lesson[]): string[] {
+  const fields: unknown = lesson;
+  if (!isFields(fields) || !Array.isArray(others)) return [];
+  const own = exerciseBoards(fields);
+  const shared: { step: number; problem: string }[] = [];
+  for (const other of others as unknown[]) {
+    // A copy of the lesson itself, under its own id, is not another lesson.
+    if (!isFields(other) || other === fields || other.id === fields.id) continue;
+    for (const [board, theirs] of exerciseBoards(other)) {
+      const step = own.get(board);
+      if (step === undefined) continue;
+      shared.push({
+        step,
+        problem: `step ${step}: the exercise stands on the same board as step ${theirs} of ${String(other.id)} (${board}): two lessons do not set an exercise on one board, so one of the two has to change`,
+      });
+    }
+  }
+  return shared.sort((a, b) => a.step - b.step).map((each) => each.problem);
 }

@@ -1,6 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import type { Lesson, LessonBoard, Step, Text } from './schema';
-import { lessonNotes, minMovesToCollect, repeatedBoards, validateLesson } from './validate';
+import {
+  lessonNotes,
+  minMovesToCollect,
+  repeatedBoards,
+  sharedBoards,
+  validateLesson,
+} from './validate';
 
 // A small lesson that is valid and has every kind of step. The tests change one thing
 // in a copy of it and expect exactly the problem that the change makes.
@@ -1146,6 +1152,8 @@ describe('validateLesson: a lesson file that has not seen the type checker', () 
     expect(problems.every((problem) => typeof problem === 'string')).toBe(true);
     expect(() => lessonNotes(lesson)).not.toThrow();
     expect(() => repeatedBoards([lesson, SAMPLE])).not.toThrow();
+    expect(() => sharedBoards(lesson, [SAMPLE, lesson])).not.toThrow();
+    expect(() => sharedBoards(SAMPLE, [lesson])).not.toThrow();
   });
 
   test.each(junk)('answers with problems for a lesson and boards made of %j', (value) => {
@@ -1207,46 +1215,65 @@ describe('lessonNotes', () => {
   });
 });
 
-describe('repeatedBoards', () => {
-  /** A lesson that shows these boards, one in each step. */
-  function showing(id: string, ...fens: string[]): Lesson {
-    return {
-      ...SAMPLE,
-      id,
-      steps: fens.map((fen) => ({
-        type: 'explain',
-        text: text('A board.', 'Доска.'),
-        board: { fen },
-      })),
-    };
-  }
+const ROOK_DRILL = '8/3P2R1/8/8/6B1/8/8/8';
+const BISHOP_DRILL = '8/3P2B1/8/8/6R1/8/8/8';
+const BACK_RANK = '6k1/5ppp/8/8/8/8/5PPP/3R2K1';
+const LONE_ROOK = '8/8/8/8/3R4/8/8/8';
 
-  test('finds nothing when every lesson has boards of its own', () => {
+/** A lesson that sets an exercise on each of these boards, one in each step. */
+function asking(id: string, ...fens: string[]): Lesson {
+  return {
+    ...SAMPLE,
+    id,
+    steps: fens.map((fen) => ({
+      type: 'select',
+      board: { fen },
+      prompt: text('Select the rook.', 'Отметьте ладью.'),
+      answer: ['d1'],
+      success: text('That is the rook.', 'Это ладья.'),
+    })),
+  };
+}
+
+/** A lesson that only shows these boards, in explain steps. */
+function showing(id: string, ...fens: string[]): Lesson {
+  return {
+    ...SAMPLE,
+    id,
+    steps: fens.map((fen) => ({
+      type: 'explain',
+      text: text('A board.', 'Доска.'),
+      board: { fen },
+    })),
+  };
+}
+
+describe('repeatedBoards', () => {
+  test('finds nothing when every lesson has exercises of its own', () => {
     expect(repeatedBoards([SAMPLE])).toEqual([]);
-    expect(
-      repeatedBoards([
-        showing('the-rook', '8/8/8/8/3R4/8/8/8'),
-        showing('the-bishop', '8/8/8/8/3B4/8/8/8'),
-      ]),
-    ).toEqual([]);
+    expect(repeatedBoards([asking('the-rook', ROOK_DRILL), asking('check', BACK_RANK)])).toEqual(
+      [],
+    );
     expect(repeatedBoards([])).toEqual([]);
   });
 
-  test('names the lessons and the steps that show the same board', () => {
+  test('names the lessons and the steps that set an exercise on the same board', () => {
     expect(
       repeatedBoards([
-        showing('the-rook', '8/8/8/8/8/8/8/R7', '8/8/8/8/3R4/8/8/8'),
-        showing('the-queen', '8/8/8/8/3Q4/8/8/8', '8/8/8/8/8/8/8/Q7', '8/8/8/8/3R4/8/8/8'),
+        asking('the-rook', BACK_RANK, ROOK_DRILL),
+        asking('the-bishop', BISHOP_DRILL, '8/8/8/8/8/2B5/1P6/K7', ROOK_DRILL),
       ]),
-    ).toEqual(['the-rook (step 2) and the-queen (step 3) show the same board: 8/8/8/8/3R4/8/8/8']);
+    ).toEqual([
+      'the-rook (step 2) and the-bishop (step 3) set an exercise on the same board: 8/3P2R1/8/8/6B1/8/8/8',
+    ]);
   });
 
   test('a board is the same whoever is to move and however much of the FEN is written', () => {
     expect(
       repeatedBoards([
-        showing('check', '6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1'),
-        showing('checkmate', '6k1/5ppp/8/8/8/8/5PPP/3R2K1 b - - 3 20'),
-        showing('mate-in-one', '6k1/5ppp/8/8/8/8/5PPP/3R2K1'),
+        asking('check', `${BACK_RANK} w - - 0 1`),
+        asking('checkmate', `${BACK_RANK} b - - 3 20`),
+        asking('mate-in-one', BACK_RANK),
       ]),
     ).toEqual([
       expect.stringMatching(/^check \(step 1\) and checkmate \(step 1\)/),
@@ -1254,9 +1281,37 @@ describe('repeatedBoards', () => {
     ]);
   });
 
-  test('a lesson may show a board of its own as often as it likes', () => {
-    expect(repeatedBoards([showing('the-rook', '8/8/8/8/3R4/8/8/8', '8/8/8/8/3R4/8/8/8')])).toEqual(
-      [],
+  test('a lesson may set its exercises on a board of its own as often as it likes', () => {
+    expect(repeatedBoards([asking('the-rook', ROOK_DRILL, ROOK_DRILL)])).toEqual([]);
+  });
+
+  test('a board that is only shown, in an explain step, is a picture: two lessons may show it', () => {
+    // The position after 1. e4: every lesson on the opening has reason to show it.
+    const afterE4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR';
+    expect(
+      repeatedBoards([showing('control-the-centre', afterE4), showing('king-safety', afterE4)]),
+    ).toEqual([]);
+    // Shown in one lesson and asked about in another: that is still one exercise.
+    expect(
+      repeatedBoards([showing('checkmate', BACK_RANK), asking('back-rank-mate', BACK_RANK)]),
+    ).toEqual([]);
+    expect(
+      repeatedBoards([asking('checkmate', BACK_RANK), showing('back-rank-mate', BACK_RANK)]),
+    ).toEqual([]);
+  });
+
+  test('a board of one or two pieces is a drill that two authors set up alike', () => {
+    const kingAndRook = '8/8/8/8/8/8/8/4K2R';
+    expect(
+      repeatedBoards([
+        asking('the-rook', LONE_ROOK, kingAndRook),
+        asking('castling', LONE_ROOK, kingAndRook),
+      ]),
+    ).toEqual([]);
+    // With a third piece on it, a board is somebody's own.
+    const withPawn = '8/8/8/8/8/8/7P/4K2R';
+    expect(repeatedBoards([asking('castling', withPawn), asking('king-safety', withPawn)])).toEqual(
+      [expect.stringMatching(/^castling \(step 1\) and king-safety \(step 1\)/)],
     );
   });
 
@@ -1264,8 +1319,8 @@ describe('repeatedBoards', () => {
     const start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
     expect(
       repeatedBoards([
-        showing('the-board', start, '8/8/8/8/8/8/8/8'),
-        showing('control-the-centre', start, '8/8/8/8/8/8/8/8'),
+        asking('the-board', start, '8/8/8/8/8/8/8/8'),
+        asking('control-the-centre', start, '8/8/8/8/8/8/8/8'),
       ]),
     ).toEqual([]);
   });
@@ -1275,8 +1330,48 @@ describe('repeatedBoards', () => {
     const odd = {
       ...SAMPLE,
       id: 'the-queen',
-      steps: [null, { type: 'explain' }, 7],
+      steps: [null, { type: 'explain' }, { type: 'select' }, 7],
     } as unknown as Lesson;
     expect(repeatedBoards([SAMPLE, broken, odd, undefined as unknown as Lesson])).toEqual([]);
+  });
+});
+
+describe('sharedBoards', () => {
+  test('tells a lesson which of its exercises stand on the board of another lesson', () => {
+    const rook = asking('the-rook', BACK_RANK, ROOK_DRILL);
+    const bishop = asking('the-bishop', BISHOP_DRILL, ROOK_DRILL);
+    const check = asking('check', BACK_RANK);
+    expect(sharedBoards(rook, [bishop, check])).toEqual([
+      'step 1: the exercise stands on the same board as step 1 of check (6k1/5ppp/8/8/8/8/5PPP/3R2K1): two lessons do not set an exercise on one board, so one of the two has to change',
+      expect.stringMatching(/^step 2: .*same board as step 2 of the-bishop \(8\/3P2R1\//),
+    ]);
+  });
+
+  test('tells the other lesson as well, whichever of the two comes first in the course', () => {
+    const rook = asking('the-rook', BACK_RANK, ROOK_DRILL);
+    const bishop = asking('the-bishop', BISHOP_DRILL, ROOK_DRILL);
+    expect(sharedBoards(bishop, [rook])).toEqual([
+      expect.stringMatching(/^step 2: .*same board as step 2 of the-rook/),
+    ]);
+  });
+
+  test('has nothing to say about the lesson itself', () => {
+    const rook = asking('the-rook', ROOK_DRILL, ROOK_DRILL);
+    expect(sharedBoards(rook, [rook, { ...rook }])).toEqual([]);
+    expect(sharedBoards(rook, [])).toEqual([]);
+  });
+
+  test('counts what repeatedBoards counts: exercises, on boards of three pieces or more', () => {
+    expect(sharedBoards(showing('checkmate', BACK_RANK), [asking('check', BACK_RANK)])).toEqual([]);
+    expect(sharedBoards(asking('checkmate', BACK_RANK), [showing('check', BACK_RANK)])).toEqual([]);
+    expect(sharedBoards(asking('the-queen', LONE_ROOK), [asking('the-rook', LONE_ROOK)])).toEqual(
+      [],
+    );
+  });
+
+  test('reads what is not a lesson without failing', () => {
+    const junk = [undefined, null, 7, { steps: 7 }, { id: 'check', steps: [null, 7] }];
+    expect(sharedBoards(SAMPLE, junk as unknown as Lesson[])).toEqual([]);
+    expect(sharedBoards(undefined as unknown as Lesson, [SAMPLE])).toEqual([]);
   });
 });

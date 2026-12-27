@@ -277,7 +277,7 @@ describe('the lessons that are written', () => {
     ]);
   });
 
-  test('no board is shown in two lessons', () => {
+  test('no two lessons set an exercise on the same board', () => {
     expect(repeatedBoards(LESSONS)).toEqual([]);
   });
 
