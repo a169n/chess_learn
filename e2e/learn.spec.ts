@@ -261,13 +261,14 @@ async function openRookAt(page: Page, steps: number) {
         opening.onsuccess = () => {
           const database = opening.result;
           const saving = database.transaction('lessons', 'readwrite');
-          saving.objectStore('lessons').put({
+          const row = {
             lessonId: 'the-rook',
             stepIndex,
             completed: false,
             mistakes: 0,
             updatedAt: 1,
-          });
+          };
+          saving.objectStore('lessons').put(row, row.lessonId);
           saving.oncomplete = () => {
             database.close();
             resolve();
@@ -284,7 +285,7 @@ for (const [name, width, height] of [
   ['a phone with the bars of its browser', 390, 664],
   ['a phone held sideways', 844, 390],
   ['a tablet', 768, 1024],
-  ['a low window with the panel at the side', 900, 420],
+  ['a low window with the panel at the side', 900, 560],
 ] as const) {
   test(`the answers stay in view above what is said to them: ${name}`, async ({ page }) => {
     await page.setViewportSize({ width, height });

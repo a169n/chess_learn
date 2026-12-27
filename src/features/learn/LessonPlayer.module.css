@@ -200,7 +200,7 @@
   align-items: flex-end;
   justify-content: center;
   height: 48px;
-  background: linear-gradient(to bottom, transparent, var(--behind) 75%);
+  background: linear-gradient(to bottom, transparent, var(--behind) 55%);
   color: var(--text);
   opacity: 0;
   pointer-events: none;
