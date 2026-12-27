@@ -89,7 +89,9 @@ export function PuzzleScreen({ state, trainer, source }: PuzzleScreenProps) {
   useEffect(() => {
     if (!hasActed.current) return;
     const active = document.activeElement;
-    if (active && active !== document.body && !active.matches(':disabled')) return;
+    const isLost = !active || active === document.body || active.matches(':disabled');
+    // What the panel says has the focus only because it was given it here.
+    if (!isLost && active !== said.current) return;
     (leading.current ?? said.current)?.focus({ preventScroll: true });
   }, [status, phase, puzzle]);
 
@@ -295,7 +297,7 @@ function Sign({ sign }: { sign: StatusText['sign'] }) {
         </span>
       );
     default: {
-      const Icon = { right: Check, wrong: X, solution: Lightbulb, none: PuzzleIcon }[sign];
+      const Icon = { right: Check, wrong: X, solution: Eye, none: PuzzleIcon }[sign];
       return (
         <span className={cx(styles.sign, styles.mark)} aria-hidden="true">
           <Icon />
