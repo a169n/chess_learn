@@ -594,6 +594,18 @@ describe('Board: what counts as a tap', () => {
     }
   });
 
+  test('a tap is told before the board looks for the move, a swipe is not', () => {
+    const heard: string[] = [];
+    renderBoard({
+      onTap: (name) => heard.push(`tap ${name}`),
+      onSquareClick: (name) => heard.push(`click ${name}`),
+    });
+    touch('b5');
+    touch('e6', { to: { x: 0, y: 40 } });
+    touch('e6', { cancelable: false });
+    expect(heard).toEqual(['tap b5', 'click b5']);
+  });
+
   test('a touch the browser took to scroll the page with taps nothing', () => {
     const onSquareClick = vi.fn();
     renderBoard({ onSquareClick });

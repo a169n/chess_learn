@@ -9,6 +9,7 @@ import {
   recordedSites,
   square,
   switchLanguage,
+  tapMove,
   watch,
   withSettings,
 } from './helpers';
@@ -116,7 +117,10 @@ test('the same in Russian', async ({ page, baseURL }) => {
   expect(problems).toEqual([]);
 });
 
-test('the better line, a move tried again, and the way through the game', async ({ page }) => {
+test('the better line, a move tried again, and the way through the game', async ({
+  page,
+  isMobile,
+}) => {
   await page.goto('./en/review/');
   await paste(page, SCHOLARS_MATE);
   await reportReady(page);
@@ -140,11 +144,11 @@ test('the better line, a move tried again, and the way through the game', async 
 
   // The pieces can be taken as they stand: the move of the game goes back. A move that leaves
   // f7 to its fate is no better than that one.
-  await clickMove(page, 'a7', 'a6');
+  await (isMobile ? tapMove : clickMove)(page, 'a7', 'a6');
   await expect(coach(page)).toContainText('Not quite', { timeout: 30_000 });
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByTestId('fen')).toHaveText(BEFORE_ERROR);
-  await drag(page, 'g7', 'g6');
+  await (isMobile ? tapMove : drag)(page, 'g7', 'g6');
   await expect(coach(page)).toContainText(/The best move!|Good move!/, { timeout: 30_000 });
 
   // The keys go through the game, and that ends the try.
@@ -512,16 +516,20 @@ test('on a phone every control can be hit with a finger', async ({ page, isMobil
   expect(await small()).toEqual([]);
 });
 
-/** Morphy at the opera: White gives up a rook with the thirteenth move, and it wins. */
-const OPERA =
-  '[White "Paul Morphy"]\n[Black "Duke Karl"]\n\n1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# 1-0';
+/**
+ * Légal's mate: White lets the queen go with the fifth move. No other move of the position comes
+ * near it, so that every run of the engine finds it. (13. Rxd7 of Morphy at the opera is one of two
+ * good moves, and now and then the engine likes the other one better.)
+ */
+const LEGAL =
+  '[White "Legal"]\n[Black "Saint Brie"]\n\n1. e4 e5 2. Nf3 d6 3. Bc4 Bg4 4. Nc3 a6 5. Nxe5 Bxd1 6. Bxf7+ Ke7 7. Nd5# 1-0';
 
 test('a brilliant move is a stop of the review, with its own mark and its reason', async ({
   page,
 }) => {
   await withSettings(page, { reviewDepth: 'standard' });
   await page.goto('./ru/review/');
-  await paste(page, OPERA, 'Разобрать партию');
+  await paste(page, LEGAL, 'Разобрать партию');
   await reportReady(page);
   const summary = page.locator('[role="tabpanel"][data-tab="summary"]');
   await expect(summary.locator('tbody tr').first()).toHaveAttribute('data-label', 'superb');
@@ -537,8 +545,8 @@ test('a brilliant move is a stop of the review, with its own mark and its reason
   }
   await expect(page.getByTestId('coach-label')).toHaveText('Блестящий ход');
   await expect(page.getByTestId('coach-text')).toContainText(/бриллиантовый ход/i);
-  await expect(page.getByTestId('coach-text')).toContainText('ладь');
-  await expect(square(page, 'd7').locator('[data-shape="gem"]')).toBeVisible();
+  await expect(page.getByTestId('coach-text')).toContainText(/ферз/i);
+  await expect(square(page, 'e5').locator('[data-shape="gem"]')).toBeVisible();
   await fitsTheWindow(page);
 });
 

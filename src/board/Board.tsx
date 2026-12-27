@@ -131,6 +131,12 @@ export interface BoardProps {
    * that is dragged and let go over its own square was clicked: a hand often slips.
    */
   onSquareClick?: (square: Square) => void;
+  /**
+   * A finger has tapped a square (it did not scroll the page). It is called before the board looks
+   * at what may be moved there, so that a position set with `flushSync` takes the same tap. The
+   * browser makes no `click` of a tap on the board.
+   */
+  onTap?: (square: Square) => void;
   /** Whether the learner can mark squares and draw arrows with the right mouse button. Default true. */
   userDrawing?: boolean;
   /**
@@ -342,6 +348,7 @@ export function Board({
   ending = null,
   markers,
   onSquareClick,
+  onTap,
   userDrawing = true,
   promotion: promotions = 'setting',
 }: BoardProps) {
@@ -913,7 +920,12 @@ export function Board({
       finger?.identifier === began.finger &&
       Math.hypot(finger.clientX - began.x, finger.clientY - began.y) <= TAP_SLOP &&
       stoodStill(event.currentTarget, began);
-    if (isTap) return;
+    if (isTap) {
+      const { target } = event;
+      const square = target instanceof Element && target.closest<HTMLElement>('[data-square]');
+      if (square) onTap?.(square.dataset.square as Square);
+      return;
+    }
     event.stopPropagation();
     if (event.cancelable) event.preventDefault();
   }

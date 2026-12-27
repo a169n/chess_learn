@@ -79,6 +79,14 @@ export async function clickMove(page: Page, from: string, to: string): Promise<v
   await square(page, to).click();
 }
 
+/** The same with a finger. The board answers a touch otherwise than the clicks of a mouse. */
+export async function tapMove(page: Page, from: string, to: string): Promise<void> {
+  for (const name of [from, to]) {
+    const { x, y } = await centre(page, name);
+    await page.touchscreen.tap(x, y);
+  }
+}
+
 /**
  * The position the page shows as text, as it is at this moment. To wait for a position,
  * use `await expect(page.getByTestId('fen')).toHaveText(…)` or `expect.poll(() => fenOf(page))`.

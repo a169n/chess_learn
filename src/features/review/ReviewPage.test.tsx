@@ -171,6 +171,23 @@ describe('the report', () => {
     expect(await screen.findByText('The best move!')).toBeVisible();
   });
 
+  test('also with a finger, of whose tap the browser makes no click', async () => {
+    const tap = (name: string) => {
+      const square = screen.getByTestId('board').querySelector(`[data-square="${name}"]`)!;
+      const finger = { identifier: 1, target: square, clientX: 0, clientY: 0 };
+      fireEvent.touchStart(square, { touches: [finger], changedTouches: [finger] });
+      fireEvent.touchEnd(square, { touches: [], changedTouches: [finger] });
+    };
+    await review();
+    await press('Next key moment');
+    tap('e4');
+    expect(fen()).toContain('4p1q1');
+    tap('b8');
+    expect(fen()).toBe(BEFORE_BLUNDER);
+    tap('c6');
+    expect(await screen.findByText('The best move!')).toBeVisible();
+  });
+
   test('and again after a try that was no better', async () => {
     await review();
     await press('Next key moment');

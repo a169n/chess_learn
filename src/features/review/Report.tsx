@@ -18,7 +18,15 @@ import {
   useGameTree,
 } from '@/board';
 import type { BoardMove } from '@/board';
-import { GameTree, applyMove, endingAt, endingOnBoard, materialBalance, turnOf } from '@/chess';
+import {
+  GameTree,
+  applyMove,
+  endingAt,
+  endingOnBoard,
+  materialBalance,
+  pieceAt,
+  turnOf,
+} from '@/chess';
 import type { Color } from '@/chess';
 import type { EnginePool } from '@/engine';
 import { useI18n } from '@/i18n/react';
@@ -212,11 +220,14 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
       (mode.kind === 'try' &&
         (mode.phase === 'failed' || (mode.phase === 'judged' && !mode.result.accepted))));
 
-  function retake({ target }: MouseEvent | PointerEvent) {
-    if (!canRetake || !(target instanceof Element)) return;
-    const piece = target.closest('[data-square]')?.querySelector('[data-piece]');
-    if (piece?.getAttribute('data-piece')?.[0] !== move.color) return;
+  function retakeAt(square: string) {
+    if (!canRetake || pieceAt(view.fen, square)?.color !== move.color) return;
     flushSync(() => show({ kind: 'try', phase: 'waiting' }));
+  }
+
+  function retake({ target }: MouseEvent | PointerEvent) {
+    const square = target instanceof Element && target.closest<HTMLElement>('[data-square]');
+    if (square) retakeAt(square.dataset.square!);
   }
 
   /** A mouse takes a piece as soon as it is pressed; a finger may only want to scroll the page. */
@@ -317,6 +328,7 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
               squareTones={view.tones}
               movable={view.movable}
               promotion="ask"
+              onTap={retakeAt}
               onMove={judge}
             />
           </div>

@@ -126,7 +126,7 @@
   vertical-align: -3px;
 }
 
-@media (max-width: 389px) {
+@media (max-width: 479px) {
   .tip {
     min-height: 57px;
   }
