@@ -141,7 +141,7 @@ Here it is no each time. The king's own pawns are in its way, and on f8 or h8 th
       ],
       answer: 2,
       explain: {
-        en: "It is checkmate. The white bishop attacks g7 and h8, and Black's own rook and pawns stand on the other squares around the king. Nothing can capture the knight. And a knight's check cannot be blocked: the knight jumps.",
+        en: "It is checkmate. The white bishop attacks g7 and h8, and Black's own rook and pawns stand on the other squares around the king. Nothing can capture the knight. And a knight's check cannot be blocked: the knight jumps over other pieces.",
         ru: 'Это мат. Белый слон держит под боем g7 и h8, а на остальных полях вокруг короля стоят его же ладья и пешки. Взять коня чёрным нечем. А от его шаха не закрыться: конь перепрыгивает через фигуры и пешки.',
       },
     },

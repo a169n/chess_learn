@@ -298,7 +298,7 @@ In both cases one of the players has to claim the draw.`,
       },
       success: {
         en: 'The queen gives check along the eighth rank and takes g8 from the king while your king attacks g7 and h7, but capturing the pawn that attacked the queen would have been stalemate.',
-        ru: 'Ферзь объявил шах по восьмой горизонтали и отнял у короля поле g8, а g7 и h7 держит под боем ваш король, а если бы ферзь взял напавшую на него пешку, получился бы пат.',
+        ru: 'Ферзь объявил шах по восьмой горизонтали и отнял у короля поле g8, ваш король держит под боем g7 и h7, а если бы ферзь взял напавшую на него пешку, получился бы пат.',
       },
     },
   ],
