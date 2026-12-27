@@ -14,7 +14,7 @@ export const lesson: Lesson = {
   title: { en: 'Control the centre', ru: 'Борьба за центр' },
   summary: {
     en: 'The four squares in the middle matter most. Open with a centre pawn and aim your pieces at the centre.',
-    ru: 'Четыре поля в середине доски — самые важные. Начинайте партию центральной пешкой и направляйте фигуры на центр.',
+    ru: 'Четыре поля в середине доски — самые важные. Начинайте партию ходом центральной пешки и направляйте фигуры на центр.',
   },
   puzzleTheme: 'opening',
   steps: [
@@ -77,14 +77,14 @@ So the fight for the centre starts on the very first move.`,
     },
     {
       type: 'explain',
-      title: { en: 'Open with a centre pawn', ru: 'Начинайте центральной пешкой' },
+      title: { en: 'Open with a centre pawn', ru: 'Начинайте с центральной пешки' },
       text: {
         en: `The first moves of a game are called the **opening**. The simplest good way to open is with a centre pawn: the e-pawn or the d-pawn, two squares forward.
 
-Look at what the move e4 does. The pawn itself stands in the centre. It attacks d5 and f5, so it can capture a black piece that comes there. And it has opened the way out for the bishop on f1 and for the queen.`,
-        ru: `Первые ходы партии называются **дебютом**. Проще и надёжнее всего начинать его центральной пешкой — пешкой e или пешкой d, на два поля вперёд.
+Look at what the move e4 does. The pawn itself stands in the centre. It attacks d5 and f5, so it can capture a black piece or pawn that comes there. And it has opened the way out for the bishop on f1 and for the queen.`,
+        ru: `Первые ходы партии называются **дебютом**. Проще и надёжнее всего начинать партию ходом центральной пешки: пешкой e или пешкой d на два поля вперёд.
 
-Посмотрите, что даёт ход e4. Пешка сама встала в центр. Она держит под боем поля d5 и f5 и возьмёт чёрную фигуру, которая туда придёт. И ещё она открыла дорогу слону f1 и ферзю.`,
+Посмотрите, что даёт ход e4. Пешка сама встала в центр. Она держит под боем поля d5 и f5 и может взять чёрную фигуру или пешку, которая там появится. И ещё она открыла дорогу слону f1 и ферзю.`,
       },
       board: {
         fen: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR',
@@ -178,16 +178,16 @@ Look at what the move e4 does. The pawn itself stands in the centre. It attacks 
     },
     {
       type: 'explain',
-      title: { en: 'Aim your pieces at the centre', ru: 'Фигуры смотрят на центр' },
+      title: { en: 'Aim your pieces at the centre', ru: 'Направляйте фигуры на центр' },
       text: {
         en: `Pieces fight for the centre as well. They need not stand in it: it is enough to attack its squares. To attack a square is to **control** it.
 
 Here the knight has come out to f3. It attacks the pawn on e5 and controls d4: two central squares at once. From h3 it would control none.
 
-So knights usually come out to f3 and c3 for White, to f6 and c6 for Black. Bishops aim at the centre from afar.`,
+So knights usually come out to f3 and c3 for White, to f6 and c6 for Black. Bishops aim at the centre from far away.`,
         ru: `За центр борются и фигуры. Стоять в центре им не обязательно: достаточно держать его поля под боем. Держать поле под боем — значит **контролировать** его.
 
-Здесь конь вышел на f3. Он напал на пешку e5 и контролирует поле d4 — сразу два центральных поля. С поля h3 он не контролировал бы ни одного.
+Здесь конь вышел на f3. Он напал на пешку e5 и контролирует поле d4 — сразу два центральных поля. С h3 он не контролировал бы ни одного.
 
 Поэтому белые обычно выводят коней на f3 и c3, а чёрные — на f6 и c6. Слоны же целятся в центр издалека.`,
       },
@@ -245,11 +245,11 @@ So knights usually come out to f3 and c3 for White, to f6 and c6 for Black. Bish
       },
       answer: ['c3', 'c4', 'e4'],
       hint: {
-        en: "A pawn attacks one square diagonally forward. The queen's file is blocked by her own pawn.",
-        ru: 'Пешка бьёт на одно поле вперёд по диагонали. Вертикаль ферзя закрыта его же пешкой.',
+        en: "A pawn captures one square diagonally forward. The queen's file is blocked by her own pawn.",
+        ru: 'Пешка берёт на одно поле вперёд по диагонали. Вертикаль ферзя закрыта его же пешкой.',
       },
       success: {
-        en: 'White controls d5 three times, with the knight, the bishop and the pawn, while the queen cannot see it past her own pawn on d3.',
+        en: "White controls d5 three times, with the knight, the bishop and the pawn, while the queen's way is blocked by her own pawn on d3.",
         ru: 'Белые контролируют поле d5 трижды: конём, слоном и пешкой, а ферзю мешает своя же пешка d3.',
       },
     },
@@ -296,7 +296,7 @@ So knights usually come out to f3 and c3 for White, to f6 and c6 for Black. Bish
       },
       success: {
         en: 'The knight defends the pawn on e5 and controls d4, so now all four knights aim at the centre.',
-        ru: 'Конь защитил пешку e5 и контролирует поле d4, и теперь на центр смотрят все четыре коня.',
+        ru: 'Конь защитил пешку e5 и взял под контроль поле d4, поэтому теперь на центр смотрят все четыре коня.',
       },
     },
   ],
