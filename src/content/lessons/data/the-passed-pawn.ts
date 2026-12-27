@@ -30,7 +30,7 @@ The pawn on d5 is passed: no black pawn stands on the marked squares. The pawns 
 
 У **проходной пешки** впереди нет чужих пешек ни на её вертикали, ни на двух соседних. Остановить её могут только фигуры.
 
-Пешка d5 — проходная: на отмеченных полях чёрных пешек нет. Пешки a2 и g4 — не проходные: впереди у них чёрные пешки.`,
+Пешка d5 — проходная: на отмеченных полях чёрных пешек нет. Пешки a2 и g4 не проходные: впереди у них чёрные пешки.`,
       },
       board: {
         fen: '8/p5pp/8/3P4/6P1/8/P7/8',
@@ -48,12 +48,12 @@ The pawn on d5 is passed: no black pawn stands on the marked squares. The pawns 
       },
       answer: ['a3', 'b5'],
       hint: {
-        en: 'For each white pawn, look ahead of it along three files: its own and the two beside it. Is there a black pawn?',
-        ru: 'Для каждой белой пешки посмотрите вперёд по трём вертикалям: её собственной и двум соседним. Есть ли там чёрная пешка?',
+        en: 'For each white pawn, look ahead along its own file and the files next to it. Is there a black pawn?',
+        ru: 'Для каждой белой пешки посмотрите вперёд по её вертикали и по соседним. Есть ли там чёрная пешка?',
       },
       success: {
         en: 'No black pawn is ahead of a3 or b5 (the one on c5 stands beside b5), but the pawn on e6 is in the way of e4, and the pawn on h6 can capture the g-pawn when it steps to g5.',
-        ru: 'Впереди пешек a3 и b5 чёрных пешек нет (c5 стоит рядом с b5), а пешке e4 мешает пешка e6, пешке g4 — пешка h6: она сможет взять её на g5.',
+        ru: 'Впереди у пешек a3 и b5 чёрных пешек нет (пешка c5 стоит рядом с b5), но пешке e4 мешает пешка e6, а пешку g4, когда та пойдёт на g5, сможет взять пешка h6.',
       },
     },
     {
@@ -84,10 +84,10 @@ The pawn on d5 is passed: no black pawn stands on the marked squares. The pawns 
       ],
       hint: {
         en: 'Count the moves: how many does the pawn need to reach b8, and how many does the black king need to get there?',
-        ru: 'Посчитайте ходы: сколько их нужно пешке до b8 и сколько чёрному королю, чтобы успеть туда же?',
+        ru: 'Посчитайте ходы: сколько их нужно пешке, чтобы дойти до b8, и сколько чёрному королю, чтобы попасть туда же?',
       },
       success: {
-        en: 'A passed pawn should run while its road is free: this one ran at once, and the black king comes one move too late.',
+        en: 'A passed pawn should run while its path is clear: this one ran at once, and the black king comes one move too late.',
         ru: 'Проходная пешка должна идти вперёд, пока путь свободен: ваша побежала сразу, и чёрный король опаздывает на один ход.',
       },
     },
@@ -95,14 +95,14 @@ The pawn on d5 is passed: no black pawn stands on the marked squares. The pawns 
       type: 'explain',
       title: { en: 'The rule of the square', ru: 'Правило квадрата' },
       text: {
-        en: `A pawn runs and an enemy king chases it, with no other piece near. The **rule of the square** tells you who wins the race.
+        en: `A pawn runs and an enemy king chases it, with no other piece nearby. The **rule of the square** tells you who wins the race.
 
 Picture a square that reaches towards the king. One side is the pawn's path, from the pawn to the last rank. If the king is inside, or steps inside on its move, it catches the pawn. If not, the pawn promotes.
 
 Here the king is outside the marked square. With White to move, the pawn runs away. With Black to move, the king steps to e6 and catches it.`,
-        ru: `Пешка бежит, чужой король за ней гонится, других фигур рядом нет. Кто успеет, подскажет **правило квадрата**.
+        ru: `Пешка бежит, чужой король за ней гонится, других фигур рядом нет. Кто успеет первым, подскажет **правило квадрата**.
 
-Представьте квадрат в сторону короля: одна его сторона — путь пешки от её поля до последней горизонтали. Если король стоит в квадрате или своим ходом входит в него, он догонит пешку. Если нет — пешка превратится.
+Представьте квадрат, который тянется от пешки к королю. Одна его сторона — путь пешки от её поля до последней горизонтали. Если король стоит в квадрате или своим ходом входит в него, он догонит пешку. Если нет — пешка превратится.
 
 Здесь король вне отмеченного квадрата. При ходе белых пешка убегает. При ходе чёрных король встаёт на e6 и догоняет её.`,
       },
@@ -135,7 +135,7 @@ Here the king is outside the marked square. With White to move, the pawn runs aw
       board: { fen: '8/8/1k6/6P1/8/8/8/6K1' },
       prompt: {
         en: 'Picture the square for the white pawn, as in the rule of the square, and select its four corners.',
-        ru: 'Представьте квадрат белой пешки по правилу квадрата и отметьте четыре его угла.',
+        ru: 'Вспомните правило квадрата: представьте квадрат белой пешки и отметьте четыре его угла.',
       },
       answer: ['g5', 'g8', 'd8', 'd5'],
       hint: {
@@ -205,7 +205,7 @@ Here the king is outside the marked square. With White to move, the pawn runs aw
       ],
       answer: 1,
       explain: {
-        en: 'No. From its starting square the pawn goes to a4 at once, and the king comes a step too late. For a pawn that has not moved yet, draw the square from the square in front of it, here from a3. The king on g2 is outside that square.',
+        en: 'No. From its starting square the pawn goes to a4 at once, and the king comes a step too late. If the pawn has not moved yet, picture the square as if the pawn stood one step ahead, here on a3. The king on g2 is outside that square.',
         ru: 'Нет. С начального поля пешка сразу шагнёт на a4, и король опоздает на шаг. Для пешки, которая ещё не ходила, квадрат строят от поля перед ней, здесь от a3. Король на g2 стоит вне такого квадрата.',
       },
     },
@@ -216,7 +216,7 @@ Here the king is outside the marked square. With White to move, the pawn runs aw
       // on them; the pawn reaches g7 without check, which is what makes it work.
       board: { fen: '7k/8/6P1/5K2/8/8/8/8 w - - 0 1' },
       prompt: {
-        en: "The black king guards the end of the pawn's road, so the pawn cannot run alone. Use your king to bring it to g8, and make a queen.",
+        en: "The black king guards the end of the pawn's path, so the pawn cannot run alone. Use your king to bring it to g8, and make a queen.",
         ru: 'Чёрный король караулит конец пути, и одной пешке не пройти. С помощью своего короля проведите её на g8 и превратите в ферзя.',
       },
       moves: ['Kf6', 'Kg8', 'g7', 'Kh7', 'Kf7', 'Kh6', 'g8=Q'],
@@ -235,12 +235,12 @@ Here the king is outside the marked square. With White to move, the pawn runs aw
       text: {
         en: `What if there is no passed pawn? Sometimes a **breakthrough** makes one: you give up pawns to pull the enemy pawns out of the way.
 
-White plays b6. After cxb6 comes a6, and if bxa6, the c-pawn is free to run: c6. After axb6 comes c6, and if bxc6, the a-pawn is free to run: a6.
+White plays b6. After cxb6 comes a6, and after bxa6 the c-pawn is free to run: c6. After axb6 comes c6, and after bxc6 the a-pawn is free to run: a6.
 
-Two pawns are gone, but the third becomes a queen, if the black king is too far away to catch it.`,
+Two pawns are gone, but the third becomes a queen if the black king is too far away to catch it.`,
         ru: `А если проходной пешки нет? Иногда её создаёт **прорыв**: вы отдаёте пешки, чтобы увести чужие пешки с дороги.
 
-Белые играют b6. На c:b6 следует a6, и после b:a6 свободен путь у пешки c5: она идёт на c6. На a:b6 следует c6, и после b:c6 свободен путь у пешки a5: она идёт на a6.
+Белые играют b6. На c:b6 следует a6, и после b:a6 открывается путь для пешки c5: она идёт на c6. На a:b6 следует c6, и после b:c6 открывается путь для пешки a5: она идёт на a6.
 
 Две пешки отданы, зато третья станет ферзём, если чёрный король не успеет её догнать.`,
       },
@@ -262,8 +262,8 @@ Two pawns are gone, but the third becomes a queen, if the black king is too far 
         ru: 'Проходной пешки пока нет. Три ваши пешки стоят против трёх чёрных, а чёрный король от них далеко.',
       },
       success: {
-        en: 'A breakthrough: two pawns gave themselves up to clear the road for the third, and the black king on c4 is far outside the square of the pawn on h6.',
-        ru: 'Прорыв: две пешки отданы, чтобы расчистить дорогу третьей, а чёрный король на c4 стоит далеко вне квадрата пешки h6.',
+        en: 'A breakthrough: you gave up two pawns to clear the path for the third, and the black king on c4 is far outside the square of the pawn on h6.',
+        ru: 'Прорыв: вы отдали две пешки, чтобы расчистить дорогу третьей, а чёрный король на c4 стоит далеко за пределами квадрата пешки h6.',
       },
     },
   ],
