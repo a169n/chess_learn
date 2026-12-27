@@ -31,7 +31,7 @@ One rook holds a rank: here the rook on h4 attacks the whole fourth rank, so the
 Then the rooks change jobs. Rank by rank, like the steps of a ladder, they drive the king to the edge of the board, where it is mated.`,
         ru: `Две ладьи ставят мат одинокому королю без помощи своего короля. Это **линейный мат**.
 
-Одна ладья держит горизонталь: здесь ладья h4 бьёт всю четвёртую горизонталь, и чёрный король не может ступить на отмеченные поля. Вторая ладья объявляет шах на соседней горизонтали — Лg5+, — и королю приходится отступить.
+Одна ладья держит горизонталь: здесь ладья h4 держит под боем всю четвёртую горизонталь, и чёрный король не может ступить на отмеченные поля. Вторая ладья объявляет шах на соседней горизонтали — Лg5+, — и королю приходится отступить.
 
 Затем ладьи меняются ролями. Горизонталь за горизонталью, как по ступенькам лесенки, они оттесняют короля на край доски, где ему ставят мат.`,
       },
@@ -56,7 +56,7 @@ Then the rooks change jobs. Rank by rank, like the steps of a ladder, they drive
       },
       success: {
         en: 'One rook attacks the whole fifth rank and the other the whole fourth, so the king can only step back to the sixth.',
-        ru: 'Одна ладья бьёт всю пятую горизонталь, другая — всю четвёртую, поэтому королю остаётся только отступить на шестую.',
+        ru: 'Одна ладья держит под боем всю пятую горизонталь, другая — всю четвёртую, поэтому королю остаётся только отступить на шестую.',
       },
     },
     {
@@ -83,7 +83,7 @@ Then the rooks change jobs. Rank by rank, like the steps of a ladder, they drive
       },
       success: {
         en: 'The rook on a7 holds the seventh rank and the rook on h8 attacks the whole eighth, so the king has no square left.',
-        ru: 'Ладья a7 держит седьмую горизонталь, а ладья h8 бьёт всю восьмую, поэтому у короля не осталось ни одного поля.',
+        ru: 'Ладья a7 держит седьмую горизонталь, а ладья h8 — всю восьмую, поэтому у короля не осталось ни одного поля.',
       },
     },
     {
@@ -118,7 +118,7 @@ Then the rooks change jobs. Rank by rank, like the steps of a ladder, they drive
         ru: 'Ферзь держит шестую горизонталь не хуже ладьи.',
       },
       success: {
-        en: 'The queen held the sixth rank and then gave mate along the eighth, exactly as a rook does.',
+        en: 'The queen held the sixth rank and then gave checkmate along the eighth, exactly as a rook does.',
         ru: 'Ферзь держал шестую горизонталь, а потом поставил мат по восьмой — точно так же, как это делает ладья.',
       },
     },
@@ -185,7 +185,7 @@ Keep both rooks far from the king and on different files, so that they do not bl
         {
           move: 'Rf6',
           text: {
-            en: 'Not far enough: this rook will have to give mate from f8, and the king gets to e8 in time to guard that square.',
+            en: 'Not far enough: this rook will have to give checkmate from f8, and the king gets to e8 in time to defend that square.',
             ru: 'Недостаточно далеко: этой ладье предстоит ставить мат с поля f8, а король успеет подойти на e8 и защитить это поле.',
           },
         },
@@ -211,11 +211,11 @@ Keep both rooks far from the king and on different files, so that they do not bl
       },
       moves: ['Ra5', 'Ke7', 'Ra7+', 'Kd8', 'Rb8#'],
       hint: {
-        en: 'Before you give check, see whether the king could take the rook.',
+        en: 'Before you give check, see whether the king could capture the rook.',
         ru: 'Прежде чем объявить шах, проверьте, не возьмёт ли король ладью.',
       },
       success: {
-        en: 'On g7 the rook would have been taken, so it first swung to a5, out of reach of the king, and then Ra7+ and Rb8# finished the ladder.',
+        en: 'On g7 the rook would have been captured, so it first swung to a5, out of reach of the king, and then Ra7+ and Rb8# finished the ladder.',
         ru: 'На g7 ладью взял бы король, поэтому сначала она ушла на a5, подальше от короля, а затем Лa7+ и Лb8# завершили лесенку.',
       },
     },
