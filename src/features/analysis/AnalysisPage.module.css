@@ -190,6 +190,17 @@
   padding-inline: var(--space-2);
 }
 
+/* On a narrow phone the words need the room of the pictures. */
+@media (max-width: 389px) {
+  .tools > button {
+    padding-inline: var(--space-1);
+  }
+
+  .tools svg {
+    display: none;
+  }
+}
+
 /* The panel cuts off what sticks out of it: the focus ring is drawn inside the button. */
 .tools > button:focus-visible {
   outline-offset: -2px;

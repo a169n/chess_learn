@@ -200,6 +200,13 @@ const promises = [t.free.pay, t.free.ads, t.free.account];
     margin-top: var(--space-5);
   }
 
+  /* Where the two stand one under the other they are of one width. */
+  @media (max-width: 479px) {
+    .buttons > :global(*) {
+      flex: 1 1 auto;
+    }
+  }
+
   /* The three buttons lie in one place, as wide as the widest: nothing moves when another
      one is shown. */
   .main-action {
@@ -239,7 +246,7 @@ const promises = [t.free.pay, t.free.ads, t.free.account];
     color: var(--accent);
   }
 
-  @media (min-width: 900px) {
+  @media (min-width: 900px), (min-width: 640px) and (max-height: 480px) {
     .hero {
       grid-template-areas: 'intro board' 'continue continue';
       grid-template-columns: minmax(0, 1fr) var(--board);
@@ -272,7 +279,7 @@ const promises = [t.free.pay, t.free.ads, t.free.account];
   }
 
   /* A window as low as a phone held sideways: the headline leaves room for the buttons. */
-  @media (min-width: 900px) and (max-height: 560px) {
+  @media (min-width: 900px) and (max-height: 560px), (min-width: 640px) and (max-height: 480px) {
     h1 {
       font-size: 2.25rem;
     }

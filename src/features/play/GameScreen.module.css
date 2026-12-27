@@ -92,8 +92,18 @@
 }
 
 /* The Russian words for "Take back" need the width of the whole button. */
-.buttons > button {
-  padding-inline: var(--space-2);
+.buttons > *,
+.after > * {
+  gap: 6px;
+  padding-inline: var(--space-1);
+}
+
+@media (max-width: 389px) {
+  .buttons > *,
+  .after > * {
+    gap: var(--space-1);
+    font-size: var(--fs-sm);
+  }
 }
 
 .facts {

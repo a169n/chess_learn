@@ -193,12 +193,25 @@
   }
 }
 
+/* Phones: room for the longest name in letters that are a little larger. */
+@media (max-width: 429px) {
+  .levels .option {
+    gap: var(--space-2);
+    padding-inline: 6px;
+  }
+
+  .levels .number {
+    width: 1em;
+    font-size: 1.125rem;
+  }
+}
+
 /* Narrow phones: the longest name still stands in one piece, so that all tiles are of one
    height. */
 @media (max-width: 389px) {
   .levels .option {
-    gap: var(--space-2);
-    padding-inline: var(--space-2);
+    gap: 5px;
+    padding-inline: 6px;
   }
 
   .levels .number {
