@@ -23,9 +23,9 @@ const { fullName } = getDict(lang).brand;
 const Letters = lang === 'en' ? (full ? LongEn : ShortEn) : full ? LongKkRu : ShortKkRu;
 ---
 
-<span class="site-name" lang={lang}>
+<span class="site-name" lang={lang} style={`height: ${height}px`}>
   <span class="visually-hidden">{fullName}</span>
-  <Letters width="auto" height={height} aria-hidden="true" focusable="false" />
+  <Letters aria-hidden="true" focusable="false" />
 </span>
 
 <style>
@@ -37,5 +37,7 @@ const Letters = lang === 'en' ? (full ? LongEn : ShortEn) : full ? LongKkRu : Sh
 
   .site-name :global(svg) {
     display: block;
+    width: auto;
+    height: 100%;
   }
 </style>

@@ -286,6 +286,11 @@ function current(target: string): 'page' | 'true' | undefined {
         max(var(--space-3), env(safe-area-inset-right));
     }
 
+    /* Clear of the notch to the pixel. */
+    .brand {
+      margin-left: 0;
+    }
+
     .sections {
       justify-content: space-evenly;
     }
