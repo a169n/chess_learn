@@ -94,6 +94,36 @@ Tasks 1 to 5 are merged. Where this plan and the code differ, the code wins: rea
 - Astro: React components without hooks or context (icons, `Card`, `Badge`, `Button`, `LinkButton`, `ProgressBar`) render as static HTML in `.astro` files with no client directive. `astro preview` answers unknown paths with `404.html` and status 404.
 - Playwright: the phone project reports `(hover: none)` and `(pointer: coarse)`; hover styles belong inside `@media (hover: hover)`. `page.clock.install()` and `fastForward()` test long timeouts without waiting.
 
+## As built: Task 7 (read before the Learn feature and before writing lessons)
+
+**What exists**
+
+- `@/chess` also exports `freeDests(placement, from): Square[]` (where a piece on a drill board can go by the way its kind moves, captures included; no check, castling, en passant or promotion; squares in name order), `movePiece(placement, from, to): string` (the first FEN field after the move; it does not ask whether the move is possible, and a pawn stays a pawn on its last rank), `PUZZLE_THEMES` (32 names), `isPuzzleTheme` and the type `PuzzleTheme`.
+- `src/lib/typography.ts`: `tieShortWords(text)`.
+- `src/content/lessons/`: `schema.ts` (types only), `curriculum.ts` (`UNITS`, `LESSON_ORDER` with `id`, `unit`, `title`, `puzzleTheme`; `inTeachingOrder`, `groupByUnit`), `text.ts` (`parseText`, `plainText`, `paragraphsOf`, `TextRun`), `index.ts` (`LESSONS`, `getLesson`, `lessonsByUnit`, `nextLesson`), `validate.ts` (`validateLesson`, `lessonNotes`, `repeatedBoards`, `sharedBoards`, `minMovesToCollect`, `TEXT_LIMITS`), `textRules.ts`, `engineReport.ts`, `lessonCheck.ts`, `check.lessons.ts`, `data/the-rook.ts`.
+- `npm run lessons:check` (`LESSONS=<id>,<id>` to name lessons): problems, notes, the engine report, one result line. `docs/lessons/writing-guide.md`, section "What the check does", says how to read it. `npm test` validates every lesson file without the engine; `npm run test:engine` runs the check for `the-rook` with the real engine.
+
+**Rules for the Learn feature**
+
+- Nothing that runs in the browser imports `@/content/lessons` (the index): it loads every lesson, and a bundler cannot drop them again. A component takes its lesson as a prop from the Astro page, the types from `@/content/lessons/schema`, `parseText` and `plainText` from `@/content/lessons/text`, `UNITS` and `LESSON_ORDER` from `@/content/lessons/curriculum`. Only the frontmatter of an Astro page and tests import the index.
+- With `verbatimModuleSyntax`, `import { type X } from 'm'` keeps the import of `m` in the built script; only `import type { X } from 'm'` is erased. Measured: one inline type import pulled the whole lessons chunk into a player.
+- `validate.ts` and `textRules.ts` are for tests and the check, never for the browser.
+- No regular-expression lookbehind (`(?<=…)`, `(?<!…)`) in code the site ships: Safari before 16.4 cannot parse a script that holds one, and the whole component then fails to load. `typography.ts` has a test for itself; test files and the check may use them.
+- Every lesson text goes through `parseText(text, lang)`. Titles, summaries and choice options are one plain line, so `plainText` of them is safe for a page title.
+- Level names are not in the curriculum: they belong in the `learn` dictionary. Unit titles are in `UNITS`.
+- A `collect` step is over when the last star is collected, also when moves are left. The validator relies on it.
+- `move` step: a move in `accept` is right; with `anyMate`, so is any move that gives checkmate; a move in `wrong` gets its own text. Compare by `applyMove(fen, input)?.san`.
+- Promotion: where a pawn of the learner's can promote in a `move` or `line` step, the learner chooses the piece whatever the auto-queen setting says. Lesson 16 has a step whose answer is a knight.
+
+**Tests and tools**
+
+- Vitest 5 picks a `minimal` reporter when a coding agent runs it and hides what passing tests print. To see it: `npx vitest run <file> --reporter=default --disable-console-intercept`.
+- `resolve.tsconfigPaths` does not apply to files in a dot-directory inside the project root.
+- Under happy-dom, `fileURLToPath(new URL(…, import.meta.url))` throws: such a test file needs `// @vitest-environment node`.
+- The engine in Node: about 120 ms to start, 0.15 to 0.85 s for a position at depth 14 with five lines.
+- The engine scores "an exchange up" near +6, and chances of winning flatten there: an exercise position should be about level once the answer is played.
+- A scratch copy of a checkout with a symbolic link to `node_modules` builds and tests without `npm ci`.
+
 ## Review Focus
 
 1. **Non-root base path.** Under `/chess_learn/`, the engine worker, its `.wasm`, piece images, fonts and data files must all load. Tests: Task 1 smoke test, Task 5 engine page test, Task 6 piece-image test, all run under the base path.

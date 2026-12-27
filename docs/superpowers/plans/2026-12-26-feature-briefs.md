@@ -10,10 +10,12 @@ Rules for all features:
 - Logic lives in plain modules with unit tests; components stay thin. End-to-end tests cover the main path on desktop and phone sizes, and never depend on a third-party host (mock network calls with `page.route`).
 - Every screen with a board uses `BoardLayout` from the board kit, so that all of them share one layout, and the end-to-end helpers in `e2e/helpers.ts`.
 - No new dependencies.
-- Read "As built: Tasks 1 to 5" in `2026-12-26-foundation.md` before planning. Three of its rules decide whether a feature works at all:
+- Read the "As built" sections of `2026-12-26-foundation.md` before planning. Three of its rules decide whether a feature works at all:
   - The engine gets only legal positions that the chess core wrote (`normalizeFen` after `validateFen`, `MoveResult.fen`, `TreeNode.fen`, `ParsedGame.startFen`). A position it refuses ends its program. Text from a user or from an address goes through `validateFen` first and is refused in plain words when it fails.
   - `AnalysisResult.bestmove` is the move to play; `lines` are for the evaluation. They can differ.
   - A Russian dictionary string has a no-break space after the one-letter words в, к, с, о, у, и, а (a test enforces it); text built by a function goes through `tieShortWords` from `@/lib/typography`.
+- No regular-expression lookbehind in code the site ships: Safari before 16.4 cannot load a script that holds one.
+- With `verbatimModuleSyntax`, import a type with `import type { X } from …`; `import { type X } from …` keeps the module in the built script.
 
 ---
 
@@ -161,6 +163,8 @@ Themes (the list lives in `src/chess/puzzleThemes.ts`, from foundation Task 7): 
 **Owns:** `src/features/learn/**`, `src/pages/[lang]/learn/index.astro`, `src/pages/[lang]/learn/[lesson].astro`, `src/i18n/{en,ru}/learn.ts`, `e2e/learn.spec.ts`.
 
 Lesson data, schema, validator and curriculum come from foundation Task 7 (`src/content/lessons/`); `docs/lessons/writing-guide.md` says how lessons are written. Lesson texts may contain `**bold**` and blank-line paragraph breaks, nothing else. Every lesson text, titles and options included, is shown through `parseText(text, lang)` from `src/content/lessons/text.ts` (paragraphs of plain and bold runs, with Russian short words tied), never with `dangerouslySetInnerHTML`.
+
+Read "As built: Task 7" in `2026-12-26-foundation.md` first. Its rules for this feature: no browser code imports `@/content/lessons` (the page passes the lesson to the player as a prop; types come from `@/content/lessons/schema` with `import type`); a `collect` step ends with its last star; where the learner's pawn can promote, the learner chooses the piece whatever the auto-queen setting says. An end-to-end or build test proves the first rule: no script that a lesson page loads contains a sentence of a lesson.
 
 **Course map** `/{lang}/learn/`: levels, units and lesson cards (title, summary) rendered as static HTML, with a component that overlays saved progress (not started, in progress, done) and a "Continue" button to the first unfinished lesson. Units without lessons are not shown.
 
