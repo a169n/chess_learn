@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { boardReady, clickMove, drawnPieces, fenOf, square, watch } from './helpers';
+import { boardReady, clickMove, drawnPieces, fenOf, square, underTai, watch } from './helpers';
 
 // A game against the computer, played on the real engine. Its first move waits for the
 // engine to load, and several test runs may share the machine: the waits are generous.
@@ -314,4 +314,53 @@ test('a second tab follows the game, and does not bring back one that is over', 
   await page.bringToFront();
   await page.reload();
   await expect(button(page, 'Start')).toBeVisible();
+});
+
+test('Tai is not there during a game, and is with the learner at its end', async ({
+  page,
+  isMobile,
+}) => {
+  const ends = [
+    // Legal's mate, a mate in two for the computer, and a stalemate in ten moves.
+    {
+      moves: 'e2e4 e7e5 g1f3 d7d6 f1c4 c8g4 b1c3 a7a6 f3e5 g4d1 c4f7 e8e7',
+      last: ['c3', 'd5'],
+      mood: 'pleased',
+    },
+    { moves: 'f2f3 e7e5 g2g4 d8h4', last: null, mood: 'sorry' },
+    {
+      moves:
+        'e2e3 a7a5 d1h5 a8a6 h5a5 h7h5 h2h4 a6h6 a5c7 f7f6 c7d7 e8f7 d7b7 d8d3 b7b8 d3h7 b8c8 f7g6',
+      last: ['c8', 'e6'],
+      mood: 'thinking',
+    },
+  ];
+  await page.goto('./kk/play/');
+  for (const { moves, last, mood } of ends) {
+    const game = { id: mood, level: 1, learner: 'white', evalBar: false, startedAt: 1, hints: 0 };
+    await page.evaluate(
+      (stored) => localStorage.setItem('cl.play.current', JSON.stringify(stored)),
+      { ...game, moves: moves.split(' ') },
+    );
+    await page.reload();
+    await boardReady(page);
+    if (last) {
+      await expect(page.getByTestId('tai')).toHaveCount(0);
+      await clickMove(page, last[0], last[1]);
+    }
+    const tai = page.getByRole('dialog').getByTestId('result-tai');
+    await expect(tai.getByTestId('tai')).toHaveAttribute('data-mood', mood);
+    for (const [width, height] of isMobile
+      ? [
+          [320, 568],
+          [390, 664],
+          [667, 375],
+          [844, 390],
+        ]
+      : [[1280, 800]]) {
+      await page.setViewportSize({ width, height });
+      await expect.poll(() => underTai(tai), `${mood}, ${width}x${height}`).toEqual([]);
+      expect(await fitsTheWindow(page)).toBe(true);
+    }
+  }
 });
