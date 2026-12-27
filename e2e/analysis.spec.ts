@@ -160,7 +160,7 @@ test('?fen= opens that position, and a game played from there survives a reload'
   await page.getByRole('banner').getByRole('link', { name: 'Русский' }).click();
   await expect(page).toHaveURL(/\/ru\/analysis\//);
   await expect(page.getByTestId('fen')).toHaveText(AFTER_E4_C5);
-  await openPage(page, './ru/');
+  await page.goto('./ru/');
   await openPage(page, withFen(AFTER_E4, 'ru'));
   await expect(page.getByTestId('fen')).toHaveText(AFTER_E4);
 });
