@@ -292,6 +292,23 @@ test.describe('dragging with the mouse', () => {
     await expect(page.getByTestId('board').locator('[data-piece]')).toHaveCount(32);
   });
 
+  test('while a piece is dragged the arrow keys do not step through the game', async ({ page }) => {
+    await openPage(page, boardPage());
+    await clickMove(page, 'e2', 'e4');
+    await clickMove(page, 'e7', 'e5');
+
+    await dragTo(page, 'g1', 'f3');
+    await press(page, 'ArrowLeft', 2);
+    await page.waitForTimeout(100);
+    expect(await fenOf(page)).toBe(AFTER_E4_E5);
+    await page.mouse.up();
+    await expect(listedMoves(page)).toHaveText(['e4', 'e5', '♘f3']);
+
+    // With the piece put down, the keys belong to the game again.
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.getByTestId('fen')).toHaveText(AFTER_E4_E5);
+  });
+
   test('a press that slips a little is still a click', async ({ page }) => {
     await openPage(page, boardPage());
     const e2 = await centre(page, 'e2');
@@ -310,6 +327,20 @@ test.describe('dragging with the mouse', () => {
     await slip();
     await expect(selected(page)).toHaveCount(0);
     expect(await fenOf(page)).toBe(START);
+  });
+
+  test('a press that slips on a piece is reported as one click on its square', async ({ page }) => {
+    await openPage(page, boardPage('?select=on'));
+    const e2 = await centre(page, 'e2');
+
+    await page.mouse.move(e2.x, e2.y);
+    await page.mouse.down();
+    await page.mouse.move(e2.x + 5, e2.y + 4, { steps: 2 });
+    await page.mouse.up();
+
+    // A second report would take the mark off again.
+    await page.waitForTimeout(100);
+    await expect(page.getByTestId('selected')).toHaveText('e2');
   });
 
   test('a pawn dragged to the last rank stays there while the piece is chosen', async ({
@@ -828,6 +859,56 @@ test.describe('with the keyboard', () => {
     expect(await fenOf(page)).toBe(START);
   });
 
+  test('a press of the mouse ends a carry, and the piece that is pressed is the one in hand', async ({
+    page,
+  }) => {
+    await openPage(page, boardPage());
+    await clickMove(page, 'e2', 'e4');
+    await pickUp(page, 'e7');
+    await press(page, 'ArrowDown');
+    await expect(carriedOver(page)).toHaveAttribute('data-square', 'e6');
+
+    await square(page, 'd7').click();
+
+    await expect(carriedOver(page)).toHaveCount(0);
+    await expect(square(page, 'd7').locator('[data-selected]')).toHaveCount(1);
+    // Enter puts a carried piece down, as Space does: it plays nothing that was forgotten.
+    // (Space would scroll the page now.) And a piece can be dragged again.
+    await page.keyboard.press('Enter');
+    expect(await fenOf(page)).toBe(AFTER_E4);
+    await drag(page, 'e7', 'e5');
+    await expect(page.getByTestId('fen')).toHaveText(AFTER_E4_E5);
+    // The arrow keys are the game's.
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.getByTestId('fen')).toHaveText(AFTER_E4);
+
+    // The mouse can also take the piece itself, straight from the keyboard.
+    await pickUp(page, 'e7');
+    await drag(page, 'e7', 'e5');
+    await expect(page.getByTestId('fen')).toHaveText(AFTER_E4_E5);
+  });
+
+  test('a press beside the board ends a carry too, and what was pressed keeps the focus', async ({
+    page,
+  }) => {
+    await openPage(page, boardPage());
+    await pickUp(page, 'e2');
+    await press(page, 'ArrowUp', 2);
+
+    await engineSwitch(page).click();
+
+    await expect(carriedOver(page)).toHaveCount(0);
+    // The drag library would give the focus back to the piece a moment later.
+    await page.waitForTimeout(200);
+    await expect(engineSwitch(page)).toBeFocused();
+    expect(await fenOf(page)).toBe(START);
+    // Space is the switch's: it switches the engine off again and moves no piece.
+    await expect(engineSwitch(page)).toBeChecked();
+    await page.keyboard.press('Space');
+    await expect(engineSwitch(page)).not.toBeChecked();
+    expect(await fenOf(page)).toBe(START);
+  });
+
   test('a piece put down with the keyboard where it cannot go is back on its square, still in hand', async ({
     page,
   }) => {
@@ -1105,7 +1186,7 @@ test.describe('pieces and colours', () => {
     expect(new Set(images.map((image) => image.url)).size).toBe(12);
     for (const image of images) {
       expect(image.status, image.url).toBe(200);
-      expect(image.url).toMatch(/^\/chess_learn\/pieces\/kaneo\/[wb][KQRBNP]\.svg$/);
+      expect(image.url).toMatch(/^\/chess_learn\/pieces\/standard\/[wb][KQRBNP]\.svg$/);
     }
   });
 
@@ -1816,7 +1897,7 @@ test.describe('the notation', () => {
       )
       .toBe(true);
     expect(new URL(await picture.evaluate((image: HTMLImageElement) => image.src)).pathname).toBe(
-      '/chess_learn/pieces/kaneo/wN.svg',
+      '/chess_learn/pieces/standard/wN.svg',
     );
     // It is about as tall as the letters beside it, and the move stays on one line.
     const box = (await picture.boundingBox())!;
@@ -2452,6 +2533,53 @@ test.describe('on a phone', () => {
     expect(problems).toEqual([]);
   });
 
+  for (const slip of [12, 14, 18]) {
+    test(`a tap on a piece in which the finger slips ${slip} px leaves the piece in hand`, async ({
+      page,
+    }) => {
+      // More than the board takes for a tap, or nearly: the browser may still take it for
+      // one and send the events of a mouse after it, as a second press on the piece.
+      await openPage(page, boardPage());
+      const e2 = await centre(page, 'e2');
+
+      await swipe(page, e2, { x: e2.x + slip, y: e2.y });
+      await page.waitForTimeout(200);
+      await expect(square(page, 'e2').locator('[data-selected]')).toHaveCount(1);
+
+      const e4 = await centre(page, 'e4');
+      await swipe(page, e4, { x: e4.x - Math.min(slip, 14), y: e4.y });
+      await expect(page.getByTestId('fen')).toHaveText(AFTER_E4);
+    });
+  }
+
+  test('a tap that slips on a piece is reported as one tap on its square', async ({ page }) => {
+    await openPage(page, boardPage('?select=on'));
+    let marks = 'e2';
+    for (const slip of [6, 12]) {
+      const e2 = await centre(page, 'e2');
+      await swipe(page, e2, { x: e2.x + slip, y: e2.y });
+      await page.waitForTimeout(200);
+      await expect(page.getByTestId('selected')).toHaveText(marks);
+      // The second one takes the mark off.
+      marks = 'no square yet';
+    }
+  });
+
+  test('a second tap in which the finger slips puts the piece down again', async ({ page }) => {
+    await openPage(page, boardPage());
+    const e2 = await centre(page, 'e2');
+    const slippingTap = async () => {
+      await swipe(page, e2, { x: e2.x + 12, y: e2.y });
+      await page.waitForTimeout(200);
+    };
+
+    await slippingTap();
+    await expect(selected(page)).toHaveCount(1);
+    await slippingTap();
+    await expect(selected(page)).toHaveCount(0);
+    expect(await fenOf(page)).toBe(START);
+  });
+
   test('a thumb that rests on the page beside the board does not keep a finger from tapping it', async ({
     page,
     baseURL,
@@ -2480,6 +2608,51 @@ test.describe('on a phone', () => {
     await client.detach();
     expect(await scrollY(page)).toBe(0);
     expect(problems).toEqual([]);
+  });
+
+  test('a second finger does not take over the piece that the first one drags', async ({
+    page,
+  }) => {
+    await openPage(page, boardPage());
+    const client = await page.context().newCDPSession(page);
+    // A start and a move name every finger that is down, an end the fingers that are lifted.
+    type Finger = { x: number; y: number; id: number };
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: Finger[]) =>
+      client.send('Input.dispatchTouchEvent', { type, touchPoints });
+    const from = { ...(await centre(page, 'e2')), id: 1 };
+    const over = { ...(await centre(page, 'e4')), id: 1 };
+    const bar = (await page.getByTestId('board-below').boundingBox())!;
+    const places = [
+      // A thumb beside the board, and one on the board.
+      { x: bar.x + bar.width - 12, y: bar.y + bar.height / 2 },
+      await centre(page, 'b6'),
+    ];
+
+    await touch('touchStart', [from]);
+    for (let step = 1; step <= 6; step++) {
+      await touch('touchMove', [{ ...from, y: from.y + ((over.y - from.y) * step) / 6 }]);
+    }
+    await expect(libraryPicture(page)).toHaveCount(1);
+    const picture = () => libraryPicture(page).boundingBox();
+    await page.waitForTimeout(100);
+    const before = await picture();
+
+    for (const place of places) {
+      const second = { ...place, id: 2 };
+      await touch('touchStart', [over, second]);
+      await touch('touchMove', [over, { ...second, x: second.x - 6 }]);
+      await page.waitForTimeout(100);
+      expect(await picture()).toEqual(before);
+      await touch('touchEnd', [{ ...second, x: second.x - 6 }]);
+      await page.waitForTimeout(100);
+      // The first finger is still down, and the piece in the air.
+      expect(await fenOf(page)).toBe(START);
+      expect(await picture()).toEqual(before);
+    }
+
+    await touch('touchEnd', [over]);
+    await expect(page.getByTestId('fen')).toHaveText(AFTER_E4);
+    await client.detach();
   });
 
   test('a swipe over a board that is played on moves nothing and leaves the console clean', async ({

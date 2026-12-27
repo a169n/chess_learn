@@ -205,10 +205,10 @@ describe('PromotionPicker', () => {
         screen.getByRole('button', { name }).querySelector('img')?.getAttribute('src'),
       );
     expect(pictures()).toEqual([
-      '/pieces/kaneo/bQ.svg',
-      '/pieces/kaneo/bN.svg',
-      '/pieces/kaneo/bR.svg',
-      '/pieces/kaneo/bB.svg',
+      '/pieces/standard/bQ.svg',
+      '/pieces/standard/bN.svg',
+      '/pieces/standard/bR.svg',
+      '/pieces/standard/bB.svg',
     ]);
     unmount();
 
@@ -221,7 +221,7 @@ describe('PromotionPicker', () => {
         onCancel={nothing}
       />,
     );
-    expect(pictures()[0]).toBe('/pieces/kaneo/wQ.svg');
+    expect(pictures()[0]).toBe('/pieces/standard/wQ.svg');
     act(() => updateSettings({ pieceSet: 'classic' }));
     // The classic set is drawn, not fetched.
     expect(screen.getByRole('button', { name: 'Queen' }).querySelector('svg')).not.toBeNull();

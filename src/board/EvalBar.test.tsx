@@ -48,6 +48,20 @@ describe('EvalBar', () => {
     expect(whiteShare()).toBe(0);
   });
 
+  test('is told apart from an equal position while there is no evaluation', () => {
+    renderBar({ score: null });
+    expect(bar()).toHaveAttribute('data-idle');
+    expect(bar()).toHaveAccessibleName('Evaluation');
+  });
+
+  test.each([{ score: cp(0) }, { score: null, result: 'draw' as const }])(
+    'is not idle with an evaluation or a result (%j)',
+    (props) => {
+      renderBar(props);
+      expect(bar()).not.toHaveAttribute('data-idle');
+    },
+  );
+
   test('is half white for an equal position', () => {
     renderBar({ score: cp(0) });
 

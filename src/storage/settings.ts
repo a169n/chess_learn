@@ -4,8 +4,8 @@
 import { useSyncExternalStore } from 'react';
 
 export interface Settings {
-  boardTheme: 'green' | 'brown' | 'blue' | 'grey';
-  pieceSet: 'kaneo' | 'classic';
+  boardTheme: 'wood' | 'green' | 'brown' | 'blue' | 'grey';
+  pieceSet: 'standard' | 'kaneo' | 'classic';
   showCoordinates: boolean;
   showLegalMoves: boolean;
   animation: 'off' | 'fast' | 'normal' | 'slow';
@@ -19,8 +19,8 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = Object.freeze({
-  boardTheme: 'green',
-  pieceSet: 'kaneo',
+  boardTheme: 'wood',
+  pieceSet: 'standard',
   showCoordinates: true,
   showLegalMoves: true,
   animation: 'normal',
@@ -59,8 +59,8 @@ const isBoolean: Check<boolean> = (value) => typeof value === 'boolean';
 
 /** What each setting accepts. Any other value, in storage or in a patch, is not taken. */
 const ALLOWED: { [K in keyof Settings]: Check<Settings[K]> } = {
-  boardTheme: oneOf('green', 'brown', 'blue', 'grey'),
-  pieceSet: oneOf('kaneo', 'classic'),
+  boardTheme: oneOf('wood', 'green', 'brown', 'blue', 'grey'),
+  pieceSet: oneOf('standard', 'kaneo', 'classic'),
   showCoordinates: isBoolean,
   showLegalMoves: isBoolean,
   animation: oneOf('off', 'fast', 'normal', 'slow'),

@@ -3,10 +3,10 @@ import { describe, expect, test } from 'vitest';
 import { boardPieces, PIECE_CODES, PieceIcon, pieceImage } from './pieces';
 
 describe('pieceImage', () => {
-  test('is the address of the Kaneo image of a piece, below the base path', () => {
+  test('is the address of the image of a piece in its set, below the base path', () => {
     // Under Vitest the site is served from '/'.
-    expect(pieceImage('wN')).toBe('/pieces/kaneo/wN.svg');
-    expect(pieceImage('bQ')).toBe('/pieces/kaneo/bQ.svg');
+    expect(pieceImage('wN', 'standard')).toBe('/pieces/standard/wN.svg');
+    expect(pieceImage('bQ', 'kaneo')).toBe('/pieces/kaneo/bQ.svg');
   });
 });
 
@@ -41,7 +41,7 @@ describe('PieceIcon', () => {
     expect(white).not.toBe(black);
   });
 
-  test.each(['kaneo', 'classic'] as const)(
+  test.each(['standard', 'kaneo', 'classic'] as const)(
     'without a label a %s piece is decoration and has no name',
     (set) => {
       const { container } = render(<PieceIcon piece="bK" set={set} />);
@@ -59,12 +59,15 @@ describe('PieceIcon', () => {
 });
 
 describe('boardPieces', () => {
-  test.each(['kaneo', 'classic'] as const)('has all twelve pieces of the %s set', (set) => {
-    const pieces = boardPieces(set, (code) => code);
+  test.each(['standard', 'kaneo', 'classic'] as const)(
+    'has all twelve pieces of the %s set',
+    (set) => {
+      const pieces = boardPieces(set, (code) => code);
 
-    expect(Object.keys(pieces).sort()).toEqual([...PIECE_CODES].sort());
-    expect(PIECE_CODES).toHaveLength(12);
-  });
+      expect(Object.keys(pieces).sort()).toEqual([...PIECE_CODES].sort());
+      expect(PIECE_CODES).toHaveLength(12);
+    },
+  );
 
   test('names each piece with the square it stands on', () => {
     const pieces = boardPieces('kaneo', (code, square) => `${code} on ${square}`);

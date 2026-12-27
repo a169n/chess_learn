@@ -93,6 +93,13 @@
  * From 900px: the board and the panel side by side, in the middle of the window.
  */
 @media (min-width: 900px) {
+  /* The short messages at the bottom of the window (src/ui/Toast) are centred under the
+     board, not under both: in the middle of the window they would cover the buttons of the
+     panel they often come from. The room left free at the right is the panel and the gap. */
+  :global(:root):has(.layout) {
+    --toast-space-right: calc(380px + var(--space-4));
+  }
+
   .layout {
     /* What the window leaves under whatever stands above the layout (the header, until
        that is measured), less the space round the layout and the bars. */
