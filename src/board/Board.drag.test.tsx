@@ -11,7 +11,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import type { ChessboardOptions } from 'react-chessboard';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { applyMove, START_FEN, type Square } from '@/chess';
 import { DEFAULT_SETTINGS, updateSettings } from '@/storage';
 import { AppShell } from '@/ui';
@@ -1397,5 +1397,68 @@ describe('Board: the arrow keys while a piece is dragged with the mouse', () => 
     startDrag('g1');
 
     expect(['f', ' ', 'Enter', 'Escape', 'Tab'].map(press)).toEqual([true, true, true, true, true]);
+  });
+});
+
+describe('Board: a second finger while a piece is dragged', () => {
+  // The library follows a dragged piece by the pointer events of the document, whichever
+  // pointer they are of: a thumb that is lifted anywhere on the page would put the piece
+  // down, and one that moves would take it along.
+  const KINDS = ['pointermove', 'pointerup', 'pointercancel'] as const;
+
+  /** Sends one event of a pointer. */
+  function send(type: string, pointerId: number, on: Element = document.body): void {
+    fireEvent(on, new PointerEvent(type, { pointerId, isPrimary: pointerId === 1, bubbles: true }));
+  }
+
+  /** What the library would hear of the pointers, written as '1 pointerup'. */
+  function listen(): string[] {
+    const heard: string[] = [];
+    const note = (event: Event) => heard.push(`${(event as PointerEvent).pointerId} ${event.type}`);
+    for (const kind of KINDS) document.addEventListener(kind, note);
+    onTestFinished(() => {
+      for (const kind of KINDS) document.removeEventListener(kind, note);
+    });
+    return heard;
+  }
+
+  test('is not heard until the first one is lifted', () => {
+    renderBoard();
+    const heard = listen();
+
+    send('pointerdown', 1, button('e2')!);
+    for (const kind of KINDS) send(kind, 2);
+    expect(heard).toEqual([]);
+    send('pointermove', 1);
+    startDrag('e2');
+    for (const kind of KINDS) send(kind, 2);
+    send('pointermove', 1);
+    send('pointerup', 1);
+    expect(heard).toEqual(['1 pointermove', '1 pointermove', '1 pointerup']);
+
+    heard.length = 0;
+    for (const kind of KINDS) send(kind, 2);
+    expect(heard).toEqual(['2 pointermove', '2 pointerup', '2 pointercancel']);
+  });
+
+  test('is heard again when the browser takes the first one away', () => {
+    renderBoard();
+    const heard = listen();
+    send('pointerdown', 1, button('e2')!);
+
+    send('pointercancel', 1);
+    send('pointerup', 2);
+
+    expect(heard).toEqual(['1 pointercancel', '2 pointerup']);
+  });
+
+  test('is heard as ever where the first one holds no piece that can be moved', () => {
+    renderBoard();
+    const heard = listen();
+    send('pointerdown', 1, button('e7')!);
+    send('pointerup', 2);
+    send('pointerup', 1);
+
+    expect(heard).toEqual(['2 pointerup', '1 pointerup']);
   });
 });

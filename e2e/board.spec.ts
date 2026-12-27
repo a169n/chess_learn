@@ -2533,6 +2533,51 @@ test.describe('on a phone', () => {
     expect(problems).toEqual([]);
   });
 
+  test('a second finger does not take over the piece that the first one drags', async ({
+    page,
+  }) => {
+    await openPage(page, boardPage());
+    const client = await page.context().newCDPSession(page);
+    // A start and a move name every finger that is down, an end the fingers that are lifted.
+    type Finger = { x: number; y: number; id: number };
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: Finger[]) =>
+      client.send('Input.dispatchTouchEvent', { type, touchPoints });
+    const from = { ...(await centre(page, 'e2')), id: 1 };
+    const over = { ...(await centre(page, 'e4')), id: 1 };
+    const bar = (await page.getByTestId('board-below').boundingBox())!;
+    const places = [
+      // A thumb beside the board, and one on the board.
+      { x: bar.x + bar.width - 12, y: bar.y + bar.height / 2 },
+      await centre(page, 'b6'),
+    ];
+
+    await touch('touchStart', [from]);
+    for (let step = 1; step <= 6; step++) {
+      await touch('touchMove', [{ ...from, y: from.y + ((over.y - from.y) * step) / 6 }]);
+    }
+    await expect(libraryPicture(page)).toHaveCount(1);
+    const picture = () => libraryPicture(page).boundingBox();
+    await page.waitForTimeout(100);
+    const before = await picture();
+
+    for (const place of places) {
+      const second = { ...place, id: 2 };
+      await touch('touchStart', [over, second]);
+      await touch('touchMove', [over, { ...second, x: second.x - 6 }]);
+      await page.waitForTimeout(100);
+      expect(await picture()).toEqual(before);
+      await touch('touchEnd', [{ ...second, x: second.x - 6 }]);
+      await page.waitForTimeout(100);
+      // The first finger is still down, and the piece in the air.
+      expect(await fenOf(page)).toBe(START);
+      expect(await picture()).toEqual(before);
+    }
+
+    await touch('touchEnd', [over]);
+    await expect(page.getByTestId('fen')).toHaveText(AFTER_E4);
+    await client.detach();
+  });
+
   test('a swipe over a board that is played on moves nothing and leaves the console clean', async ({
     page,
     baseURL,

@@ -23,6 +23,7 @@ import {
   type CSSProperties,
   type FocusEvent,
   type MouseEvent,
+  type PointerEvent,
   type ReactNode,
   type TouchEvent,
 } from 'react';
@@ -371,6 +372,9 @@ export function Board({
   const rightPressed = useRef<Square | null>(null);
   // The piece that is being carried, by the mouse, a finger or the keyboard.
   const carried = useRef<Carried | null>(null);
+  // The pointer (the mouse, a finger) that is down on a piece that can be moved, until it
+  // is lifted: see `handlePointer`.
+  const holding = useRef<number | null>(null);
   // Whether the learner last used the keyboard on the board, and not a mouse or a finger.
   const byKeyboard = useRef(false);
   // The square whose piece is to get the focus once it is drawn there, and the piece that
@@ -771,6 +775,36 @@ export function Board({
     return () => document.removeEventListener('keydown', handleKeyDown, true);
   }, [handleKeyDown]);
 
+  /** The start of a press on the board, with the mouse or a finger. */
+  function handlePointerDown(event: PointerEvent): void {
+    byKeyboard.current = false;
+    refocus.current = null;
+    if (carried.current || pending || !event.isPrimary || event.button !== 0) return;
+    const on = event.target instanceof Element ? event.target.closest('[data-square]') : null;
+    const square = on?.getAttribute('data-square');
+    holding.current = square && canPick(square) ? event.pointerId : null;
+  }
+
+  /**
+   * The library follows a dragged piece by the pointer events of the document and does not
+   * ask which pointer they are of. The thumb of the hand that holds a phone would take the
+   * piece from the finger that drags it, and put it down when it is lifted. So from the
+   * press on a piece until its end the events of any other pointer stop here, on the
+   * window, before the library hears of them.
+   */
+  useEffect(() => {
+    const handlePointer = (event: globalThis.PointerEvent) => {
+      if (holding.current === null) return;
+      if (event.pointerId !== holding.current) event.stopPropagation();
+      else if (event.type !== 'pointermove') holding.current = null;
+    };
+    const kinds = ['pointermove', 'pointerup', 'pointercancel'] as const;
+    for (const kind of kinds) window.addEventListener(kind, handlePointer, true);
+    return () => {
+      for (const kind of kinds) window.removeEventListener(kind, handlePointer, true);
+    };
+  }, []);
+
   /**
    * A browser gives the focus to what is pressed with the mouse, and draws the ring of
    * the keyboard round whatever has the focus when a key is pressed next. The arrow keys
@@ -1044,10 +1078,7 @@ export function Board({
       onKeyDownCapture={() => {
         byKeyboard.current = true;
       }}
-      onPointerDownCapture={() => {
-        byKeyboard.current = false;
-        refocus.current = null;
-      }}
+      onPointerDownCapture={handlePointerDown}
       onMouseDownCapture={handlePress}
       onFocus={handleFocus}
       onTouchStartCapture={handleTouchStart}
