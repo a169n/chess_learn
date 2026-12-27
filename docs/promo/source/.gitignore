@@ -1,0 +1,9 @@
+# Everything the commands make again from the repository
+/builds/
+/out/
+/audio/*.wav
+/audio/stems/
+/audio/__pycache__/
+/film/assets/
+/film/tmp/
+/film/out/

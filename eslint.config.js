@@ -15,6 +15,8 @@ export default defineConfig(
     'test-results/',
     // Vendored and generated files, served exactly as they are.
     'public/',
+    // The sources of the promo film: a program of its own, with vendored and generated files.
+    'docs/promo/source/',
   ]),
   js.configs.recommended,
   tseslint.configs.recommended,
