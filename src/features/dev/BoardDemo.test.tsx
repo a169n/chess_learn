@@ -242,6 +242,39 @@ describe('BoardDemo', () => {
     expect(fen()).toMatch(/^rnbqkbnr\/pppp1ppp\/8\/4p3\/4P3\//);
   });
 
+  test('with select=on a click on a square marks it, and a second click takes the mark off', async () => {
+    open('?movable=none&select=on');
+
+    await click('b5');
+    await click('e2');
+    expect(squaresWith('[data-tone="target"]')).toEqual(['b5', 'e2']);
+    expect(screen.getByTestId('selected')).toHaveTextContent('b5 e2');
+
+    await click('b5');
+    expect(squaresWith('[data-tone]')).toEqual(['e2']);
+    expect(screen.getByTestId('selected')).toHaveTextContent('e2');
+    // Marking a square moves nothing.
+    expect(fen()).toBe(START);
+  });
+
+  test('"Start again" takes the marks off', async () => {
+    open('?movable=none&select=on');
+    await click('b5');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Start again' }));
+
+    expect(squaresWith('[data-tone]')).toEqual([]);
+  });
+
+  test('without select=on a click marks no square', async () => {
+    open('?movable=none');
+
+    await click('b5');
+
+    expect(squaresWith('[data-tone]')).toEqual([]);
+    expect(screen.queryByTestId('selected')).toBeNull();
+  });
+
   test('turns the board round', async () => {
     open();
     const first = () =>

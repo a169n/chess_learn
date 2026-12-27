@@ -72,10 +72,35 @@ function click(name: Square) {
   return userEvent.click(square(name).querySelector('[data-piece]') ?? square(name));
 }
 
-/** A tap as a finger makes it: no mouse events at all. */
+interface Point {
+  x: number;
+  y: number;
+}
+
+/**
+ * One finger put down on a square and lifted again: no mouse events at all. happy-dom
+ * lays nothing out, so every square is a box of no size at the top left corner of the
+ * window, and a touch ends on its square when it ends at 0, 0. `cancelable: false` is a
+ * touch the browser has taken for itself, to scroll the page with.
+ */
+function touch(
+  name: Square,
+  { from = { x: 0, y: 0 }, to = { x: 0, y: 0 }, cancelable = true, finger = 1 } = {} as {
+    from?: Point;
+    to?: Point;
+    cancelable?: boolean;
+    finger?: number;
+  },
+) {
+  const down = { identifier: finger, clientX: from.x, clientY: from.y };
+  const up = { identifier: finger, clientX: to.x, clientY: to.y };
+  fireEvent.touchStart(square(name), { touches: [down], changedTouches: [down] });
+  fireEvent.touchEnd(square(name), { touches: [], changedTouches: [up], cancelable });
+}
+
+/** A tap as a finger makes it. */
 function tap(name: Square) {
-  fireEvent.touchStart(square(name));
-  fireEvent.touchEnd(square(name), { changedTouches: [{ clientX: 0, clientY: 0 }] });
+  touch(name);
 }
 
 function rightClick(name: Square, keys: MouseEventInit = {}) {
@@ -511,6 +536,97 @@ describe('Board: moving by clicks', () => {
     await click('d5');
 
     expect(onSquareClick.mock.calls).toEqual([['e2'], ['d5']]);
+  });
+});
+
+describe('Board: what counts as a tap', () => {
+  // The board library takes every touch that ends over the square it began on for a tap.
+  // On a board that is only shown the page scrolls under the finger, and the square moves
+  // with it: there a swipe that scrolls the page ends over the square it began on.
+  test('a finger put down and lifted taps the square', () => {
+    const onSquareClick = vi.fn();
+    renderBoard({ onSquareClick });
+
+    touch('b5');
+
+    expect(onSquareClick.mock.calls).toEqual([['b5']]);
+  });
+
+  test('a finger that slips a little still taps', () => {
+    const onSquareClick = vi.fn();
+    renderBoard({ onSquareClick });
+
+    touch('b5', { from: { x: 7, y: 6 } });
+
+    expect(onSquareClick.mock.calls).toEqual([['b5']]);
+  });
+
+  test('a finger that travels before it is lifted taps nothing', () => {
+    const onSquareClick = vi.fn();
+    renderBoard({ onSquareClick });
+
+    touch('b5', { from: { x: 0, y: 30 } });
+    touch('e6', { from: { x: 9, y: 9 } });
+
+    expect(onSquareClick).not.toHaveBeenCalled();
+  });
+
+  test('a touch the browser took to scroll the page with taps nothing', () => {
+    const onSquareClick = vi.fn();
+    renderBoard({ onSquareClick });
+
+    touch('e6', { cancelable: false });
+
+    expect(onSquareClick).not.toHaveBeenCalled();
+  });
+
+  test('a touch under which the page was scrolled taps nothing', () => {
+    const onSquareClick = vi.fn();
+    renderBoard({ onSquareClick });
+    // The finger stays where it is on the screen; the board has moved up by 60 px when it
+    // is lifted, and the square with it.
+    let top = 100;
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      () => ({ x: 0, y: top, left: 0, right: 0, top, bottom: top, width: 0, height: 0 }) as DOMRect,
+    );
+    const finger = { identifier: 1, clientX: 0, clientY: 40 };
+
+    fireEvent.touchStart(square('e6'), { touches: [finger], changedTouches: [finger] });
+    top = 40;
+    fireEvent.touchEnd(square('e6'), { touches: [], changedTouches: [finger] });
+
+    expect(onSquareClick).not.toHaveBeenCalled();
+  });
+
+  test('two fingers on the board tap nothing', () => {
+    const onSquareClick = vi.fn();
+    renderBoard({ onSquareClick });
+    const first = { identifier: 1, clientX: 0, clientY: 0 };
+    const second = { identifier: 2, clientX: 0, clientY: 0 };
+
+    fireEvent.touchStart(square('b5'), { touches: [first], changedTouches: [first] });
+    fireEvent.touchStart(square('e6'), { touches: [first, second], changedTouches: [second] });
+    fireEvent.touchEnd(square('e6'), { touches: [first], changedTouches: [second] });
+    fireEvent.touchEnd(square('b5'), { touches: [], changedTouches: [first] });
+
+    expect(onSquareClick).not.toHaveBeenCalled();
+
+    // The next single finger taps again.
+    touch('d4');
+    expect(onSquareClick.mock.calls).toEqual([['d4']]);
+  });
+
+  test('a swipe on a board that can be played on selects nothing and moves nothing', () => {
+    const onMove = vi.fn();
+    renderBoard({ movable: 'both', onMove });
+
+    touch('e2', { from: { x: 0, y: 40 }, cancelable: false });
+    expect(selectedSquares()).toEqual([]);
+
+    tap('e2');
+    touch('e4', { from: { x: 30, y: 0 }, cancelable: false });
+    expect(onMove).not.toHaveBeenCalled();
+    expect(selectedSquares()).toEqual(['e2']);
   });
 });
 

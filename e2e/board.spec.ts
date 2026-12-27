@@ -1500,6 +1500,123 @@ test.describe('on a phone', () => {
     expect(await fenOf(page)).toBe(START);
   });
 
+  test('a finger that scrolls the page from a board whose squares are tapped taps no square', async ({
+    page,
+    baseURL,
+  }) => {
+    const problems = watch(page, baseURL);
+    // The board of a lesson that asks for squares: nothing moves, a tap marks a square.
+    await openPage(page, boardPage('?movable=none&select=on'));
+    const marked = page.getByTestId('board').locator('[data-tone]');
+    /** Waits until the page has come to rest after a swipe, and takes it back to the top. */
+    const toTheTop = async () => {
+      let before = -1;
+      await expect
+        .poll(async () => {
+          const now = await scrollY(page);
+          const atRest = now === before;
+          before = now;
+          return atRest;
+        })
+        .toBe(true);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await expect.poll(() => scrollY(page)).toBe(0);
+    };
+
+    // The page moves with the finger, so the finger is lifted over the square it went
+    // down on: from an empty square, slowly and fast, and from a piece.
+    const e6 = await centre(page, 'e6');
+    await swipe(page, e6, { x: e6.x, y: e6.y - 150 });
+    await expect.poll(() => scrollY(page)).toBeGreaterThan(50);
+    await toTheTop();
+    const g3 = await centre(page, 'g3');
+    await swipe(page, g3, { x: g3.x, y: g3.y - 260 });
+    await expect.poll(() => scrollY(page)).toBeGreaterThan(50);
+    await toTheTop();
+    const e2 = await centre(page, 'e2');
+    await swipe(page, e2, { x: e2.x, y: e2.y - 200 });
+    await expect.poll(() => scrollY(page)).toBeGreaterThan(50);
+    await toTheTop();
+    // A swipe that scrolls nothing is no tap either: down at the top of the page, sideways.
+    const c5 = await centre(page, 'c5');
+    await swipe(page, c5, { x: c5.x, y: c5.y + 30 });
+    await swipe(page, { x: c5.x - 15, y: c5.y }, { x: c5.x + 15, y: c5.y });
+    await page.waitForTimeout(300);
+    await expect(marked).toHaveCount(0);
+    await expect(page.getByTestId('selected')).toHaveText('no square yet');
+
+    // A tap marks its square, and each tap one square.
+    await square(page, 'b5').tap();
+    await expect(marked).toHaveCount(1);
+    await square(page, 'e2').tap();
+    await expect(page.getByTestId('selected')).toHaveText('b5 e2');
+    await square(page, 'b5').tap();
+    await expect(page.getByTestId('selected')).toHaveText('e2');
+    expect(problems).toEqual([]);
+  });
+
+  test('a finger that slips a little as it taps still taps', async ({ page, baseURL }) => {
+    const problems = watch(page, baseURL);
+    await openPage(page, boardPage());
+    /** A touch that travels a few pixels between going down and coming up. */
+    const sloppyTap = async (name: string, dx: number, dy: number) => {
+      const { x, y } = await centre(page, name);
+      await swipe(page, { x: x - 2, y: y - 2 }, { x: x - 2 + dx, y: y - 2 + dy });
+    };
+
+    await sloppyTap('e2', 5, 4);
+    await expect(square(page, 'e2').locator('[data-selected]')).toHaveCount(1);
+    await sloppyTap('e4', 7, 6);
+    await expect(page.getByTestId('fen')).toHaveText(AFTER_E4);
+    // A capture, with the finger slipping the other way.
+    await sloppyTap('d7', -6, 5);
+    await sloppyTap('d5', 6, -5);
+    await sloppyTap('e4', 6, -5);
+    await sloppyTap('d5', -6, 5);
+    await expect(page.getByTestId('fen')).toHaveText(
+      'rnbqkbnr/ppp1pppp/8/3P4/8/8/PPPP1PPP/RNBQKBNR b KQkq - 0 2',
+    );
+    expect(await scrollY(page)).toBe(0);
+    expect(problems).toEqual([]);
+  });
+
+  test('a swipe over a board that is played on moves nothing and leaves the console clean', async ({
+    page,
+    baseURL,
+  }) => {
+    const problems = watch(page, baseURL);
+    await openPage(page, boardPage());
+
+    // A swipe that ends on the square it began on is no tap: the piece in hand stays there.
+    await square(page, 'b1').tap();
+    await expect(square(page, 'b1').locator('[data-selected]')).toHaveCount(1);
+    const d4 = await centre(page, 'd4');
+    await swipe(page, { x: d4.x - 18, y: d4.y }, { x: d4.x + 18, y: d4.y });
+    await page.waitForTimeout(200);
+    await expect(square(page, 'b1').locator('[data-selected]')).toHaveCount(1);
+
+    // Over empty squares; a piece dragged to a square it cannot go to; a piece dragged off
+    // the board; a piece of the side that is not to move.
+    await swipe(page, await centre(page, 'd5'), await centre(page, 'd3'));
+    await swipe(page, await centre(page, 'g1'), await centre(page, 'g5'));
+    const e2 = await centre(page, 'e2');
+    await swipe(page, e2, { x: e2.x, y: e2.y + 300 });
+    await swipe(page, await centre(page, 'e7'), await centre(page, 'e5'));
+    await page.waitForTimeout(300);
+
+    expect(await fenOf(page)).toBe(START);
+    expect(await scrollY(page)).toBe(0);
+    expect(problems).toEqual([]);
+
+    // The board still works: a drag and a tap move.
+    await swipe(page, await centre(page, 'e2'), await centre(page, 'e4'));
+    await expect(page.getByTestId('fen')).toHaveText(AFTER_E4);
+    await square(page, 'e7').tap();
+    await square(page, 'e5').tap();
+    await expect(page.getByTestId('fen')).toHaveText(AFTER_E4_E5);
+    expect(problems).toEqual([]);
+  });
+
   test('the promotion picker is large enough for a finger', async ({ page }) => {
     await openPage(page, withFen(WHITE_PROMOTES));
 

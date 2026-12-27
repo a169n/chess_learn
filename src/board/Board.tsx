@@ -22,6 +22,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
+  type TouchEvent,
 } from 'react';
 import {
   Chessboard,
@@ -156,12 +157,30 @@ const ARROW_OPTIONS: NonNullable<ChessboardOptions['arrowOptions']> = {
   arrowStartOffset: 0.3,
 };
 
+/** How far a finger may slip between going down and coming up for the touch to be a tap, in pixels. */
+const TAP_SLOP = 10;
+
+/** One finger on the board: which, where it went down, and where the board was on the screen then. */
+interface Touching {
+  finger: number;
+  x: number;
+  y: number;
+  left: number;
+  top: number;
+}
+
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 
 function watchReducedMotion(onChange: () => void): () => void {
   const query = window.matchMedia?.(REDUCED_MOTION);
   query?.addEventListener('change', onChange);
   return () => query?.removeEventListener('change', onChange);
+}
+
+/** Whether the board is where it was on the screen when the finger went down: nothing was scrolled. */
+function stoodStill(board: HTMLElement, began: Touching): boolean {
+  const { left, top } = board.getBoundingClientRect();
+  return Math.abs(left - began.left) < 1 && Math.abs(top - began.top) < 1;
 }
 
 /** True for a visitor whose system asks for less motion: then nothing slides. */
@@ -233,6 +252,9 @@ export function Board({
   const rightPressed = useRef<Square | null>(null);
   // Whether a piece is being carried: from the start of a drag to its end.
   const carrying = useRef(false);
+  // The finger that is on the board, or 'several' from the moment a second one comes down
+  // until all of them are up again.
+  const touching = useRef<Touching | 'several' | null>(null);
 
   // The library makes every piece a stop of the Tab key, also the pieces that cannot be
   // moved: 32 stops between the header and whatever follows the board. Only the pieces it
@@ -397,6 +419,47 @@ export function Board({
    */
   function handleKeyDown(event: KeyboardEvent): void {
     if (carrying.current && event.key.startsWith('Arrow')) event.preventDefault();
+  }
+
+  function handleTouchStart(event: TouchEvent<HTMLDivElement>): void {
+    const finger = event.changedTouches[0];
+    if (event.touches.length !== 1 || !finger) {
+      touching.current = 'several';
+      return;
+    }
+    const { left, top } = event.currentTarget.getBoundingClientRect();
+    touching.current = {
+      finger: finger.identifier,
+      x: finger.clientX,
+      y: finger.clientY,
+      left,
+      top,
+    };
+  }
+
+  /**
+   * The board library takes every touch that ends over the square it began on for a tap,
+   * and cancels every touch that ends. Neither is right for a finger that was not
+   * tapping: one that scrolled the page from a board that is only shown is still over its
+   * square, because the square moved with it, and a touch that the browser has taken for
+   * itself cannot be cancelled, which the browser writes into the console as an error.
+   * Such a touch ends here, before the library hears of it. (The library follows a
+   * dragged piece by pointer events, which go on as before.)
+   */
+  function handleTouchEnd(event: TouchEvent<HTMLDivElement>): void {
+    const began = touching.current;
+    if (event.touches.length === 0) touching.current = null;
+    // A touch whose beginning the board did not see is left to the library.
+    if (event.cancelable && began === null) return;
+    const finger = event.changedTouches[0];
+    const isTap =
+      event.cancelable &&
+      began !== null &&
+      began !== 'several' &&
+      finger?.identifier === began.finger &&
+      Math.hypot(finger.clientX - began.x, finger.clientY - began.y) <= TAP_SLOP &&
+      stoodStill(event.currentTarget, began);
+    if (!isTap) event.stopPropagation();
   }
 
   function handleMouseDown(square: Square, event: MouseEvent): void {
@@ -575,6 +638,11 @@ export function Board({
       role="group"
       aria-label={t.board.name}
       onKeyDown={handleKeyDown}
+      onTouchStartCapture={handleTouchStart}
+      onTouchEndCapture={handleTouchEnd}
+      onTouchCancelCapture={() => {
+        touching.current = null;
+      }}
     >
       <Chessboard options={options} />
       {pending && (

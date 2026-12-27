@@ -10,7 +10,9 @@
 // its program on a position that is not legal. `&movable=none`, `white` or `black` gives
 // a board that is only shown, or one on which a single side can be moved. `&list=mainline`
 // shows the move list as a game against the computer or a review has it: the main line
-// in two columns, without variations.
+// in two columns, without variations. With `&select=on` a click or a tap on a square
+// marks it, as in a lesson that asks for squares: together with `&movable=none` that is
+// the board of such a lesson, under which the page scrolls when a finger swipes over it.
 //
 // The words of this page are plain English in both languages: it is a tool, not a page
 // for learners. The parts of the board kit speak the language of the page.
@@ -157,13 +159,14 @@ const MOVABLE: Movable[] = ['none', 'white', 'black', 'both'];
 
 /**
  * What the address asks for: a position, whether its pieces move freely, who may move
- * them, and how the moves are listed.
+ * them, how the moves are listed, and whether a click on a square marks it.
  */
 function readAddress(): {
   fen: string;
   free: boolean;
   movable: Movable;
   list: 'mainline' | 'tree';
+  select: boolean;
 } {
   const params = new URLSearchParams(window.location.search);
   const text = params.get('fen')?.trim() || START_FEN;
@@ -175,6 +178,7 @@ function readAddress(): {
     free,
     movable: MOVABLE.find((value) => value === params.get('movable')) ?? 'both',
     list: params.get('list') === 'mainline' ? 'mainline' : 'tree',
+    select: params.get('select') === 'on',
   };
 }
 
@@ -234,6 +238,8 @@ function Demo() {
   const [orientation, setOrientation] = useState<'white' | 'black'>('white');
   const [samples, setSamples] = useState(false);
   const [engineOn, setEngineOn] = useState(false);
+  // The squares that were clicked or tapped, where the address asks for that.
+  const [picked, setPicked] = useState<Square[]>([]);
 
   const [placement, ...otherFields] = fen.split(/\s+/);
   const dests = useMemo(() => (start.free ? freeDests(placement) : undefined), [start, placement]);
@@ -304,7 +310,21 @@ function Demo() {
   function startAgain(): void {
     if (start.free) setDrill({ fen: start.fen, lastMove: null });
     else game.reset();
+    setPicked([]);
   }
+
+  /** Marks a square, or takes its mark off. */
+  function pick(square: Square): void {
+    setPicked((squares) =>
+      squares.includes(square) ? squares.filter((other) => other !== square) : [...squares, square],
+    );
+  }
+
+  const tones = useMemo(() => {
+    const all: Partial<Record<Square, SquareTone>> = samples ? { ...SAMPLE_TONES } : {};
+    for (const square of picked) all[square] = 'target';
+    return all;
+  }, [samples, picked]);
 
   let statusText = status.turn === 'w' ? 'White to move' : 'Black to move';
   if (status.isCheckmate) statusText = 'Checkmate';
@@ -350,9 +370,10 @@ function Demo() {
           onMove={play}
           lastMove={lastMove}
           arrows={samples ? SAMPLE_ARROWS : undefined}
-          squareTones={samples ? SAMPLE_TONES : undefined}
+          squareTones={tones}
           badges={samples ? SAMPLE_BADGES : undefined}
           markers={samples ? SAMPLE_MARKERS : undefined}
+          onSquareClick={start.select ? pick : undefined}
         />
       }
       side={
@@ -429,6 +450,12 @@ function Demo() {
                 <dd data-testid="status">{statusText}</dd>
               </>
             )}
+            {start.select && (
+              <>
+                <dt>Selected</dt>
+                <dd data-testid="selected">{picked.join(' ') || 'no square yet'}</dd>
+              </>
+            )}
           </dl>
           {!playable && (
             <p className={styles.note} data-testid="note">
@@ -467,8 +494,9 @@ function Demo() {
             <p>
               The address takes a position as <code>?fen=…</code>, <code>&amp;dests=free</code> to
               move the pieces of any board freely, <code>&amp;movable=none</code>,{' '}
-              <code>white</code> or <code>black</code>, and <code>&amp;list=mainline</code> for a
-              move list in two columns without variations.
+              <code>white</code> or <code>black</code>, <code>&amp;list=mainline</code> for a move
+              list in two columns without variations, and <code>&amp;select=on</code> to mark the
+              squares that are clicked or tapped.
             </p>
           </details>
         </div>
