@@ -159,9 +159,12 @@ const capitalSquare: Rule = (text) => {
     : null;
 };
 
+// What is done to a screen and not to a board. Some of these words have a chess sense
+// too ("press the attack", "the king is dragged out"): a lesson says that in other words.
+// «нажим» is the chess word and is left alone.
 const SCREEN_WORDS: Record<Lang, RegExp> = {
-  en: /\b(?:click(?:s|ed|ing)?|tap(?:s|ped|ping)?|buttons?)\b/i,
-  ru: /(?<![а-яё])(?:кнопк|кликн|клика|щёлкн|щелкн|тапн|экран)[а-яё]*/iu,
+  en: /\b(?:click(?:s|ed|ing)?|tap(?:s|ped|ping)?|buttons?|press(?:es|ed|ing)?|drag(?:s|ged|ging)?|screens?)\b/i,
+  ru: /(?<![а-яё])(?:кнопк|кликн|клика|щёлкн|щелкн|тапн|экран|нажм|нажат|перетащ|перетаск)[а-яё]*/iu,
 };
 const BOARD_WORDS: Record<Lang, string> = {
   en: '"Move…", "Select…", "Choose…"',
@@ -263,25 +266,60 @@ const spelling: Rule = (text, lang) => {
 // ---------------------------------------------------------------------------------------
 // Russian
 
-// «ты» and its forms, and the one-person forms of the verbs that open most prompts.
-// Sayings keep theirs («Тронул — ходи»), so verbs that sayings use are not listed.
-const INFORMAL =
-  /(?<![а-яё])(?:ты|тебя|тебе|тобой|тобою|твой|твоя|твоё|твое|твои|твоего|твоей|твоему|твою|твоих|твоим|твоими|твоём|твоем|пойди|возьми|найди|отметь|выбери|собери|поставь|сделай|объяви|защити|сыграй)(?![а-яё])/iu;
+/** The words of a list typed over several lines. */
+function words(list: string): string[] {
+  return list.trim().split(/\s+/);
+}
+
+// How a text would say «ты» to the reader: the word and its forms, the one-person forms
+// of the verbs that prompts and hints begin with, and any verb in the second person
+// singular. Such a verb ends in -ешь, -ёшь or -ишь, with or without -ся, and next to
+// nothing else does.
+const TY = `
+  ты тебя тебе тобой тобою
+  твой твоя твоё твое твои твоего твоей твоему твою твоих твоим твоими твоём твоем
+`;
+const TY_IMPERATIVES = `
+  пойди возьми найди отметь выбери собери поставь сделай объяви защити сыграй
+  ходи бери ставь смотри посмотри подумай запомни
+  иди уйди отойди уведи напади ищи реши проверь попробуй покажи назови укажи играй думай
+  помни вспомни обрати представь посчитай сосчитай
+`;
+const INFORMAL = new RegExp(
+  `(?<![а-яё])(?:${[...words(TY), ...words(TY_IMPERATIVES)].join('|')}|[а-яё]*(?:[её]шь|ишь)(?:ся)?)(?![а-яё])`,
+  'giu',
+);
+/** The words that end like a verb said to «ты» and are none. */
+const NOT_VERBS = new Set(['лишь', 'брешь', 'плешь', 'тишь', 'ишь', 'вишь', 'бишь']);
+// What stands in quotation marks is somebody's saying, and a saying keeps its «ты»:
+// «Тронул — ходи», «Поспешишь — людей насмешишь».
+const QUOTED = /«[^»]*»/g;
 
 const informal: Rule = (text, lang) => {
-  const found = lang === 'ru' ? INFORMAL.exec(text)?.[0] : null;
-  return found ? `says «${found}» to the reader: the lessons address the reader as «вы»` : null;
+  if (lang !== 'ru') return null;
+  for (const [found] of text.replace(QUOTED, ' ').matchAll(INFORMAL)) {
+    if (NOT_VERBS.has(found.toLowerCase())) continue;
+    return `says «${found}» to the reader: the lessons address the reader as «вы» (a saying keeps its words inside «…»)`;
+  }
+  return null;
 };
 
-// «Вы» after a small letter or a comma: inside a sentence, where a capital is the polite
-// form of a letter, not of a lesson.
-const CAPITAL_YOU = /(?<=[а-яё,;:][ \n])(?:Вы|Вас|Вам|Вами|Ваш[а-яё]*)(?![а-яё])/u;
+// «Вы» with a capital letter is how a letter addresses one person; a lesson writes «вы».
+// The capital is right only where a sentence begins: at the start of the text or of a
+// paragraph, after a full stop, a question mark, an exclamation mark or an ellipsis, and
+// where somebody's words begin (after an opening quotation mark, or after the dash that
+// follows one of the others). Bold marks and an opening bracket may stand in between.
+const CAPITAL_YOU =
+  /(?<![А-Яа-яЁё])(?:Вы|Вас|Вам|Вами|Ваш(?:а|е|и|у|его|ей|ему|им|ими|их|ем)?)(?![А-Яа-яЁё])/gu;
+const START_OF_A_SENTENCE = /(?:^|[.!?…][»"”)\]*]*|\n[ \t]*\n|[«„“"])[ \t\n*([—–]*$/u;
 
 const capitalYou: Rule = (text, lang) => {
-  const found = lang === 'ru' ? CAPITAL_YOU.exec(text)?.[0] : null;
-  return found
-    ? `writes «${found}» with a capital letter: the lessons write «вы» in lowercase`
-    : null;
+  if (lang !== 'ru') return null;
+  for (const found of text.matchAll(CAPITAL_YOU)) {
+    if (START_OF_A_SENTENCE.test(text.slice(0, found.index))) continue;
+    return `writes «${found[0]}» with a capital letter: the lessons write «вы» in lowercase`;
+  }
+  return null;
 };
 
 /** Words the writing guide replaces, each with the word it asks for. */
@@ -302,12 +340,16 @@ const chessWords: Rule = (text, lang) => {
 
 // Words that are always written with «ё» and that lessons use. Left out are the words
 // that are right both ways and mean different things: все and всё, звезды and звёзды,
-// запрет and запрёт.
+// запрет and запрёт, узнает and узнаёт, чем and чём. Left out as well are the words in
+// which the prefix вы- takes the stress and the «ё» with it: вышел, вывел, вынес.
+// (маневр is in the dictionaries beside манёвр; the lessons write it one way, with «ё».)
 const WITH_YO = `
   её неё ещё всё-таки вперёд причём насчёт вдвоём втроём своё моё чьё трёх четырёх всерьёз
+  нём своём моём путём
   ферзём конём королём ладьёй
   приём приёма приёму приёмом приёме приёмы приёмов приёмам приёмами приёмах
-  счёт счётом подсчёт расчёт расчёта расчёты расчётов расчётом просчёт
+  манёвр манёвра манёвру манёвром манёвре манёвры манёвров манёврам манёврами манёврах
+  счёт счётом подсчёт расчёт расчёта расчёты расчётов расчётом просчёт учёт учёта учётом
   звёзд звёздам звёздами звёздах звёздочка звёздочки звёздочку звёздочкой звёздочек
   партнёр партнёра партнёру партнёром партнёры партнёров
   идёт идём идёте
@@ -321,24 +363,36 @@ const WITH_YO = `
   отобьёт собьёт
   даёт даём даёте отдаёт отдаём отдаёте создаёт удаётся сдаётся передаёт задаёт придаёт
   выдаёт остаётся остаёмся остаётесь встаёт встаём встаёте достаётся перестаёт устаёт
+  достаёт отстаёт
   нападёт нападём нападёте попадёт попадём попадёте упадёт пропадёт совпадёт
+  попадётся попадётесь
   ведёт ведём ведёте приведёт приведём приведёте проведёт проведём проведёте
   уведёт уведём уведёте переведёт переведём переведёте отведёт подведёт заведёт сведёт
-  введёт несёт нанесёт принесёт унесёт перенесёт
-  ждёт ждём ждёте подождёт подождём
+  введёт несёт нанесёт нанесём нанесёте принесёт унесёт перенесёт
+  ждёт ждём ждёте подождёт подождём подождёте
   начнёт начнём начнёте начнётся
   возьмёт возьмём возьмёте поймёт поймём поймёте займёт займём займёте
-  спасёт спасём спасёте назовём назовёт учтём учтёт растёт живёт
+  спасёт спасём спасёте назовём назовёт назовёте учтём учтёт растёт живёт
   вернёт вернём вернёте вернётся вернёмся вернётесь шагнёт шагнём шагнёте
-  отвлечёт завлечёт привлечёт
+  рискнёт рискнёте столкнётся столкнётесь разберётесь
+  отвлечёт отвлечём отвлечёте завлечёт привлечёт
+  стережёт бережёт прочтёт прочтём прочтёте
+  шёл пошёл ушёл нашёл пришёл прошёл подошёл отошёл перешёл дошёл зашёл вошёл сошёл
+  обошёл произошёл нашёлся пришёлся обошёлся
+  вёл привёл провёл увёл перевёл отвёл подвёл завёл свёл ввёл
+  нёс нанёс принёс унёс перенёс
+  отвлёк завлёк привлёк увлёк пересёк
   защищён решён спасён лишён окружён побеждён превращён проведён приведён нанесён удалён
   запрещён разрешён завершён освобождён включён заключён учтён отвлечён завлечён
   надёжно серьёзно чётко тяжёл
 `;
 /** Adjectives with «ё» in the stem, for every ending: чёрный, чёрная, чёрного… */
 const STEMS_WITH_YO = {
-  hard: 'чёрн тёмн тяжёл надёжн ненадёжн серьёзн чётн нечётн спёрт защищённ незащищённ отдалённ четвёрт чёрно-бел',
-  soft: 'лёгк чётк',
+  hard: `
+    чёрн тёмн тяжёл надёжн ненадёжн серьёзн чётн нечётн спёрт защищённ незащищённ отдалённ
+    превращённ окружённ определённ напряжённ зелён жёлт четвёрт чёрно-бел
+  `,
+  soft: 'лёгк чётк далёк',
 };
 const ENDINGS = {
   hard: ['ый', 'ая', 'ое', 'ые', 'ого', 'ой', 'ому', 'ым', 'ом', 'ыми', 'ых', 'ую'],
@@ -347,9 +401,9 @@ const ENDINGS = {
 
 /** Each of those words as it looks with «е» typed for «ё», and how it is written. */
 const YO = new Map<string, string>();
-for (const word of WITH_YO.trim().split(/\s+/)) YO.set(word.replaceAll('ё', 'е'), word);
+for (const word of words(WITH_YO)) YO.set(word.replaceAll('ё', 'е'), word);
 for (const kind of ['hard', 'soft'] as const) {
-  for (const stem of STEMS_WITH_YO[kind].split(' ')) {
+  for (const stem of words(STEMS_WITH_YO[kind])) {
     for (const ending of ENDINGS[kind]) {
       YO.set((stem + ending).replaceAll('ё', 'е'), stem + ending);
     }

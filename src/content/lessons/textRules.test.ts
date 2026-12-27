@@ -251,14 +251,23 @@ describe('style', () => {
   test('words about the screen are reported', () => {
     expect(en('Click the rook.')).toEqual([expect.stringMatching(/"Click"/)]);
     expect(en('Tap the square d8.')).toEqual([expect.stringMatching(/"Tap"/)]);
-    expect(en('Press the Hint button.')).toEqual([expect.stringMatching(/"button"/)]);
-    expect(ru('Нажмите кнопку «Подсказка».')).toEqual([expect.stringMatching(/«кнопку»/)]);
+    expect(en('The Hint button shows the idea.')).toEqual([expect.stringMatching(/"button"/)]);
+    expect(en('Press Hint to see the idea.')).toEqual([expect.stringMatching(/"Press"/)]);
+    expect(en('Drag the knight to f3.')).toEqual([expect.stringMatching(/"Drag"/)]);
+    expect(en('The knight is dragged to f3.')).toEqual([expect.stringMatching(/"dragged"/)]);
+    expect(en('Look at the bottom of the screen.')).toEqual([expect.stringMatching(/"screen"/)]);
+    expect(ru('Кнопка «Подсказка» покажет идею.')).toEqual([expect.stringMatching(/«Кнопка»/)]);
     expect(ru('Кликните по ладье.')).toEqual([expect.stringMatching(/«Кликните»/)]);
     expect(ru('Посмотрите на экран.')).toEqual([expect.stringMatching(/«экран»/)]);
+    expect(ru('Нажмите на коня.')).toEqual([expect.stringMatching(/«Нажмите»/)]);
+    expect(ru('Коня выбирают нажатием.')).toEqual([expect.stringMatching(/«нажатием»/)]);
+    expect(ru('Перетащите коня на f3.')).toEqual([expect.stringMatching(/«Перетащите»/)]);
+    expect(ru('Коня можно перетаскивать.')).toEqual([expect.stringMatching(/«перетаскивать»/)]);
   });
 
   test('words that only look like them are fine', () => {
     expect(en('The staple of the attack is pressure on the buttoned-up king.')).toEqual([]);
+    expect(en('The bishop screened by its pawns is impressive.')).toEqual([]);
     expect(ru('Белые усиливают нажим на центр.')).toEqual([]);
   });
 });
@@ -342,6 +351,20 @@ describe('how Russian addresses the reader', () => {
     ['Объяви шах.', 'Объяви'],
     ['Защити пешку.', 'Защити'],
     ['Сыграй ладьёй на d8.', 'Сыграй'],
+    ['Посмотри на коня.', 'Посмотри'],
+    ['Подумай, куда прыгнет конь.', 'Подумай'],
+    ['Ходи конём.', 'Ходи'],
+    ['Бери пешку конём.', 'Бери'],
+    ['Ставь коня на f3.', 'Ставь'],
+    ['Смотри: конь под боем.', 'Смотри'],
+    ['Запомни это правило.', 'Запомни'],
+    ['Сначала реши, какая фигура под боем.', 'реши'],
+    ['Проверь, защищён ли конь.', 'Проверь'],
+    ['Здесь играешь конём.', 'играешь'],
+    ['Здесь можешь пойти конём.', 'можешь'],
+    ['Так берёшь пешку даром.', 'берёшь'],
+    ['Теперь видишь вилку?', 'видишь'],
+    ['Так не ошибёшься.', 'ошибёшься'],
   ])('«ты» is reported: %s', (text, word) => {
     expect(ru(text)).toEqual([expect.stringMatching(new RegExp(`«${word}».*«вы»`))]);
   });
@@ -353,9 +376,24 @@ describe('how Russian addresses the reader', () => {
     expect(
       ru('Соберите звёзды, поставьте мат, сделайте ход, объявите шах, защитите пешку, сыграйте.'),
     ).toEqual([]);
+    expect(
+      ru('Посмотрите, подумайте, ходите, берите, ставьте, запомните, решите и проверьте.'),
+    ).toEqual([]);
+    expect(ru('Чтобы выиграть, нужны мечты и расчёты.')).toEqual([]);
+  });
+
+  test('words that end like a verb said to «ты» and are none are fine', () => {
+    expect(ru('В защите чёрных есть брешь, и лишь один ход её закрывает.')).toEqual([]);
+  });
+
+  test('a saying in quotation marks keeps its «ты»', () => {
     // The rule of the touched piece, as every Russian player knows it.
     expect(ru('Запомните правило: «Тронул — ходи».')).toEqual([]);
-    expect(ru('Чтобы выиграть, нужны мечты и расчёты.')).toEqual([]);
+    expect(ru('Не торопитесь: «Поспешишь — людей насмешишь».')).toEqual([]);
+    // Outside the marks it is the lesson that speaks, and it says «вы».
+    expect(ru('Поспешишь — людей насмешишь.')).toEqual([
+      expect.stringMatching(/«Поспешишь».*«вы».*«…»/),
+    ]);
   });
 
   test('«Вы» with a capital letter inside a sentence is reported', () => {
@@ -363,11 +401,29 @@ describe('how Russian addresses the reader', () => {
       expect.stringMatching(/«Вы».*lowercase/),
     ]);
     expect(ru('Это, конечно, Ваш ход.')).toEqual([expect.stringMatching(/«Ваш».*lowercase/)]);
+    // After a square, a bracket or a dash a sentence goes on as well.
+    expect(ru('С поля f3 Вы нападаете на пешку.')).toEqual([
+      expect.stringMatching(/«Вы».*lowercase/),
+    ]);
+    expect(ru('Конь (он под боем) Вам ещё пригодится.')).toEqual([
+      expect.stringMatching(/«Вам».*lowercase/),
+    ]);
+    expect(ru('Ладья под боем — Вы можете её увести.')).toEqual([
+      expect.stringMatching(/«Вы».*lowercase/),
+    ]);
+    expect(ru('Ладья под боем,\nно Ваша пешка её защищает.')).toEqual([
+      expect.stringMatching(/«Ваша».*lowercase/),
+    ]);
   });
 
   test('«Вы» at the start of a sentence is fine', () => {
     expect(ru('Вы играете белыми. Вам мат? Нет! Ваш король уходит.')).toEqual([]);
     expect(ru('Ладья под боем.\n\nВы можете её увести.')).toEqual([]);
+    expect(ru('Ладья под боем.\nВы можете её увести… Ваш ход (он один). Вам решать.')).toEqual([]);
+    // A sentence that somebody says begins with a capital letter wherever it stands.
+    expect(ru('— Вы играете белыми, — говорит тренер. — Ваш ход.')).toEqual([]);
+    expect(ru('Тренер говорит: «Вы играете белыми».')).toEqual([]);
+    expect(ru('**Ваш ход.** Выберите лучший.')).toEqual([]);
   });
 });
 
@@ -414,6 +470,26 @@ describe('the letter «ё»', () => {
     ['Все-таки это мат.', 'Все-таки', 'всё-таки'],
     ['Черно-белая доска.', 'Черно-белая', 'чёрно-белая'],
     ['Мат в трех-четырех ходах.', 'трех', 'трёх'],
+    ['Конь пошел на f3.', 'пошел', 'пошёл'],
+    ['Король ушел от шаха.', 'ушел', 'ушёл'],
+    ['Конь нашел поле f3.', 'нашел', 'нашёл'],
+    ['Слон шел по диагонали.', 'шел', 'шёл'],
+    ['Это сильный маневр конём на f3.', 'маневр', 'манёвр'],
+    ['После этого маневра конь стоит в центре.', 'маневра', 'манёвра'],
+    ['Конь стоит на своем поле.', 'своем', 'своём'],
+    ['На нем стоит конь.', 'нем', 'нём'],
+    ['Конь отвлек ладью.', 'отвлек', 'отвлёк'],
+    ['Конь нанес двойной удар.', 'нанес', 'нанёс'],
+    ['Этот ход привел к мату.', 'привел', 'привёл'],
+    ['Белые выиграли путем размена.', 'путем', 'путём'],
+    ['Вы подождете один ход.', 'подождете', 'подождёте'],
+    ['Так вы нанесете удар.', 'нанесете', 'нанесёте'],
+    ['Так вы отвлечете ферзя.', 'отвлечете', 'отвлечёте'],
+    ['Как вы назовете этот мат?', 'назовете', 'назовёте'],
+    ['Конь отстает в развитии.', 'отстает', 'отстаёт'],
+    ['Конь достает до восьми полей.', 'достает', 'достаёт'],
+    ['Превращенная пешка.', 'Превращенная', 'превращённая'],
+    ['Король пересек доску.', 'пересек', 'пересёк'],
   ])('a word written with «е» for «ё» is reported: %s', (text, word, fixed) => {
     expect(ru(text)).toEqual([expect.stringMatching(new RegExp(`«${word}».*«${fixed}»`))]);
   });
@@ -431,6 +507,13 @@ describe('the letter «ё»', () => {
         'Все фигуры на месте. Две звезды собраны. Слон нападает на ладью и обладает силой. ' +
           'Король выйдет легко, хотя ему тяжело. Это запрет. Ладье нужна вертикаль. ' +
           'Чернопольный слон. Четверть доски.',
+      ),
+    ).toEqual([]);
+    // The prefix вы- takes the stress, and with it the «ё»; a few words look like others.
+    expect(
+      ru(
+        'Король вышел в центр, вывел коня из-под удара и вынес все тяготы. Чем маневрировать, ' +
+          'всем ясно: сдвоенные пешки ограничены. Это вы узнаете позже и примете к сведению.',
       ),
     ).toEqual([]);
   });
