@@ -11,12 +11,15 @@ const TO_SOLVE = '2r4k/5ppp/8/8/8/8/4RPPP/4R1K1 w - - 1 2';
 const TWO_MATES = '6k1/5ppp/8/8/8/8/1R3PPP/R5K1 b - - 0 1';
 
 const FILES: Record<string, unknown> = {
-  'index.json': { bands: [800], counts: { mixed: [2], fork: [1] }, total: 3 },
+  'index.json': { bands: [800], counts: { mixed: [2], fork: [1], clearance: [1] }, total: 4 },
   'mixed/800.json': [
     ['two01', TWO_MOVES, 'g8h8 e2e8 c8e8 e1e8', 800, 'mateIn2 backRankMate'],
     ['two02', TWO_MOVES, 'g8h8 e2e8 c8e8 e1e8', 816, 'mateIn2'],
   ],
   'fork/800.json': [['one01', TWO_MATES, 'g8h8 a1a8', 800, 'fork mateIn1']],
+  'clearance/800.json': [
+    ['long1', TWO_MATES, 'g8h8 a1a8', 800, 'clearance kingsideAttack backRankMate mateIn1 endgame'],
+  ],
 };
 
 const status = (page: Page) => page.getByTestId('status');
@@ -124,6 +127,30 @@ test('a wrong move shows the failure, and Solution plays the line', async ({ pag
   await expect(status(page)).toContainText('You found it');
   await expect(figure(page, 'Rating')).toHaveText(rating!);
   await expect(figure(page, 'Solved')).toHaveText('0');
+  await expect(page.getByTestId('change')).toHaveCount(0);
+});
+
+test('a practice try does not show the change of the rating again', async ({ page }) => {
+  await open(page, './en/puzzles/?theme=fork');
+  const change = page.getByTestId('change');
+  await clickMove(page, 'a1', 'a8');
+  await expect(change).toHaveText(/\+16$/);
+
+  await button(page, 'Retry').click();
+  await expect(status(page)).toContainText('just for practice');
+  await clickMove(page, 'a1', 'a7');
+  await expect(status(page)).toContainText('Not the right move');
+  await expect(change).toHaveCount(0);
+  await button(page, 'Retry').click();
+  await clickMove(page, 'a1', 'a8');
+  await expect(status(page)).toContainText('You found it');
+  await expect(change).toHaveCount(0);
+  await expect(figure(page, 'Rating')).toHaveText('816');
+
+  // Nor does a reload bring it back.
+  await page.reload();
+  await expect(status(page)).toContainText('You found it');
+  await expect(change).toHaveCount(0);
 });
 
 test('a hint marks the piece to move, and is not forgotten by a reload', async ({ page }) => {
@@ -226,6 +253,52 @@ test('the puzzles the site ships are there', async ({ page, baseURL }) => {
 });
 
 test.describe('layout', () => {
+  test('the focus that moves on after a tap has no ring', async ({ page }) => {
+    await open(page, './en/puzzles/?theme=fork');
+    await clickMove(page, 'a1', 'a8');
+    const next = button(page, 'Next puzzle');
+    await expect(next).toBeFocused();
+    await expect(next).toHaveCSS('outline-style', 'none');
+    await page.keyboard.press('Shift');
+    await expect(next).toHaveCSS('outline-style', 'solid');
+  });
+
+  // In Russian this theme has the longest name, which takes two lines.
+  for (const [width, height] of [
+    [1366, 625],
+    [1280, 600],
+    [900, 700],
+  ]) {
+    test(`the results stay in view after the end at ${width}x${height}`, async ({
+      page,
+      isMobile,
+    }) => {
+      test.skip(isMobile, 'a phone has the panel under the board');
+      await page.setViewportSize({ width, height });
+      await mockPuzzles(page);
+      await page.goto('./ru/puzzles/?theme=clearance');
+      await expect(page.getByTestId('fen')).toContainText(' w ');
+      await clickMove(page, 'a1', 'a8');
+      await expect(page.getByTestId('about')).toBeVisible();
+
+      const bottom = (id: string) =>
+        page.getByTestId(id).evaluate((element) => element.getBoundingClientRect().bottom);
+      expect(await bottom('stats')).toBeLessThanOrEqual((await bottom('board')) + 1);
+      // A theme that is reached with the keyboard is not behind the results.
+      const themes = page.getByTestId('about').getByRole('link');
+      await button(page, 'Следующая задача').focus();
+      const count = await themes.count();
+      for (let index = 0; index < count; index++) {
+        while (!(await themes.nth(index).evaluate((link) => link === document.activeElement))) {
+          await page.keyboard.press('Tab');
+        }
+        const top = (await page.getByTestId('stats').boundingBox())!.y;
+        const box = (await themes.nth(index).boundingBox())!;
+        expect(box.y + box.height).toBeLessThanOrEqual(top);
+      }
+    });
+  }
+
   for (const lang of ['en', 'ru']) {
     test(`nothing overflows, and the panel is in reach (${lang})`, async ({ page, isMobile }) => {
       await mockPuzzles(page);
