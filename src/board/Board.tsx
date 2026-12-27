@@ -844,6 +844,9 @@ export function Board({
     // The coordinates are drawn in `renderSquare`, where they scale with the board.
     showNotation: false,
     boardStyle: {
+      // What is drawn on a square is measured against the width of the board (see the
+      // head of Board.module.css).
+      containerType: 'inline-size',
       // Keeps the library's stacking order (a sliding piece above the squares, the arrows
       // above the pieces) inside the board, away from the rest of the page.
       isolation: 'isolate',

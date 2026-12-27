@@ -1,12 +1,16 @@
 /*
- * The board is a square as wide as the box it is put in. It is a size container, so
- * everything on it is measured in hundredths of its width (cqw) and grows and shrinks
- * with it: one square is 12.5cqw wide.
+ * The board is a square as wide as the box it is put in. Its squares stand in a size
+ * container, so everything on them is measured in hundredths of the board's width (cqw)
+ * and grows and shrinks with it: one square is 12.5cqw wide.
+ *
+ * That container is the element in which the library draws the squares (`boardStyle` in
+ * Board.tsx), not this one. The library draws a piece that is carried beside the squares,
+ * with `position: fixed`, and browsers before Chrome 129, Firefox 133 and Safari 18.4
+ * measure that position from a size container instead of from the window.
  */
 .board {
   position: relative;
   width: 100%;
-  container-type: inline-size;
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;

@@ -707,6 +707,41 @@ test.describe('with the keyboard', () => {
     await expect(page.getByTestId('fen')).toHaveText(AFTER_E4);
   });
 
+  test('in an older browser too a piece carried with the keyboard is drawn over its square', async ({
+    page,
+  }) => {
+    await openPage(page, boardPage());
+    // Browsers before Chrome 129, Firefox 133 and Safari 18.4 measure `position: fixed`
+    // from an element that is a size container: such an element had layout containment
+    // there. The drag library draws what is carried with `position: fixed`, measured from
+    // the window. Here every size container of the board is given that containment.
+    const containers = await page.evaluate(() => {
+      let count = 0;
+      const board = document.querySelector('[data-testid="board"]')!;
+      for (const element of board.querySelectorAll<HTMLElement>('*')) {
+        if (getComputedStyle(element).containerType === 'normal') continue;
+        element.style.contain = 'layout';
+        count += 1;
+      }
+      return count;
+    });
+    expect(containers).toBe(1);
+
+    await pickUp(page, 'e2');
+    const lifted = await carriedPicture(page);
+    const e2 = await centre(page, 'e2');
+    expect(Math.abs(lifted.x - e2.x)).toBeLessThan(1.5);
+    expect(Math.abs(lifted.y - e2.y)).toBeLessThan(1.5);
+
+    await press(page, 'ArrowUp', 2);
+    const carried = await carriedPicture(page);
+    const e4 = await centre(page, 'e4');
+    expect(Math.abs(carried.x - e4.x)).toBeLessThan(1.5);
+    expect(Math.abs(carried.y - e4.y)).toBeLessThan(1.5);
+    await page.keyboard.press('Space');
+    await expect(page.getByTestId('fen')).toHaveText(AFTER_E4);
+  });
+
   test('a piece put down with the keyboard where it cannot go is back on its square, still in hand', async ({
     page,
   }) => {
