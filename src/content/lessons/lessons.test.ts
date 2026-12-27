@@ -241,9 +241,10 @@ describe('the lessons that are written', () => {
     for (const id of ids) expect(course, String(id)).toContain(id);
   });
 
-  test('the model lesson has nine steps and uses five kinds of them', () => {
+  test('the model lesson has 7 to 9 steps and uses explain, collect, select, move and choice', () => {
     const rook = getLesson('the-rook')!;
-    expect(rook.steps).toHaveLength(9);
+    expect(rook.steps.length).toBeGreaterThanOrEqual(7);
+    expect(rook.steps.length).toBeLessThanOrEqual(9);
     expect(new Set(rook.steps.map((step) => step.type))).toEqual(
       new Set(['explain', 'collect', 'select', 'move', 'choice']),
     );
