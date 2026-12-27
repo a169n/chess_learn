@@ -101,7 +101,9 @@ export interface LineStep extends StepBase {
 /**
  * Move one piece to collect every star. Only that piece moves, by the way its kind
  * moves (`freeDests` of the chess core): it may capture enemy pieces, and there is no
- * check, no castling and no promotion. A star is collected when the piece lands on it.
+ * check, no castling and no promotion. A star is collected when the piece lands on it,
+ * and the step is over with the last star. (So a pawn may walk up to its last rank as
+ * long as it cannot get there before it has every star: the check sees to that.)
  */
 export interface CollectStep extends StepBase {
   type: 'collect';

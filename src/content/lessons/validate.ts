@@ -507,8 +507,11 @@ function checkLine(report: Report, context: TextContext, step: Fields): void {
 
 /** What a collect step asks for, once it is sound enough to be searched. */
 interface Collect extends StarSearch {
-  /** The moves a pawn needs to its last rank with nothing in its way; null for other pieces. */
-  movesToLastRank: number | null;
+  /**
+   * For a pawn: whether it can stand on its last rank within so many moves, before it has
+   * every star. There it would have to promote. Never so for another piece.
+   */
+  promotesWithin(moves: number): boolean;
 }
 
 /**
@@ -564,14 +567,39 @@ function readCollect(step: Fields, report?: Report): Collect | null {
   }
   if (!sound || fen === null || !isSquare(piece) || mover === null) return null;
 
-  // A pawn goes one rank with each move, and two with its first move from its start rank.
-  const rank = Number(piece[1]);
-  const ranksToGo = Math.abs(lastRank - rank);
-  const onStartRank = rank === (mover.color === 'w' ? 2 : 7);
+  const squares = targets as Square[];
   return {
-    ...searchStars(fen, piece, targets as Square[]),
-    movesToLastRank: mover.type === 'p' ? ranksToGo - (onStartRank ? 1 : 0) : null,
+    ...searchStars(fen, piece, squares),
+    promotesWithin: (moves) =>
+      mover.type === 'p' && reachesLastRank(fen, piece, lastRank, squares, moves),
   };
+}
+
+/**
+ * Whether the pawn on `square` can stand on its last rank within `moves` moves while one
+ * of the stars in `left` is still to be collected. The step is over with its last star,
+ * so where the pawn could go after that does not count.
+ */
+function reachesLastRank(
+  board: string,
+  square: Square,
+  lastRank: number,
+  left: Square[],
+  moves: number,
+): boolean {
+  if (left.length === 0) return false;
+  if (Number(square[1]) === lastRank) return true;
+  if (moves < 1) return false;
+  // A pawn only goes forward, so this ends after six moves at the latest.
+  return freeDests(board, square).some((to) =>
+    reachesLastRank(
+      movePiece(board, square, to),
+      to,
+      lastRank,
+      left.filter((star) => star !== to),
+      moves - 1,
+    ),
+  );
 }
 
 function checkCollect(report: Report, context: TextContext, step: Fields): void {
@@ -599,11 +627,11 @@ function checkCollect(report: Report, context: TextContext, step: Fields): void 
     report.add(
       `maxMoves is ${maxMoves}, but the stars take ${count(collect.fewest, 'move')}: give ${collect.fewest}, or ${collect.fewest + 1} in a first lesson`,
     );
-  } else if (collect.movesToLastRank !== null && collect.movesToLastRank <= maxMoves) {
+  } else if (collect.promotesWithin(maxMoves)) {
     // A pawn that gets to its last rank has to become a piece, and a collect step has
     // nothing to show that with.
     report.add(
-      `the pawn is ${count(collect.movesToLastRank, 'move')} from its last rank and has ${count(maxMoves, 'move')}: there it would have to promote, so start it further back or give fewer moves`,
+      `the pawn can get to its last rank before it has every star, in the ${count(maxMoves, 'move')} it has: there it would have to promote, so start it further back or give fewer moves`,
     );
   }
 }
