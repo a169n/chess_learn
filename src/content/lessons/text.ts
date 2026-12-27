@@ -5,7 +5,16 @@
 // The player imports this file itself ('@/content/lessons/text'): it is small and
 // brings no lesson with it, where './index' brings them all.
 import type { Lang } from '@/i18n/config';
-import { tieShortWords } from '@/lib/typography';
+import { typeset } from '@/lib/typography';
+import type { Text } from './schema';
+
+/**
+ * A lesson text in the language of the page. A text without its Kazakh is shown in Russian
+ * (`missingTexts` in missing.ts lists them).
+ */
+export function textIn(text: Text, lang: Lang): string {
+  return text[lang] ?? text.ru;
+}
 
 /** A stretch of text that is all bold or all plain. */
 export interface TextRun {
@@ -25,11 +34,11 @@ const BLANK_LINES = /\n(?:[ \t]*\n)+/;
  */
 function parseParagraph(line: string, lang: Lang): TextRun[] {
   const pieces = line.split(BOLD_MARK);
-  // Russian typography looks at whole words, so it is applied to the paragraph with the
+  // The typography of a language looks at whole words, so it is applied to the paragraph with the
   // marks taken out and the result is cut into the same pieces again: it changes single
   // characters and never the length.
   const whole = pieces.join('');
-  const shown = lang === 'ru' ? tieShortWords(whole) : whole;
+  const shown = typeset(whole, lang);
 
   const runs: TextRun[] = [];
   let start = 0;
@@ -62,8 +71,8 @@ export function paragraphsOf(text: string): string[] {
  * A lesson text as paragraphs of runs, ready to be drawn: one `<p>` for each paragraph,
  * one `<strong>` for each bold run.
  *
- * Russian text goes through `tieShortWords`, so that no line ends with a one-letter
- * word or starts with a dash; English is left as written.
+ * Russian and Kazakh text goes through `typeset`, so that no line ends with a one-letter
+ * Russian word or starts with a dash; English is left as written.
  */
 export function parseText(text: string, lang: Lang): TextRun[][] {
   return paragraphsOf(text)

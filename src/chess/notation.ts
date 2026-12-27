@@ -4,7 +4,7 @@ import type { PieceSymbol } from './types';
 
 /**
  * The reader's choice of notation: figurines (♘f3), Latin letters as in SAN (Nf3) or
- * Russian letters (Кf3).
+ * Russian letters (Кf3), which are those of Kazakh chess texts too.
  */
 export type NotationStyle = 'figurine' | 'latin' | 'russian';
 

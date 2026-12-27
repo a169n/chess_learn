@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { clickMove, fenOf, square, watch, withSettings } from './helpers';
+import { clickMove, fenOf, square, switchLanguage, watch, withSettings } from './helpers';
 
 // The game review with the real engine. The evaluations of two runs differ a little, so the
 // tests use games whose errors are beyond doubt and never name a figure. Lichess and
@@ -160,7 +160,7 @@ test('a reload, the Back button and the language switch keep the game', async ({
   await page.getByRole('button', { name: /Anna – Boris/ }).click();
   await reportReady(page);
 
-  await page.getByRole('banner').getByRole('link', { name: 'Русский' }).click();
+  await switchLanguage(page, 'Русский');
   await reportReady(page);
   await expect(page).toHaveURL(/\/ru\/review\/\?game=/);
 });

@@ -1,9 +1,11 @@
-// Small rules of Russian typography that a browser does not apply by itself.
+// Small rules of Russian and Kazakh typography that a browser does not apply by itself.
 //
 // The site ships this file, so its patterns keep to what every browser of the last
 // years reads. A lookbehind is not among that: Safari learnt it in version 16.4, and an
 // older one refuses the whole script that holds one. What stands before a match is
 // therefore caught in a group and put back.
+
+import type { Lang } from '@/i18n/config';
 
 const NO_BREAK_SPACE = '\u00A0';
 
@@ -36,4 +38,14 @@ export function tieShortWords(text: string): string {
       (_all, before: string, words: string) => before + words.replaceAll(' ', NO_BREAK_SPACE),
     )
     .replace(BEFORE_DASH, NO_BREAK_SPACE);
+}
+
+/**
+ * Text that is put together while the site runs, set by the rules of its language: Russian by
+ * `tieShortWords`; Kazakh, which has no one-letter words, with its dashes tied alone; English
+ * as it is.
+ */
+export function typeset(text: string, lang: Lang): string {
+  if (lang === 'ru') return tieShortWords(text);
+  return lang === 'kk' ? text.replace(BEFORE_DASH, NO_BREAK_SPACE) : text;
 }

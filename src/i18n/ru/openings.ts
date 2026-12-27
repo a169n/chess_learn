@@ -1,6 +1,13 @@
 // The Russian names of the openings, by the names the opening book has (openings.json). They
 // are not part of the dictionary object: `openingName` puts a whole name together from them.
 
+const ANSWERS = { Accepted: 'Принятый', Declined: 'Отказанный' };
+
+/** «Принятый гамбит Энглунда», «Отказанный ферзевый гамбит», from the name of the gambit. */
+export function answeredGambit(gambit: string, answer: keyof typeof ANSWERS): string {
+  return `${ANSWERS[answer]} ${gambit[0].toLowerCase()}${gambit.slice(1)}`;
+}
+
 /** The families, without "Accepted" and "Declined" behind the name of a gambit. */
 export const OPENING_FAMILIES: Record<string, string> = {
   'Alekhine Defense': 'Защита Алехина',

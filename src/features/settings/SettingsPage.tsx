@@ -1,12 +1,12 @@
 // The settings page: every setting of src/storage/settings.ts with a small board that shows
-// what it does, the two languages, and the learner's data: a file to keep, reading one in,
+// what it does, the languages, and the learner's data: a file to keep, reading one in,
 // and a fresh start. A change is saved the moment it is made, so there is no "Save" button.
 import { TriangleAlert } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { BOARD_THEMES, squareTexture, PieceIcon } from '@/board';
 import { cx } from '@/lib/cx';
 import { LANGUAGE_NAMES } from '@/i18n';
-import { LOCALES, type Lang } from '@/i18n/config';
+import { OFFERED_LOCALES, type Lang } from '@/i18n/config';
 import { useI18n } from '@/i18n/react';
 import { switchLang } from '@/lib/paths';
 import { useSettings, type Settings } from '@/storage';
@@ -224,7 +224,7 @@ function Languages() {
   return (
     <Card title={title}>
       <ul className={styles.languages} role="list" aria-label={title}>
-        {LOCALES.map((other) => (
+        {OFFERED_LOCALES.map((other) => (
           <li key={other}>
             <a
               className={styles.language}

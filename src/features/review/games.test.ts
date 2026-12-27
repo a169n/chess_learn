@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, test } from 'vitest';
+import type { Lang } from '@/i18n/config';
 import { learnerOf } from '@/storage';
 import type { StoredGame } from '@/storage';
 import {
@@ -66,6 +67,7 @@ describe('decodePgn', () => {
 
   test('older files: the usual encoding of the language', () => {
     expect(decodePgn(bytes(0xc0, 0xed, 0xed, 0xe0), 'ru')).toBe('Анна');
+    expect(decodePgn(bytes(0xc0, 0xed, 0xed, 0xe0), 'kk')).toBe('Анна');
     expect(decodePgn(bytes(0x52, 0xe9, 0x74, 0x69), 'en')).toBe('Réti');
   });
 });
@@ -158,16 +160,17 @@ test('moveCountOf counts the moves of both sides as one, without reading the gam
 
 test('momentText gives the day and the time, and the year only when it is another one', () => {
   const now = new Date(2026, 11, 28);
-  const words = (date: Date, lang: 'en' | 'ru') =>
-    momentText(date, lang, now).replaceAll(/\s/g, ' ');
+  const words = (date: Date, lang: Lang) => momentText(date, lang, now).replaceAll(/\s/g, ' ');
   expect(words(new Date(2026, 11, 27, 14, 5), 'en')).toBe('27 Dec, 14:05');
   expect(words(new Date(2026, 11, 27, 14, 5), 'ru')).toBe('27 дек., 14:05');
+  expect(words(new Date(2026, 11, 27, 14, 5), 'kk')).toBe('27 жел., 14:05');
   expect(words(new Date(2025, 1, 3, 9, 30), 'en')).toBe('3 Feb 2025, 09:30');
 });
 
 test('dayOf writes a PGN date in the language of the page, as far as it is known', () => {
   expect(dayOf('2024.03.09', 'en')).toBe('9 Mar 2024');
   expect(dayOf('2024.03.09', 'ru')).toMatch(/^9 мар/);
+  expect(dayOf('2024.03.09', 'kk')).toBe('2024 ж. 9 нау.');
   expect(dayOf('2024.??.??', 'en')).toBe('2024');
   expect(dayOf('????.??.??', 'en')).toBeNull();
   expect(dayOf('2024.13.45', 'en')).toBe('2024');

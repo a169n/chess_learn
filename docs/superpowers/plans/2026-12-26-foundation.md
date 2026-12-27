@@ -167,6 +167,33 @@ Everything comes from `@/board` (`src/board/index.ts`); the comment on each prop
 - `spokenMove(move, t)` (`@/board`): a move the page makes is told in a `role="status"` line.
 - `engineRuns()` (`@/engine`): false in a browser too old for the engine (Safari before 16.4).
 
+## As built: three languages
+
+Kazakh (`kk`, қазақша, Cyrillic script) is the third language of the whole site. The code is ready for it; until the translators have done their work, a Kazakh page shows Russian words. `docs/lessons/kazakh-guide.md` has the words, the letters and the style.
+
+**What a translator edits**
+
+- **The interface:** `src/i18n/kk/<namespace>.ts`. A file that is not translated starts with `// kk: not translated yet` and passes on the Russian one. Copy the Russian file over it, keep the type `typeof en`, translate, take the line out, and take the name off `NOT_TRANSLATED` in `src/i18n/kazakh.test.ts`. `kk/openings.ts` is the same for the names of the openings; a name it leaves out is shown as the book has it.
+- **The titles of the course:** `src/content/lessons/kazakhTitles.ts`, by the id of the unit or the lesson.
+- **The lessons:** `kk` beside `en` and `ru` in every text of `src/content/lessons/data/<id>.ts`, the title included (the same as in `kazakhTitles.ts`).
+
+**How to see what is missing**
+
+- `NOT_TRANSLATED` in `src/i18n/kazakh.test.ts` lists the namespaces. The test fails when the list and the files differ.
+- `LESSONS=<id> npm run lessons:check` lists the texts of a lesson without Kazakh, step by step; without `LESSONS` it covers the course (`missingTexts` in `src/content/lessons/missing.ts` counts them). A missing text is no error: the site shows the Russian one (`textIn` in `text.ts`). Never write `text[lang]` for a lesson text.
+- A Kazakh text that is written is checked like the others, and for its letters: Latin or foreign letters inside a word, frequent words typed without ә ғ қ ң ө ұ ү һ і, a text that is still Russian, quotation marks (`src/i18n/kazakhLetters.ts`, for the lessons and the dictionaries alike). The word lists catch the usual slips and not every one.
+
+**What the code does**
+
+- `src/i18n/config.ts`: `LOCALES` is every language the code knows (dictionaries, tests, checks); `OFFERED_LOCALES` is what a visitor gets (pages, menu, settings, 404, root page, hreflang, sitemap). `OFFERS_KAZAKH = false` takes Kazakh out of all of these at once. The browser tests expect it to be on.
+- `src/i18n/format.ts`: dates and numbers go through `dateText` and `numberText`. Chrome claims to know Kazakh and writes "2024 M03 9", so Kazakh dates are put together there. Never call `toLocaleString('kk', …)`.
+- Moves are written with the Russian letters in Kazakh, too (guide, section 4), so there is no notation of its own in the settings; `SPOKEN` in `src/board/MoveText.tsx` says which letters a language takes.
+- `typeset(text, lang)` (`@/lib/typography`): Russian short words and dashes, in Kazakh the dashes alone. The noun after a number is singular in Kazakh: no `plural`.
+- The language switch is a `<details>` menu (`LangSwitch.astro`). In a browser test use `switchLanguage(page, 'Русский')` from `e2e/helpers.ts`: a link of the closed menu cannot be clicked.
+- Seven of the Kazakh letters are in the font file `cyrillic-ext` (25 kB). Kazakh pages preload it; other pages load it when the menu is opened.
+- A test that compares whole sentences names its languages (`['en', 'ru']`); a test of a rule goes through `LOCALES`.
+- `public/og.png` has English and Russian on it; `scripts/build-og-image.mjs` draws it.
+
 ## Review Focus
 
 1. **Non-root base path.** Under `/chess_learn/`, the engine worker, its `.wasm`, piece images, fonts and data files must all load. Tests: Task 1 smoke test, Task 5 engine page test, Task 6 piece-image test, all run under the base path.

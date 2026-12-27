@@ -1,14 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
-import { boardReady, clickMove, fenOf, openPage, square, watch } from './helpers';
+import { getDict } from '../src/i18n';
+import { LOCALES } from '../src/i18n/config';
+import { boardReady, clickMove, fenOf, openPage, square, switchLanguage, watch } from './helpers';
 
 // The ways from one section to another. Each section has its own tests; these hold what no
 // section can see by itself: what one hands over, the next one takes.
 
-const SECTIONS = {
-  en: ['Learn', 'Puzzles', 'Play', 'Review', 'Analysis'],
-  ru: ['Уроки', 'Задачи', 'Игра', 'Разбор', 'Анализ'],
-} as const;
-const PATHS = ['learn', 'puzzles', 'play', 'review', 'analysis'];
+const PATHS = ['learn', 'puzzles', 'play', 'review', 'analysis'] as const;
 
 /** Black's third move allows checkmate. */
 const GAME = '[White "Anna"]\n[Black "Boris"]\n\n1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7#';
@@ -65,10 +63,10 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-for (const lang of ['en', 'ru'] as const) {
+for (const lang of LOCALES) {
   test(`home: a link leads to every section, and back (${lang})`, async ({ page, baseURL }) => {
     const problems = watch(page, baseURL);
-    for (const [index, path] of PATHS.entries()) {
+    for (const path of PATHS) {
       await page.goto(`./${lang}/`);
       const href = `/chess_learn/${lang}/${path}/`;
       await main(page).locator(`a[href="${href}"]`).filter({ visible: true }).first().click();
@@ -76,7 +74,7 @@ for (const lang of ['en', 'ru'] as const) {
       await expect(main(page).getByRole('heading', { level: 1 })).toBeVisible();
       const section = page
         .getByRole('banner')
-        .getByRole('link', { name: SECTIONS[lang][index], exact: true });
+        .getByRole('link', { name: getDict(lang).common.nav[path], exact: true });
       await expect(section).toHaveAttribute('aria-current', 'page');
       await page.getByRole('banner').getByRole('link', { name: 'Chess Learn' }).click();
       await expect(page).toHaveURL((url) => url.pathname === `/chess_learn/${lang}/`);
@@ -115,7 +113,7 @@ test('play: a game that is given up is reviewed, by the names of the page', asyn
   await expect(button(page, /^Move 1, White: e4/)).toBeVisible();
 
   // Played in English, and named in Russian on a Russian page.
-  await page.getByRole('banner').getByRole('link', { name: 'Русский' }).click();
+  await switchLanguage(page, 'Русский');
   await expect(page.getByTestId('board-below')).toContainText('Вы');
   await expect(page.getByTestId('board-above')).toContainText('Компьютер (уровень 1)');
   await page.goto('./ru/');
@@ -166,7 +164,7 @@ test('puzzles: the analysis board has the position of the puzzle, from the learn
   await expect(page.getByTestId('status')).toContainText('Solved!');
 
   // The language switch keeps a puzzle that has ended, too.
-  await page.getByRole('banner').getByRole('link', { name: 'Русский' }).click();
+  await switchLanguage(page, 'Русский');
   await expect(page).toHaveURL(/\/ru\/puzzles\/$/);
   await expect(page.getByTestId('about')).toBeVisible();
   await page.getByTestId('about').getByRole('link', { name: 'Анализ' }).click();
@@ -233,22 +231,24 @@ test('settings: other board colours show on the boards of all sections', async (
 
 test('the language switch keeps the page', async ({ page, baseURL }) => {
   const problems = watch(page, baseURL);
-  const switchTo = (name: string) =>
-    page.getByRole('banner').getByRole('link', { name, exact: true }).click();
   for (const path of ['', ...PATHS, 'learn/the-rook', 'settings', 'about']) {
     const address = (lang: string) => `/chess_learn/${lang}/${path && `${path}/`}`;
     await page.goto(`./en/${path && `${path}/`}`);
-    await switchTo('Русский');
-    await expect(page).toHaveURL((url) => url.pathname === address('ru'));
-    await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
-    await switchTo('English');
-    await expect(page).toHaveURL((url) => url.pathname === address('en'));
+    for (const [lang, name] of [
+      ['ru', 'Русский'],
+      ['kk', 'Қазақша'],
+      ['en', 'English'],
+    ] as const) {
+      await switchLanguage(page, name);
+      await expect(page).toHaveURL((url) => url.pathname === address(lang));
+      await expect(page.locator('html')).toHaveAttribute('lang', lang);
+    }
   }
 
   // And what is on it: the move of a review.
   await reviewToTheMistake(page);
   await page.waitForTimeout(500); // The place is kept a moment after the last step.
-  await switchTo('Русский');
+  await switchLanguage(page, 'Русский');
   await expect(page.getByTestId('coach-label')).toHaveText('Зевок');
   await expect(page.getByTestId('fen')).toHaveText(AFTER_ERROR);
   expect(problems).toEqual([]);

@@ -4,6 +4,7 @@
 import { hashEpd, parseGame, splitPgn } from '@/chess';
 import type { Color } from '@/chess';
 import type { Lang } from '@/i18n/config';
+import { dateText } from '@/i18n/format';
 import { learnerOf } from '@/storage';
 import type { StoredGame } from '@/storage';
 import { pgnTag } from './imports';
@@ -33,6 +34,13 @@ export function readPgnText(text: string): PgnText {
   return game.moves.length === 0 ? { kind: 'no-moves' } : { kind: 'one', pgn };
 }
 
+/** The one-byte encoding of older files that goes with each language. It has no Kazakh letters. */
+const OLD_ENCODING: Record<Lang, string> = {
+  en: 'windows-1252',
+  ru: 'windows-1251',
+  kk: 'windows-1251',
+};
+
 /**
  * The text of a PGN file. It should be UTF-8; many older files are in the one-byte encoding
  * of the country they come from, and the language of the page tells which one is likely.
@@ -41,7 +49,7 @@ export function decodePgn(data: ArrayBuffer, lang: Lang): string {
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(data);
   } catch {
-    return new TextDecoder(lang === 'ru' ? 'windows-1251' : 'windows-1252').decode(data);
+    return new TextDecoder(OLD_ENCODING[lang]).decode(data);
   }
 }
 
@@ -111,22 +119,14 @@ export function sideOfReview(game: StoredGame): ReviewSide {
   return learnerOf(game) ?? 'both';
 }
 
-const LOCALE: Record<Lang, string> = { en: 'en-GB', ru: 'ru-RU' };
-
 /** A moment as a day, in the time of the learner. */
 export function dayText(date: Date, lang: Lang): string {
-  return date.toLocaleDateString(LOCALE[lang], { day: 'numeric', month: 'short', year: 'numeric' });
+  return dateText(date, lang, { year: true });
 }
 
 /** A moment as a day and a time, with the year where it is not that of `now`. */
 export function momentText(date: Date, lang: Lang, now = new Date()): string {
-  return date.toLocaleString(LOCALE[lang], {
-    day: 'numeric',
-    month: 'short',
-    ...(date.getFullYear() !== now.getFullYear() && { year: 'numeric' }),
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  return dateText(date, lang, { year: date.getFullYear() !== now.getFullYear(), time: true });
 }
 
 /** The date of a PGN ('2024.03.09') for the reader; the year alone when no more is known. */

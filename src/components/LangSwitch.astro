@@ -1,10 +1,11 @@
 ---
-// The language switch: a link to the same page in the other language, labelled with that
-// language's own name. Clicking it also saves the choice, so that the root page of the
-// site goes straight to that language next time.
-import { Globe } from 'lucide-react';
-import { LANGUAGE_NAMES } from '@/i18n';
-import { LOCALES, type Lang } from '@/i18n/config';
+// The language switch: a button with the language of the page, which opens a menu with every
+// language of the site, each a link to this same page. It is a <details>, so it opens by
+// mouse, touch and keyboard, and without scripts too. Following a link also saves the choice,
+// so that the root page of the site goes straight to that language next time.
+import { Check, ChevronDown, Globe } from 'lucide-react';
+import { getDict, LANGUAGE_NAMES, LANGUAGE_SHORT } from '@/i18n';
+import { OFFERED_LOCALES, type Lang } from '@/i18n/config';
 import { localePath } from '@/lib/paths';
 
 interface Props {
@@ -14,26 +15,45 @@ interface Props {
 }
 
 const { lang, path } = Astro.props;
-const others = LOCALES.filter((other) => other !== lang);
+const label = getDict(lang).settings.language.title;
 ---
 
-{others.map((other) => (
-  <a
-    class="lang-switch"
-    href={localePath(other, path)}
-    hreflang={other}
-    lang={other}
-    data-lang-switch={other}
-  >
-    <Globe size={18} aria-hidden="true" />
-    <span>{LANGUAGE_NAMES[other]}</span>
-  </a>
-))}
+<details class="lang-switch" data-lang-menu>
+  <summary>
+    <Globe className="globe" size={18} aria-hidden="true" />
+    <span class="visually-hidden">{label}:</span>
+    <span class="name">{LANGUAGE_NAMES[lang]}</span>
+    <span class="short">{LANGUAGE_SHORT[lang]}</span>
+    <ChevronDown className="chevron" size={16} aria-hidden="true" />
+  </summary>
+  <ul role="list" aria-label={label}>
+    {OFFERED_LOCALES.map((other) => (
+      <li>
+        <a
+          href={localePath(other, path)}
+          hreflang={other}
+          lang={other}
+          data-lang-switch={other}
+          aria-current={other === lang ? 'true' : undefined}
+        >
+          {LANGUAGE_NAMES[other]}
+          {other === lang && <Check size={18} aria-hidden="true" />}
+        </a>
+      </li>
+    ))}
+  </ul>
+</details>
 
 <script>
-  // Without this script the link still works; the choice is just not remembered.
+  // Without this script the menu and its links still work: the choice is not remembered, and
+  // the menu closes only by its button.
+  const menu = document.querySelector<HTMLDetailsElement>('[data-lang-menu]');
+
   document.addEventListener('click', (event) => {
     const target = event.target instanceof Element ? event.target : null;
+    if (menu && !menu.contains(target)) menu.open = false;
+
+    // The links on the settings page have the mark as well.
     const link = target?.closest<HTMLAnchorElement>('a[data-lang-switch]');
     if (!link) return;
 
@@ -47,10 +67,29 @@ const others = LOCALES.filter((other) => other !== lang);
     link.search = location.search;
     link.hash = location.hash;
   });
+
+  // Escape closes the menu and gives its button the focus back; so does going on with Tab,
+  // which takes the focus along.
+  menu?.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || !menu.open) return;
+    menu.open = false;
+    menu.querySelector('summary')?.focus();
+  });
+  menu?.addEventListener('focusout', ({ relatedTarget }) => {
+    if (relatedTarget instanceof Node && !menu.contains(relatedTarget)) menu.open = false;
+  });
+  // The Back button may bring the page back as it was left, with the menu open.
+  window.addEventListener('pagehide', () => {
+    if (menu) menu.open = false;
+  });
 </script>
 
 <style>
   .lang-switch {
+    position: relative;
+  }
+
+  summary {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -62,36 +101,109 @@ const others = LOCALES.filter((other) => other !== lang);
     color: var(--text-dim);
     font-size: 0.9375rem;
     font-weight: 550;
-    text-decoration: none;
     white-space: nowrap;
+    list-style: none;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
     transition:
       background-color var(--transition),
       color var(--transition);
   }
 
-  @media (hover: hover) {
-    .lang-switch:hover {
-      background: var(--hover-overlay);
-      color: var(--text);
-    }
+  summary::-webkit-details-marker {
+    display: none;
   }
 
-  .lang-switch:active {
-    background: var(--active-overlay);
+  .short {
+    display: none;
   }
 
   .lang-switch :global(svg) {
     flex: none;
   }
 
-  /* On a narrow phone the name alone is enough. */
-  @media (max-width: 399px) {
-    .lang-switch {
+  .lang-switch :global(.chevron) {
+    margin-left: calc(-1 * var(--space-1));
+    transition: transform var(--transition);
+  }
+
+  .lang-switch[open] :global(.chevron) {
+    transform: rotate(180deg);
+  }
+
+  .lang-switch[open] summary,
+  summary:active {
+    background: var(--active-overlay);
+    color: var(--text);
+  }
+
+  ul {
+    position: absolute;
+    z-index: 20; /* Over a board: a piece that slides is at 10 (Board.module.css). */
+    top: calc(100% + var(--space-1));
+    right: 0;
+    min-width: 176px;
+    padding: var(--space-1);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: var(--surface-2);
+    box-shadow: var(--shadow);
+    list-style: none;
+  }
+
+  a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-height: var(--control-md);
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-size: 0.9375rem;
+    font-weight: 550;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  a[aria-current] {
+    color: var(--accent-hover);
+  }
+
+  a:active {
+    background: var(--active-overlay);
+  }
+
+  @media (hover: hover) {
+    summary:hover {
+      background: var(--hover-overlay);
+      color: var(--text);
+    }
+
+    a:hover {
+      background: var(--hover-overlay);
+    }
+  }
+
+  /* On a narrow phone, and on a small one held sideways, three letters are enough. */
+  @media (max-width: 399px), (max-width: 779px) and (max-height: 480px) {
+    summary {
+      gap: var(--space-1);
       padding-inline: var(--space-2);
     }
 
-    .lang-switch :global(svg) {
+    .lang-switch :global(.globe),
+    .name {
       display: none;
+    }
+
+    .short {
+      display: inline;
+    }
+
+    .lang-switch :global(.chevron) {
+      margin-left: 0;
     }
   }
 </style>

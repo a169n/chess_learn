@@ -63,3 +63,12 @@ describe('openingName in Russian', () => {
     expect(names.filter((name) => /[a-z]/i.test(openingName(name, 'ru')))).toEqual([]);
   });
 });
+
+test('in Kazakh a name is translated, or it stays as the book has it', () => {
+  // Never half of each. (The names are the Russian ones until kk/openings.ts has its own.)
+  const half = names.filter((name) => {
+    const written = openingName(name, 'kk');
+    return written !== name && /[a-z]/i.test(written);
+  });
+  expect(half).toEqual([]);
+});

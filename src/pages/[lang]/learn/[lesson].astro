@@ -6,16 +6,16 @@
 import { ChevronLeft } from 'lucide-react';
 import { LESSONS, nextLesson } from '@/content/lessons';
 import type { Lesson } from '@/content/lessons/schema';
-import { plainText } from '@/content/lessons/text';
+import { plainText, textIn } from '@/content/lessons/text';
 import { LessonPage } from '@/features/learn/LessonPage';
 import { LessonSkeleton } from '@/features/learn/LessonSkeleton';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { getDict } from '@/i18n';
-import { LOCALES, type Lang } from '@/i18n/config';
+import { OFFERED_LOCALES, type Lang } from '@/i18n/config';
 import { localePath } from '@/lib/paths';
 
 export function getStaticPaths() {
-  return LOCALES.flatMap((lang) =>
+  return OFFERED_LOCALES.flatMap((lang) =>
     LESSONS.map((lesson) => ({ params: { lang, lesson: lesson.id }, props: { lang, lesson } })),
   );
 }
@@ -27,8 +27,8 @@ interface Props {
 
 const { lang, lesson } = Astro.props;
 const t = getDict(lang).learn.player;
-const title = plainText(lesson.title[lang], lang);
-const summary = plainText(lesson.summary[lang], lang);
+const title = plainText(textIn(lesson.title, lang), lang);
+const summary = plainText(textIn(lesson.summary, lang), lang);
 const following = nextLesson(lesson.id);
 const next = following ? { id: following.id, title: following.title } : null;
 ---

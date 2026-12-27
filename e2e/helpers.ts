@@ -8,6 +8,13 @@ import { expect, type Locator, type Page } from '@playwright/test';
 // with that test id. It need not be seen (class "visually-hidden" will do), but it must
 // be there.
 
+/** Goes to this page in another language ('Русский'), by the menu in the header. */
+export async function switchLanguage(page: Page, name: string): Promise<void> {
+  const header = page.getByRole('banner');
+  await header.locator('summary').click();
+  await header.getByRole('link', { name, exact: true }).click();
+}
+
 export interface Point {
   x: number;
   y: number;

@@ -994,7 +994,24 @@ describe('validateLesson: the texts', () => {
     expect(validateLesson(withStep(EXPLAIN, { title: undefined }))).toEqual([]);
   });
 
-  test('a text in a third language is reported', () => {
+  test('Kazakh may be left out, and is checked where it is written', () => {
+    const prompt = text('Capture the knight.', 'Возьмите коня.');
+    const withKazakh = (kk: unknown) =>
+      validateLesson(withStep(MOVE, { prompt: { ...prompt, kk } }));
+    expect(withKazakh('Қара атты алыңыз.')).toEqual([]);
+    expect(withKazakh('')).toEqual(['step 5: the Kazakh prompt is empty']);
+    expect(withKazakh(7)).toEqual(['step 5: the Kazakh prompt is not a text']);
+    expect(withKazakh('Capture it.')).toEqual(['step 5: the Kazakh prompt has no Kazakh letters']);
+  });
+
+  test('a Kazakh title that the curriculum does not have is reported', () => {
+    const title = { ...text('The rook', 'Ладья'), kk: 'Мұнара' };
+    expect(validateLesson({ ...SAMPLE, title })).toEqual([
+      expect.stringMatching(/^the Kazakh title .*kazakhTitles\.ts/),
+    ]);
+  });
+
+  test('a text in a language the site does not have is reported', () => {
     const prompt = { en: 'Capture the knight.', ru: 'Возьмите коня.', de: 'Schlage den Springer.' };
     expect(validateLesson(withStep(MOVE, { prompt }))).toEqual([
       expect.stringMatching(/^step 5: .*"de"/),

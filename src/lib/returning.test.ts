@@ -8,7 +8,7 @@ describe('isReturning', () => {
     ['back_forward', '', true],
     ['navigate', '', false],
     ['navigate', 'https://site.test/ru/puzzles/', false],
-    // The language switch: the same page in the other language.
+    // The language switch: the same page in another language.
     ['navigate', 'https://site.test/en/analysis/?fen=x', true],
     ['navigate', 'https://other.test/en/analysis/', false],
     // A link on this page to this page: a new start.

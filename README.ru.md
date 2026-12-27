@@ -86,7 +86,7 @@ npm run preview
 
 ## Что где лежит
 
-- `src/pages/` — страницы, `src/features/` — экраны, `src/i18n/` — все тексты на двух языках.
+- `src/pages/` — страницы, `src/features/` — экраны, `src/i18n/` — все тексты на всех языках сайта.
 - `src/content/lessons/data/` — уроки, по одному файлу на урок.
   [Как писать уроки](docs/lessons/writing-guide.md) (на английском).
 - [Описание проекта](docs/superpowers/specs/2026-12-26-chess-learn-design.md) (на английском): что

@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { switchLanguage } from './helpers';
 
 // The site shell: the root page, the language switch, the header and footer, the 404 page
 // and the UI kit page. The site is served under /chess_learn/ (see playwright.config.ts),
@@ -30,7 +31,7 @@ function fitsTheWindow(page: Page) {
 test.describe('root page', () => {
   test('root redirects to a language', async ({ page }) => {
     await page.goto('./');
-    await expect(page).toHaveURL(/\/chess_learn\/(en|ru)\/$/);
+    await expect(page).toHaveURL(/\/chess_learn\/(en|ru|kk)\/$/);
   });
 
   test('root goes to the language saved by the language switch', async ({ page }) => {
@@ -71,6 +72,15 @@ test.describe('root page', () => {
     });
   });
 
+  test.describe('in a Kazakh browser', () => {
+    test.use({ locale: 'kk-KZ' });
+
+    test('root goes to Kazakh', async ({ page }) => {
+      await page.goto('./');
+      await expect(page).toHaveURL(/\/chess_learn\/kk\/$/);
+    });
+  });
+
   test.describe('in a browser of another language', () => {
     test.use({ locale: 'de-DE' });
 
@@ -95,6 +105,10 @@ test.describe('root page', () => {
         'href',
         '/chess_learn/ru/',
       );
+      await expect(page.getByRole('link', { name: 'Қазақша' })).toHaveAttribute(
+        'href',
+        '/chess_learn/kk/',
+      );
       expect(await fitsTheWindow(page)).toBe(true);
     });
   });
@@ -103,28 +117,74 @@ test.describe('root page', () => {
 test.describe('language switch', () => {
   test('language switch keeps the page', async ({ page }) => {
     await page.goto('./en/');
-    await page.getByRole('link', { name: 'Русский' }).click();
+    await switchLanguage(page, 'Русский');
     await expect(page).toHaveURL(/\/chess_learn\/ru\/$/);
     await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
   });
 
   test('it works from Russian to English too', async ({ page }) => {
     await page.goto('./ru/');
-    await page.getByRole('link', { name: 'English' }).click();
+    await switchLanguage(page, 'English');
     await expect(page).toHaveURL(/\/chess_learn\/en\/$/);
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   });
 
   test('it keeps a page below the home page, with its query and hash', async ({ page }) => {
     await page.goto('./en/dev/ui/?tab=play#badge');
-    await page.getByRole('link', { name: 'Русский' }).click();
+    await switchLanguage(page, 'Русский');
     await expect(page).toHaveURL(/\/chess_learn\/ru\/dev\/ui\/\?tab=play#badge$/);
+  });
+
+  test('the menu names every language and marks the one of the page', async ({ page }) => {
+    await page.goto('./ru/puzzles/?theme=fork');
+    const menu = page.getByRole('banner').locator('details');
+    await expect(menu.getByRole('link')).toHaveCount(0); // Closed, nothing of it is there.
+    await menu.locator('summary').click();
+    await expect(menu.getByRole('link')).toHaveText(['English', 'Русский', 'Қазақша']);
+    await expect(menu.locator('[aria-current]')).toHaveText('Русский');
+    await expect(menu.getByRole('link').last()).toHaveAttribute('lang', 'kk');
+
+    // A click anywhere else closes it.
+    await page.getByRole('main').click({ position: { x: 5, y: 5 } });
+    await expect(menu.getByRole('link')).toHaveCount(0);
+  });
+
+  test('the menu works by the keyboard', async ({ page }) => {
+    await page.goto('./en/about/');
+    const menu = page.getByRole('banner').locator('details');
+    await menu.locator('summary').focus();
+    await page.keyboard.press('Enter');
+    await expect(menu.getByRole('link')).toHaveCount(3);
+    await page.keyboard.press('Escape');
+    await expect(menu.getByRole('link')).toHaveCount(0);
+    await expect(menu.locator('summary')).toBeFocused();
+
+    await page.keyboard.press('Space');
+    for (let step = 0; step < 3; step += 1) await page.keyboard.press('Tab');
+    await expect(menu.getByRole('link', { name: 'Қазақша' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(menu.getByRole('link')).toHaveCount(0); // It closes behind the focus.
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/chess_learn\/en\/about\/$/);
+  });
+
+  test.describe('without scripts', () => {
+    test.use({ javaScriptEnabled: false });
+
+    test('the menu opens and its links work', async ({ page }) => {
+      await page.goto('./en/learn/');
+      await switchLanguage(page, 'Қазақша');
+      await expect(page).toHaveURL(/\/chess_learn\/kk\/learn\/$/);
+    });
   });
 
   test('it still works when the browser blocks storage', async ({ page }) => {
     await blockStorage(page);
     await page.goto('./en/');
-    await page.getByRole('link', { name: 'Русский' }).click();
+    await switchLanguage(page, 'Русский');
     await expect(page).toHaveURL(/\/chess_learn\/ru\/$/);
   });
 
@@ -133,7 +193,7 @@ test.describe('language switch', () => {
 
     test('the root page goes to the language chosen with the switch', async ({ page }) => {
       await page.goto('./ru/');
-      await page.getByRole('link', { name: 'English' }).click();
+      await switchLanguage(page, 'English');
       await expect(page).toHaveURL(/\/chess_learn\/en\/$/);
 
       await page.goto('./');
@@ -143,8 +203,12 @@ test.describe('language switch', () => {
 });
 
 test.describe('page head', () => {
-  test('pages declare both languages', async ({ page }) => {
+  test('pages declare every language', async ({ page }) => {
     await page.goto('./en/');
+    await expect(page.locator('link[rel="alternate"][hreflang="kk"]')).toHaveAttribute(
+      'href',
+      /\/chess_learn\/kk\/$/,
+    );
     await expect(page.locator('link[rel="alternate"][hreflang="ru"]')).toHaveAttribute(
       'href',
       /\/chess_learn\/ru\/$/,
@@ -157,6 +221,15 @@ test.describe('page head', () => {
       'href',
       /\/chess_learn\/en\/$/,
     );
+  });
+
+  test('a Kazakh page says that it is Kazakh', async ({ page }) => {
+    await page.goto('./kk/play/');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'kk');
+    await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute('content', 'kk_KZ');
+    const others = page.locator('meta[property="og:locale:alternate"]');
+    await expect(others).toHaveCount(2);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/kk\/play\/$/);
   });
 
   test('alternate and canonical links are absolute and keep the page', async ({ page }) => {
@@ -233,7 +306,8 @@ test.describe('header and footer', () => {
     await page.goto('./en/');
     const header = page.getByRole('banner');
     await expect(header.getByRole('navigation').getByRole('link')).toHaveCount(5);
-    await expect(header.locator('[aria-current]')).toHaveCount(0);
+    // The menu of the languages marks the language of the page.
+    await expect(header.locator('[aria-current]:not([data-lang-switch])')).toHaveCount(0);
   });
 
   test('the footer has the about link, the source code link and the promise', async ({ page }) => {
@@ -290,17 +364,18 @@ test.describe('home page', () => {
 });
 
 test.describe('404 page', () => {
-  test('an unknown address gets the 404 page in both languages', async ({ page }) => {
+  test('an unknown address gets the 404 page in every language', async ({ page }) => {
     const response = await page.goto('./no/such/page/');
     expect(response?.status()).toBe(404);
 
-    // The message is there in English and in Russian, the Russian part marked as Russian,
+    // The message is there in each language, the Russian part marked as Russian,
     // and each language has a link to its home page.
     const main = page.getByRole('main');
     await expect(main).toContainText(/[a-z]{4}/i);
     await expect(main.locator('[lang="ru"]').first()).toContainText(/[а-яё]{4}/i);
     await expect(main.locator('a[href="/chess_learn/en/"]')).toBeVisible();
     await expect(main.locator('a[href="/chess_learn/ru/"]')).toBeVisible();
+    await expect(main.locator('[lang="kk"] a[href="/chess_learn/kk/"]')).toBeVisible();
 
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
   });
@@ -342,6 +417,36 @@ test.describe('assets under the base path', () => {
     }
   });
 
+  test('the letters that only Kazakh has are loaded ahead on Kazakh pages alone', async ({
+    page,
+    baseURL,
+  }) => {
+    const fonts: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().includes('.woff2')) fonts.push(request.url());
+    });
+    const kazakh = () => fonts.filter((url) => url.includes('cyrillic-ext'));
+    const preloaded = page.locator('link[rel="preload"][as="font"][href*="cyrillic-ext"]');
+
+    await page.goto('./en/');
+    await page.evaluate(() => document.fonts.ready);
+    await expect(preloaded).toHaveCount(0);
+    expect(kazakh()).toEqual([]);
+    // The menu of the languages names Kazakh: the letters come when it is opened.
+    await page.getByRole('banner').locator('summary').click();
+    await expect.poll(() => kazakh().length).toBe(1);
+
+    fonts.length = 0;
+    await page.goto('./kk/');
+    await page.evaluate(() => document.fonts.ready);
+    await expect(preloaded).toHaveCount(1);
+    expect(kazakh().length).toBeLessThanOrEqual(1);
+    for (const url of fonts) expect(url.startsWith(`${new URL(baseURL!).origin}/`)).toBe(true);
+    expect(
+      await page.evaluate(() => document.fonts.check('16px "Inter Variable"', 'ӘҒҚҢӨҰҮҺІ')),
+    ).toBe(true);
+  });
+
   test('a page asks nothing of other hosts', async ({ page, baseURL }) => {
     const site = new URL(baseURL!).origin;
     const elsewhere: string[] = [];
@@ -368,7 +473,7 @@ test.describe('assets under the base path', () => {
   });
 });
 
-const PAGES = ['./en/', './ru/', './en/dev/ui/', './ru/dev/ui/', './no/such/page/'];
+const PAGES = ['./en/', './ru/', './kk/', './en/dev/ui/', './ru/dev/ui/', './no/such/page/'];
 
 /** Opens a page and waits until its content is on screen. */
 async function open(page: Page, path: string) {
@@ -424,7 +529,7 @@ test.describe('layout', () => {
       const header = page.getByRole('banner');
 
       await expect(header.getByRole('link', { name: 'Chess Learn' })).toBeInViewport();
-      await expect(header.getByRole('link', { name: 'English' })).toBeInViewport();
+      await expect(header.locator('summary')).toBeInViewport({ ratio: 1 });
       await expect(header.getByRole('link', { name: 'Настройки' })).toBeInViewport();
       for (const name of ['Уроки', 'Задачи', 'Игра', 'Разбор', 'Анализ']) {
         await expect(header.getByRole('link', { name, exact: true })).toBeVisible();
@@ -471,7 +576,8 @@ test.describe('touch targets', () => {
 
   test('every link in the header and the footer is at least 44 px high', async ({ page }) => {
     await page.goto('./ru/');
-    const links = await sizes(page, 'header a, footer a');
+    await page.getByRole('banner').locator('summary').click();
+    const links = await sizes(page, 'header :is(a, summary), footer a');
 
     expect(links.length).toBeGreaterThanOrEqual(10);
     for (const link of links) {

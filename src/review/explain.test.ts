@@ -423,7 +423,8 @@ describe('the words', () => {
 
 describe('what came of a move that was tried instead', () => {
   const tried = (san: string, changes: { accepted: boolean; isBest?: boolean; winAfter: number }) =>
-    LOCALES.map((lang) =>
+    // The languages whose sentences stand below.
+    (['en', 'ru'] as const).map((lang) =>
       explainTry(
         move(),
         {

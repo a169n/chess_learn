@@ -3,6 +3,7 @@
 import { LabelBadge } from '@/board';
 import { LABELS } from '@/chess';
 import type { Color, Label } from '@/chess';
+import { numberText } from '@/i18n/format';
 import { openingName } from '@/i18n/openingName';
 import { useI18n } from '@/i18n/react';
 import { cx } from '@/lib/cx';
@@ -38,7 +39,7 @@ export function Summary({ game, review, side, onSide }: SummaryProps) {
   const accuracyOf = (color: Color) => {
     if (!review.moves.some((move) => move.color === color)) return '–';
     const digits = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
-    return `${review.accuracy[color].toLocaleString(lang, digits)}%`;
+    return `${numberText(review.accuracy[color], lang, digits)}%`;
   };
   // The errors first, the worst at the top: in a low window the rest has to be scrolled to.
   // They are listed also where there are none: that is worth knowing. Other labels only where

@@ -85,7 +85,7 @@ Behind a proxy, put `NODE_USE_ENV_PROXY=1` in front of the commands that downloa
 
 ## Find your way
 
-- `src/pages/` has the pages, `src/features/` the screens, `src/i18n/` every text in both languages.
+- `src/pages/` has the pages, `src/features/` the screens, `src/i18n/` every text in each language.
 - `src/content/lessons/data/` has the lessons, one file each.
   [How to write a lesson](docs/lessons/writing-guide.md).
 - [The design](docs/superpowers/specs/2026-12-26-chess-learn-design.md) says what the site does and why.

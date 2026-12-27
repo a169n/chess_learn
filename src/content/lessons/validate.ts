@@ -11,7 +11,8 @@
 //   - the chess: legal positions written in their normal form, moves that are legal and
 //     written exactly as chess.js writes them, no checkmate the step does not accept,
 //     stars that can be collected in the moves given, the board turned for Black;
-//   - the texts: both languages, what each may look like and say (textRules.ts), and a
+//   - the texts: English and Russian, and Kazakh where it is written (missing.ts counts
+//     where it is not), what each may look like and say (textRules.ts), and a
 //     term marked in bold once in a lesson.
 // What the guide asks for beyond these hard limits is in `lessonNotes`. What shows only
 // when a lesson is held against the others (no two lessons set an exercise on the same
@@ -63,7 +64,7 @@ const EMPTY_BOARD = '8/8/8/8/8/8/8/8';
 const ALL_SQUARES: Square[] = [...'abcdefgh'].flatMap((file) =>
   [...'12345678'].map((rank) => file + rank),
 );
-const LANGUAGE: Record<Lang, string> = { en: 'English', ru: 'Russian' };
+const LANGUAGE: Record<Lang, string> = { en: 'English', ru: 'Russian', kk: 'Kazakh' };
 
 /** The fields of each kind of step, for finding the ones that are misspelt. */
 const STEP_FIELDS: Record<Step['type'], readonly string[]> = {
@@ -271,12 +272,20 @@ function checkText(
 ): void {
   if (value === undefined && kind.optional) return;
   if (!isFields(value) || typeof value.en !== 'string' || typeof value.ru !== 'string') {
-    report.add(`the ${name} must be a text in both languages: { en: '…', ru: '…' }`);
+    report.add(
+      `the ${name} must be a text in both languages, and in Kazakh once it is translated: { en: '…', ru: '…', kk: '…' }`,
+    );
     return;
   }
   checkFields(report, value, LOCALES, 'a text');
   for (const lang of LOCALES) {
-    const text = value[lang] as string;
+    // A text without Kazakh is not translated yet, and nothing is wrong with it.
+    if (lang === 'kk' && value.kk === undefined) continue;
+    const text = value[lang];
+    if (typeof text !== 'string') {
+      report.add(`the ${LANGUAGE[lang]} ${name} is not a text`);
+      continue;
+    }
     const rules = { limit: kind.limit, plain: kind.plain === true, notation: context.notation };
     for (const problem of textProblems(text, lang, rules)) {
       report.add(`the ${LANGUAGE[lang]} ${name} ${problem}`);
@@ -777,7 +786,7 @@ export function validateLesson(lesson: Lesson): string[] {
   const context: TextContext = {
     // Moves are described in words until the lesson on notation has been given.
     notation: level !== 0 || id === 'notation',
-    terms: { en: new Map(), ru: new Map() },
+    terms: { en: new Map(), ru: new Map(), kk: new Map() },
   };
 
   checkText(report, context, 'title', title, { limit: TEXT_LIMITS.title, plain: true });
@@ -785,8 +794,11 @@ export function validateLesson(lesson: Lesson): string[] {
     for (const lang of LOCALES) {
       const written = title[lang];
       if (typeof written === 'string' && written.trim() !== '' && written !== outline.title[lang]) {
+        const given = outline.title[lang];
         report.add(
-          `the ${LANGUAGE[lang]} title must be "${outline.title[lang]}", as the writing guide gives it`,
+          given === undefined
+            ? `the ${LANGUAGE[lang]} title is not in the curriculum: add it to kazakhTitles.ts`
+            : `the ${LANGUAGE[lang]} title must be "${given}", as ${lang === 'kk' ? 'kazakhTitles.ts' : 'the writing guide'} gives it`,
         );
       }
     }

@@ -1,7 +1,7 @@
 // The end of a lesson: its stars and where to go from here.
 import { ChevronRight, LayoutGrid, Puzzle, RotateCcw, Star } from 'lucide-react';
 import { useEffect, useRef } from 'react';
-import { plainText } from '@/content/lessons/text';
+import { plainText, textIn } from '@/content/lessons/text';
 import { useI18n } from '@/i18n/react';
 import { cx } from '@/lib/cx';
 import { localePath } from '@/lib/paths';
@@ -55,7 +55,9 @@ export function LessonResult({ state, next, isOpening, act }: LessonResultProps)
             <a className={styles.next} href={localePath(lang, `learn/${next.id}`)}>
               <span className={styles.nextText}>
                 <span className={styles.nextLabel}>{words.next}</span>
-                <span className={styles.nextTitle}>{plainText(next.title[lang], lang)}</span>
+                <span className={styles.nextTitle}>
+                  {plainText(textIn(next.title, lang), lang)}
+                </span>
               </span>
               <ChevronRight aria-hidden="true" />
             </a>

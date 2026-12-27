@@ -10,11 +10,12 @@
 import '@fontsource-variable/inter';
 import '@/styles/global.css';
 import cyrillicFont from '@fontsource-variable/inter/files/inter-cyrillic-wght-normal.woff2?url';
+import kazakhFont from '@fontsource-variable/inter/files/inter-cyrillic-ext-wght-normal.woff2?url';
 import latinFont from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
 import Footer from '@/components/Footer.astro';
 import Header from '@/components/Header.astro';
 import { getDict } from '@/i18n';
-import { DEFAULT_LANG, LOCALES, type Lang } from '@/i18n/config';
+import { DEFAULT_LANG, OFFERED_LOCALES, type Lang } from '@/i18n/config';
 import { localePath, withBase } from '@/lib/paths';
 import { SITE } from '@/site.config';
 
@@ -45,7 +46,7 @@ const fullTitle = title.includes(SITE.name) ? title : `${title} · ${SITE.name}`
 const absolute = (url: string) => new URL(url, Astro.site).href;
 const canonical = absolute(localePath(lang, path));
 
-const OG_LOCALES: Record<Lang, string> = { en: 'en_US', ru: 'ru_RU' };
+const OG_LOCALES: Record<Lang, string> = { en: 'en_US', ru: 'ru_RU', kk: 'kk_KZ' };
 ---
 
 <!doctype html>
@@ -58,15 +59,20 @@ const OG_LOCALES: Record<Lang, string> = { en: 'en_US', ru: 'ru_RU' };
     {noindex && <meta name="robots" content="noindex" />}
 
     <link rel="canonical" href={canonical} />
-    {LOCALES.map((locale) => (
+    {OFFERED_LOCALES.map((locale) => (
       <link rel="alternate" hreflang={locale} href={absolute(localePath(locale, path))} />
     ))}
     <link rel="alternate" hreflang="x-default" href={absolute(localePath(DEFAULT_LANG, path))} />
 
-    <!-- Every page has Latin and Cyrillic letters (the language switch is in the other
-         language): fetch both font files at once, so the text does not change font after it appears. -->
+    <!-- Every page has Latin and Cyrillic letters (the language switch names every language):
+         fetch both font files at once, so the text does not change font after it appears. The
+         letters that Kazakh adds (Ә, Ғ, Қ, Ң, Ө, Ү, Һ) are in a third file. A page in another
+         language has them only in the menu of the switch, and loads the file when it is opened. -->
     <link rel="preload" as="font" type="font/woff2" href={latinFont} crossorigin />
     <link rel="preload" as="font" type="font/woff2" href={cyrillicFont} crossorigin />
+    {lang === 'kk' && (
+      <link rel="preload" as="font" type="font/woff2" href={kazakhFont} crossorigin />
+    )}
 
     <link rel="icon" type="image/svg+xml" href={withBase('favicon.svg')} />
     <meta name="color-scheme" content="dark" />
@@ -79,7 +85,7 @@ const OG_LOCALES: Record<Lang, string> = { en: 'en_US', ru: 'ru_RU' };
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:locale" content={OG_LOCALES[lang]} />
-    {LOCALES.filter((locale) => locale !== lang).map((locale) => (
+    {OFFERED_LOCALES.filter((locale) => locale !== lang).map((locale) => (
       <meta property="og:locale:alternate" content={OG_LOCALES[locale]} />
     ))}
     <!-- Drawn by scripts/build-og-image.mjs. -->

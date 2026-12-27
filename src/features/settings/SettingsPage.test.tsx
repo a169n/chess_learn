@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { getDict } from '@/i18n';
+import { getDict, LANGUAGE_NAMES } from '@/i18n';
+import { OFFERED_LOCALES } from '@/i18n/config';
 import { db, DEFAULT_SETTINGS, exportBackup, getSettings, updateSettings } from '@/storage';
 import { SettingsPage } from './SettingsPage';
 
@@ -137,15 +138,18 @@ describe('the preview', () => {
   });
 });
 
-test('the language is a pair of links to this page, not a setting', () => {
+test('the languages are links to this page, not a setting', () => {
   window.history.replaceState(null, '', '/en/settings/');
   open();
   const group = screen.getByRole('list', { name: t.language.title });
-  const english = within(group).getByRole('link', { name: 'English' });
-  const russian = within(group).getByRole('link', { name: 'Русский' });
-  expect(english).toHaveAttribute('aria-current', 'true');
-  expect(russian).toHaveAttribute('href', '/ru/settings/');
-  expect(russian).toHaveAttribute('data-lang-switch', 'ru');
+  expect(within(group).getAllByRole('link')).toHaveLength(OFFERED_LOCALES.length);
+  for (const lang of OFFERED_LOCALES) {
+    const link = within(group).getByRole('link', { name: LANGUAGE_NAMES[lang] });
+    expect(link).toHaveAttribute('href', `/${lang}/settings/`);
+    expect(link).toHaveAttribute('data-lang-switch', lang);
+    if (lang === 'en') expect(link).toHaveAttribute('aria-current', 'true');
+    else expect(link).not.toHaveAttribute('aria-current');
+  }
   window.history.replaceState(null, '', '/');
 });
 

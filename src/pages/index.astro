@@ -1,16 +1,16 @@
 ---
 // The root of the site belongs to no language. A script in the head sends the visitor on:
-// to the language saved by the language switch, else to Russian when the browser is set
-// to Russian, else to English. Without scripts the page offers both languages as links.
+// to the language saved by the language switch, else to the language of the browser when the
+// site has it, else to English. Without scripts the page offers every language as a link.
 import BareLayout from '@/layouts/BareLayout.astro';
 import { getDict, LANGUAGE_NAMES } from '@/i18n';
-import { DEFAULT_LANG, LOCALES } from '@/i18n/config';
+import { DEFAULT_LANG, OFFERED_LOCALES } from '@/i18n/config';
 import { localePath } from '@/lib/paths';
 import { SITE } from '@/site.config';
 import { LinkButton } from '@/ui/Button';
 
-/** The home page of each language: { en: '/en/', ru: '/ru/' }, with the base path. */
-const homes = Object.fromEntries(LOCALES.map((lang) => [lang, localePath(lang)]));
+/** The home page of each language: { en: '/en/', ru: '/ru/', … }, with the base path. */
+const homes = Object.fromEntries(OFFERED_LOCALES.map((lang) => [lang, localePath(lang)]));
 ---
 
 <BareLayout title={SITE.name}>
@@ -22,9 +22,10 @@ const homes = Object.fromEntries(LOCALES.map((lang) => [lang, localePath(lang)])
       } catch {
         // Storage is blocked: go by the browser language.
       }
-      if (!Object.prototype.hasOwnProperty.call(homes, lang)) {
-        lang = /^ru\b/i.test(navigator.language || '') ? 'ru' : fallback;
-      }
+      const isOffered = (value) => Object.prototype.hasOwnProperty.call(homes, value);
+      // 'kk-KZ' and 'kk-Cyrl-KZ' are 'kk'.
+      if (!isOffered(lang)) lang = (navigator.language || '').toLowerCase().split('-')[0];
+      if (!isOffered(lang)) lang = fallback;
 
       // Do not flash the links while the browser is on its way.
       // If it is still here after a moment, show them after all.
@@ -39,12 +40,12 @@ const homes = Object.fromEntries(LOCALES.map((lang) => [lang, localePath(lang)])
   </script>
 
   <h1 class="prompt">
-    {LOCALES.map((lang) => (
+    {OFFERED_LOCALES.map((lang) => (
       <span lang={lang}>{getDict(lang).common.chooseLanguage}</span>
     ))}
   </h1>
   <ul class="languages" role="list">
-    {LOCALES.map((lang) => (
+    {OFFERED_LOCALES.map((lang) => (
       <li>
         <LinkButton href={localePath(lang)} size="lg" hrefLang={lang} lang={lang}>
           {LANGUAGE_NAMES[lang]}
@@ -55,7 +56,7 @@ const homes = Object.fromEntries(LOCALES.map((lang) => [lang, localePath(lang)])
 </BareLayout>
 
 <style>
-  /* The heading of the page, in both languages; it is set as plain text under the site name. */
+  /* The heading of the page, in every language; it is set as plain text under the site name. */
   .prompt {
     display: flex;
     flex-wrap: wrap;
@@ -68,11 +69,22 @@ const homes = Object.fromEntries(LOCALES.map((lang) => [lang, localePath(lang)])
     letter-spacing: 0;
   }
 
-  /* A dot between the two languages. */
+  /* A dot between two languages; on a phone each has its own line. */
   .prompt span + span::before {
     content: '·';
     margin-right: var(--space-3);
     color: var(--text-faint);
+  }
+
+  @media (max-width: 599px) {
+    .prompt {
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .prompt span + span::before {
+      content: none;
+    }
   }
 
   .languages {

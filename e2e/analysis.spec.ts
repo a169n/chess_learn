@@ -9,6 +9,7 @@ import {
   square,
   watch,
   withSettings,
+  switchLanguage,
 } from './helpers';
 
 // The analysis board (/en/analysis/, /ru/analysis/) with the real engine. The site is
@@ -165,7 +166,7 @@ test('?fen= opens that position, and a game played from there survives a reload'
   await expect(page.getByTestId('fen')).toHaveText(AFTER_E4_C5);
 
   // The other language shows the same game; the link opened anew shows its position.
-  await page.getByRole('banner').getByRole('link', { name: 'Русский' }).click();
+  await switchLanguage(page, 'Русский');
   await expect(page).toHaveURL(/\/ru\/analysis\//);
   await expect(page.getByTestId('fen')).toHaveText(AFTER_E4_C5);
   await page.goto('./ru/');
@@ -326,7 +327,7 @@ test('works where the browser blocks storage', async ({ page, baseURL }) => {
   expect(problems).toEqual([]);
 });
 
-for (const lang of ['en', 'ru']) {
+for (const lang of ['en', 'ru', 'kk']) {
   test(`nothing moves or sticks out when the engine works (${lang})`, async ({ page }) => {
     test.setTimeout(60_000);
     await withSettings(page, { analysisLines: 3 });

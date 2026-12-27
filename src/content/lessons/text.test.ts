@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { parseText, plainText } from './text';
+import { parseText, plainText, textIn } from './text';
 
 describe('parseText', () => {
   test('splits a text into paragraphs at blank lines and into runs at **bold**', () => {
@@ -133,5 +133,17 @@ describe('plainText', () => {
 
   test('is empty for a text without words', () => {
     expect(plainText(' \n ', 'en')).toBe('');
+  });
+});
+
+describe('Kazakh', () => {
+  test('textIn gives the language asked for, and Russian where there is no Kazakh yet', () => {
+    expect(textIn({ en: 'Rook', ru: 'Ладья', kk: 'Тура' }, 'kk')).toBe('Тура');
+    expect(textIn({ en: 'Rook', ru: 'Ладья' }, 'kk')).toBe('Ладья');
+    expect(textIn({ en: 'Rook', ru: 'Ладья' }, 'en')).toBe('Rook');
+  });
+
+  test('a dash is tied to the word before it, and nothing else is', () => {
+    expect(plainText('Мат — ойынның с мақсаты', 'kk')).toBe('Мат\u00A0— ойынның с мақсаты');
   });
 });

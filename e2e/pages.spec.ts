@@ -5,7 +5,7 @@ import { clickMove, watch } from './helpers';
 // The pages around the sections: home, settings, about and 404, and what search engines and
 // messengers read. The site is served under /chess_learn/ (see playwright.config.ts).
 
-const LANGS = ['en', 'ru'] as const;
+const LANGS = ['en', 'ru', 'kk'] as const;
 const SECTIONS = ['learn', 'puzzles', 'play', 'review', 'analysis'];
 
 function fitsTheWindow(page: Page) {
@@ -393,14 +393,15 @@ test.describe('about page', () => {
 
 test.describe('404 page', () => {
   test('an unknown address leads back to the site', async ({ page }) => {
+    const russian = page.locator('section[lang="ru"]');
     for (const address of ['./en/no-such-page/', './nothing/here/']) {
       const response = await page.goto(address);
       expect(response?.status()).toBe(404);
       await expect(page.getByRole('heading', { level: 1, name: '404' })).toBeVisible();
       await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
-      await expect(page.getByRole('heading', { name: 'Страница не найдена' })).toBeVisible();
+      await expect(russian.getByRole('heading', { name: 'Страница не найдена' })).toBeVisible();
     }
-    await page.getByRole('link', { name: 'На главную' }).click();
+    await russian.getByRole('link', { name: 'На главную' }).click();
     await expect(page).toHaveURL(/\/chess_learn\/ru\/$/);
   });
 });
@@ -415,7 +416,7 @@ test.describe('for search engines and messengers', () => {
       const content = (name: string) =>
         page.locator(`meta[property="${name}"]`).getAttribute('content');
       expect(await content('og:title')).toBe(await page.title());
-      expect(await content('og:description')).toMatch(lang === 'ru' ? /[а-яё]{4}/i : /[a-z]{4}/i);
+      expect(await content('og:description')).toMatch(lang === 'en' ? /[a-z]{4}/i : /[а-яё]{4}/i);
       const image = await content('og:image');
       expect(image).toMatch(/^https:\/\/[^/]+\/chess_learn\/og\.png$/);
 
@@ -427,7 +428,7 @@ test.describe('for search engines and messengers', () => {
     });
   }
 
-  test('the sitemap has the pages of both languages and none for developers', async ({
+  test('the sitemap has the pages of every language and none for developers', async ({
     request,
   }) => {
     const robots = await (await request.get('./robots.txt')).text();
@@ -443,7 +444,7 @@ test.describe('for search engines and messengers', () => {
       for (const page of ['', 'settings/', 'about/']) expect(pages).toContain(`/${lang}/${page}`);
     }
     expect(pages.filter((page) => page.includes('/dev/'))).toEqual([]);
-    expect(map).toContain('hreflang="ru"');
+    for (const lang of LANGS) expect(map).toContain(`hreflang="${lang}"`);
   });
 });
 

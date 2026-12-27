@@ -1,6 +1,6 @@
 import { readdir } from 'node:fs/promises';
 import { expect, type Locator, type Page, test } from '@playwright/test';
-import { clickMove, drawnPieces, openPage, square, watch } from './helpers';
+import { clickMove, drawnPieces, openPage, square, switchLanguage, watch } from './helpers';
 import { puzzles as en } from '../src/i18n/en/puzzles';
 import { puzzles as ru } from '../src/i18n/ru/puzzles';
 
@@ -146,7 +146,7 @@ test('a lesson goes on where the learner left it, in the other language too', as
   await expect.poll(() => savedSteps(page)).toBe(2);
   await page.reload();
   await expect(count(page)).toHaveText('Step 3 of 9');
-  await page.getByRole('link', { name: 'Русский' }).click();
+  await switchLanguage(page, 'Русский');
   await expect(count(page)).toHaveText('Шаг 3 из 9');
 
   await page.goto('./en/learn/');
@@ -207,7 +207,7 @@ test('no script that a lesson page loads holds a text of a lesson', async ({ pag
   const code = (await Promise.all(scripts))
     .join('\n')
     .replace(/\\u([0-9a-f]{4})/gi, (_all, hex: string) => String.fromCharCode(parseInt(hex, 16)));
-  // They are the right scripts: the words of the player are in them, in both languages.
+  // They are the right scripts: the words of the player are in them, in every language.
   expect(code).toContain('Look at the board again');
   expect(code).toContain('Теперь найдите следующий ход');
 
@@ -419,7 +419,14 @@ test('a wrong move made with the keyboard gives the piece back to it', async ({ 
   expect(await focused()).toBe('e1');
 });
 
-for (const path of ['./en/learn/', './ru/learn/', ROOK, './ru/learn/the-rook/']) {
+for (const path of [
+  './en/learn/',
+  './ru/learn/',
+  './kk/learn/',
+  ROOK,
+  './ru/learn/the-rook/',
+  './kk/learn/the-rook/',
+]) {
   test(`nothing is wider than the window on ${path}`, async ({ page }) => {
     for (const width of [page.viewportSize()!.width, 360]) {
       await page.setViewportSize({ width, height: 740 });

@@ -10,7 +10,7 @@
 import type { Square } from '@/chess';
 
 /**
- * A text in both languages.
+ * A text in every language of the site.
  *
  * A text is plain words. `**bold**` marks a term and a blank line starts a new
  * paragraph; no other formatting exists. Type ordinary spaces: the site ties short
@@ -23,6 +23,11 @@ import type { Square } from '@/chess';
 export interface Text {
   en: string;
   ru: string;
+  /**
+   * Kazakh. It may be left out while the course is being translated: the site then shows the
+   * Russian text (`textIn` in text.ts), and `npm run lessons:check` counts what is missing.
+   */
+  kk?: string;
 }
 
 /** The board a step shows. */

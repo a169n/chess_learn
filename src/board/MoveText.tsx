@@ -3,7 +3,8 @@
 // the piece set of the settings, so that it looks the same in every browser; the
 // figurine character (♘) is behind it for screen readers and for whoever copies the text.
 import type { ReactNode } from 'react';
-import { formatSan } from '@/chess';
+import { formatSan, type NotationStyle } from '@/chess';
+import type { Lang } from '@/i18n/config';
 import { useI18n } from '@/i18n/react';
 import { useSettings } from '@/storage';
 import styles from './MoveText.module.css';
@@ -19,6 +20,12 @@ const FIGURINES = new Map<string, PieceCode>([
   ['♗', 'wB'],
   ['♘', 'wN'],
 ]);
+
+/**
+ * The letters of each language, for a move that is said and not drawn. Kazakh writes moves with
+ * the Russian ones (docs/lessons/kazakh-guide.md, section 4).
+ */
+const SPOKEN: Record<Lang, NotationStyle> = { en: 'latin', ru: 'russian', kk: 'russian' };
 
 export interface MoveTextProps {
   /** The move in SAN, as the chess core writes it: 'Nf3', 'exd5', 'O-O', 'a8=Q+'. */
@@ -55,7 +62,7 @@ export function MoveText({ san }: MoveTextProps) {
 export function useMoveName(): (ply: number, san: string) => string {
   const { lang, t } = useI18n();
   const [{ notation }] = useSettings();
-  const letters = notation === 'figurine' ? (lang === 'ru' ? 'russian' : 'latin') : notation;
+  const letters = notation === 'figurine' ? SPOKEN[lang] : notation;
   return (ply, san) =>
     t.board.moves.move(Math.ceil(ply / 2), ply % 2 === 1 ? 'w' : 'b', formatSan(san, letters));
 }

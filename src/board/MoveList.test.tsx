@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { GameTree, type Label } from '@/chess';
+import type { Lang } from '@/i18n/config';
 import { DEFAULT_SETTINGS, updateSettings } from '@/storage';
 import { AppShell } from '@/ui';
 import { MoveList, type MoveListProps } from './MoveList';
@@ -30,7 +31,7 @@ function addLine(tree: GameTree, from: string, ...moves: string[]): string[] {
   return ids;
 }
 
-function renderList(tree: GameTree, props: Partial<MoveListProps> = {}, lang: 'en' | 'ru' = 'en') {
+function renderList(tree: GameTree, props: Partial<MoveListProps> = {}, lang: Lang = 'en') {
   const onSelect = vi.fn();
   const element = (more: Partial<MoveListProps> = {}) => (
     <AppShell lang={lang}>
@@ -237,9 +238,12 @@ describe('MoveList: the notation setting', () => {
     expect(moves()[0].querySelector('img')).toHaveAttribute('alt', '');
     unmount();
 
-    // On a Russian page the letter is the Russian one.
-    renderList(game('1. Nf3'), {}, 'ru');
+    // On a Russian page the letter is the Russian one, and Kazakh has the same.
+    const russian = renderList(game('1. Nf3'), {}, 'ru');
     expect(moves()[0]).toHaveAccessibleName('Ход 1, белые: Кf3');
+    russian.unmount();
+    renderList(game('1. Nf3'), {}, 'kk');
+    expect(moves()[0]).toHaveAccessibleName(/: Кf3$/);
   });
 
   test('follows the setting when it changes', () => {

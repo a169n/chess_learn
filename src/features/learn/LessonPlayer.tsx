@@ -16,7 +16,7 @@ import {
 import { BoardLayout, spokenMove, type SpokenMove } from '@/board';
 import { pieceAt } from '@/chess';
 import type { ChoiceStep, Lesson, Step, Text } from '@/content/lessons/schema';
-import { plainText } from '@/content/lessons/text';
+import { plainText, textIn } from '@/content/lessons/text';
 import { useI18n } from '@/i18n/react';
 import { cx } from '@/lib/cx';
 import { Button, IconButton, ProgressBar } from '@/ui';
@@ -165,7 +165,7 @@ function StepScreen({ state, step, isOpening, act }: StepScreenProps) {
             <div className={styles.body} key={index}>
               <div ref={content} className={styles.content} tabIndex={-1} data-testid="step-text">
                 {task.title && (
-                  <h2 className={styles.title}>{plainText(task.title[lang], lang)}</h2>
+                  <h2 className={styles.title}>{plainText(textIn(task.title, lang), lang)}</h2>
                 )}
                 <div className={styles.text}>
                   <LessonText text={task.type === 'explain' ? task.text : task.prompt} />
@@ -314,7 +314,7 @@ function Options({ task, step, act }: OptionsProps) {
             aria-disabled={isSolved || isWrong || undefined}
             onClick={() => act({ type: 'choose', option: place })}
           >
-            <span>{plainText(option[lang], lang)}</span>
+            <span>{plainText(textIn(option, lang), lang)}</span>
             <span className={styles.verdict}>
               {isRight && <Check aria-hidden="true" />}
               {isWrong && <X aria-hidden="true" />}
