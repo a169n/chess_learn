@@ -200,8 +200,8 @@ Here the black queen has captured a pawn on d5. A white knight comes out and att
         ru: 'Вспомните особый ход, который король и ладья делают вместе.',
       },
       success: {
-        en: "Castling finishes the work on the king's side: the king is behind its pawns, and the rook stands next to the centre files.",
-        ru: 'Рокировка завершила развитие королевского фланга: король спрятан за пешками, а ладья встала рядом с центральными вертикалями.',
+        en: 'The king is now safe behind its pawns, and the rook has left its corner and stands next to the centre files.',
+        ru: 'Король спрятался за пешками, а ладья вышла из угла и встала рядом с центральными вертикалями.',
       },
     },
     {
@@ -271,8 +271,8 @@ Here the black queen has captured a pawn on d5. A white knight comes out and att
         ru: 'Чёрный король не рокировался. На какой линии он стоит вместе с ферзём?',
       },
       success: {
-        en: 'The rook pins the queen to the king, so Black can only give the queen up for the rook: White has developed and castled, while the black king is still in the centre.',
-        ru: 'Ладья связала ферзя, за которым стоит король, и чёрным остаётся только отдать ферзя за ладью: белые развились и рокировались, а чёрный король застрял в центре.',
+        en: 'The rook pins the queen to the king, so Black can only give the queen up for the rook: White has brought out pieces and castled, while the black king is still in the centre.',
+        ru: 'Ладья связала ферзя, за которым стоит король, и чёрным остаётся только отдать ферзя за ладью: белые выводили фигуры и рокировались, а чёрный король застрял в центре.',
       },
     },
   ],

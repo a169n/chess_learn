@@ -114,8 +114,8 @@ If Black misses the threat, the queen captures on f7. The bishop defends the que
         },
       ],
       hint: {
-        en: 'Look at the squares between the queen and f7. What can you put in its way?',
-        ru: 'Посмотрите на поля между ферзём и f7. Чем можно преградить ферзю путь?',
+        en: "Look at the diagonal from the queen to f7. What can you put in the queen's way?",
+        ru: 'Посмотрите на диагональ от ферзя до f7. Чем можно преградить ферзю путь?',
       },
       success: {
         en: "The pawn closes the queen's way to f7 and attacks the queen, so White has to spend another move on it: capturing on e5 loses the queen, because the knight on c6 defends that pawn.",
