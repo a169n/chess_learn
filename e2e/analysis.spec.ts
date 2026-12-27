@@ -5,6 +5,7 @@ import {
   drag,
   drawnPieces,
   fenOf,
+  offCentre,
   openPage,
   square,
   watch,
@@ -392,4 +393,16 @@ test('every control of the page can be hit with a finger', async ({ page, isMobi
         .map(({ name }) => name),
     );
   expect(small).toEqual([]);
+});
+
+test('on a narrow phone the words stand in the middle of the buttons without a picture', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await openPage(page, './ru/analysis/');
+  for (const name of ['Копировать PGN', 'Копировать FEN']) {
+    const button = page.getByRole('button', { name });
+    await expect(button.locator('svg')).toBeHidden();
+    expect(await offCentre(button), name).toBeLessThan(1.5);
+  }
 });
