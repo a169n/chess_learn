@@ -107,8 +107,7 @@ export async function fetchChesscomGames(
   { signal }: { signal?: AbortSignal } = {},
 ): Promise<ImportedGame[]> {
   const name = playerName(typedName);
-  // The API writes names in small letters and redirects other spellings, which a browser
-  // does not always follow across sites.
+  // The API writes names in small letters and answers other spellings with a redirect.
   const address = `${API}${name.toLowerCase()}/games/archives`;
   const months = parseChesscomArchives(await askJson(address, signal));
   const [latest, before] = months.slice(-2).reverse();

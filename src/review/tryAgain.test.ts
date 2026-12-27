@@ -8,12 +8,14 @@ import type { MoveReview } from './types';
 
 /** An engine that gives every position this chance of winning for White. */
 function engineSaying(whiteWin: number) {
-  const analyse = vi.fn(async (fen: string, _options: AnalyseOptions): Promise<AnalysisResult> => ({
-    fen,
-    bestmove: null,
-    depth: 14,
-    lines: [{ depth: 14, multipv: 1, score: win(whiteWin), pv: [] }],
-  }));
+  const analyse = vi.fn(
+    async (fen: string, { depth = 0 }: AnalyseOptions): Promise<AnalysisResult> => ({
+      fen,
+      bestmove: null,
+      depth,
+      lines: [{ depth: 14, multipv: 1, score: win(whiteWin), pv: [] }],
+    }),
+  );
   return { analyse };
 }
 
