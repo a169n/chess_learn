@@ -2,9 +2,10 @@ import { describe, expect, test, vi } from 'vitest';
 import { applyMove, type MoveResult } from '@/chess';
 import type { MistakePuzzle } from '@/storage';
 import fixture from './fixtures/errors.json';
-import { dangerAt, gainOf, puzzleOf, type Ask, type ErrorInGame } from './question';
+import { gainOf } from './gain';
+import { dangerAt, puzzleOf, type Ask, type ErrorInGame } from './question';
 
-// Twenty errors from games between the site's own opponents, with the lines the engine gave for
+// Twenty-five errors from games between the site's own opponents, with the lines the engine gave for
 // them at depth 12. `lines`: how many lines were asked for and the position; scores from White's side.
 
 type Recorded = (typeof fixture)[number];
@@ -27,8 +28,10 @@ function asked({ lines }: Recorded) {
 function errorOf(item: Recorded): ErrorInGame {
   const { start, fenBefore, winBefore, winAfter, allowsMate } = item;
   const [before, played, next] = item.moves;
+  const [eve, earlier] = item.eve ?? [];
   return {
     ...{ start, fenBefore, winBefore, winAfter, allowsMate, next },
+    earlier: eve && earlier ? applyMove(eve, earlier) : null,
     before: start && before ? applyMove(start, before) : null,
     played: applyMove(fenBefore, played!)!,
     answer: item.answer.split(' '),
@@ -47,7 +50,7 @@ describe('which error becomes a puzzle', () => {
       typeof gives === 'string' ? [] : [(gives as MistakePuzzle).goal.kind],
     );
     expect(new Set(goals)).toEqual(
-      new Set(['win', 'mate', 'exchange', 'promote', 'save', 'stop-mate', 'piece']),
+      new Set(['win', 'mate', 'exchange', 'promote', 'save', 'stop-mate', 'piece', 'retake']),
     );
   });
 
@@ -57,6 +60,24 @@ describe('which error becomes a puzzle', () => {
       const { ask, right, near } = gives as MistakePuzzle;
       if (ask === 'find') expect([...right, ...near]).not.toContain(moves[1]);
     }
+  });
+
+  test('who only takes back wins nothing, and is not told so', () => {
+    const goal = (name: string) => {
+      const { gives, moves } = fixture.find((item) => item.name === name)!;
+      return { ...(gives as MistakePuzzle).goal, on: moves[0]!.slice(2, 4) };
+    };
+    expect(goal('find retake q')).toMatchObject({ kind: 'retake', piece: 'q' });
+    // There the opponent had only answered a capture of the learner's.
+    expect(goal('the exchange before it is over')).toMatchObject({ kind: 'win' });
+  });
+
+  test('a move that does what was asked is not wrong, also when it is far from the best', () => {
+    const near = (name: string) =>
+      (fixture.find((item) => item.name === name)!.gives as MistakePuzzle).near;
+    // The knight moves away and the rook on h8 has cover, though a pawn move is far better.
+    expect(near('save, more ways')).toEqual(['g8f6', 'g8e7']);
+    expect(near('won, more ways')).toHaveLength(3);
   });
 
   test('the turn is never passed on while the king is in check', async () => {

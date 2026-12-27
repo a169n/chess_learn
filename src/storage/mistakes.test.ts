@@ -126,6 +126,19 @@ describe('a game that was looked at', () => {
     expect(withGame(gone, GAME, [found('one')], NOW).rows).toEqual([]);
   });
 
+  test('a full book: what was never tried goes before what is on its way, and what is new stays', () => {
+    const rows = Array.from({ length: 300 }, (_, i) =>
+      mistake({ id: `${i}`, madeAt: 100 + i, ...(i < 5 && { tries: 2, clean: 2, dueAt: NOW }) }),
+    );
+    // The game is older than all the others. It was asked for now, and is not looked at again.
+    const next = withGame(book({ rows }), GAME, [found('new')], NOW);
+    const ids = next.rows.map(({ id }) => id);
+    expect(ids).toHaveLength(300);
+    expect(ids).toContain('new');
+    expect(ids).toContain('0');
+    expect(ids).not.toContain('5');
+  });
+
   test('at most 300 rows: what is learnt goes first, then what is away, then the oldest', () => {
     const rows = Array.from({ length: 299 }, (_, i) => mistake({ id: `${i}`, madeAt: 100 + i }));
     rows.push(mistake({ id: 'learnt', clean: 3, counted: true, madeAt: 999 }));

@@ -27,18 +27,41 @@ export const mistakes = {
   task: {
     find: {
       mate: (moves: number) => `There was a mate in ${NUMBERS[moves - 1] ?? moves} here. Find it.`,
-      win: (piece: PieceSymbol) => `You could have won a ${PIECES[piece]} here. How?`,
+      /** One of them, by the puzzle: so that not every question sounds alike. */
+      win: [
+        (piece: PieceSymbol) => `You could have won a ${PIECES[piece]} here. How?`,
+        (piece: PieceSymbol) =>
+          `You walked past a ${PIECES[piece]} in this game. How do you win it?`,
+        (piece: PieceSymbol) => `Your opponent lost sight of a ${PIECES[piece]}. Your move!`,
+      ],
+      /** The opponent has just put it where it can be taken. */
+      given: (piece: PieceSymbol) =>
+        `Your opponent has just given a ${PIECES[piece]} away. Do you see it?`,
+      /** The opponent has just taken it, and as much can be had for it. */
+      retake: [
+        (piece: PieceSymbol) => `Your ${PIECES[piece]} has just been taken. What is your answer?`,
+        (piece: PieceSymbol) => `Your opponent took your ${PIECES[piece]}. What now?`,
+      ],
       piece: 'You could have won a piece here. How?',
       exchange: 'You could have won a rook for a minor piece here. How?',
       material: 'You could have won material here. How?',
       promote: 'You could have promoted a pawn here. How?',
-      save: (piece: PieceSymbol, square: string) =>
-        `Your ${PIECES[piece]} on ${square} is under attack. Save it.`,
+      save: [
+        (piece: PieceSymbol, square: string) =>
+          `Your ${PIECES[piece]} on ${square} is under attack. Save it.`,
+        (piece: PieceSymbol, square: string) =>
+          `Your ${PIECES[piece]} on ${square} is in danger. What do you do?`,
+      ],
       saveMany: (piece: PieceSymbol, square: string) =>
         `Your ${PIECES[piece]} on ${square} is attacked, and not alone. What now?`,
       stopMate: 'You are about to be mated. How do you stop it?',
     },
-    punish: (played: string) => `You played\u00A0${played}. Now answer for your opponent.`,
+    punish: [
+      (played: string) => `You played\u00A0${played}. Now answer for your opponent.`,
+      (played: string) => `What is wrong with\u00A0${played}? Move for your opponent.`,
+      (played: string) => `${played} was a mistake. Punish it for your opponent.`,
+      (played: string) => `Now you are your opponent. How do you answer\u00A0${played}?`,
+    ],
     punishMate: (played: string) => `You played\u00A0${played}. Give the mate for your opponent.`,
   },
   /** While the learner's own move plays itself. */
@@ -47,11 +70,36 @@ export const mistakes = {
   nearText: (move: string) => `${move} is not bad, but there is better. Keep looking.`,
   asInGame: 'Just as in the game',
   wrongText: 'Think of the answer to it.',
+  /** Why a wrong move was wrong: `move` is the best answer to it. */
   answer: {
     mate: (move: string) => `The answer is\u00A0${move}, and that is mate.`,
-    takes: (piece: PieceSymbol, move: string) => `Now the ${PIECES[piece]} is taken:\u00A0${move}.`,
+    mateSoon: (move: string) => `After\u00A0${move} there is no way out of mate.`,
+    noMate: (move: string) => `This is not mate: the answer is\u00A0${move}.`,
+    /** For good. */
+    takes: [
+      (piece: PieceSymbol, move: string) => `Now the ${PIECES[piece]} is taken:\u00A0${move}.`,
+      (piece: PieceSymbol, move: string) => `This costs a ${PIECES[piece]}:\u00A0${move}.`,
+    ],
+    /** Some moves later. */
+    loses: (piece: PieceSymbol, move: string) => `After\u00A0${move} you lose a ${PIECES[piece]}.`,
+    material: (move: string) => `After\u00A0${move} you lose more than you take.`,
+    promotes: (move: string) => `After\u00A0${move} a pawn becomes a queen.`,
+    /** What was to be won. */
+    leaves: [
+      (piece: PieceSymbol, move: string) => `The ${PIECES[piece]} gets away:\u00A0${move}.`,
+      (piece: PieceSymbol, move: string) => `You let the ${PIECES[piece]} go:\u00A0${move}.`,
+    ],
+    stays: [
+      (piece: PieceSymbol, move: string) =>
+        `The ${PIECES[piece]} is still there. The answer:\u00A0${move}.`,
+      (piece: PieceSymbol, move: string) => `This does not get the ${PIECES[piece]}:\u00A0${move}.`,
+    ],
+    trade: (move: string) => `This is only an exchange:\u00A0${move}.`,
+    /** `move` is the one behind the exchange. */
+    afterTrade: (move: string) => `First an exchange, and then comes\u00A0${move}.`,
     check: (move: string) => `The answer is a check:\u00A0${move}.`,
-    quiet: (move: string) => `The best answer is\u00A0${move}. Try another move.`,
+    quiet: (move: string) => `There is a good answer to it:\u00A0${move}.`,
+    nothingWon: (move: string) => `This wins nothing: the answer is\u00A0${move}.`,
   },
   solved: 'Correct!',
   /** What was played in the game. The first is taken in turn, so that not every puzzle ends alike. */
@@ -62,6 +110,8 @@ export const mistakes = {
   ],
   opponent: {
     saw: 'Your opponent saw it, too.',
+    /** Another move that was as good. */
+    other: (move: string) => `The game had\u00A0${move}: good, too.`,
     missed: 'Your opponent did not see it.',
   },
   comes: (days: number) =>
@@ -81,8 +131,10 @@ export const mistakes = {
     later: 'All solved',
     laterText: (days: number) =>
       days <= 1 ? 'The next one comes back tomorrow.' : `The next one comes back in ${days} days.`,
-    learnt: 'Nothing left to solve',
-    learntText: 'New puzzles come from new games.',
+    learnt: 'All mistakes corrected!',
+    learntText: 'Play some more, and I will look for new ones.',
+    nothing: 'Nothing left to solve',
+    nothingText: 'New puzzles come from new games.',
   },
   actions: {
     more: 'Solve more',
@@ -90,6 +142,7 @@ export const mistakes = {
     collect: 'Look for more',
     usual: 'Other puzzles',
     game: 'See the game',
+    play: 'Play a game',
     away: 'Put away',
     back: 'Bring it back',
   },
@@ -131,6 +184,8 @@ export const mistakes = {
     other: 'Take other games',
     /** Beside a puzzle, while games are looked through. */
     line: (n: number, of: number) => `Looking for mistakes: game ${n} of ${of}`,
+    /** The same place, when the search has stopped. */
+    lineLeft: (n: number) => `Looking for mistakes: ${gamesCount(n)} left`,
   },
 
   /** At the end of a review. */
@@ -139,6 +194,8 @@ export const mistakes = {
     solve: (n: number) => `Solve your mistakes: ${n}`,
     whose: 'Which side was yours? Your mistakes can become puzzles.',
     side: { w: 'I had White', b: 'I had Black' } satisfies Record<Color, string>,
+    /** Behind the answer, for whoever has pressed the wrong one: this side was theirs. */
+    otherSide: { w: 'No, I had White', b: 'No, I had Black' } satisfies Record<Color, string>,
     none: 'No mistake of this game makes a good puzzle.',
     later: 'You have solved the puzzles of this game. They come back on their day.',
   },

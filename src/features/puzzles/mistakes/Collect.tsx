@@ -218,7 +218,8 @@ function Choice({
     };
   }, [countHere]);
 
-  const known = SITES.find((site) => names[site] !== '' && names[site] === lastUsername(site));
+  // The site that is known from before: not what is being typed, or the field would change under it.
+  const [known] = useState(() => SITES.find((site) => names[site] !== ''));
   const from = chosen ?? (here === 0 ? (known ?? 'chesscom') : 'here');
   const field = useRef<HTMLInputElement>(null);
 

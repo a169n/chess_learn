@@ -20,9 +20,10 @@ import {
   type Site,
 } from '@/games';
 import { classifyGame, evaluateGame, loadEvals } from '@/review';
-import { db, savedAgain, type StoredGame } from '@/storage';
-import { lookAt, sideIn, wasLookedAt } from './look';
+import { db, learnerOf, savedAgain, type StoredGame } from '@/storage';
+import { lookAt, wasLookedAt } from './look';
 import { NOTHING_YET, type Collector, type Progress, type Request } from './progress';
+import { keepRest, progressBefore } from './rest';
 
 /** Deep enough to find the mistakes: see the design. */
 const DEPTH = 10;
@@ -60,7 +61,7 @@ export async function gamesHere(): Promise<Chosen> {
   const games: Candidate[] = [];
   let leftOut = 0;
   for (const stored of await db.games.list()) {
-    const side = sideIn(stored);
+    const side = learnerOf(stored);
     if (!side || !isUsable(stored)) leftOut += 1;
     else if (!wasLookedAt(stored.id, side)) {
       games.push({ stored, side, at: playedAt(stored.pgn) ?? stored.createdAt });
@@ -98,30 +99,6 @@ async function gamesOf(
   return { games, leftOut, hasOlder: page.older !== null };
 }
 
-/** The rest of a collection that was stopped, or left with the page: for this tab. */
-const REST = 'cl.mistakes.rest';
-
-function keepRest(request: Request | null): void {
-  try {
-    if (request) sessionStorage.setItem(REST, JSON.stringify(request));
-    else sessionStorage.removeItem(REST);
-  } catch {
-    // Then it is not offered again.
-  }
-}
-
-function restOfBefore(): Request | null {
-  try {
-    const { from, name, count } = JSON.parse(sessionStorage.getItem(REST) ?? '{}') as Request;
-    const isKnown = from === 'here' || Object.hasOwn(FETCH, from);
-    return isKnown && typeof name === 'string' && Number.isInteger(count) && count > 0
-      ? { from, name, count }
-      : null;
-  } catch {
-    return null;
-  }
-}
-
 export function createCollector({
   pool,
   book = () => loadOpeningBook().catch(() => null),
@@ -130,10 +107,7 @@ export function createCollector({
   /** For tests. */
   book?: () => Promise<OpeningBook | null>;
 }): Collector {
-  const before = restOfBefore();
-  let state: Progress = before
-    ? { ...NOTHING_YET, at: 'stopped', request: before, of: before.count }
-    : NOTHING_YET;
+  let state: Progress = progressBefore();
   let running: AbortController | null = null;
   const listeners = new Set<() => void>();
 
@@ -152,6 +126,8 @@ export function createCollector({
     const chosen = games.slice(0, count);
     const hasMore = hasOlder || games.length > count;
     set({ at: 'running', of: chosen.length, leftOut, hasMore });
+    // The same mistake in two games is one puzzle.
+    const ids = new Set<string>();
     const openings = chosen.length > 0 ? await book() : null;
     for (const [index, { stored, side, at }] of chosen.entries()) {
       signal.throwIfAborted();
@@ -173,11 +149,12 @@ export function createCollector({
         const review = classifyGame(parsed, evals, openings);
         const found = await lookAt({ id: stored.id, side, at }, parsed, review, pool, signal);
         // A game of a site is kept when there is something to go back to.
-        if (from !== 'here' && found > 0) {
+        if (from !== 'here' && found.length > 0) {
           await db.games.put(savedAgain(await db.games.get(stored.id), stored));
         }
         signal.throwIfAborted();
-        set({ found: state.found + found });
+        for (const each of found) ids.add(each);
+        set({ found: ids.size });
       }
     }
     keepRest(null);

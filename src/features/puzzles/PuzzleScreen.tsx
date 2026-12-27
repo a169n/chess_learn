@@ -15,6 +15,7 @@ import {
 import { type Square, formatSan } from '@/chess';
 import { useI18n } from '@/i18n/react';
 import { levelOf } from '@/lib/level';
+import { localePath } from '@/lib/paths';
 import { rankAtLevel, rankImage, rankOf } from '@/lib/ranks';
 import type { Pool } from '@/mistakes/look';
 import type { Today } from '@/mistakes/plan';
@@ -29,7 +30,7 @@ import { LevelBadge } from './LevelBadge';
 import { AboutMistake } from './mistakes/AboutMistake';
 import own from './mistakes/Mistakes.module.css';
 import { useReply } from './mistakes/useReply';
-import { mistakeText } from './mistakes/words';
+import { isUnfinished, mistakeText, restOf, searchText } from './mistakes/words';
 import { overtake } from './overtake';
 import type { PuzzleSource } from './puzzleData';
 import styles from './PuzzleScreen.module.css';
@@ -52,6 +53,7 @@ import { follow } from './useAddress';
 import { useLookBack } from './useLookBack';
 import { useMoments } from './useMoments';
 import { useMoveFocus } from './useMoveFocus';
+import { usePieceFocus } from './mistakes/usePieceFocus';
 
 /** What the board shows until the first puzzle is there. */
 const NO_PIECES = '8/8/8/8/8/8/8/8';
@@ -107,11 +109,16 @@ export function PuzzleScreen(props: PuzzleScreenProps) {
   const phase = solver?.phase;
   const puzzle = solver?.puzzle;
 
+  const look = useLookBack(solver);
+  const { shown, isBack } = look;
+
+  // Once a puzzle is solved the learner may look back: what goes on behind it waits for them.
+  const isHeld = phase === 'solved' && isBack;
   useEffect(() => {
-    if (status !== 'ready' || !solver || !waitsForStep(solver)) return;
+    if (status !== 'ready' || !solver || !waitsForStep(solver) || isHeld) return;
     const timer = window.setTimeout(() => trainer.dispatch({ type: 'step' }), stepDelay(solver));
     return () => window.clearTimeout(timer);
-  }, [status, solver, trainer]);
+  }, [status, solver, trainer, isHeld]);
 
   // A button that was pressed may be gone the next moment, and the focus with it. It then
   // goes to the button that leads on or, where there is none, to what Tai says.
@@ -159,8 +166,6 @@ export function PuzzleScreen(props: PuzzleScreenProps) {
     if (event.type === 'retry') begins.current = true;
     return trainer.dispatch(event);
   }
-  const look = useLookBack(solver);
-  const { shown, isBack } = look;
 
   // In the lessons a wrong move goes back by itself. Here it stands for as long as the learner
   // looks at it, and a touch on the board takes it back: that touch then picks a piece up, as
@@ -206,11 +211,15 @@ export function PuzzleScreen(props: PuzzleScreenProps) {
     mistakeText(state, { t, rows, now, say, reply, isBack }) ??
     statusText(state, t, isBack && shown ? shown.fen : null);
   const arrows = useMemo(
-    () => (reply && !isBack ? [{ from: reply.from, to: reply.to, tone: 'threat' as const }] : []),
+    () =>
+      reply && !isBack
+        ? [{ from: reply.move.from, to: reply.move.to, tone: 'threat' as const }]
+        : [],
     [reply, isBack],
   );
   // What happens on the board is answered there and by Tai's eyes.
   const board = useRef<HTMLDivElement>(null);
+  usePieceFocus(solver, board, moveFocus);
   const tai = useRef<Pick<TaiLife, 'look' | 'notice'>>(null);
   const watchHand = useMoments({ solver, words: `${text.title} ${text.text}`, board, tai });
 
@@ -334,14 +343,17 @@ export function PuzzleScreen(props: PuzzleScreenProps) {
                     {t.mistakes.actions.collect}
                   </LinkButton>
                 )}
+                {restOf(state, rows, now) === 'learnt' && (
+                  <LinkButton href={localePath(lang, 'play')}>{t.mistakes.actions.play}</LinkButton>
+                )}
                 <LinkButton href={puzzlesUrl(lang, 'mixed')} onClick={follow}>
                   {t.mistakes.actions.usual}
                 </LinkButton>
               </div>
             )}
-            {isOwn && search.at === 'running' && (
+            {isOwn && isUnfinished(search) && (
               <a className={own.line} href={collectUrl(lang)} onClick={follow}>
-                {t.mistakes.collect.line(search.done + 1, search.of)}
+                {searchText(search, t.mistakes.collect)}
               </a>
             )}
             {isWide && bar}

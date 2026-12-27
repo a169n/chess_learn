@@ -2,9 +2,11 @@
 //
 // The two lines that a review keeps do not say how many moves are right, so the position is looked
 // at again: depth 12, six lines. A move is right within 5 points of the best, near within 10, and
-// wrong otherwise ("points" are chances of winning; the learner never sees them). At most three
-// moves may be right and five right or near: so six lines judge every answer, and whoever solves
-// the puzzle waits for no engine.
+// wrong otherwise ("points" are chances of winning; the learner never sees them). A move that does
+// what was asked is never called wrong: it is near when it wins something too, saves the piece
+// that was to be saved, or leaves the game as good as won. At most three moves may be right and
+// five right or near: so six lines judge every answer, and whoever solves the puzzle waits for no
+// engine.
 //
 // There are two questions. `find`: the better move in place of the learner's own. `punish`: what
 // the opponent plays after it, where there was nothing to find before it: a piece that was put
@@ -19,12 +21,12 @@ import {
   validateFen,
   type Color,
   type MoveResult,
-  type PieceSymbol,
 } from '@/chess';
 import { scoreWinPercent, type Score } from '@/engine';
 import { goalOf } from '@/features/puzzles/goal';
-import { asIfToMove, givenUp, piecesOf, playLine, threatTo } from '@/review';
+import { asIfToMove, piecesOf, playLine, threatTo } from '@/review';
 import type { MistakeGoal, MistakePuzzle } from '@/storage';
+import { WORTH, gainOf, spoilsOf, type Gain } from './gain';
 
 export interface Line {
   /** From White's side. */
@@ -39,6 +41,8 @@ export type Ask = (fen: string, limits: { depth: number; multipv: number }) => P
 export interface ErrorInGame {
   /** The move of the opponent's before it. null: the game begins with the error. */
   before: MoveResult | null;
+  /** The learner's move before that one. */
+  earlier: MoveResult | null;
   /** The position before that move. */
   start: string | null;
   played: MoveResult;
@@ -62,12 +66,16 @@ const LINES = 6;
 /** How many points behind the best move. */
 const RIGHT = 5;
 const NEAR = 10;
+/** A move that does what was asked may be so far behind. */
+const NEAR_ENOUGH = 20;
+/** From here on the game is as good as won. */
+const WON = 85;
 /** A mate in more moves than this is a win like any other. */
 const MATE = 3;
 /** Moves of the learner's in one puzzle. */
 const LONGEST = 3;
-/** Two pawns: less is not worth a puzzle. */
-const WORTH = 2;
+/** So much of the answer to the move of the game is kept: enough to say why it was wrong. */
+const REPLY = 6;
 
 const other = (color: Color): Color => (color === 'w' ? 'b' : 'w');
 
@@ -84,59 +92,70 @@ const mateOf = (fen: string, { type, value }: Score) =>
 
 const isUnderPromotion = ({ promotion }: MoveResult) => !!promotion && promotion !== 'q';
 
-interface Gain {
-  /** The place in the line of the move that wins it; -1: nothing is won. */
-  at: number;
-  /** What is kept to the end of the line, and what is won at once, in pawns. */
-  kept: number;
-  now: number;
+/**
+ * What the opponent's last move has taken, in pawns: whoever only takes back wins nothing. Not where
+ * it was itself the answer to a capture on that square: that exchange is over.
+ */
+function justLost(before: MoveResult | null, earlier: MoveResult | null): number {
+  if (!before?.captured) return 0;
+  const got = earlier?.captured && earlier.to === before.to ? PIECE_VALUE[earlier.captured] : 0;
+  return Math.max(0, PIECE_VALUE[before.captured] - got);
 }
 
-/**
- * What a side wins in a line and keeps. Material is counted only where no capture follows: in the
- * middle of an exchange it says nothing.
- */
-export function gainOf(line: MoveResult[], side: Color): Gain {
-  const won = line.map((_, i) => -givenUp(line.slice(0, i + 1), side));
-  const isCalm = line.map((move, i) =>
-    i + 1 < line.length ? !line[i + 1].isCapture : move.isCheckmate,
-  );
-  const first = line[0]?.color === side ? 0 : 1;
-  for (const at of [first, first + 2, first + 4]) {
-    const rest = won.filter((_, i) => i >= at && isCalm[i]);
-    if (rest.length === 0) break;
-    if (at + 1 >= line.length && !line[at]?.isCheckmate) break;
-    const now = won[at + 1] ?? won[at];
-    const kept = Math.min(now, ...rest);
-    if (kept >= WORTH) return { at, kept, now };
-  }
-  return { at: -1, kept: 0, now: 0 };
+interface Eve {
+  before: MoveResult | null;
+  /** What `justLost` says of it. */
+  lost: number;
 }
 
 /** What the gain of a line is called. null: it is only pawns. */
-function prizeOf(line: MoveResult[], { at, now }: Gain, before: MoveResult | null) {
+function prizeOf(
+  line: MoveResult[],
+  { at, now: won, kept }: Gain,
+  { before, lost }: Eve,
+): MistakeGoal | null {
   const upTo = line.slice(0, at + 1);
   const side = line[0].color;
-  if (goalOf([before ?? line[0], ...upTo]).kind === 'promote') return { kind: 'promote' } as const;
-  const taken: PieceSymbol[] = upTo
-    .flatMap(({ color, captured }) => (color === side && captured ? [captured] : []))
-    .filter((piece) => piece !== 'p')
-    .sort((a, b) => PIECE_VALUE[b] - PIECE_VALUE[a]);
-  if (taken.length === 0) return null;
-  for (const { color, captured } of upTo) {
-    const traded = color === side || !captured ? -1 : taken.indexOf(captured);
-    if (traded >= 0) taken.splice(traded, 1);
+  if (goalOf([before ?? line[0], ...upTo]).kind === 'promote') return { kind: 'promote' };
+  if (before?.captured && kept - lost < WORTH) return { kind: 'retake', piece: before.captured };
+  const now = won - lost;
+  const best = spoilsOf(upTo, side);
+  if (best === null) return null;
+  if (best && (PIECE_VALUE[best] <= now + 1 || (best === 'q' && won >= 4))) {
+    return { kind: 'win', piece: best };
   }
-  const best = taken.at(0);
-  if (best && (PIECE_VALUE[best] <= now + 1 || (best === 'q' && now >= 4))) {
-    return { kind: 'win', piece: best } as const;
-  }
-  return { kind: best === 'r' && now <= 2 ? 'exchange' : 'material' } as const;
+  return { kind: best === 'r' && now <= 2 ? 'exchange' : 'material' };
+}
+
+/** Whether the first move of a line loses no more than it takes. */
+function isSafe(line: MoveResult[]): boolean {
+  const [{ captured, color }] = line;
+  return gainOf(line.slice(1), other(color)).kept - (captured ? PIECE_VALUE[captured] : 0) < WORTH;
+}
+
+/**
+ * The moves that do what was asked, whatever else is better: they are not far behind, and `does` says
+ * so of their lines. When the last of the six is not far behind either, there may be more of them.
+ */
+async function alsoGood(
+  ask: Ask,
+  fen: string,
+  { lines, win }: Pick<Question, 'lines' | 'win'>,
+  does: (line: MoveResult[]) => boolean,
+): Promise<string[]> {
+  const isClose = ({ score }: Line) => win - winOf(fen, score) <= NEAR_ENOUGH;
+  const isAll = lines.length < LINES || !isClose(lines[lines.length - 1]);
+  const all = isAll ? lines : await ask(fen, { depth: DEPTH, multipv: 2 * LINES });
+  return all
+    .filter((line) => isClose(line) && does(playLine(fen, line.pv, 10)))
+    .map(({ pv }) => pv[0]);
 }
 
 interface Question {
   right: string[];
   near: string[];
+  /** What the engine said. */
+  lines: Line[];
   /** What is won; null: nothing, the move is only much better than the others. */
   goal: MistakeGoal | null;
   /** The solution, and what follows until it is won. */
@@ -153,7 +172,7 @@ interface Question {
 async function questionAt(
   ask: Ask,
   fen: string,
-  before: MoveResult | null,
+  eve: Eve,
   { played, mostRight, leastWin }: { played: string | null; mostRight: number; leastWin: number },
 ): Promise<Question | { no: string }> {
   const lines = await ask(fen, { depth: DEPTH, multipv: LINES });
@@ -171,10 +190,12 @@ async function questionAt(
     const gain = gainOf(line, me);
     const behind = win - wins[i];
     const isRight = isMate ? mates > 0 && mates <= mate : behind <= RIGHT;
-    // Not the best and no mistake either: it costs little, or it wins something, too.
+    // Not the best and no mistake either: it costs little, wins something, too, or leaves a game
+    // that is won. Where there is a mate only a mate is one.
     const isNear =
       !isRight &&
-      (behind <= NEAR || (isMate ? mates > 0 : gain.kept >= WORTH && behind <= 2 * NEAR));
+      (behind <= NEAR ||
+        (isMate ? mates > 0 : wins[i] >= WON || (gain.kept >= WORTH && behind <= NEAR_ENOUGH)));
     return { uci: pv[0], line, gain, isRight, isNear };
   });
   if (read.some(({ line }) => line.length === 0)) return { no: 'unreadable' };
@@ -199,16 +220,23 @@ async function questionAt(
     goal = { kind: 'mate', moves: mate };
     last = mate * 2 - 2;
   } else if (gain.at >= 0) {
-    goal = prizeOf(line, gain, before);
+    goal = prizeOf(line, gain, eve);
     if (!goal) return { no: 'pawns' };
     last = gain.at;
     const prizes = right.flatMap((each) =>
-      each.gain.at < 0 ? [] : [prizeOf(each.line, each.gain, before)],
+      each.gain.at < 0 ? [] : [prizeOf(each.line, each.gain, eve)],
     );
     const pieces = prizes.map((prize) => (prize?.kind === 'win' ? prize.piece : null));
     if (goal.kind === 'win' && pieces.some((piece) => piece && piece !== pieces[0])) {
       goal = { kind: 'piece' };
     }
+  }
+
+  if (goal && !isMate) {
+    const also = await alsoGood(ask, fen, { lines, win }, (each) => gainOf(each, me).kept >= WORTH);
+    near.push(...also.filter((uci) => !good.includes(uci)));
+    if (right.length + near.length >= LINES) return { no: 'many' };
+    if (played && near.includes(played)) return { no: 'played well' };
   }
 
   // The line goes on for as long as the learner's next move is the only good one.
@@ -241,7 +269,8 @@ async function questionAt(
       color === me && !'kp'.includes(type) && threatTo(first.fen, square) >= WORTH,
   );
   return {
-    ...{ right: right.map(({ uci }) => uci), near, goal, win, kept: gain.kept, at: gain.at },
+    ...{ right: right.map(({ uci }) => uci), near, goal, win, lines },
+    ...{ kept: gain.kept, at: gain.at },
     moves: line.slice(0, length).map(({ uci }) => uci),
     rest: line.slice(length, Math.max(length, last + 1)).map(({ uci }) => uci),
     isLoose: hangs || gainOf(line.slice(1), other(me)).kept >= WORTH,
@@ -272,22 +301,23 @@ export async function dangerAt(ask: Ask, fen: string): Promise<MistakeGoal | nul
 
 /** The puzzle that an error gives, or why it gives none. */
 export async function puzzleOf(error: ErrorInGame, ask: Ask): Promise<Verdict> {
-  const { before, start, played, fenBefore, winBefore, winAfter } = error;
+  const { before, earlier, start, played, fenBefore, winBefore, winAfter } = error;
   if (winBefore < 25) return { no: 'lost before' };
-  if (winAfter >= 85) return { no: 'won anyway' };
+  if (winAfter >= WON) return { no: 'won anyway' };
   const took = played.captured ? PIECE_VALUE[played.captured] : 0;
 
-  const find = await questionAt(ask, fenBefore, before, {
+  const eve = { before, lost: justLost(before, earlier) };
+  const find = await questionAt(ask, fenBefore, eve, {
     ...{ played: played.uci, mostRight: 3, leastWin: 30 },
   });
   let why = 'no' in find ? find.no : 'nothing to find';
   if (!('no' in find) && before && start && find.win - winAfter >= 10) {
-    const puzzle = (goal: MistakeGoal): Verdict => ({
+    const puzzle = (goal: MistakeGoal, near = find.near): Verdict => ({
       puzzle: {
         ...{ id: epdOf(fenBefore), ask: 'find', fen: start, goal },
         ...{ moves: [before.uci, ...find.moves], rest: find.rest },
-        ...{ right: find.right, near: find.near },
-        ...{ played: played.uci, reply: error.answer[0] ?? null },
+        ...{ right: find.right, near },
+        ...{ played: played.uci, reply: error.answer.slice(0, REPLY) },
       },
     });
     if (legalMoves(fenBefore) > 3) {
@@ -296,15 +326,20 @@ export async function puzzleOf(error: ErrorInGame, ask: Ask): Promise<Verdict> {
       const lost = gainOf(answer, other(played.color)).kept - took;
       if ((lost >= WORTH || error.allowsMate) && !find.isLoose) {
         const danger = await dangerAt(ask, fenBefore);
-        if (danger) return puzzle(danger);
+        const safe = danger ? await alsoGood(ask, fenBefore, find, isSafe) : [];
+        const good = new Set([...find.right, ...find.near, ...safe]);
+        const near = [...good].filter((uci) => !find.right.includes(uci));
+        const isClear = good.size < LINES && !near.includes(played.uci);
+        if (danger && isClear) return puzzle(danger, near);
       }
       why = 'quiet';
     }
   }
 
-  const punish = await questionAt(ask, played.fen, played, {
-    ...{ played: null, mostRight: 2, leastWin: 35 },
-  });
+  // What the learner's move took is counted below.
+  const after = { before: played, lost: 0 };
+  const limits = { played: null, mostRight: 2, leastWin: 35 };
+  const punish = await questionAt(ask, played.fen, after, limits);
   if ('no' in punish) return { no: `${why} / ${punish.no}` };
   const { goal, kept, at } = punish;
   const isWorth = goal?.kind === 'mate' || (kept - took >= WORTH && at <= 2);
@@ -314,7 +349,7 @@ export async function puzzleOf(error: ErrorInGame, ask: Ask): Promise<Verdict> {
       ...{ id: epdOf(played.fen), ask: 'punish', fen: fenBefore, goal },
       ...{ moves: [played.uci, ...punish.moves], rest: punish.rest },
       ...{ right: punish.right, near: punish.near },
-      ...{ played: error.next, reply: error.afterNext[0] ?? null },
+      ...{ played: error.next, reply: error.afterNext.slice(0, REPLY) },
     },
   };
 }

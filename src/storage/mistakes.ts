@@ -8,6 +8,7 @@
 // the third time it is learnt. Anything else brings it back tomorrow, from the start.
 import { useSyncExternalStore } from 'react';
 import type { Color, PieceSymbol, Square } from '@/chess';
+import { isCount, isDate, isObject } from './checks';
 import { dayAfter } from './openings';
 
 /** What there is to do in it. */
@@ -19,6 +20,8 @@ export type MistakeGoal =
   /** A rook for a knight or a bishop. */
   | { kind: 'exchange' }
   | { kind: 'material' }
+  /** The opponent has just taken this piece, and the best is to get as much back. */
+  | { kind: 'retake'; piece: PieceSymbol }
   | { kind: 'promote' }
   /** `many`: other pieces of the learner's are attacked, too. */
   | { kind: 'save'; piece: PieceSymbol; square: Square; many: boolean }
@@ -41,9 +44,10 @@ export interface MistakePuzzle {
   /** Every right first move, and those that are good and not the best. */
   right: string[];
   near: string[];
-  /** What was played there in the game, and the best answer to it; null where there was nothing. */
+  /** What was played there in the game; null where there was nothing. */
   played: string | null;
-  reply: string | null;
+  /** The best answer to it, and how that goes on. */
+  reply: string[];
   goal: MistakeGoal;
 }
 
@@ -108,12 +112,20 @@ const NOTHING: MistakeBook = { rows: [], looked: [], gone: {} };
 
 export const lookedKey = (game: string, side: Color): string => `${side} ${game}`;
 
-/** At most `MOST_ROWS`: what is learnt goes first, then what was put away, then the oldest. */
-function trimmed({ rows, looked, gone }: MistakeBook): MistakeBook {
+/**
+ * At most `MOST_ROWS`: what is learnt goes first, then what was put away, then what was never tried,
+ * the oldest before the others. `fresh`: what has just been found stays, however old its game is: it
+ * was asked for now, and its game is not looked at again.
+ */
+function trimmed({ rows, looked, gone }: MistakeBook, fresh = new Set<string>()): MistakeBook {
   const kept = new Set(rows);
   const left = { ...gone };
   if (rows.length > MOST_ROWS) {
-    const weight = (row: Mistake) => (isLearnt(row) ? 0 : row.away ? 1 : 2);
+    const weight = (row: Mistake) => {
+      if (isLearnt(row)) return 0;
+      if (row.away) return 1;
+      return row.tries > 0 || fresh.has(row.id) ? 3 : 2;
+    };
     const order = [...rows].sort((a, b) => weight(a) - weight(b) || a.madeAt - b.madeAt);
     for (const row of order.slice(0, rows.length - MOST_ROWS)) {
       kept.delete(row);
@@ -167,20 +179,11 @@ export function withGame(
   }
   const key = lookedKey(game.id, game.side);
   const looked = [...book.looked.filter((each) => each !== key && each !== wrongKey), key];
-  return trimmed({ rows: [...rows.values()], looked, gone });
+  return trimmed({ rows: [...rows.values()], looked, gone }, new Set(found.map(({ id }) => id)));
 }
 
 // --- Reading and writing ---
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-const isCount = (value: unknown): value is number =>
-  Number.isSafeInteger(value) && Number(value) >= 0;
-/** The last millisecond a date can hold. */
-const LATEST = 8.64e15;
-/** A game can be older than 1970. */
-const isTime = (value: unknown): value is number =>
-  typeof value === 'number' && Math.abs(value) <= LATEST;
 const isMove = (value: unknown): value is string =>
   typeof value === 'string' && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(value);
 const isPiece = (value: unknown): value is PieceSymbol =>
@@ -193,6 +196,7 @@ function goalFrom(value: unknown): MistakeGoal | null {
     case 'mate':
       return isCount(moves) && moves > 0 ? { kind, moves } : null;
     case 'win':
+    case 'retake':
       return isPiece(piece) ? { kind, piece } : null;
     case 'save':
       return isPiece(piece) && typeof square === 'string' && /^[a-h][1-8]$/.test(square)
@@ -216,23 +220,22 @@ function movesFrom(value: unknown): string[] | null {
   return moves.every(isMove) ? moves : null;
 }
 
+const LISTS = ['moves', 'rest', 'right', 'near', 'reply'] as const;
+
 function rowFrom(value: unknown): Mistake | null {
   if (!isObject(value)) return null;
   const { id, ask, fen, clean, tries, dueAt, triedAt, madeAt, counted, away } = value;
-  const [moves, rest, right, near] = ['moves', 'rest', 'right', 'near'].map((key) =>
-    movesFrom(value[key]),
-  );
+  const [moves, rest, right, near, reply] = LISTS.map((key) => movesFrom(value[key]));
   const goal = goalFrom(value.goal);
   const played = value.played ?? null;
-  const reply = value.reply ?? null;
   if (typeof id !== 'string' || typeof fen !== 'string') return null;
   if ((ask !== 'find' && ask !== 'punish') || !goal) return null;
-  if (!moves || !rest || !right || !near) return null;
+  if (!moves || !rest || !right || !near || !reply) return null;
   // The move that plays itself, and then the learner has the last word.
   if (moves.length < 2 || moves.length % 2 !== 0) return null;
-  if ((played !== null && !isMove(played)) || (reply !== null && !isMove(reply))) return null;
-  if (!isCount(clean) || !isCount(tries) || !isTime(madeAt)) return null;
-  if ((dueAt !== null && !isTime(dueAt)) || (triedAt !== null && !isTime(triedAt))) return null;
+  if (played !== null && !isMove(played)) return null;
+  if (!isCount(clean) || !isCount(tries) || !isDate(madeAt)) return null;
+  if ((dueAt !== null && !isDate(dueAt)) || (triedAt !== null && !isDate(triedAt))) return null;
   if (typeof counted !== 'boolean' || typeof away !== 'boolean') return null;
   if (!Array.isArray(value.games)) return null;
   const games = (value.games as unknown[]).filter(
@@ -253,7 +256,7 @@ export function toStoredMistakes({ rows, looked, gone }: MistakeBook): StoredMis
     rows: rows.map((row) => ({
       ...row,
       ...{ moves: row.moves.join(' '), rest: row.rest.join(' ') },
-      ...{ right: row.right.join(' '), near: row.near.join(' ') },
+      ...{ right: row.right.join(' '), near: row.near.join(' '), reply: row.reply.join(' ') },
     })),
     looked,
     gone,

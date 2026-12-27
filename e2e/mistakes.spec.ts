@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import { getDict } from '../src/i18n';
 import { LOCALES, type Lang } from '../src/i18n/config';
 import {
@@ -47,6 +47,9 @@ async function withMistakes(page: Page, rows: ReturnType<typeof mistake>[]): Pro
   );
 }
 
+/** One of several, by the puzzle. */
+const QUESTION = /knight/;
+
 const status = (page: Page) => page.getByTestId('status');
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const collect = (page: Page) => page.getByTestId('collect');
@@ -77,6 +80,10 @@ test('from a review to the solved mistake, and back to the move in the game', as
 
   // Nobody has said whose game it is.
   await expect(own(page)).toContainText('Which side was yours?', { timeout: 90_000 });
+  // On a phone it stands before the figures, or it would be found by nobody.
+  const top = async (of: Locator) => (await of.boundingBox())!.y;
+  const figures = page.getByRole('table').filter({ hasText: 'Blunder' });
+  expect((await top(own(page))) < (await top(figures))).toBe(isMobile);
   await own(page).getByRole('button', { name: 'I had White' }).click();
   // The engine looks again while the report is read, also while another tab of it is open.
   await page.getByRole('tab', { name: 'Moves' }).click();
@@ -86,13 +93,13 @@ test('from a review to the solved mistake, and back to the move in the game', as
   await expect(page).toHaveURL(/\/en\/puzzles\/\?theme=mistakes&game=pgn/);
   await expect(page.getByTestId('fen')).toHaveText(AFTER_MISTAKE);
   await expect(status(page)).toContainText('Black to move');
-  await expect(status(page)).toContainText(/You played.*g5\. Now answer for your opponent\./);
+  await expect(status(page)).toContainText(/g5.*opponent|opponent.*g5/);
   await expect(page.getByTestId('place')).toContainText('1/1');
 
   await move(page, 'a7', 'a6');
   await expect(status(page)).toContainText('Not the right move');
   // The engine finds the answer to it, and the pieces wait for nothing: they can be taken before.
-  await expect(status(page)).toContainText(/taken|answer/, { timeout: 60_000 });
+  await expect(status(page)).not.toContainText('Think of the answer', { timeout: 60_000 });
   await page.waitForTimeout(600);
   await move(page, 'd8', 'g5');
   await expect(status(page)).toContainText('You found it');
@@ -120,7 +127,7 @@ test('a good move goes back, the right one counts once, and the rating stays', a
   const move = isMobile ? tapMove : clickMove;
   await withMistakes(page, [mistake()]);
   await page.goto('./en/puzzles/?theme=mistakes');
-  await expect(status(page)).toContainText('You could have won a knight here. How?');
+  await expect(status(page)).toContainText(QUESTION);
   await expect(page.getByTestId('place')).toContainText('1/1');
 
   await move(page, 'a1', 'a6');
@@ -158,10 +165,10 @@ test('the move of the game: that is said, and its answer needs no engine', async
   });
   await withMistakes(page, [mistake()]);
   await page.goto('./en/puzzles/?theme=mistakes');
-  await expect(status(page)).toContainText('How?');
+  await expect(status(page)).toContainText(QUESTION);
   await (isMobile ? tapMove : clickMove)(page, 'g1', 'f1');
   await expect(status(page)).toContainText('Just as in the game');
-  await expect(status(page)).toContainText(/The best answer is.*b5/);
+  await expect(status(page)).toContainText(/knight.*b5/);
   await expect(page.getByTestId('board').locator('svg path[marker-end]')).toHaveCount(1);
   expect(engine).toEqual([]);
 });
@@ -170,12 +177,96 @@ test('it can be solved with the keyboard alone', async ({ page, isMobile }) => {
   test.skip(isMobile, 'a phone has no keyboard');
   await withMistakes(page, [mistake()]);
   await page.goto('./en/puzzles/?theme=mistakes');
-  await expect(status(page)).toContainText('How?');
+  await expect(status(page)).toContainText(QUESTION);
   await square(page, 'a1').locator('[role="button"]').focus();
   await page.keyboard.press('Space');
   for (let step = 0; step < 6; step++) await page.keyboard.press('ArrowUp');
   await page.keyboard.press('Space');
   await expect(status(page)).toContainText('Correct!');
+});
+
+test('a good move by keyboard: the piece goes back and keeps the focus', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'a phone has no keyboard');
+  await withMistakes(page, [mistake()]);
+  await page.goto('./en/puzzles/?theme=mistakes');
+  await expect(status(page)).toContainText(QUESTION);
+  const rook = square(page, 'a1').locator('[role="button"]');
+  await rook.focus();
+  await page.keyboard.press('Space');
+  for (let step = 0; step < 5; step++) await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Space');
+  await expect(status(page)).toContainText('A good move');
+  await expect(page.getByTestId('fen')).toHaveText(TO_SOLVE);
+  await expect(rook).toBeFocused();
+  // It is there to stay, and can be moved at once.
+  await page.waitForTimeout(900);
+  await expect(rook).toBeFocused();
+  await page.keyboard.press('Space');
+  for (let step = 0; step < 6; step++) await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Space');
+  await expect(status(page)).toContainText('Correct!');
+});
+
+test('whoever looks back at a solved puzzle is not carried forward again', async ({
+  page,
+  isMobile,
+}) => {
+  await withMistakes(page, [mistake({ rest: 'h7h6 a7b7 h8h7 b7b1' })]);
+  await page.goto('./en/puzzles/?theme=mistakes');
+  await expect(status(page)).toContainText(QUESTION);
+  await (isMobile ? tapMove : clickMove)(page, 'a1', 'a7');
+  await expect(status(page)).toContainText('Correct!');
+  await button(page, 'Back').click();
+  await expect(page.getByTestId('fen')).toHaveText(TO_SOLVE);
+  await page.waitForTimeout(2500);
+  await expect(page.getByTestId('fen')).toHaveText(TO_SOLVE);
+  // Back at the present, what was won is played out.
+  await button(page, 'Forward').click();
+  await expect(page.getByTestId('fen')).toHaveText(/^8\/5ppk\/7p\/8\/8\/8\/5PPP\/1R4K1 b/);
+});
+
+test('every mistake corrected: that is said, and a game is offered', async ({ page }) => {
+  await withMistakes(page, [mistake({ clean: 3, tries: 3, triedAt: 1, counted: true })]);
+  await page.goto('./en/puzzles/?theme=mistakes');
+  await expect(status(page)).toContainText('All mistakes corrected!');
+  await expect(page.getByRole('link', { name: 'Look for more' })).toBeVisible();
+  await page.getByTestId('rest').getByRole('link', { name: 'Play a game' }).click();
+  await expect(page).toHaveURL(/\/en\/play\/$/);
+});
+
+test('while puzzles wait there is a way to more games, and to those that are left', async ({
+  page,
+}) => {
+  await withMistakes(page, [mistake()]);
+  await page.goto('./en/puzzles/#themes');
+  await page.getByRole('link', { name: 'Look for more' }).click();
+  await expect(status(page)).toContainText('Where are your games?');
+
+  await page.evaluate(() =>
+    sessionStorage.setItem('cl.mistakes.rest', '{"from":"here","name":"","count":6}'),
+  );
+  await page.goto('./en/puzzles/?theme=mistakes');
+  await expect(status(page)).toContainText(QUESTION);
+  await page.getByRole('link', { name: 'Looking for mistakes: 6 games left' }).click();
+  await expect(status(page)).toContainText('We stopped');
+  await expect(button(page, 'Go on')).toBeVisible();
+});
+
+test('the name of a player can be corrected letter by letter', async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem('cl.review.usernames.v1', '{"lichess":"learner"}'),
+  );
+  await page.goto('./en/puzzles/?theme=mistakes');
+  const name = page.getByRole('textbox', { name: 'Your name on Lichess' });
+  await expect(name).toHaveValue('learner');
+  await name.press('End');
+  await name.pressSequentially('XY');
+  await expect(name).toHaveValue('learnerXY');
+  await expect(name).toBeFocused();
+  await expect(button(page, 'Lichess')).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('a puzzle is put away and brought back; ten are enough for a day', async ({ page }) => {
@@ -188,13 +279,15 @@ test('a puzzle is put away and brought back; ten are enough for a day', async ({
   await page.goto('./en/puzzles/?theme=mistakes');
   await expect(status(page)).toContainText('Enough for today');
   await button(page, 'Solve more').click();
-  await expect(status(page)).toContainText('You could have won a knight here. How?');
+  await expect(status(page)).toContainText(QUESTION);
   await expect(page.getByTestId('place')).toContainText('11/12');
   await clickMove(page, 'a1', 'a7');
   await expect(status(page)).toContainText('Correct!');
   await button(page, 'Put away').click();
   await expect(page.getByTestId('about')).toContainText('You will not see this puzzle again.');
+  await expect(status(page)).not.toContainText('It comes back');
   await button(page, 'Bring it back').click();
+  await expect(status(page)).toContainText('It comes back in 3 days.');
   await expect(button(page, 'Put away')).toBeVisible();
 });
 
@@ -287,18 +380,34 @@ function allThatIsSaid(lang: Lang): [title: string, text: string][] {
   const tasks = [
     ...[1, 2, 3].map(find.mate),
     ...pieces.flatMap((piece) => [
-      find.win(piece),
-      find.save(piece, 'f6'),
+      ...find.win.map((ask) => ask(piece)),
+      ...find.retake.map((ask) => ask(piece)),
+      ...find.save.map((ask) => ask(piece, 'f6')),
+      find.given(piece),
       find.saveMany(piece, 'f6'),
     ]),
     ...[find.piece, find.exchange, find.material, find.promote, find.stopMate],
-    ...[t.task.punish(move), t.task.punishMate(move), t.yourMove],
+    ...[...t.task.punish.map((ask) => ask(move)), t.task.punishMate(move), t.yourMove],
   ];
   const answers = [
-    ...[t.wrongText, t.answer.mate(move), t.answer.check(move), t.answer.quiet(move)],
-    ...pieces.map((piece) => t.answer.takes(piece, move)),
+    t.wrongText,
+    ...(['mate', 'mateSoon', 'noMate', 'material', 'promotes'] as const).map((why) =>
+      t.answer[why](move),
+    ),
+    ...(['trade', 'afterTrade', 'check', 'quiet', 'nothingWon'] as const).map((why) =>
+      t.answer[why](move),
+    ),
+    ...pieces
+      .slice(1)
+      .flatMap((piece) => [
+        ...[...t.answer.takes, ...t.answer.leaves, ...t.answer.stays].map((say) =>
+          say(piece, move),
+        ),
+        t.answer.loses(piece, move),
+      ]),
   ];
   const then = [...t.inGame.map((say) => say(move)), t.opponent.saw, t.opponent.missed];
+  then.push(t.opponent.other(move));
   const comes = [t.comes(1), t.comes(3), t.comes(10), t.learnt];
   return [
     ...tasks.map((text): [string, string] => [status.toMove.b, text]),
@@ -314,6 +423,7 @@ function allThatIsSaid(lang: Lang): [title: string, text: string][] {
     ]),
     [t.rest.day, t.rest.dayText],
     [t.rest.learnt, t.rest.learntText],
+    [t.rest.nothing, t.rest.nothingText],
     ...[null, 1, 10].map((days): [string, string] => [t.rest.game, t.rest.gameText(days)]),
     ...[1, 10].map((days): [string, string] => [t.rest.later, t.rest.laterText(days)]),
   ];
@@ -330,6 +440,8 @@ for (const lang of LOCALES) {
       await page.setViewportSize(size);
       await page.goto(`./${lang}/puzzles/?theme=mistakes`);
       await boardReady(page);
+      // While the puzzle is loading Tai says nothing, and there is no text to measure.
+      await expect(status(page).locator('[data-words="text"]')).toBeVisible();
       const tooLong = await status(page).evaluate((bubble, said) => {
         const [title, text] = ['title', 'text'].map((name) =>
           bubble.querySelector(`[data-words="${name}"]`)!,

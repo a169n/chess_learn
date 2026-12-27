@@ -24,6 +24,7 @@ import { forgetPuzzle, keepPuzzle, keptPuzzle } from './session';
 import {
   type SolverEvent,
   type SolverState,
+  asNewTry,
   isOver,
   movePlayed,
   resumePuzzle,
@@ -128,9 +129,10 @@ export function createTrainer({
   function fromBefore(source: PuzzleSource, used: ReadonlySet<string>) {
     const kept = keptPuzzle();
     if (kept?.source !== source || (kept.game ?? null) !== state.game) return null;
-    // Another tab may have asked it since, or put it away.
+    // Another tab may have asked it since, or put it away. And one that had its result, on the day
+    // before say, may be due again: then it is asked as any other, and that try counts.
     const row = source === 'mistakes' ? mistakeRow(kept.puzzle.id) : null;
-    if (row && !kept.result && !isWaiting(row, now())) return null;
+    if (row && isWaiting(row, now()) === (kept.result !== null)) return null;
     if (kept.end ? !isBack() : !kept.result && used.has(kept.puzzle.id)) return null;
     try {
       return { solver: resumePuzzle(kept.puzzle, kept), change: kept.change };
@@ -231,14 +233,23 @@ export function createTrainer({
     dispatch(event) {
       const { status, solver, profile } = state;
       if (status !== 'ready' || !solver) return false;
-      const after = solve(solver, event);
+      let after = solve(solver, event);
       if (after === solver) return false;
+      // The page was open overnight: the puzzle is due again, and this is no practice.
+      const row = event.type === 'retry' && solver.puzzle.own && mistakeRow(solver.puzzle.id);
+      const isAnew = !!row && isWaiting(row, now());
+      if (isAnew) after = asNewTry(after);
       const result = solver.result ? null : after.result;
       const move = movePlayed(solver, after);
       if (after.puzzle.own) {
         const noted = result && noteResult(after.puzzle.id, result, now());
         const counted = noted?.counts && profile && { ...profile, solved: profile.solved + 1 };
-        set({ solver: after, ...(noted && { noted }), ...(counted && { profile: counted }) });
+        set({
+          solver: after,
+          ...(isAnew && { noted: null }),
+          ...(noted && { noted }),
+          ...(counted && { profile: counted }),
+        });
         keep();
         if (move) onMove?.(move);
         if (noted?.counts) saving = saving.then(countOne);

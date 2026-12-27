@@ -16,6 +16,7 @@ import {
 } from '../solver';
 import { type TrainerState, createTrainer } from '../trainer';
 import { puzzleOfRow } from './source';
+import type { Reply } from './useReply';
 import { type Telling, mistakeText, restOf } from './words';
 
 const DAY = 86_400_000;
@@ -101,8 +102,13 @@ describe('the solver at a mistake of the learner’s own', () => {
   });
 });
 
+let clock = NOW;
+beforeEach(() => {
+  clock = NOW;
+});
+
 function trainer() {
-  return createTrainer({ now: () => NOW, hasReturned: () => false, pick: async () => null });
+  return createTrainer({ now: () => clock, hasReturned: () => false, pick: async () => null });
 }
 
 describe('the trainer', () => {
@@ -204,6 +210,56 @@ describe('the trainer', () => {
   });
 });
 
+describe('a puzzle that was failed yesterday', () => {
+  const failed = async () => {
+    keep(mistake());
+    const made = trainer();
+    made.open('mistakes');
+    await settle();
+    made.dispatch(STEP);
+    made.dispatch(move(WRONG));
+    clock = NOW + DAY;
+    return made;
+  };
+
+  test('is asked anew after a reload, and the try counts', async () => {
+    await failed();
+    const made = trainer();
+    made.open('mistakes');
+    await settle();
+    expect(made.getState().solver).toMatchObject({ isPractice: false, result: null });
+    made.dispatch(STEP);
+    made.dispatch(move(RIGHT));
+    expect(mistakeBook().rows[0]).toMatchObject({ clean: 1, tries: 2 });
+    made.next();
+    await settle();
+    expect(made.getState().status).toBe('empty');
+  });
+
+  test('also when the page has stayed open overnight', async () => {
+    const made = await failed();
+    made.dispatch({ type: 'retry' });
+    expect(made.getState()).toMatchObject({
+      ...{ noted: null, solver: { phase: 'solving', isPractice: false, result: null } },
+    });
+    made.dispatch(move(RIGHT));
+    expect(mistakeBook().rows[0]).toMatchObject({ clean: 1, tries: 2 });
+  });
+
+  test('one that had come further begins at the beginning', async () => {
+    const long = { moves: ['g8h8', 'a1a7', 'h7h6', 'a7f7'] };
+    keep(mistake(long));
+    const made = trainer();
+    made.open('mistakes');
+    await settle();
+    for (const event of [STEP, move(RIGHT), STEP, move(WRONG)]) made.dispatch(event);
+    expect(made.getState().solver?.phase).toBe('wrong');
+    clock = NOW + DAY;
+    made.dispatch({ type: 'retry' });
+    expect(made.getState().solver).toMatchObject({ phase: 'intro', moves: [], result: null });
+  });
+});
+
 describe('what Tai says', () => {
   const dict = getDict('en');
   const { mistakes: words, puzzles } = dict;
@@ -224,17 +280,17 @@ describe('what Tai says', () => {
 
   test('what there is to do, and nothing of the move of the game', () => {
     const task = said(mistake(), [STEP]);
-    expect(task).toBe(`White to move: ${words.task.find.win('n')}`);
+    expect(words.task.find.win.map((ask) => `White to move: ${ask('n')}`)).toContain(task);
     expect(task).not.toContain('Kf1');
     const save = { kind: 'save', piece: 'r', square: 'a1', many: false } as const;
-    expect(said(mistake({ goal: save }), [STEP])).toContain(words.task.find.save('r', 'a1'));
+    expect(said(mistake({ goal: save }), [STEP])).toContain('Your rook on a1 is');
     expect(said(mistake({ goal: { kind: 'mate', moves: 2 } }), [STEP])).toContain('mate in two');
   });
 
   test('of a move of the learner’s own the opponent’s answer is asked', () => {
     const row = mistake({ ask: 'punish' });
     expect(said(row, [])).toContain(words.yourMove);
-    expect(said(row, [STEP])).toContain(words.task.punish('<Kh8>'));
+    expect(said(row, [STEP])).toContain('<Kh8>');
   });
 
   test('a good move that is not the best stays named until something else is done', () => {
@@ -249,9 +305,14 @@ describe('what Tai says', () => {
     expect(said(mistake(), [STEP, move(WRONG)])).toBe(`${wrong}: ${words.wrongText}`);
     const board = '7k/n4ppp/8/8/8/8/5PPP/R6K b - - 0 1';
     const reply = applyMove(board, 'a7b5')!;
-    expect(said(mistake(), [STEP, move(WRONG)], { reply })).toBe(
+    const because = (why: Reply['why']) =>
+      said(mistake(), [STEP, move(WRONG)], { reply: { move: reply, why } });
+    expect(because({ kind: 'quiet', isWin: false })).toBe(
       `${wrong}: ${words.answer.quiet('<Nb5>')}`,
     );
+    expect(because({ kind: 'leaves', piece: 'n' })).toMatch(/knight.*<Nb5>/);
+    expect(because({ kind: 'loses', piece: 'r' })).toContain(words.answer.loses('r', '<Nb5>'));
+    expect(because({ kind: 'after-trade', move: { ...reply, san: 'Bf5' } })).toContain('<Bf5>');
     // The same as in the game: that is said, and only now.
     expect(said(mistake(), [STEP, move(OLD)])).toBe(`${words.asInGame}: ${words.wrongText}`);
   });
@@ -265,7 +326,31 @@ describe('what Tai says', () => {
     const punish = mistake({ ask: 'punish', played: 'g1f1' });
     expect(said(punish, [STEP, move(RIGHT)])).toContain(words.opponent.missed);
     expect(said({ ...punish, played: 'a1a7' }, [STEP, move(RIGHT)])).toContain(words.opponent.saw);
+    // The opponent had found another one that is as good.
+    const other = { ...punish, played: 'a1a5', right: ['a1a7', 'a1a5'] };
+    expect(said(other, [STEP, move(RIGHT)])).toContain(words.opponent.other('<Ra5>'));
     expect(said({ ...punish, played: null }, [STEP, move(RIGHT)])).toBe(`${words.solved}: `);
+  });
+
+  test('of one that was put away, or is due by now, it is not said when it comes back', () => {
+    const row = mistake({ clean: 1, dueAt: NOW + 3 * DAY });
+    expect(said(row, [STEP, move(RIGHT)])).toContain('It comes back');
+    expect(said({ ...row, away: true }, [STEP, move(RIGHT)])).not.toContain('It comes back');
+    expect(said({ ...row, dueAt: NOW - 1 }, [STEP, move(RIGHT)])).not.toContain('It comes back');
+  });
+
+  test('not every question sounds alike, and one puzzle always asks the same', () => {
+    const asked = (id: string, own: Partial<Mistake> = {}) =>
+      said(mistake({ id, ...own }), [STEP])!;
+    const ids = ['a', 'b', 'c', 'd', 'e', 'f'];
+    expect(new Set(ids.map((id) => asked(id))).size).toBe(3);
+    expect(new Set(ids.map((id) => asked(id, { ask: 'punish' }))).size).toBe(4);
+    expect(asked('a')).toBe(asked('a'));
+    // The knight has just gone to where it is taken: that can be said, and only then.
+    const given = { fen: '6k1/2n2ppp/8/8/8/8/5PPP/R5K1 b - - 0 1', moves: ['c7a8', 'a1a8'] };
+    const texts = ids.map((id) => asked(id, { ...given, right: ['a1a8'] }));
+    expect(texts.join()).toContain(words.task.find.given('n'));
+    expect(ids.map((id) => asked(id)).join()).not.toContain(words.task.find.given('n'));
   });
 
   test('why there is nothing to solve', () => {
@@ -275,6 +360,7 @@ describe('what Tai says', () => {
     expect(restOf(state, [waits, later], NOW)).toBe('day');
     expect(restOf(state, [later], NOW)).toBe('later');
     expect(restOf(state, [mistake({ clean: 3 })], NOW)).toBe('learnt');
+    expect(restOf(state, [mistake({ away: true })], NOW)).toBe('nothing');
     expect(restOf({ ...state, game: 'game' }, [later], NOW)).toBe('game');
   });
 });

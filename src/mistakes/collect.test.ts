@@ -72,23 +72,25 @@ describe('the games of this browser', () => {
     await db.games.put(game('old', { createdAt: 1 }));
     await db.games.put(game('new', { createdAt: 9 }));
     await db.games.put(game('whose', { meta: undefined }));
-    await db.games.put(game('chosen', { meta: { reviewSide: 'b' }, createdAt: 5 }));
+    await db.games.put(game('black', { meta: { learner: 'black' }, createdAt: 5 }));
+    // Whose errors were looked at says nothing of who played.
+    await db.games.put(game('looked at', { meta: { reviewSide: 'b' }, createdAt: 6 }));
     await db.games.put(game('960', {}, '[Variant "Chess960"]\n'));
     await db.games.put(game('short', { pgn: '1. e4 e5 2. Nf3 *' }));
     const { games, leftOut } = await gamesHere();
     expect(games.map(({ stored, side }) => [stored.id, side])).toEqual([
       ['new', 'w'],
-      ['chosen', 'b'],
+      ['black', 'b'],
       ['old', 'w'],
     ]);
-    expect(leftOut).toBe(3);
+    expect(leftOut).toBe(4);
 
     const made = collector();
     made.start({ ...HERE, count: 2 });
     expect(made.getState().at).toBe('asking');
     await until(made, 'done');
-    expect(made.getState()).toMatchObject({ done: 2, of: 2, found: 2, leftOut: 3, hasMore: true });
-    expect(mistakeBook().looked).toEqual(['w new', 'b chosen']);
+    expect(made.getState()).toMatchObject({ done: 2, of: 2, found: 2, leftOut: 4, hasMore: true });
+    expect(mistakeBook().looked).toEqual(['w new', 'b black']);
 
     made.start(HERE);
     await until(made, 'done');
@@ -96,6 +98,18 @@ describe('the games of this browser', () => {
     made.start(HERE);
     await until(made, 'done');
     expect(made.getState()).toMatchObject({ of: 0, found: 0 });
+  });
+
+  test('the same mistake in several games is one puzzle, and is counted once', async () => {
+    const tags = '[White "me"]';
+    for (const id of ['a', 'b', 'c']) {
+      await db.games.put(game(id, { pgn: `${tags}\n\n${MOVES} 1-0`, createdAt: 1 }));
+    }
+    const made = collector();
+    made.start(HERE);
+    await until(made, 'done');
+    expect(made.getState()).toMatchObject({ of: 3, found: 1 });
+    expect(mistakeBook().rows).toHaveLength(1);
   });
 
   test('stopped: what is done stays, and the rest is offered, also after the page was left', async () => {

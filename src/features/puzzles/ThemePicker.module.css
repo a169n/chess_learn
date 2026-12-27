@@ -89,6 +89,24 @@
   text-wrap: pretty;
 }
 
+/* Under the card of the learner's mistakes: to look for more of them. */
+.own {
+  display: grid;
+  justify-items: start;
+}
+
+.own > .card {
+  width: 100%;
+}
+
+.search {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-inline: var(--space-4);
+  font-size: var(--fs-sm);
+}
+
 /* The theme the puzzles have now. */
 .current {
   border-color: var(--accent);

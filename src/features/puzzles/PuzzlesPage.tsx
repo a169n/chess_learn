@@ -70,6 +70,7 @@ function Puzzles() {
           game={game}
           solved={state.profile?.solved ?? null}
           mistakes={todayOf(rows, now).next.length}
+          search={hasOwn ? search.progress : null}
         />
       )}
       {view === 'collect' && (

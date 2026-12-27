@@ -1,6 +1,6 @@
 // What there is to solve today of the learner's own mistakes: first what comes back, then what is
 // new, the newest game first, ten in all. Whoever wants more takes ten more.
-import { isWaiting, type Mistake } from '@/storage';
+import { dayAfter, isWaiting, type Mistake } from '@/storage';
 
 export const A_DAY = 10;
 
@@ -12,10 +12,6 @@ export interface Today {
   total: number;
   /** Everything that waits, also what goes over the day. */
   waiting: number;
-}
-
-function startOfDay(now: number): number {
-  return new Date(now).setHours(0, 0, 0, 0);
 }
 
 const isDue = (row: Mistake) => row.dueAt !== null;
@@ -39,7 +35,7 @@ export function todayOf(
   { game = null, limit = A_DAY }: { game?: string | null; limit?: number } = {},
 ): Today {
   const own = game === null ? rows : rows.filter((row) => isFrom(row, game));
-  const since = startOfDay(now);
+  const since = dayAfter(now, 0);
   const done = own.filter(({ triedAt }) => triedAt !== null && triedAt >= since).length;
   const waiting = own.filter((row) => isWaiting(row, now)).sort(inOrder);
   const next = waiting.slice(0, game === null ? Math.max(0, limit - done) : undefined);

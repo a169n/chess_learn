@@ -1,5 +1,5 @@
 // A reviewed game in, the puzzles from the learner's own mistakes out.
-import type { Color, ParsedGame } from '@/chess';
+import { applyMove, type Color, type ParsedGame } from '@/chess';
 import type { GameReview } from '@/review';
 import type { FoundMistake } from '@/storage';
 import { puzzleOf, type Ask } from './question';
@@ -8,6 +8,24 @@ import { puzzleOf, type Ask } from './question';
 const MOST = 4;
 
 const ERRORS = ['blunder', 'mistake', 'missed'];
+
+/** So many moves of both sides apart, the same piece on the same square is the same thing to see. */
+const CLOSE = 10;
+
+/**
+ * Whether two puzzles of a game have one answer: the same move, or the same piece is taken on the
+ * same square a few moves later, whatever takes it.
+ */
+function areAlike(one: FoundMistake, other: FoundMistake): boolean {
+  if (one.ask !== other.ask) return false;
+  if (one.moves[1] === other.moves[1]) return true;
+  const [first, second] = [one, other].map(({ fen, moves }) => {
+    const before = applyMove(fen, moves[0]);
+    const answer = before && applyMove(before.fen, moves[1]);
+    return answer?.captured ? `${answer.captured} ${answer.to}` : null;
+  });
+  return first !== null && first === second && Math.abs(one.ply - other.ply) <= CLOSE;
+}
 
 /** The dearest mistakes of a side, at most four, in the order of the game. */
 export async function mistakesIn(
@@ -21,12 +39,12 @@ export async function mistakesIn(
     .filter(({ move }) => move.color === side && ERRORS.includes(move.label))
     .sort((a, b) => b.move.loss - a.move.loss);
   const found: FoundMistake[] = [];
-  const answers = new Set<string>();
   for (const { move, index } of errors) {
     if (found.length === MOST) break;
     const verdict = await puzzleOf(
       {
         before: game.moves[index - 1] ?? null,
+        earlier: game.moves[index - 2] ?? null,
         start: index === 0 ? null : (game.moves[index - 2]?.fen ?? game.startFen),
         played: game.moves[index],
         fenBefore: move.fenBefore,
@@ -40,13 +58,10 @@ export async function mistakesIn(
       ask,
     );
     if (!('puzzle' in verdict)) continue;
-    // The same thing overlooked twice is one puzzle.
-    const { puzzle } = verdict;
-    const answer = `${puzzle.ask} ${puzzle.moves[1]}`;
-    if (answers.has(answer)) continue;
-    answers.add(answer);
     // Counted as the report counts: how many moves have been played with this one.
-    found.push({ ...puzzle, ply: index + 1 });
+    const puzzle = { ...verdict.puzzle, ply: index + 1 };
+    // The same thing overlooked twice is one puzzle.
+    if (!found.some((each) => areAlike(each, puzzle))) found.push(puzzle);
   }
   return found.sort((a, b) => a.ply - b.ply);
 }

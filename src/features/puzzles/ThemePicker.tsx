@@ -5,8 +5,10 @@ import { ArrowLeft, Check } from 'lucide-react';
 import { PUZZLE_THEMES } from '@/chess';
 import { useI18n } from '@/i18n/react';
 import { cx } from '@/lib/cx';
+import type { Progress } from '@/mistakes/progress';
 import { LinkButton } from '@/ui';
-import { puzzlesUrl } from './address';
+import { collectUrl, puzzlesUrl } from './address';
+import { isUnfinished, searchText } from './mistakes/words';
 import type { PuzzleSource } from './puzzleData';
 import { RankCard } from './RankCard';
 import styles from './ThemePicker.module.css';
@@ -18,11 +20,13 @@ export interface ThemePickerProps {
   game?: string | null;
   /** How many of the learner's own mistakes there are to solve today. */
   mistakes: number;
+  /** How far the search for them is; null as long as there are none: then their card leads to it. */
+  search: Progress | null;
   /** How many puzzles the learner has solved; null until that has been read. */
   solved: number | null;
 }
 
-export function ThemePicker({ source, game = null, solved, mistakes }: ThemePickerProps) {
+export function ThemePicker({ source, game = null, solved, mistakes, search }: ThemePickerProps) {
   const { lang, t } = useI18n();
   const words = t.puzzles;
 
@@ -35,7 +39,7 @@ export function ThemePicker({ source, game = null, solved, mistakes }: ThemePick
         : words.themes[key];
     const isCurrent = key === source;
     return (
-      <li key={key} className={cx((key === 'mixed' || isOwn) && styles.all)}>
+      <li key={key} className={cx((key === 'mixed' || isOwn) && styles.all, isOwn && styles.own)}>
         <a
           className={cx(styles.card, isCurrent && styles.current)}
           href={puzzlesUrl(lang, key)}
@@ -54,6 +58,13 @@ export function ThemePicker({ source, game = null, solved, mistakes }: ThemePick
           </span>
           <span className={styles.text}>{text}</span>
         </a>
+        {isOwn && search && (
+          <a className={styles.search} href={collectUrl(lang)} onClick={follow}>
+            {isUnfinished(search)
+              ? searchText(search, t.mistakes.collect)
+              : t.mistakes.actions.collect}
+          </a>
+        )}
       </li>
     );
   };

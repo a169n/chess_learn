@@ -2,7 +2,8 @@
 // stops when the page is left. The review comes with it, so it is loaded when it is needed first.
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { EnginePool } from '@/engine';
-import { type Collector, NOTHING_YET, type Progress } from '@/mistakes/progress';
+import type { Collector, Progress } from '@/mistakes/progress';
+import { progressBefore } from '@/mistakes/rest';
 
 type Loaded = typeof import('@/mistakes/collect');
 
@@ -18,11 +19,11 @@ export interface Collecting {
 }
 
 const never = () => () => {};
-const nothing = () => NOTHING_YET;
 
 export function useCollector(pool: EnginePool): Collecting {
   const [parts, setParts] = useState<{ collector: Collector; countHere: Loaded['gamesHere'] }>();
   const [hasFailed, setHasFailed] = useState(false);
+  const [before] = useState(progressBefore);
   const loading = useRef<Promise<void> | null>(null);
   const load = useCallback(() => {
     setHasFailed(false);
@@ -40,7 +41,7 @@ export function useCollector(pool: EnginePool): Collecting {
   useEffect(() => () => collector?.stop(), [collector]);
   const progress = useSyncExternalStore(
     collector?.subscribe ?? never,
-    collector?.getState ?? nothing,
+    collector?.getState ?? (() => before),
   );
   return { progress, collector, countHere: parts?.countHere ?? null, hasFailed, load };
 }

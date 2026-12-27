@@ -241,6 +241,15 @@ function retry(state: SolverState): SolverState {
   return { ...state, phase: 'intro', moves: [], rest, hintSquare: null, isPractice: true };
 }
 
+/**
+ * The state after a `retry` when the puzzle is due once more: this try counts. One that had come
+ * further than its first move begins at the beginning.
+ */
+export function asNewTry(state: SolverState): SolverState {
+  if (state.moves.length > 1) return startPuzzle(state.puzzle);
+  return { ...state, result: null, hinted: false, isPractice: false };
+}
+
 /** Whether a move plays itself next: send `step` after `stepDelay`. */
 export function waitsForStep({ phase, moves, solution, rest }: SolverState): boolean {
   if (phase === 'solved') return moves.length < solution.length + rest.length && rest.length > 0;

@@ -44,6 +44,23 @@ test('the same answer overlooked twice is one puzzle', async () => {
   expect(await mistakesIn(game, review, 'w', ask)).toHaveLength(1);
 });
 
+test('the same piece on the same square, a few moves later, is one puzzle', async () => {
+  // The knight on c1 can be taken by the king, who stands on another square each time.
+  const from: Record<string, [string, string[]]> = {
+    c3: ['8/7p/p6P/P7/2PP4/2p3k1/2K5/2n5 b - - 9 52', ['g3f3', 'c2c1']],
+    d3: ['8/7p/p6P/P7/2PP2k1/2p5/8/1Kn5 b - - 11 53', ['g4f4', 'b1c1']],
+  };
+  let last = from.d3;
+  vi.mocked(puzzleOf).mockImplementation(async ({ played: { san } }: ErrorInGame) => {
+    const [fen, moves] = san === 'h3' ? last : (from[san] ?? []);
+    return fen && moves ? { puzzle: { ...mistake(), id: san, fen, moves } } : { no: 'many' };
+  });
+  expect((await mistakesIn(game, review, 'w', ask)).map(({ id }) => id)).toEqual(['h3']);
+  // On another square it is another thing to see.
+  last = ['8/7p/p6P/P7/2PP2k1/2p5/2n5/2K5 b - - 11 53', ['g4f4', 'c1c2']];
+  expect(await mistakesIn(game, review, 'w', ask)).toHaveLength(2);
+});
+
 test('an error is handed over with what was before and after it', async () => {
   vi.mocked(puzzleOf).mockResolvedValue({ no: 'many' });
   expect(await mistakesIn(game, review, 'w', ask)).toEqual([]);

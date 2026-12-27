@@ -15,6 +15,19 @@ const YOURS: Record<PieceSymbol, string> = {
   ...{ p: 'сарбазыңызды', n: 'атыңызды', b: 'піліңізді', r: 'тураңызды', q: 'уәзіріңізді' },
   k: 'патшаңызды',
 };
+/** «f6 шаршысындағы атыңызға қауіп төніп тұр». */
+const TO_YOURS: Record<PieceSymbol, string> = {
+  ...{ p: 'сарбазыңызға', n: 'атыңызға', b: 'піліңізге', r: 'тураңызға', q: 'уәзіріңізге' },
+  k: 'патшаңызға',
+};
+/** «Аттан айырыласыз». */
+const FROM: Record<PieceSymbol, string> = {
+  ...{ p: 'сарбаздан', n: 'аттан', b: 'пілден', r: 'турадан', q: 'уәзірден', k: 'патшадан' },
+};
+/** «Ат қашып кетеді». */
+const WHO: Record<PieceSymbol, string> = {
+  ...{ p: 'Сарбаз', n: 'Ат', b: 'Піл', r: 'Тура', q: 'Уәзір', k: 'Патша' },
+};
 const NUMBERS = ['бір', 'екі', 'үш'];
 const capital = (text: string) => text[0].toLocaleUpperCase('kk') + text.slice(1);
 
@@ -29,16 +42,33 @@ export const mistakes: typeof en = {
   task: {
     find: {
       mate: (moves) => `Мұнда ${NUMBERS[moves - 1] ?? moves}\u00A0жүрісте мат бар еді. Табыңыз.`,
-      win: (piece) => `Мұнда ${PRIZE[piece]} ұтуға болатын еді. Қалай?`,
+      win: [
+        (piece) => `Мұнда ${PRIZE[piece]} ұтуға болатын еді. Қалай?`,
+        (piece) => `Партияда ${WHOM[piece]} алмай кеттіңіз. Енді ше?`,
+        (piece) => `Қарсылас ${WHOM[piece]} қараусыз қалдырды. Сіздің жүрісіңіз!`,
+      ],
+      given: (piece) => `Қарсылас жаңа ғана ${WHOM[piece]} беріп қойды. Көрдіңіз бе?`,
+      retake: [
+        (piece) => `Қарсылас ${YOURS[piece]} алды. Қалай жауап бересіз?`,
+        (piece) => `${capital(YOURS[piece])} жаңа ғана алды. Енді не істейсіз?`,
+      ],
       piece: 'Мұнда тас ұтуға болатын еді. Қалай?',
       exchange: 'Жеңіл тас беріп, тура ұтуға болатын еді. Қалай?',
       material: 'Мұнда материал ұтуға болатын еді. Қалай?',
       promote: 'Мұнда сарбазды айналдыруға болатын еді. Қалай?',
-      save: (piece, square) => `${square} шаршысындағы ${YOURS[piece]} құтқарыңыз.`,
+      save: [
+        (piece, square) => `${square} шаршысындағы ${YOURS[piece]} құтқарыңыз.`,
+        (piece, square) => `${square} шаршысындағы ${TO_YOURS[piece]} қауіп төніп тұр.`,
+      ],
       saveMany: () => 'Бірнеше тасыңыз шабуыл астында. Не істейсіз?',
       stopMate: 'Сізге мат қаупі төніп тұр. Қалай қорғанасыз?',
     },
-    punish: (played) => `Сіз ${played}\u00A0жүрдіңіз. Қарсыластың жауабын табыңыз.`,
+    punish: [
+      (played) => `Сіз ${played}\u00A0жүрдіңіз. Қарсыластың жауабын табыңыз.`,
+      (played) => `${played}\u00A0жүрісінің несі жаман? Қарсылас үшін жүріңіз.`,
+      (played) => `${played}\u00A0— қате жүріс. Қарсылас болып жауап беріңіз.`,
+      (played) => `Енді сіз қарсылассыз. ${played}\u00A0жүрісіне не дейсіз?`,
+    ],
     punishMate: (played) => `Сіз ${played}\u00A0жүрдіңіз. Қарсылас қалай мат қояды?`,
   },
   yourMove: 'Партияда сіз осылай жүрдіңіз.',
@@ -48,9 +78,28 @@ export const mistakes: typeof en = {
   wrongText: 'Бұған қандай жауап барын ойлаңыз.',
   answer: {
     mate: (move) => `Бұған ${move} деген жауап бар, бұл\u00A0— мат.`,
-    takes: (piece, move) => `Енді ${WHOM[piece]} алады:\u00A0${move}.`,
+    mateSoon: (move) => `${move}\u00A0жауабынан кейін маттан құтыла алмайсыз.`,
+    noMate: (move) => `Бұл мат емес: жауабы\u00A0—\u00A0${move}.`,
+    takes: [
+      (piece, move) => `Енді ${WHOM[piece]} алады:\u00A0${move}.`,
+      (piece, move) => `Бұлай ${FROM[piece]} айырыласыз:\u00A0${move}.`,
+    ],
+    loses: (piece, move) => `${move}\u00A0жауабынан кейін ${FROM[piece]} айырыласыз.`,
+    material: (move) => `${move}\u00A0жауабынан кейін алғаныңыздан көп бересіз.`,
+    promotes: (move) => `${move}\u00A0жауабынан кейін сарбаз уәзірге айналады.`,
+    leaves: [
+      (piece, move) => `${WHO[piece]} қашып кетеді:\u00A0${move}.`,
+      (piece, move) => `${capital(WHOM[piece])} босатып жібердіңіз:\u00A0${move}.`,
+    ],
+    stays: [
+      (piece, move) => `${WHO[piece]} аман қалды. Жауабы:\u00A0${move}.`,
+      (piece, move) => `Бұлай ${WHOM[piece]} ала алмайсыз:\u00A0${move}.`,
+    ],
+    trade: (move) => `Бұл\u00A0— жай ғана айырбас:\u00A0${move}.`,
+    afterTrade: (move) => `Алдымен айырбас, содан кейін\u00A0${move}.`,
     check: (move) => `Жауабы\u00A0— шах:\u00A0${move}.`,
-    quiet: (move) => `Үздік жауап\u00A0—\u00A0${move}. Басқа жүріс іздеңіз.`,
+    quiet: (move) => `Бұған жақсы жауап бар:\u00A0${move}.`,
+    nothingWon: (move) => `Бұлай ештеңе ұтпайсыз:\u00A0${move}.`,
   },
   solved: 'Дұрыс!',
   inGame: [
@@ -60,6 +109,7 @@ export const mistakes: typeof en = {
   ],
   opponent: {
     saw: 'Мұны қарсылас та көрді.',
+    other: (move) => `Қарсылас ${move}\u00A0жүрді, бұл да жақсы.`,
     missed: 'Қарсылас мұны байқамады.',
   },
   comes: (days) => `${capital(back(days))} келеді.`,
@@ -76,8 +126,10 @@ export const mistakes: typeof en = {
         : `Оның қателері ${back(days)} қайта келеді.`,
     later: 'Бәрі шығарылды',
     laterText: (days) => `Келесі қате ${back(days)} қайта келеді.`,
-    learnt: 'Әзірге есеп жоқ',
-    learntText: 'Жаңа есептер жаңа партиялардан шығады.',
+    learnt: 'Барлық қате түзелді!',
+    learntText: 'Тағы ойнаңыз, мен жаңасын іздеймін.',
+    nothing: 'Әзірге есеп жоқ',
+    nothingText: 'Жаңа есептер жаңа партиялардан шығады.',
   },
   actions: {
     more: 'Тағы шығару',
@@ -85,6 +137,7 @@ export const mistakes: typeof en = {
     collect: 'Тағы іздеу',
     usual: 'Басқа есептер',
     game: 'Партияны ашу',
+    play: 'Партия ойнау',
     away: 'Алып тастау',
     back: 'Қайтару',
   },
@@ -123,6 +176,7 @@ export const mistakes: typeof en = {
     more: (n) => `Тағы ${n} партияны қарау`,
     other: 'Басқа партияларды алу',
     line: (n, of) => `Қате іздеп жатырмыз: ${n}/${of} партия`,
+    lineLeft: (n) => `Қате іздеу: тағы ${n}\u00A0партия қалды`,
   },
 
   review: {
@@ -130,6 +184,7 @@ export const mistakes: typeof en = {
     solve: (n) => `Есептерді шығару: ${n}`,
     whose: 'Қай жақпен ойнадыңыз? Қателеріңізден есеп шығады.',
     side: { w: 'Ақ таспен', b: 'Қара таспен' },
+    otherSide: { w: 'Жоқ, ақ таспен', b: 'Жоқ, қара таспен' },
     none: 'Бұл партияның қателерінен жақсы есеп шықпады.',
     later: 'Бұл партияның есептерін шығарып қойдыңыз. Олар өз күнінде қайта келеді.',
   },

@@ -20,6 +20,7 @@ test('the module offers what the other parts of the site use', () => {
     'LOOK',
     'REVIEW_DEPTH',
     'areMistakesKept',
+    'dayAfter',
     'daysUntil',
     'db',
     'exportBackup',

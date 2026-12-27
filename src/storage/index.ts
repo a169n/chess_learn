@@ -22,6 +22,7 @@ export { saveAnalysis, savedAnalysis } from './lastAnalysis';
 export type { PackedGame, SavedAnalysis } from './lastAnalysis';
 
 export {
+  dayAfter,
   daysUntil,
   isDue,
   isKnown,
