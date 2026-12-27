@@ -859,6 +859,94 @@ test.describe('pieces and colours', () => {
     await expect(page.getByTestId('board').locator('[data-coord]')).toHaveCount(16);
   });
 
+  test.describe('on a small board', () => {
+    test.skip(({ isMobile }) => isMobile, 'the window is given its sizes here');
+
+    /**
+     * How much of each coordinate lies under the piece on its square, in hundredths: the
+     * part of the letter's box that the picture of the piece covers. The letters lie
+     * under the pieces, so what is covered cannot be read.
+     */
+    const hidden = (page: Page) =>
+      page.getByTestId('board').evaluate(async (board) => {
+        const shares: Record<string, number> = {};
+        for (const letter of board.querySelectorAll<HTMLElement>('[data-coord]')) {
+          const cell = letter.closest<HTMLElement>('[data-square]')!;
+          const image = cell.querySelector('img');
+          const name = `${letter.dataset.coord} ${letter.textContent}`;
+          if (!image) {
+            shares[name] = 0;
+            continue;
+          }
+          const text = document.createRange();
+          text.selectNodeContents(letter);
+          const box = text.getBoundingClientRect();
+          const piece = image.getBoundingClientRect();
+          // The picture of the piece, four times as large, to read what it covers.
+          const size = Math.round(piece.width * 4);
+          const scale = size / piece.width;
+          const canvas = document.createElement('canvas');
+          canvas.width = canvas.height = size;
+          const context = canvas.getContext('2d')!;
+          const picture = new Image();
+          picture.src = image.src;
+          await picture.decode();
+          context.drawImage(picture, 0, 0, size, size);
+          // The box of a line of text is taller than its letters: the upper quarter and
+          // the lowest eighth of it are empty.
+          const left = Math.max(0, Math.floor((box.left - piece.left) * scale));
+          const top = Math.max(0, Math.floor((box.top + box.height * 0.25 - piece.top) * scale));
+          const right = Math.min(size, Math.ceil((box.right - piece.left) * scale));
+          const bottom = Math.min(
+            size,
+            Math.ceil((box.bottom - box.height * 0.12 - piece.top) * scale),
+          );
+          const { data } = context.getImageData(
+            left,
+            top,
+            Math.max(1, right - left),
+            Math.max(1, bottom - top),
+          );
+          let covered = 0;
+          for (let i = 3; i < data.length; i += 4) if (data[i] > 128) covered += 1;
+          shares[name] = Math.round((covered / (data.length / 4)) * 100);
+        }
+        return shares;
+      });
+
+    // The board is 30 px narrower than the window: the evaluation bar stands beside it.
+    // On the smallest phone there is, a board of 290 px, the "e" may touch the foot of
+    // the king beside it; before, a quarter of it lay under the king.
+    for (const [width, most] of [
+      [480, 5],
+      [420, 5],
+      [390, 5],
+      [360, 5],
+      [320, 8],
+    ]) {
+      test(`in a window of ${width} px the coordinates keep clear of the pieces`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await openPage(page, boardPage());
+        const board = (await page.getByTestId('board').boundingBox())!;
+        expect(board.width).toBe(width - 30);
+
+        const shares = await hidden(page);
+
+        expect(Object.keys(shares)).toHaveLength(16);
+        for (const [name, share] of Object.entries(shares)) {
+          expect(share, `${name} on a board of ${board.width} px`).toBeLessThanOrEqual(most);
+        }
+        // They can still be read: no letter is smaller than 8 px.
+        const size = await square(page, 'a1')
+          .locator('[data-coord="file"]')
+          .evaluate((letter) => parseFloat(getComputedStyle(letter).fontSize));
+        expect(size).toBeGreaterThanOrEqual(8);
+      });
+    }
+  });
+
   test('the selected square and the last move are yellow', async ({ page }) => {
     await openPage(page, boardPage());
 

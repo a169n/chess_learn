@@ -138,10 +138,11 @@
 
 /* Coordinates: the rank at the top left, the file at the bottom right, in the colour of
    the squares of the other kind. They are small and close to the corner, where the foot
-   of a piece on the square does not reach them. */
+   of a piece on the square does not reach them. They grow and shrink with the board,
+   down to 8px: smaller letters cannot be read. */
 .coords {
   font-size: 11px;
-  font-size: max(10px, 2.3cqw);
+  font-size: max(8px, 2.3cqw);
   font-weight: 600;
   line-height: 1;
 }
@@ -167,6 +168,20 @@
 .file {
   right: 3.5%;
   bottom: 3%;
+}
+
+/* On a small board the letters have stopped shrinking and the pieces have not: there the
+   letters move right into their corners, out from under the feet of the pieces. */
+@container (max-width: 400px) {
+  .rank {
+    top: 2%;
+    left: 2.5%;
+  }
+
+  .file {
+    right: 1.5%;
+    bottom: 1%;
+  }
 }
 
 /* Whatever the owner puts on the square, in its middle. */
