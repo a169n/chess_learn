@@ -230,6 +230,7 @@ Titles may not be longer than 48 characters. Lesson titles and unit titles are f
 | `check-and-mate` | Шах пен мат |
 | `special-moves` | Ерекше жүрістер |
 | `values-and-notation` | Тастардың құны және жүрістерді жазу |
+| `real-game` | Нағыз партия |
 | `basic-mates` | Қарапайым маттар |
 | `tactics` | Тактика |
 | `opening-principles` | Дебют қағидалары |
@@ -255,6 +256,9 @@ Titles may not be longer than 48 characters. Lesson titles and unit titles are f
 | `promotion` | Сарбаздың айналуы | `opening-mistakes` | Дебюттегі жиі қателер |
 | `piece-values` | Тастардың құны және айырбас | `trade-when-ahead` | Артықшылық кезіндегі айырбас |
 | `notation` | Жүрістерді жазу | `the-passed-pawn` | Өтетін сарбаз |
+| `at-the-board` | Тақта басында | `the-sacrifice` | Құрбандық |
+
+«Құрбандық» is the title alone, where a noun is needed. In a sentence keep to «құрбан ету» (section 1).
 
 | Puzzle theme | Kazakh | Puzzle theme | Kazakh |
 | --- | --- | --- | --- |
