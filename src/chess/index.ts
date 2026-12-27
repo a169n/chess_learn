@@ -38,5 +38,7 @@ export type { Label } from './labels';
 export { OpeningBook, epdOf, hashEpd, loadOpeningBook } from './openings';
 export type { OpeningsData } from './openings';
 
+export { openingName } from './openingNames';
+
 export { PUZZLE_THEMES, isPuzzleTheme } from './puzzleThemes';
 export type { PuzzleTheme } from './puzzleThemes';
