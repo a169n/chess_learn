@@ -209,7 +209,8 @@ test('no script that a lesson page loads holds a text of a lesson', async ({ pag
   expect(code).toContain('Look at the board again');
   expect(code).toContain('Теперь найдите следующий ход');
 
-  // The longest stretch of plain words of every text of every lesson.
+  // The longest stretch of plain words of every text in the steps of every lesson. (A title may
+  // well be in a script: a lesson and a theme of the puzzles can have the same name.)
   const dir = new URL('../src/content/lessons/data/', import.meta.url);
   const files = (await readdir(dir)).filter((name) => name.endsWith('.ts'));
   expect(files.length).toBeGreaterThan(0);
@@ -223,7 +224,10 @@ test('no script that a lesson page loads holds a text of a lesson', async ({ pag
     }
   };
   for (const name of files) {
-    collect(((await import(new URL(name, dir).pathname)) as { lesson: unknown }).lesson);
+    const { lesson } = (await import(new URL(name, dir).pathname)) as {
+      lesson: { steps: unknown };
+    };
+    collect(lesson.steps);
   }
   expect(texts.length).toBeGreaterThan(10);
   expect(texts.filter((text) => code.includes(text))).toEqual([]);
