@@ -252,6 +252,16 @@ describe('minMovesToCollect', () => {
     const stars = ['b3', 'c5', 'd7', 'f8', 'h7', 'g5', 'f3', 'h2'];
     expect(minMovesToCollect('8/8/8/8/8/8/8/N7', 'a1', stars)).toBe(8);
   });
+
+  test('finds a way of five moves on a crowded board', () => {
+    // The queen can take sixteen pawns, so its fifth move leads to 30,000 boards. The
+    // move that collects the last star is found before any of them is looked at.
+    const stars = ['h4', 'h6', 'a6', 'a3', 'h3'];
+    expect(minMovesToCollect('8/pppppppp/8/8/3Q4/8/pppppppp/8', 'd4', stars)).toBe(5);
+    // Thirty pawns all around, and four stars next to the queen.
+    const crowded = 'pppppppp/p6p/p1pppp1p/p6p/p2Q3p/p1pppp1p/p6p/pppppppp';
+    expect(minMovesToCollect(crowded, 'd4', ['e4', 'e5', 'd5', 'c5'])).toBe(4);
+  });
 });
 
 describe('validateLesson', () => {

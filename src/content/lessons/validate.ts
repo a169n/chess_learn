@@ -136,8 +136,13 @@ function legalMoves(fen: string): MoveResult[] {
  * The most boards the search for a way over the stars looks at. Every enemy piece that
  * can be taken doubles the boards there are, so a drill with many of them and a star
  * that is far away or out of reach would be searched for minutes. The drills of the
- * lessons stay well below this number and are searched to the end: eight stars and
- * nothing to take make 16,384 boards at most, four stars and four pieces to take as many.
+ * lessons stay below this number:
+ *   - a drill without a way is searched to the end when it has eight stars and nothing to
+ *     take, or four stars and four pieces to take (16,384 boards at most);
+ *   - a drill with a way of up to four moves is searched however full the board is, and
+ *     one of five moves on all but the fullest boards. The boards that the last move of a
+ *     way leads to are never looked at, and before that a queen among thirty pawns comes
+ *     to 2,300 boards in three moves, a queen among sixteen to 7,100 in four.
  */
 const MOST_BOARDS = 20_000;
 
@@ -166,21 +171,33 @@ function searchStars(placement: string, piece: Square, targets: Square[]): StarS
   const all = 2 ** stars.length - 1;
   if (all === 0) return { fewest: 0, gaveUpAfter: null };
 
+  /** The stars that are collected once the piece has landed on `to` as well. */
+  const collectedWith = (collected: number, to: Square): number => {
+    const star = stars.indexOf(to);
+    return star === -1 ? collected : collected | (1 << star);
+  };
+
   // Breadth first: every board that one more move leads to, until all stars are in.
   let reached = [{ board: start, square: piece, collected: 0 }];
   const seen = new Set([`${piece} 0 ${start}`]);
   for (let moves = 1; reached.length > 0; moves++) {
+    // First the moves themselves: when one of them lands on the last star, that is the
+    // answer, and the boards the other moves lead to need not be looked at.
+    const ways = reached.map(({ board, square }) => freeDests(board, square));
+    const done = reached.some(({ collected }, index) =>
+      ways[index].some((to) => collectedWith(collected, to) === all),
+    );
+    if (done) return { fewest: moves, gaveUpAfter: null };
+
     const next: typeof reached = [];
-    for (const { board, square, collected } of reached) {
-      for (const to of freeDests(board, square)) {
-        const star = stars.indexOf(to);
-        const now = star === -1 ? collected : collected | (1 << star);
-        if (now === all) return { fewest: moves, gaveUpAfter: null };
+    for (const [index, { board, square, collected }] of reached.entries()) {
+      for (const to of ways[index]) {
+        const now = collectedWith(collected, to);
         const after = movePiece(board, square, to);
         const state = `${to} ${now} ${after}`;
         if (seen.has(state)) continue;
-        // Every way of one move less has been looked at by now, and none collects them.
-        if (seen.size >= MOST_BOARDS) return { fewest: null, gaveUpAfter: moves - 1 };
+        // No way of this many moves collects them: that much is known.
+        if (seen.size >= MOST_BOARDS) return { fewest: null, gaveUpAfter: moves };
         seen.add(state);
         next.push({ board: after, square: to, collected: now });
       }
@@ -198,8 +215,8 @@ function searchStars(placement: string, piece: Square, targets: Square[]): StarS
  *
  * null when some star cannot be reached, and when there is nothing to search: no piece
  * on `piece`, a name that is not a square, a board that cannot be read. Also null when
- * the search is given up: it looks at 20,000 boards at most, which is every board of a
- * drill as the lessons have them, and not of one with a dozen pieces to take.
+ * the search is given up: it looks at 20,000 boards at most, which is enough for a drill
+ * as the lessons have them, and not for a long way among a dozen pieces to take.
  */
 export function minMovesToCollect(
   placement: string,
