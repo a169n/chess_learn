@@ -1,0 +1,137 @@
+/* On a phone: the languages, the preview, the settings. On a wide screen the settings stand
+   at the left and the preview stays in view at the right. */
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.page > * {
+  min-width: 0;
+}
+
+.start,
+.sections {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+@media (min-width: 900px) {
+  .page {
+    grid-template-areas: 'start preview' 'sections preview';
+    grid-template-columns: minmax(0, 1fr) 380px;
+    grid-template-rows: auto 1fr;
+    column-gap: var(--space-5);
+  }
+
+  .start {
+    grid-area: start;
+  }
+
+  .sections {
+    grid-area: sections;
+  }
+
+  .preview {
+    grid-area: preview;
+    position: sticky;
+    top: var(--space-4);
+    align-self: start;
+  }
+}
+
+.notice {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--warn) 55%, transparent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
+}
+
+.notice > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--warn);
+}
+
+/* ---------- One setting under another, with a line between them ---------- */
+
+.rows > * + * {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.hinted {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.hint {
+  max-width: 60ch;
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+}
+
+/* ---------- Pictures of the choices ---------- */
+
+.swatch {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+}
+
+.pieces {
+  display: flex;
+  flex: none;
+  gap: 2px;
+}
+
+.piece {
+  width: 28px;
+  height: 28px;
+}
+
+/* ---------- Languages ---------- */
+
+.languages {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  max-width: 360px;
+  padding: 0;
+  list-style: none;
+}
+
+.language {
+  display: grid;
+  place-items: center;
+  min-height: var(--control-md);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background-color var(--transition),
+    border-color var(--transition);
+}
+
+@media (hover: hover) {
+  .language:hover {
+    border-color: var(--border-strong);
+    background: var(--surface-hover);
+    color: var(--text);
+  }
+}
+
+.language[aria-current] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  box-shadow: inset 0 0 0 1px var(--accent);
+}

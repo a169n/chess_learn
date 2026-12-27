@@ -1,0 +1,39 @@
+.board {
+  width: 100%;
+  max-width: 300px;
+  margin-inline: auto;
+}
+
+.hint {
+  margin-top: var(--space-3);
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+  text-align: center;
+}
+
+.notation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.label {
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+}
+
+.moves {
+  font-weight: 550;
+  white-space: nowrap;
+}
+
+@media (min-width: 900px) {
+  .board {
+    max-width: none;
+  }
+}
