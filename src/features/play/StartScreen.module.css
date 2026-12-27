@@ -1,7 +1,7 @@
 /*
  * On a computer the form fills the panel beside the board: the choices scroll when the
  * window is too low for them, and the heading and the button stay in view. On a phone it
- * is the whole page.
+ * is the whole page. Held sideways, a phone has all of it in view: see the end.
  */
 .form {
   display: flex;
@@ -147,6 +147,12 @@
   font-size: var(--fs-sm);
 }
 
+/* Both are for a phone held sideways: see the end of this file. */
+.chosen,
+.short {
+  display: none;
+}
+
 .icon {
   display: grid;
   width: 36px;
@@ -242,40 +248,177 @@
   }
 }
 
-/* A phone held sideways: the tiles stand closer, and the heading leaves them its room. */
+/*
+ * A phone held sideways: all the choices are in view beside the board, and nothing has to be
+ * looked for by scrolling. The levels stand in two rows of four, the switch beside Start. Who
+ * plays which side the tiles say already, so the two bars of the players wait for the game.
+ */
 @media (min-width: 560px) and (max-height: 480px) {
-  .form,
+  .player {
+    display: none;
+  }
+
+  .form {
+    display: grid;
+    flex: none;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    container-type: inline-size;
+  }
+
+  .form > .title,
+  .group {
+    grid-column: 1 / -1;
+  }
+
   .choices {
-    gap: var(--space-2);
+    display: contents;
   }
 
   .title {
     font-size: var(--fs-lg);
+    line-height: 1.2;
   }
 
   .legend {
     margin-bottom: var(--space-1);
+    font-size: 0.9375rem;
+    line-height: 1.3;
+  }
+
+  .chosen {
+    display: inline;
+    margin-left: var(--space-2);
+    color: var(--text-dim);
+    font-size: var(--fs-sm);
+    font-weight: 400;
+  }
+
+  .levels {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .colors {
+    gap: 6px;
   }
 
   .option {
-    min-height: 48px;
-    padding-block: var(--space-1);
+    min-height: clamp(44px, 13vh, 56px);
+    padding: 2px;
   }
 
   .levels .option {
-    gap: var(--space-2);
-    padding-inline: var(--space-2);
+    flex-direction: column;
+    justify-content: center;
+    gap: 0;
   }
 
   .levels .number {
-    font-size: 1.125rem;
+    width: auto;
+    font-size: 1.0625rem;
+    line-height: 1.2;
+  }
+
+  .levels .about {
+    display: contents;
+  }
+
+  /* Still there for a screen reader. */
+  .levels .name,
+  .levels .rating {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .short {
+    display: inline;
+    color: var(--text-dim);
+    font-size: var(--fs-xs);
+    line-height: 1.2;
+  }
+
+  .colors .option {
+    flex-direction: row;
+  }
+
+  .colors .icon {
+    flex: none;
+    width: 24px;
+    height: 24px;
+  }
+
+  .colors .icon > svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .colors .name {
+    font-size: 0.8125rem;
+  }
+
+  .group .note {
+    margin-top: var(--space-1);
+    font-size: var(--fs-xs);
+    line-height: 1.3;
+  }
+
+  .evalBar > .note {
+    display: none;
+  }
+
+  .evalBar label {
+    gap: var(--space-2);
+    font-size: 0.9375rem;
+  }
+
+  .form > .start {
+    min-height: 44px;
+  }
+}
+
+/* With the bars of the browser there is no room for what may be left out. */
+@media (min-width: 560px) and (max-height: 359px) {
+  .form {
+    row-gap: 6px;
+  }
+
+  .group .note {
+    display: none;
+  }
+}
+
+/* A small one: three colours in 300px. */
+@media (min-width: 560px) and (max-width: 779px) and (max-height: 480px) {
+  .colors .name {
+    font-size: var(--fs-xs);
+  }
+}
+
+/* Where the tiles are wide enough each has its name. */
+@container (min-width: 420px) {
+  .levels .option {
+    flex-flow: row wrap;
+    align-content: center;
+    align-items: baseline;
+    column-gap: 6px;
   }
 
   .levels .name {
-    font-size: var(--fs-sm);
-  }
-
-  .levels .rating {
+    position: static;
+    order: 1;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
     font-size: var(--fs-xs);
+    line-height: 1.2;
+    text-align: center;
+    white-space: normal;
   }
 }
