@@ -1437,6 +1437,26 @@ describe('Board: what a screen reader is told about moving a piece', () => {
     expect(ours).toHaveAttribute('aria-live', 'assertive');
     expect(ours).toHaveTextContent('');
   });
+
+  test('what the library writes into its own announcements is taken out again', async () => {
+    renderBoard({ movable: 'both' }, 'ru');
+    await waitFor(() => expect(document.querySelector('[id^="DndLiveRegion"]')).not.toBeNull());
+    const theirs = document.querySelector('[id^="DndLiveRegion"]')!;
+
+    // The library writes a text into the element, and later another one into the same node.
+    act(() => {
+      theirs.textContent = 'Picked up draggable item e2.';
+    });
+    await waitFor(() => expect(theirs).toHaveTextContent(''));
+    act(() => {
+      theirs.firstChild!.nodeValue = 'Draggable item e2 was moved over droppable area e3.';
+    });
+    await waitFor(() => expect(theirs).toHaveTextContent(''));
+
+    expect(document.body.textContent).not.toMatch(/draggable|droppable/i);
+    // The board's own words stay where they are.
+    expect(screen.getByRole('status')).not.toBe(theirs);
+  });
 });
 
 describe('Board: several on one page', () => {

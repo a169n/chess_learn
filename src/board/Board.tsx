@@ -370,8 +370,8 @@ export function Board({
   // - It calls every piece "draggable" and describes it with English instructions. Here a
   //   piece has no such name, so that a screen reader says what it is in its own language,
   //   and the instructions are the dictionary's, on the pieces that can be moved only.
-  // - It announces every step of a carry in English. That is switched off: the board says
-  //   it in the language of the page (`say`).
+  // - It announces every step of a carry in English. That is switched off and taken out
+  //   of the page: the board says it in the language of the page (`say`).
   // - A piece that is to get the focus gets it when it is there (`focusPieceOn`).
   const root = useRef<HTMLDivElement>(null);
   const live = useRef<HTMLDivElement>(null);
@@ -404,6 +404,9 @@ export function Board({
         theirs.setAttribute('aria-hidden', 'true');
         theirs.removeAttribute('role');
       }
+      // What it has written there is taken out, in the node React has made for it.
+      const theirWords = theirs?.firstChild;
+      if (theirWords?.nodeValue) theirWords.nodeValue = '';
 
       const wanted = refocus.current;
       if (!wanted) return;
@@ -433,6 +436,8 @@ export function Board({
     observer.observe(element, {
       subtree: true,
       childList: true,
+      // The library writes each announcement into the text it wrote the last one into.
+      characterData: true,
       attributes: true,
       attributeFilter: ['aria-disabled'],
     });

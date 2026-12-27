@@ -1318,20 +1318,23 @@ test.describe('in Russian', () => {
     await expect(board.locator('[aria-roledescription]')).toHaveCount(0);
 
     // What is said while a piece is carried. The drag library's own announcements, which
-    // are English, are hidden from screen readers.
+    // are English, are hidden from screen readers and taken out of the page.
     const said = board.getByRole('status');
+    const theirs = page.locator('[id^="DndLiveRegion"]');
     await expect(said).toHaveCount(1);
-    await expect(page.locator('[id^="DndLiveRegion"]')).toHaveAttribute('aria-hidden', 'true');
-    await expect(page.locator('[id^="DndLiveRegion"]')).toHaveAttribute('aria-live', 'off');
+    await expect(theirs).toHaveAttribute('aria-hidden', 'true');
+    await expect(theirs).toHaveAttribute('aria-live', 'off');
     await pawn.focus();
     await page.keyboard.press('Space');
     await expect(said).toHaveText('Взята фигура: Белая пешка, e2.');
+    await expect(theirs).toHaveText('');
     await page.waitForTimeout(100);
     // Each press of an arrow key is one square, and each square is said.
     await page.keyboard.press('ArrowUp');
     await expect(said).toHaveText('e3');
     await page.keyboard.press('ArrowUp');
     await expect(said).toHaveText('e4');
+    await expect(theirs).toHaveText('');
     await page.keyboard.press('Space');
     await expect(page.getByTestId('fen')).toContainText('4P3');
     // The move itself is heard from the piece, which has the focus on its new square.
@@ -1352,14 +1355,11 @@ test.describe('in Russian', () => {
     await page.waitForTimeout(100);
     await page.keyboard.press('Escape');
     await expect(said).toHaveText('Фигура возвращена на b8.');
-    // Nothing of the library's English is left where a screen reader reads.
-    const readable = await board.evaluate((element) => {
-      const copy = element.cloneNode(true) as HTMLElement;
-      for (const hidden of copy.querySelectorAll('[aria-hidden="true"]')) hidden.remove();
-      return copy.textContent ?? '';
-    });
-    expect(readable).toContain('Фигура возвращена на b8.');
-    expect(readable).not.toMatch(/draggable|droppable|press the space bar/i);
+    // Nothing of the library's English is left on the page, read out or not.
+    await expect(theirs).toHaveText('');
+    const written = (await page.locator('body').evaluate((body) => body.textContent)) ?? '';
+    expect(written).toContain('Фигура возвращена на b8.');
+    expect(written).not.toMatch(/draggable|droppable|press the space bar/i);
   });
 
   test('the parts round the board speak Russian on the Russian page', async ({ page }) => {
