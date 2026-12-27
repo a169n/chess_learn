@@ -1911,7 +1911,7 @@ test.describe('the notation', () => {
       )
       .toBe(true);
     expect(new URL(await picture.evaluate((image: HTMLImageElement) => image.src)).pathname).toBe(
-      '/chess_learn/pieces/carved/wN.webp',
+      '/chess_learn/pieces/standard/wN.svg',
     );
     // It is about as tall as the letters beside it, and the move stays on one line.
     const box = (await picture.boundingBox())!;

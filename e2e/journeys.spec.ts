@@ -259,6 +259,30 @@ test('settings: other board colours show on the boards of all sections', async (
   expect(problems).toEqual([]);
 });
 
+test('who never chose a piece set gets the carved pieces, and "Standard" can be chosen again', async ({
+  page,
+}) => {
+  const heroPiece = page.locator('[data-hero] .piece').first();
+  const boardPiece = page.getByTestId('settings-preview').locator('[data-square="e1"] img');
+  // As it was stored while "Standard" was the default, by a change of any other setting.
+  await page.goto('./en/');
+  await page.evaluate(() =>
+    localStorage.setItem('cl.settings.v1', '{"pieceSet":"standard","sound":false}'),
+  );
+  await page.reload();
+  await expect(heroPiece).toHaveAttribute('src', /\/pieces\/carved\//);
+  await page.goto('./en/settings/');
+  await expect(page.getByRole('radio', { name: 'Carved' })).toBeChecked();
+  await expect(boardPiece).toHaveAttribute('src', /\/pieces\/carved\//);
+
+  await page.getByRole('radio', { name: 'Standard' }).check();
+  await page.reload();
+  await expect(page.getByRole('radio', { name: 'Standard' })).toBeChecked();
+  await expect(boardPiece).toHaveAttribute('src', /\/pieces\/standard\//);
+  await page.goto('./en/');
+  await expect(heroPiece).toHaveAttribute('src', /\/pieces\/standard\//);
+});
+
 test('the language switch keeps the page', async ({ page, baseURL }) => {
   const problems = watch(page, baseURL);
   for (const path of ['', ...PATHS, 'learn/the-rook', 'settings', 'about']) {
