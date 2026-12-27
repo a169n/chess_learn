@@ -1188,8 +1188,37 @@ test.describe('the game', () => {
     expect(nf3.x).toBe(e4.x);
     expect(nc6.x).toBe(e5.x);
     expect(e5.y).toBe(e4.y);
-    expect(e5.x).toBeGreaterThan(e4.x + e4.width);
+    expect(e5.x).toBeGreaterThanOrEqual(e4.x + e4.width);
     expect(nf3.y).toBeGreaterThanOrEqual(e4.y + e4.height);
+  });
+
+  test('in the list of two columns a move takes a click anywhere in its half of the row', async ({
+    page,
+    isMobile,
+  }) => {
+    await openPage(page, boardPage('?list=mainline'));
+    await clickMove(page, 'e2', 'e4');
+    await clickMove(page, 'e7', 'e5');
+    await clickMove(page, 'g1', 'f3');
+    const row = (await moveList(page).locator('[data-row]').first().boundingBox())!;
+    const e4 = (await listedMoves(page).nth(0).boundingBox())!;
+    const e5 = (await listedMoves(page).nth(1).boundingBox())!;
+
+    // The two moves share the row behind its number: no part of it is nobody's.
+    expect(Math.round(e4.x + e4.width)).toBe(Math.round(e5.x));
+    expect(Math.round(e5.x + e5.width)).toBe(Math.round(row.x + row.width));
+
+    // Far to the right of the letters "e4", and still White's half.
+    const point = { x: e5.x - 12, y: e4.y + e4.height / 2 };
+    if (isMobile) await page.touchscreen.tap(point.x, point.y);
+    else await page.mouse.click(point.x, point.y);
+
+    await expect(currentMove(page)).toHaveText('e4');
+    await expect(page.getByTestId('fen')).toHaveText(AFTER_E4);
+    // What is marked is the move as it is written, not the half row.
+    const marked = (await currentMove(page).locator('span').first().boundingBox())!;
+    expect(marked.x - e4.x).toBeLessThan(2);
+    expect(marked.width).toBeLessThan(50);
   });
 });
 
@@ -1900,7 +1929,9 @@ test.describe('on a phone', () => {
     await expect(page.getByTestId('fen')).toHaveText(/^B7\//);
   });
 
-  test('what a finger has to hit in the panel is at least 44 px high', async ({ page }) => {
+  test('what a finger has to hit in the panel is at least 44 px high and 44 px wide', async ({
+    page,
+  }) => {
     test.setTimeout(90_000);
     await openPage(page, boardPage());
     await square(page, 'e2').tap();
@@ -1921,11 +1952,40 @@ test.describe('on a phone', () => {
       const box = (await target.boundingBox())!;
       const name = (await target.getAttribute('aria-label')) ?? (await target.textContent()) ?? '';
       expect(box.height, name).toBeGreaterThanOrEqual(44);
+      // A pawn move is two letters: "e4" would be 29 px wide by itself.
+      expect(box.width, name).toBeGreaterThanOrEqual(44);
+    }
+    // No move lies over its neighbour: each has its 44 px to itself.
+    for (const moves of [listedMoves(page), engineLines(page).getByRole('button')]) {
+      const boxes = await moves.evaluateAll((all) =>
+        all.map((move) => move.getBoundingClientRect().toJSON() as DOMRect),
+      );
+      for (let i = 1; i < boxes.length; i++) {
+        if (boxes[i].y === boxes[i - 1].y) {
+          expect(boxes[i].x).toBeGreaterThanOrEqual(Math.floor(boxes[i - 1].right));
+        }
+      }
     }
 
     // A tap on a move of the list goes to it.
     await listedMoves(page).first().tap();
     await expect(page.getByTestId('fen')).toHaveText(AFTER_E4);
+  });
+
+  test('in the list of two columns a pawn move is as easy to hit as any other', async ({
+    page,
+  }) => {
+    await openPage(page, boardPage('?list=mainline'));
+    await square(page, 'e2').tap();
+    await square(page, 'e4').tap();
+    await square(page, 'e7').tap();
+    await square(page, 'e5').tap();
+
+    for (const move of await listedMoves(page).all()) {
+      const box = (await move.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.width).toBeGreaterThanOrEqual(100);
+    }
   });
 
   test('the buttons that step through the game stand right under the board', async ({ page }) => {

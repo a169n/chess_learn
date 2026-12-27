@@ -1,9 +1,11 @@
 /*
  * --line-height is the height of a row, which is the height of a move a finger can hit:
  * 44px on a touch screen and in a narrow window, as for every control (see tokens.css).
+ * --move-width is the least a move is wide: there a move of two letters is 44px wide too.
  */
 .engine {
   --line-height: var(--control-sm);
+  --move-width: 0px;
 
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -121,9 +123,16 @@
    that it takes no room in the line. */
 button.move {
   position: relative;
+  min-width: var(--move-width);
   padding: 0 1px;
   isolation: isolate;
   touch-action: manipulation;
+}
+
+@media (pointer: coarse), (max-width: 899px) {
+  .engine {
+    --move-width: 44px;
+  }
 }
 
 button.move::before {

@@ -1,10 +1,12 @@
 /*
  * --move-height is the height of a move, which is the height of what a finger can hit:
  * 44px on a touch screen and in a narrow window, as for every control (see tokens.css).
+ * --move-width is the least it is wide: there a move of two letters is 44px wide too.
  */
 .rows,
 .tree {
   --move-height: var(--control-sm);
+  --move-width: 0px;
   /* The colour of the move numbers and of the parentheses: quieter than the moves, and a
      little brighter than --text-faint, which is too faint for small text on a panel. */
   --quiet: color-mix(in srgb, var(--text-faint) 55%, var(--text-dim));
@@ -46,9 +48,10 @@
   color: var(--quiet);
 }
 
+/* A move fills its half of the row, so that a click or a tap anywhere in it reaches the
+   move. What shows is still the box round the letters, at the left of it. */
 .row > .move {
-  justify-self: start;
-  max-width: 100%;
+  justify-self: stretch;
 }
 
 /* ---------- The tree: running text ---------- */
@@ -62,6 +65,7 @@
 @media (pointer: coarse), (max-width: 899px) {
   .tree {
     --move-height: 44px;
+    --move-width: 44px;
   }
 }
 
@@ -108,7 +112,7 @@
 .move {
   display: inline-flex;
   align-items: center;
-  min-width: 0;
+  min-width: var(--move-width);
   height: var(--move-height);
   color: var(--text);
   font-weight: 600;
