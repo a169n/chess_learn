@@ -856,6 +856,112 @@ describe('Board: promotion', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(onMove).not.toHaveBeenCalled();
   });
+
+  test('closes the picker when the board can no longer be moved, and reports nothing', async () => {
+    // A game that is resigned while the picker is open: the position stays the same.
+    const onMove = vi.fn();
+    const { update } = renderBoard({ fen: WHITE_PROMOTES, movable: 'white', onMove });
+    await click('a7');
+    await click('a8');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    update({ movable: 'none' });
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(onMove).not.toHaveBeenCalled();
+    await waitFor(() => expect(pieceOn('a7')).toBe('wP'));
+    expect(pieceOn('a8')).toBeNull();
+
+    // It stays closed when the board can be moved again.
+    update({ movable: 'white' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  test('closes the picker when the side that may move is no longer the pawn’s', async () => {
+    const onMove = vi.fn();
+    const { update } = renderBoard({ fen: WHITE_PROMOTES, movable: 'both', onMove });
+    await click('a7');
+    await click('a8');
+
+    update({ movable: 'black' });
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(onMove).not.toHaveBeenCalled();
+  });
+
+  test('closes the picker when its owner no longer lets the pawn go there', async () => {
+    const onMove = vi.fn();
+    const pawn = '8/4P3/8/8/8/8/8/8';
+    const { update } = renderBoard({
+      fen: pawn,
+      movable: 'both',
+      dests: new Map([['e7', ['e8']]]),
+      onMove,
+    });
+    await click('e7');
+    await click('e8');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    update({ dests: new Map() });
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(onMove).not.toHaveBeenCalled();
+  });
+
+  test('keeps the picker open while the board is drawn again for another reason', async () => {
+    const { update } = renderBoard({ fen: WHITE_PROMOTES, movable: 'both' });
+    await click('a7');
+    await click('a8');
+
+    update({ orientation: 'black', lastMove: null, arrows: [] });
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  describe('with `promotion` set to never', () => {
+    // A drill in which a pawn is walked across the board: it has no pieces to become.
+    const pawn = '8/4P3/8/8/8/8/8/8';
+    const drill = {
+      fen: pawn,
+      movable: 'both',
+      dests: new Map<Square, Square[]>([['e7', ['e8']]]),
+      promotion: 'never',
+    } satisfies Partial<BoardProps>;
+
+    test('a pawn that reaches the last rank is reported like any other move', async () => {
+      const onMove = vi.fn();
+      renderBoard({ ...drill, onMove });
+
+      await click('e7');
+      await click('e8');
+
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(onMove).toHaveBeenCalledTimes(1);
+      expect(onMove).toHaveBeenCalledWith({ from: 'e7', to: 'e8' });
+    });
+
+    test('also when the settings promote to a queen without asking', async () => {
+      updateSettings({ autoQueen: true });
+      const onMove = vi.fn();
+      renderBoard({ ...drill, onMove });
+
+      await click('e7');
+      await click('e8');
+
+      expect(onMove).toHaveBeenCalledWith({ from: 'e7', to: 'e8' });
+    });
+
+    test('in a game too, if its owner wants it so', async () => {
+      const onMove = vi.fn();
+      renderBoard({ fen: WHITE_PROMOTES, movable: 'both', promotion: 'never', onMove });
+
+      await click('a7');
+      await click('a8');
+
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(onMove).toHaveBeenCalledWith({ from: 'a7', to: 'a8' });
+    });
+  });
 });
 
 describe('Board: what its owner can show on it', () => {
