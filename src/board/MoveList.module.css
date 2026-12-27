@@ -5,6 +5,9 @@
 .rows,
 .tree {
   --move-height: var(--control-sm);
+  /* The colour of the move numbers and of the parentheses: quieter than the moves, and a
+     little brighter than --text-faint, which is too faint for small text on a panel. */
+  --quiet: color-mix(in srgb, var(--text-faint) 55%, var(--text-dim));
 
   min-width: 0;
   font-size: 0.9375rem;
@@ -28,7 +31,7 @@
 }
 
 .number {
-  color: var(--text-faint);
+  color: var(--quiet);
 }
 
 .row > .number {
@@ -40,7 +43,7 @@
 /* White's place in the first row of a game that begins with a move by Black. */
 .gap {
   padding-left: var(--space-2);
-  color: var(--text-faint);
+  color: var(--quiet);
 }
 
 .row > .move {
@@ -81,7 +84,7 @@
 /* A variation is quieter than the main line; its parentheses are quieter still, and
    stand close to the moves they enclose. */
 .variation {
-  color: var(--text-faint);
+  color: var(--quiet);
   font-size: 0.875rem;
 }
 

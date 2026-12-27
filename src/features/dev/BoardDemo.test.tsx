@@ -336,6 +336,17 @@ describe('BoardDemo: the game', () => {
     expect(within(moveList()).getByRole('button', { current: true })).toHaveTextContent('Nf3');
   });
 
+  test('says where the moves will be listed while there are none', async () => {
+    open();
+    expect(screen.getByText('The moves of the game will be listed here.')).toBeVisible();
+
+    await play(['e2', 'e4']);
+    expect(screen.queryByText('The moves of the game will be listed here.')).toBeNull();
+
+    await userEvent.click(button('Start again'));
+    expect(screen.getByText('The moves of the game will be listed here.')).toBeVisible();
+  });
+
   test('a click on a move of the list shows the position after it', async () => {
     open();
     await play(['e2', 'e4'], ['e7', 'e5']);

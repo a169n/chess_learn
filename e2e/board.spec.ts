@@ -1214,7 +1214,7 @@ test.describe('the engine', () => {
     await square(page, 'e4').click();
     await expect(page.getByTestId('fen')).toHaveText(AFTER_E4);
 
-    // …and so does a piece that is dragged (with a mouse; a finger has its own tests).
+    // …and so does a piece that is dragged, by the mouse or by a finger.
     if (!isMobile) {
       const from = await centre(page, 'e7');
       const to = await centre(page, 'e5');
@@ -1226,8 +1226,10 @@ test.describe('the engine', () => {
         await page.waitForTimeout(60);
       }
       await page.mouse.up();
-      await expect(page.getByTestId('fen')).toHaveText(AFTER_E4_E5);
+    } else {
+      await swipe(page, await centre(page, 'e7'), await centre(page, 'e5'));
     }
+    await expect(page.getByTestId('fen')).toHaveText(AFTER_E4_E5);
     await expect(engineLines(page).getByText('Depth 16', { exact: true })).toBeVisible({
       timeout: 45_000,
     });

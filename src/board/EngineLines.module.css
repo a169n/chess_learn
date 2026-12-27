@@ -92,8 +92,10 @@
   mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
 }
 
+/* Quieter than the moves, and a little brighter than --text-faint, which is too faint for
+   small text on a panel. */
 .number {
-  color: var(--text-faint);
+  color: color-mix(in srgb, var(--text-faint) 55%, var(--text-dim));
   font-variant-numeric: tabular-nums;
 }
 

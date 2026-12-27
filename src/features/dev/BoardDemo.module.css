@@ -46,6 +46,13 @@
   overscroll-behavior: contain;
 }
 
+/* What stands in the move list's box before the first move. */
+.hint {
+  padding: var(--space-1);
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+}
+
 .buttons {
   display: flex;
   flex-wrap: wrap;

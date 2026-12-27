@@ -374,6 +374,9 @@ function Demo() {
 
           {!start.free && (
             <div className={styles.moves}>
+              {game.tree.mainline().length === 0 && (
+                <p className={styles.hint}>The moves of the game will be listed here.</p>
+              )}
               <MoveList
                 tree={game.tree}
                 currentId={game.currentId}
