@@ -829,8 +829,8 @@ test.describe('with the keyboard', () => {
   test('a piece carried to a part of the board that is outside the window brings it into view', async ({
     page,
   }) => {
-    // A window too low for the smallest board: the page scrolls under the board.
-    await page.setViewportSize({ width: 1280, height: 330 });
+    // A window a little too low for the board under the header: the page scrolls under it.
+    await page.setViewportSize({ width: 899, height: 481 });
     await openPage(page, boardPage());
     const onItsSquare = async (name: string) => {
       await expect(carriedOver(page)).toHaveAttribute('data-square', name);
@@ -3017,7 +3017,14 @@ test.describe('layout', () => {
     });
 
     test('in a window too low for it the board keeps a usable size', async ({ page }) => {
-      await page.setViewportSize({ width: 1280, height: 360 });
+      await page.setViewportSize({ width: 1280, height: 490 });
+      await page.addInitScript(() => {
+        document.addEventListener('DOMContentLoaded', () => {
+          const title = document.createElement('p');
+          title.style.height = '160px';
+          document.querySelector('main')!.prepend(title);
+        });
+      });
       await openPage(page, boardPage());
 
       const board = (await page.getByTestId('board').boundingBox())!;

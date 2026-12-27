@@ -13,15 +13,16 @@ import type { Lesson } from '../schema';
 // Checkmate is the next lesson, so in no position here can the side to move give mate.
 export const lesson: Lesson = {
   id: 'check',
-  title: { en: 'Check', ru: 'Шах' },
+  title: { en: 'Check', ru: 'Шах', kk: 'Шах' },
   summary: {
     en: 'A king under attack is in check and must get out at once: move the king, capture the checking piece or block.',
     ru: 'Нападение на короля — это шах. От шаха нужно избавиться сразу: уйти королём, взять напавшую фигуру или закрыться.',
+    kk: 'Патшаға жасалған шабуыл — шах. Одан бірден құтылу керек: патшамен кету, шах берген тасты алу немесе араға тас қою.',
   },
   steps: [
     {
       type: 'explain',
-      title: { en: 'The king under attack', ru: 'Король под боем' },
+      title: { en: 'The king under attack', ru: 'Король под боем', kk: 'Патша шабуыл астында' },
       text: {
         en: `When a piece attacks the enemy king, the king is in **check**. Here the white rook attacks the black king: Black is in check. We say that the rook gives check.
 
@@ -29,6 +30,9 @@ Check is not like other attacks: you cannot ignore it. The player whose king is 
         ru: `Нападение на короля — это **шах**. Здесь белая ладья напала на чёрного короля: чёрным шах. Говорят, что ладья объявила шах.
 
 Шах — не обычное нападение: оставить его без ответа нельзя. Тот, чьему королю объявлен шах, обязан избавиться от шаха следующим же ходом.`,
+        kk: `Патшаға жасалған шабуылды **шах** дейді. Мұнда ақ тура қара патшаны шабуылдап тұр, яғни қара патша шах астында. Мұндайда «тура шах берді» дейді.
+
+Шах — жай шабуыл емес: оған жауап бермей қоюға болмайды. Патшасы шах астында қалған ойыншы дәл келесі жүрісінде шахтан құтылуға міндетті.`,
       },
       board: { fen: '4k3/8/8/8/8/8/8/4R1K1', arrows: [['e1', 'e8']] },
     },
@@ -42,20 +46,27 @@ Check is not like other attacks: you cannot ignore it. The player whose king is 
       prompt: {
         en: "It is White's move. Select every square the white queen can move to with check.",
         ru: 'Ход белых. Отметьте все поля, на которые белый ферзь может пойти с шахом.',
+        kk: 'Ақтар жүреді. Ақ уәзір қай шаршыларға барса, шах береді? Соның бәрін белгілеңіз.',
       },
       answer: ['d6', 'd8', 'f3'],
       hint: {
         en: "The queen gives check from a square on the king's file, rank or diagonal, as long as nothing stands between them.",
         ru: 'Ферзь объявляет шах с поля, которое лежит на одной вертикали, горизонтали или диагонали с королём, если между ними пусто.',
+        kk: 'Уәзір патшамен бір тік жолда, бір көлденең жолда немесе бір диагональда тұрса, шах береді. Тек араларында ештеңе болмауы керек.',
       },
       success: {
         en: 'From d6 the queen attacks the king along the rank, from d8 along a diagonal and from f3 along the file. On d4 it would not give check: the pawn on e5 is in its way.',
         ru: 'С поля d6 ферзь нападает на короля по горизонтали, с d8 — по диагонали, с f3 — по вертикали, а с d4 шаха нет: мешает пешка e5.',
+        kk: 'Уәзір патшаны d6 шаршысынан көлденең жолмен, d8 шаршысынан диагональмен, f3 шаршысынан тік жолмен шабуылдайды. Ал d4 шаршысынан шах бере алмайды: e5 сарбазы кедергі.',
       },
     },
     {
       type: 'explain',
-      title: { en: 'Three ways out of check', ru: 'Три способа уйти от шаха' },
+      title: {
+        en: 'Three ways out of check',
+        ru: 'Три способа уйти от шаха',
+        kk: 'Шахтан құтылудың үш жолы',
+      },
       text: {
         en: `A check can be answered in three ways.
 
@@ -71,6 +82,13 @@ While the king is in check, no other move is allowed.`,
 Здесь шах объявил слон. Белые могут отойти королём, взять слона конём или перекрыть диагональ пешкой.
 
 Пока король под шахом, никакой другой ход сделать нельзя.`,
+        kk: `Шахтан үш жолмен құтылуға болады.
+
+Патшамен шабуыл астында емес шаршыға кету. Шах берген тасты алу. Немесе араға тас қою, яғни шахтың жолын өз тасыңызбен бөгеу. Шабуылға берілетін төртінші жауап — қорғау — мұнда жарамайды: патшаны беруге болмайды.
+
+Мұнда шахты піл беріп тұр. Ақтар патшасымен бұрышқа кете алады, пілді атпен ала алады немесе диагональды сарбазбен жаба алады.
+
+Патша шах астында тұрғанда басқа ешқандай жүріс жасауға болмайды.`,
       },
       // White has four legal moves here: the three with arrows, and the king to f1.
       // The pawn that blocks on e3 is guarded by the rook behind it.
@@ -92,15 +110,18 @@ While the king is in check, no other move is allowed.`,
       prompt: {
         en: 'You play White. The black rook gives check. Move the king to a square where nothing attacks it.',
         ru: 'Вы играете белыми. Чёрная ладья объявила шах. Уйдите королём на поле, которое не под боем.',
+        kk: 'Сіз ақ таспен ойнайсыз. Қара тура шах берді. Патшаңызбен шабуыл астында емес шаршыға кетіңіз.',
       },
       accept: ['Kh2'],
       hint: {
         en: "Anywhere on the first rank the king would still be on the rook's line. Which of the other squares next to the king does the black knight attack?",
         ru: 'На первой горизонтали ладья достанет короля везде. А какое из остальных полей рядом с королём под боем чёрного коня?',
+        kk: 'Бірінші көлденең жолда патша қайда барса да, тураның шабуылынан құтылмайды. Ал оның жанындағы қалған шаршылардың қайсысын қара ат шабуылдап тұр?',
       },
       success: {
         en: "On f1 and on h1 the king would still be on the rook's line, and the knight attacks g2, so h2 was the only safe square.",
         ru: 'И на f1, и на h1 король остался бы на линии ладьи, а поле g2 под боем коня, поэтому безопасное поле было только одно: h2.',
+        kk: 'Патша f1 немесе h1 шаршысына барса, тураның шабуылында қалар еді, ал g2 шаршысын қара ат шабуылдап тұр. Қауіпсіз шаршы біреу ғана еді: h2.',
       },
     },
     {
@@ -111,6 +132,7 @@ While the king is in check, no other move is allowed.`,
       prompt: {
         en: 'You play White. The black knight gives check, and a knight cannot be blocked. This time there is something better than a king move: capture the checking piece.',
         ru: 'Вы играете белыми. Чёрный конь объявил шах, а от коня не закрыться. На этот раз есть ответ лучше, чем отход короля: возьмите фигуру, объявившую шах.',
+        kk: 'Сіз ақ таспен ойнайсыз. Қара ат шах берді, ал аттың жолын бөгеу мүмкін емес. Бұл жолы патшамен кеткеннен де жақсы жауап бар: шах берген тасты алыңыз.',
       },
       accept: ['Bxf3'],
       wrong: [
@@ -119,6 +141,7 @@ While the king is in check, no other move is allowed.`,
           text: {
             en: 'The king is out of check, but the knight could have been captured at once, and now it will jump away.',
             ru: 'Король ушёл от шаха, но коня можно было сразу взять, а теперь он ускачет.',
+            kk: 'Патша шахтан құтылды, бірақ қара атты бірден алуға болатын еді, ал енді ол секіріп кетеді.',
           },
         },
         {
@@ -126,16 +149,19 @@ While the king is in check, no other move is allowed.`,
           text: {
             en: 'The king is out of check, but the knight could simply have been captured.',
             ru: 'Король ушёл от шаха, но коня можно было просто взять.',
+            kk: 'Патша шахтан құтылды, бірақ қара атты жай ғана алып қоюға болатын еді.',
           },
         },
       ],
       hint: {
         en: "Which white piece can reach the knight's square?",
         ru: 'Какая белая фигура достаёт до поля, на котором стоит конь?',
+        kk: 'Қара ат тұрған шаршыға қай ақ тас жете алады?',
       },
       success: {
         en: 'The bishop captured the knight, so the check is gone and Black has lost a knight for nothing.',
         ru: 'Слон взял коня: шаха больше нет, а чёрные отдали коня даром.',
+        kk: 'Піл қара атты алды: енді шах та жоқ, қаралар да бір аттан тегін айырылды.',
       },
     },
     {
@@ -151,6 +177,7 @@ While the king is in check, no other move is allowed.`,
       prompt: {
         en: 'You play Black. Your king is in check and has no square to go to. Block the check without losing a piece.',
         ru: 'Вы играете чёрными. Вашему королю шах, а уйти ему некуда. Закройтесь от шаха так, чтобы не потерять фигуру.',
+        kk: 'Сіз қара таспен ойнайсыз. Патшаңыз шах астында, кететін жері жоқ. Араға тас қойыңыз, бірақ одан айырылып қалмаңыз.',
       },
       accept: ['Bg8'],
       wrong: [
@@ -159,21 +186,28 @@ While the king is in check, no other move is allowed.`,
           text: {
             en: 'The rook blocks the check, but nothing defends it on f8: the white rook captures it, and it is check again.',
             ru: 'Ладья закрыла короля от шаха, но на f8 её никто не защищает: белая ладья возьмёт её, и снова будет шах.',
+            kk: 'Тура араға тұрды, бірақ оны f8 шаршысында ешқандай тас қорғамайды: ақ тура оны алып, тағы шах береді.',
           },
         },
       ],
       hint: {
         en: 'Two of your pieces can block. Which of them will be defended on its new square?',
         ru: 'Закрыться могут две ваши фигуры. Какая из них на новом поле будет защищена?',
+        kk: 'Араға екі тасыңыздың бірін қоя аласыз. Қайсысы жаңа шаршысында қорғалған болады?',
       },
       success: {
         en: 'The bishop stands between the rook and the king, and the king defends it: if the rook captures the bishop, the king captures the rook.',
         ru: 'Слон встал между ладьёй и королём, и король его защищает: если ладья возьмёт слона, король возьмёт ладью.',
+        kk: 'Піл тура мен патшаның арасына тұрды, ал пілді патшаның өзі қорғап тұр: тура пілді алса, патша тураны алады.',
       },
     },
     {
       type: 'explain',
-      title: { en: 'Moves that are not allowed', ru: 'Ходы, которые делать нельзя' },
+      title: {
+        en: 'Moves that are not allowed',
+        ru: 'Ходы, которые делать нельзя',
+        kk: 'Жасауға болмайтын жүрістер',
+      },
       text: {
         en: `A move that leaves your own king in check is not allowed. That is why the king may not step onto an attacked square. It is also why a piece that shields the king may not step aside. Here the white knight cannot move at all: without it, the black rook would give check.
 
@@ -181,6 +215,9 @@ So in chess the king is never captured. The game never gets that far. The next l
         ru: `Ход, после которого ваш король остаётся под шахом, сделать нельзя. Поэтому король не может встать на поле, которое под боем. По той же причине нельзя увести фигуру, которая заслоняет короля. Здесь белый конь не может сделать ни одного хода: без него чёрная ладья объявила бы шах.
 
 Вот почему короля в шахматах никогда не берут: до этого просто не доходит. А чем тогда кончается партия, вы узнаете в следующем уроке.`,
+        kk: `Өз патшаңыз шах астында қалатын жүріс жасауға болмайды. Патшаның шабуыл астындағы шаршыға бара алмайтыны содан. Сол себепті патшаны қалқалап тұрған тасты да жолдан әкетуге болмайды. Мұнда ақ ат бірде-бір жүріс жасай алмайды: ол кетсе, қара тура шах берер еді.
+
+Демек, шахматта патшаны ешқашан алмайды: іс оған жетпейді. Ал партия қалай аяқталатынын келесі сабақта білесіз.`,
       },
       board: {
         fen: '4r1k1/8/8/8/4N3/8/8/4K3 w - - 0 1',
@@ -200,19 +237,23 @@ So in chess the king is never captured. The game never gets that far. The next l
       prompt: {
         en: "It is White's move. May the white knight capture the black queen?",
         ru: 'Ход белых. Может ли белый конь взять чёрного ферзя?',
+        kk: 'Ақтар жүреді. Ақ ат қара уәзірді ала ала ма?',
       },
       options: [
         {
           en: 'Yes: a queen for a knight is a fine deal',
           ru: 'Да: отдать коня за ферзя выгодно',
+          kk: 'Иә: ат беріп, уәзір алу тиімді',
         },
         {
           en: 'No: the white king would be left in check',
           ru: 'Нет: белый король остался бы под шахом',
+          kk: 'Жоқ: ақ патша шах астында қалар еді',
         },
         {
           en: 'No: the pawn on e6 defends the queen',
           ru: 'Нет: ферзя защищает пешка e6',
+          kk: 'Жоқ: уәзірді e6 сарбазы қорғап тұр',
         },
       ],
       // Counted from 0: the second option.
@@ -220,6 +261,7 @@ So in chess the king is never captured. The game never gets that far. The next l
       explain: {
         en: 'The knight stands between the black bishop and the white king. If it moved away, even to capture a queen, the bishop would give check, and a move that leaves your own king in check is not allowed.',
         ru: 'Конь стоит между чёрным слоном и белым королём. Если он уйдёт, пусть даже взяв ферзя, слон объявит шах. А ход, после которого свой король остаётся под шахом, сделать нельзя.',
+        kk: 'Жоқ. Ақ ат қара піл мен ақ патшаның арасында тұр. Ол орнынан кетсе, тіпті уәзірді алса да, піл шах берген болады. Ал өз патшаңыз шах астында қалатын жүріс жасауға болмайды.',
       },
     },
     {
@@ -231,6 +273,7 @@ So in chess the king is never captured. The game never gets that far. The next l
       prompt: {
         en: 'You play White. Black has just given check. Find the best answer.',
         ru: 'Вы играете белыми. Чёрные только что объявили шах. Найдите лучший ответ.',
+        kk: 'Сіз ақ таспен ойнайсыз. Қаралар жаңа ғана шах берді. Ең дұрыс жауапты табыңыз.',
       },
       accept: ['Kh1'],
       wrong: [
@@ -239,6 +282,7 @@ So in chess the king is never captured. The game never gets that far. The next l
           text: {
             en: 'The queen captured the checking bishop, but the pawn on d6 defends it and captures the queen.',
             ru: 'Ферзь взял слона, объявившего шах, но слона защищает пешка d6, и она возьмёт ферзя.',
+            kk: 'Уәзір шах берген пілді алды, бірақ пілді d6 сарбазы қорғап тұр: енді ол уәзірді алады.',
           },
         },
         {
@@ -246,16 +290,19 @@ So in chess the king is never captured. The game never gets that far. The next l
           text: {
             en: 'The queen blocks the check, but the bishop simply captures the queen.',
             ru: 'Ферзь закрыл короля от шаха, но слон просто возьмёт ферзя.',
+            kk: 'Уәзір араға тұрды, бірақ піл уәзірді ала салады.',
           },
         },
       ],
       hint: {
         en: 'All three ways out of check are open to you. Look at each of them: what would Black capture next?',
         ru: 'У вас есть все три способа уйти от шаха. Проверьте каждый: что чёрные возьмут в ответ?',
+        kk: 'Мұнда шахтан үш жолмен де құтылуға болады. Әрқайсысын тексеріңіз: содан кейін қаралар нені алады?',
       },
       success: {
         en: "The king's step into the corner costs nothing, while capturing the bishop or blocking the check would have cost White the queen.",
         ru: 'Отойдя королём в угол, белые ничего не теряют, а взять слона или закрыться от шаха значило бы отдать ферзя.',
+        kk: 'Патша бұрышқа кетті, ақтар ештеңе жоғалтқан жоқ. Ал пілді алса немесе араға тас қойса, уәзірінен айырылар еді.',
       },
     },
   ],

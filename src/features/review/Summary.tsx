@@ -3,13 +3,14 @@
 import { LabelBadge } from '@/board';
 import { LABELS } from '@/chess';
 import type { Color, Label } from '@/chess';
+import { numberText } from '@/i18n/format';
 import { openingName } from '@/i18n/openingName';
 import { useI18n } from '@/i18n/react';
 import { cx } from '@/lib/cx';
 import type { GameReview } from '@/review';
 import { Button } from '@/ui';
-import { dayOf, tagsOf } from './games';
-import type { ReviewSide } from './games';
+import { dayOf, tagsOf } from '@/games';
+import type { ReviewSide } from './side';
 import type { OpenGame } from './ReviewPage';
 import styles from './Summary.module.css';
 import { usePlayers } from './usePlayers';
@@ -38,7 +39,7 @@ export function Summary({ game, review, side, onSide }: SummaryProps) {
   const accuracyOf = (color: Color) => {
     if (!review.moves.some((move) => move.color === color)) return '–';
     const digits = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
-    return `${review.accuracy[color].toLocaleString(lang, digits)}%`;
+    return `${numberText(review.accuracy[color], lang, digits)}%`;
   };
   // The errors first, the worst at the top: in a low window the rest has to be scrolled to.
   // They are listed also where there are none: that is worth knowing. Other labels only where
@@ -57,10 +58,10 @@ export function Summary({ game, review, side, onSide }: SummaryProps) {
         />
         <span className={styles.nameText}>{nameOf[color]}</span>
       </span>
+      <span className="visually-hidden">{words.accuracy}: </span>
       <strong className={styles.accuracy} data-testid={`accuracy-${color}`}>
         {accuracyOf(color)}
       </strong>
-      <span className={styles.caption}>{words.accuracy}</span>
     </div>
   );
 
@@ -68,13 +69,19 @@ export function Summary({ game, review, side, onSide }: SummaryProps) {
     <div className={styles.summary}>
       <div className={styles.players}>
         {player('w')}
-        <span className={styles.result}>
+        <span className={styles.between}>
           {result !== '*' && (
             <>
               <span className="visually-hidden">{words.result}: </span>
-              {result === '1/2-1/2' ? '½–½' : result.replace('-', '–')}
+              <strong className={styles.result}>
+                {result === '1/2-1/2' ? '½–½' : result.replace('-', '–')}
+              </strong>
             </>
           )}
+          {/* It names the two figures beside it. */}
+          <span className={styles.caption} aria-hidden="true">
+            {words.accuracy}
+          </span>
         </span>
         {player('b')}
       </div>

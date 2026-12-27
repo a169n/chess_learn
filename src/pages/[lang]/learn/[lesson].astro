@@ -3,19 +3,19 @@
 //
 // The player gets this one lesson as a prop. Only this frontmatter, which runs while the
 // site is built, may import '@/content/lessons': that module holds all of them.
-import { ChevronLeft } from 'lucide-react';
+import { ChevronLeft, SkipForward } from 'lucide-react';
 import { LESSONS, nextLesson } from '@/content/lessons';
 import type { Lesson } from '@/content/lessons/schema';
-import { plainText } from '@/content/lessons/text';
+import { plainText, textIn } from '@/content/lessons/text';
 import { LessonPage } from '@/features/learn/LessonPage';
 import { LessonSkeleton } from '@/features/learn/LessonSkeleton';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { getDict } from '@/i18n';
-import { LOCALES, type Lang } from '@/i18n/config';
+import { OFFERED_LOCALES, type Lang } from '@/i18n/config';
 import { localePath } from '@/lib/paths';
 
 export function getStaticPaths() {
-  return LOCALES.flatMap((lang) =>
+  return OFFERED_LOCALES.flatMap((lang) =>
     LESSONS.map((lesson) => ({ params: { lang, lesson: lesson.id }, props: { lang, lesson } })),
   );
 }
@@ -26,9 +26,10 @@ interface Props {
 }
 
 const { lang, lesson } = Astro.props;
+const { skip } = getDict(lang);
 const t = getDict(lang).learn.player;
-const title = plainText(lesson.title[lang], lang);
-const summary = plainText(lesson.summary[lang], lang);
+const title = plainText(textIn(lesson.title, lang), lang);
+const summary = plainText(textIn(lesson.summary, lang), lang);
 const following = nextLesson(lesson.id);
 const next = following ? { id: following.id, title: following.title } : null;
 ---
@@ -47,6 +48,16 @@ const next = following ? { id: following.id, title: following.title } : null;
         <span class="course-name">{t.toCourse}</span>
       </a>
       <h1>{title}</h1>
+      {/* See useSkipLink.ts. */}
+      <a
+        class="skip"
+        href={localePath(lang, next ? `learn/${next.id}` : 'learn')}
+        aria-label={skip.lesson}
+        data-skip-lesson
+      >
+        <span class="skip-name">{skip.lesson}</span>
+        <SkipForward size={18} aria-hidden="true" />
+      </a>
     </div>
     <LessonPage lang={lang} lesson={lesson} next={next} client:only="react">
       <LessonSkeleton slot="fallback" />
@@ -103,6 +114,42 @@ const next = following ? { id: following.id, title: following.title } : null;
     line-height: 1.15;
   }
 
+  .skip {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    min-width: 44px;
+    height: 44px;
+    margin-left: auto;
+    padding-left: var(--space-2);
+    color: var(--text-dim);
+    font-size: 0.8125rem;
+    font-weight: 550;
+    line-height: 1.2;
+    text-align: right;
+    text-decoration: none;
+  }
+
+  @media (hover: hover) {
+    .skip:hover {
+      color: var(--text);
+    }
+  }
+
+  /* A phone keeps the room for the title; the player there has the link in words. */
+  @media (max-width: 739px) {
+    .skip {
+      justify-content: center;
+      padding-left: 0;
+    }
+
+    .skip-name {
+      display: none;
+    }
+  }
+
   .about {
     max-width: calc(720px + 2 * var(--space-4));
     margin-inline: auto;
@@ -120,7 +167,7 @@ const next = following ? { id: following.id, title: following.title } : null;
     color: var(--text-dim);
   }
 
-  @media (min-width: 900px) {
+  @media (min-width: 900px), (min-width: 560px) and (max-height: 480px) {
     .lesson {
       /* The line has no space under it here: the board begins that much further up. */
       --board-top: calc(var(--header-height) + var(--bar-height) - var(--space-2));

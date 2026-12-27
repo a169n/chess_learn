@@ -17,6 +17,7 @@ const DEFAULTS = {
   autoQueen: false,
   reviewDepth: 'standard',
   analysisLines: 1,
+  rulesSkipped: false,
 } as const;
 
 // A valid value for every setting, each one different from its default.
@@ -32,6 +33,7 @@ const CHANGED = {
   autoQueen: true,
   reviewDepth: 'deep',
   analysisLines: 3,
+  rulesSkipped: true,
 } as const;
 
 /** A page load: the module starts over and finds whatever the browser has stored. */
@@ -421,6 +423,19 @@ describe('a change made in another tab', () => {
     changeInAnotherTab({ ...DEFAULTS, boardTheme: 'grey' });
 
     expect(getSettings().boardTheme).toBe('grey');
+  });
+
+  test('is found when the browser shows this page again as it was left', async () => {
+    // Such a page heard of nothing in between.
+    const { getSettings, subscribeSettings } = await loadSettings();
+    const listener = vi.fn();
+    subscribeSettings(listener);
+
+    store({ ...DEFAULTS, rulesSkipped: true });
+    window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }));
+
+    expect(getSettings()).toEqual({ ...DEFAULTS, rulesSkipped: true });
+    expect(listener).toHaveBeenCalledTimes(1);
   });
 
   test('is checked like any stored value', async () => {

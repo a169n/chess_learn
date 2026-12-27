@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { isLang } from '@/i18n/config';
+import { isLang, LOCALES } from '@/i18n/config';
 import { BASE, joinBase, localePath, switchLang, withBase } from './paths';
 
 describe('joinBase', () => {
@@ -119,8 +119,8 @@ describe('under a non-root base path', () => {
 
 describe('isLang', () => {
   test('accepts the site languages', () => {
-    expect(isLang('ru')).toBe(true);
-    expect(isLang('en')).toBe(true);
+    for (const lang of LOCALES) expect(isLang(lang)).toBe(true);
+    expect(isLang('kk')).toBe(true);
   });
 
   test('rejects other strings', () => {

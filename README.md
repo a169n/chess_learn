@@ -1,11 +1,18 @@
-# Chess Learn
+<img src="public/icons/icon-192.png" alt="Tai, a young horse in round glasses and a green hoodie" width="96" height="96">
 
-[Русская версия](README.ru.md)
+# Tai Chess
 
-A free website for learning chess, in English and in Russian. No payment, no ads, no accounts.
+[Қазақша](README.kk.md) · [Русский](README.ru.md)
+
+**Chess from the first step. Grow with Tai.**
+
+A free website for learning chess, in Kazakh, Russian and English. No payment, no ads, no accounts.
+
+_Tai_ (тай) is a Kazakh word: a horse that is past one year and not yet two. The Tai of this site wears
+round glasses, gives the puzzles and learns along with you. The site has nothing to do with Thai chess.
 
 - **Learn:** interactive lessons, from how the pieces move to first tactics and checkmates.
-- **Puzzles:** by theme and level, as many as you like.
+- **Puzzles:** by theme and level, as many as you like, with ranks named after the ages of a horse.
 - **Play:** games against the computer at eight levels.
 - **Review:** the engine goes through a game move by move, and the site explains the mistakes in
   plain words.
@@ -14,7 +21,7 @@ A free website for learning chess, in English and in Russian. No payment, no ads
 The site is a set of static files. The chess engine runs in the visitor's browser, and progress is
 saved there too. There is no server, no database and nothing to pay for hosting.
 
-Once it is deployed, the site is at <https://a169n.github.io/chess_learn/>.
+The site is at <https://a169n.github.io/chess_learn/>.
 
 ## Run it on your computer
 
@@ -79,13 +86,15 @@ The results of these scripts are committed, so an ordinary build needs none of t
 | `node scripts/build-openings.mjs` | `public/data/openings.json`, from the opening names of Lichess                        |
 | `node scripts/vendor-engine.mjs`  | `public/engine/`, from the npm package `stockfish`                                    |
 | `node scripts/build-licenses.mjs` | `public/licenses.txt`. Run it after a dependency has changed; a unit test reminds you |
-| `node scripts/build-og-image.mjs` | `public/og.png`, the picture shown with links to the site. It needs Chromium          |
+| `node scripts/build-brand.mjs`    | The icons and `public/og-*.png`, the pictures shown with links. It needs Chromium     |
 
 Behind a proxy, put `NODE_USE_ENV_PROXY=1` in front of the commands that download something.
 
 ## Find your way
 
-- `src/pages/` has the pages, `src/features/` the screens, `src/i18n/` every text in both languages.
+- `src/pages/` has the pages, `src/features/` the screens, `src/i18n/` every text in each language.
+- `src/site.config.ts` has the name of the site, `src/i18n/<language>/brand.ts` its slogan and all that is
+  said of Tai, `src/brand/` the drawings.
 - `src/content/lessons/data/` has the lessons, one file each.
   [How to write a lesson](docs/lessons/writing-guide.md).
 - [The design](docs/superpowers/specs/2026-12-26-chess-learn-design.md) says what the site does and why.
@@ -98,7 +107,8 @@ The site is built on work that other people share freely:
 - [Kaneo chess pieces](https://github.com/Kadagaden/chess-pieces) by Kadagaden, CC BY 4.0; the default set is adapted from them
 - [Lichess puzzle database](https://database.lichess.org/#puzzles), CC0
 - [Lichess chess-openings](https://github.com/lichess-org/chess-openings), CC0
-- [Inter](https://rsms.me/inter/), SIL Open Font License 1.1
+- [Inter](https://rsms.me/inter/) and, for the letters of the name,
+  [Geologica](https://github.com/googlefonts/geologica), SIL Open Font License 1.1
 - [Astro](https://astro.build/), [React](https://react.dev/),
   [react-chessboard](https://github.com/Clariity/react-chessboard),
   [chess.js](https://github.com/jhlywa/chess.js), [idb](https://github.com/jakearchibald/idb) and

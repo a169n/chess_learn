@@ -7,7 +7,13 @@
 //
 // This file holds the outline and no lesson, so a script for the browser may import it
 // (for the number of lessons, say). The lessons themselves are loaded by './index'.
+import { LESSON_TITLES_KK, UNIT_TITLES_KK } from './kazakhTitles';
 import type { Text, Unit } from './schema';
+
+/** The title with its Kazakh, when kazakhTitles.ts has it. */
+function withKazakh(title: Text, kk: string | undefined): Text {
+  return kk === undefined ? title : { ...title, kk };
+}
 
 /** What is fixed about a lesson before it is written. */
 export interface LessonOutline {
@@ -21,7 +27,7 @@ export interface LessonOutline {
   puzzleTheme?: string;
 }
 
-export const UNITS: Unit[] = [
+const OUTLINE: Unit[] = [
   { id: 'board-and-pieces', level: 0, title: { en: 'Board and pieces', ru: 'Доска и фигуры' } },
   {
     id: 'capture-and-defence',
@@ -50,6 +56,11 @@ export const UNITS: Unit[] = [
   },
 ];
 
+export const UNITS: Unit[] = OUTLINE.map((unit) => ({
+  ...unit,
+  title: withKazakh(unit.title, UNIT_TITLES_KK[unit.id]),
+}));
+
 function lesson(
   unit: string,
   id: string,
@@ -57,7 +68,7 @@ function lesson(
   ru: string,
   puzzleTheme?: string,
 ): LessonOutline {
-  const outline: LessonOutline = { id, unit, title: { en, ru } };
+  const outline: LessonOutline = { id, unit, title: withKazakh({ en, ru }, LESSON_TITLES_KK[id]) };
   if (puzzleTheme) outline.puzzleTheme = puzzleTheme;
   return outline;
 }
@@ -159,6 +170,12 @@ export const LESSON_ORDER: LessonOutline[] = [
     'advancedPawn',
   ),
 ];
+
+/** The level a lesson belongs to: 0 for the rules. */
+export function levelOf(id: string): Unit['level'] {
+  const unit = LESSON_ORDER.find((each) => each.id === id)?.unit;
+  return UNITS.find((each) => each.id === unit)?.level ?? 0;
+}
 
 /**
  * The lessons of the course among these, in the order they are taught. A lesson whose id

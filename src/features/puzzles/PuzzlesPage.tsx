@@ -2,7 +2,7 @@
 // the two, and which theme, is in the address (address.ts). The trainer and
 // the clock outlive the change between them: the puzzle is where it was when the list is closed.
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { playSound, soundFor } from '@/board';
+import { playSound, scrollToStart, soundFor } from '@/board';
 import type { Lang } from '@/i18n/config';
 import { AppShell } from '@/ui';
 import { PuzzleScreen } from './PuzzleScreen';
@@ -26,14 +26,14 @@ function Puzzles() {
   useEffect(() => {
     if (shown.current === picking) return;
     shown.current = picking;
-    window.scrollTo(0, 0);
+    scrollToStart();
     view.current?.querySelector('h1')?.focus({ preventScroll: true });
   }, [picking]);
 
   return (
     <div ref={view}>
       {picking ? (
-        <ThemePicker source={source} />
+        <ThemePicker source={source} solved={state.profile?.solved ?? null} />
       ) : (
         <PuzzleScreen state={state} trainer={trainer} source={source} watch={watch} />
       )}

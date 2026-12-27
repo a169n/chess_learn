@@ -15,24 +15,120 @@ export interface PositionEval {
   lines: { score: Score; pv: string[] }[];
 }
 
-/** Something the engine's lines confirm about a move. Moves are in SAN. */
+/**
+ * Something that was wrong with a move, confirmed by the engine's lines or by the rules of
+ * chess. Moves are in SAN.
+ */
 export type Fact =
   /** The opponent can now give checkmate in `n` moves. */
   | { kind: 'allows-mate'; n: number }
   /** The mover had checkmate in `n` moves, starting with `san`, and it is gone. */
   | { kind: 'missed-mate'; n: number; san: string }
-  /** The piece on `square` has no defender and is taken for good. */
-  | { kind: 'hangs-piece'; piece: PieceSymbol; square: Square; capturedBy: string }
-  /** The reply `after` takes a defended piece, and the mover does not get enough for it. */
-  | { kind: 'loses-material'; piece: PieceSymbol; after: string }
-  /** The opponent plays `after` and takes the piece with the move behind it, `then`. */
-  | { kind: 'loses-next'; piece: PieceSymbol; after: string; then: string }
+  /**
+   * The piece on `square` has no defender and is taken for good. `why`: it was under attack
+   * before the move already, or the piece that moved was its defender.
+   */
+  | {
+      kind: 'hangs-piece';
+      piece: PieceSymbol;
+      square: Square;
+      capturedBy: string;
+      why?: 'attacked' | 'left';
+    }
+  /**
+   * The reply `after` takes a defended piece, and the mover does not get enough for it.
+   * `piece` is null where that piece is only traded and the loss is another one.
+   */
+  | { kind: 'loses-material'; piece: PieceSymbol | null; after: string; attackedOn?: Square }
+  /**
+   * The opponent plays `after` and takes the piece with the move behind it, `then`.
+   * `attackedOn`: it stood there and could be taken already before the move.
+   */
+  | {
+      kind: 'loses-next';
+      piece: PieceSymbol;
+      after: string;
+      then: string;
+      isFork?: boolean;
+      attackedOn?: Square;
+    }
+  /**
+   * The opponent wins material with the move number `n` of the engine's line, `line`, and
+   * keeps it. `piece` is null where it is not the worth of one piece.
+   */
+  | { kind: 'loses-later'; piece: PieceSymbol | null; n: number; line: string[] }
+  /** The opponent's pawn, now on `square`, becomes a queen. */
+  | { kind: 'lets-through'; square: Square }
   /** `san` would have taken a piece and won material. */
   | { kind: 'missed-capture'; piece: PieceSymbol; san: string }
   /** `san` would have won a piece with the move behind it, `then`. */
   | { kind: 'missed-win'; piece: PieceSymbol; san: string; then: string }
-  /** Nothing more is confirmed than that `san` was better. */
+  /** The mover would have won material with its move number `n`, beginning with `san`. */
+  | { kind: 'missed-later'; piece: PieceSymbol | null; n: number; san: string }
+  /** The mover's pawn on `square` would have become a queen, beginning with `san`. */
+  | { kind: 'missed-promotion'; square: Square; san: string }
+  /**
+   * The reply `after` attacks a piece, and the next move goes to bringing it away: the piece
+   * on `square`, or the one that has just moved where there is no `square`.
+   */
+  | { kind: 'loses-time'; piece: PieceSymbol; square?: Square; after: string }
+  /** The same in the opening, where the piece that has just moved is the queen. */
+  | { kind: 'early-queen'; after: string }
+  /** The piece that moved opened a line to its own king, and the reply gives check along it. */
+  | { kind: 'opens-king'; after: string }
+  /** The king has moved and can never castle; `after` is the check that made it move. */
+  | { kind: 'no-castling'; after?: string }
+  /** The reply `after` pins the piece on `square` to its king. */
+  | { kind: 'gets-pinned'; piece: PieceSymbol; square: Square; after: string }
+  /** In the opening: a piece moves for the second time, others have not moved at all. */
+  | { kind: 'same-piece'; piece: PieceSymbol }
+  /** In the opening: the queen, a rook or the king moves before the knights and bishops. */
+  | { kind: 'too-early'; piece: PieceSymbol }
+  /** In the opening: a move of a pawn on the edge. */
+  | { kind: 'edge-pawn' }
+  /** A knight goes to the edge, where it controls `squares` squares. */
+  | { kind: 'edge-knight'; square: Square; squares: number }
+  /** Nothing is confirmed against the played move; `san` was better. */
   | { kind: 'better-move'; san: string };
+
+/** Something the best move does and the played move does not. It never names the move. */
+export type Deed =
+  | { kind: 'castles' }
+  /** It takes on the same square, with a piece of another kind (`piece`) or another of the kind. */
+  | { kind: 'other-taker'; piece: PieceSymbol; isOtherKind: boolean }
+  /** The same pawn move with another piece in the end. */
+  | { kind: 'other-promotion'; piece: PieceSymbol }
+  /** A piece that could be taken with gain cannot be any more: it has moved, or is defended. */
+  | { kind: 'saves'; piece: PieceSymbol; square: Square; how: 'moves' | 'defends' | 'other' }
+  | { kind: 'takes'; piece: PieceSymbol; square: Square }
+  /** It takes where the opponent has just taken. */
+  | { kind: 'takes-back'; square: Square }
+  /** A trade of two pieces of the same worth. */
+  | { kind: 'trades'; own: PieceSymbol; piece: PieceSymbol }
+  /** It attacks pieces that could then be taken with gain. */
+  | { kind: 'attacks'; targets: { piece: PieceSymbol; square: Square }[] }
+  | { kind: 'pins'; piece: PieceSymbol; square: Square }
+  /** The answer to a check: with the king, or by putting something in the way. */
+  | { kind: 'answers-check'; how: 'king' | 'cover' }
+  | { kind: 'develops' }
+  /** A pawn goes to one of the four squares in the centre. */
+  | { kind: 'centre' }
+  /** A pawn beside the centre takes control of the square in it. */
+  | { kind: 'controls'; square: Square }
+  /** It moves out of the way of the piece on `square`. */
+  | { kind: 'opens-way'; piece: PieceSymbol; square: Square }
+  | { kind: 'pushes-passed'; square: Square }
+  /** It controls the square that the opponent's passed pawn on `square` goes to otherwise. */
+  | { kind: 'stops-pawn'; square: Square }
+  /** The king gets closer to a passed pawn. */
+  | { kind: 'nears-pawn'; square: Square }
+  | { kind: 'king-to-centre' }
+  | { kind: 'rook-to-file'; isOpen: boolean }
+  | { kind: 'checks' }
+  /** The piece can go to more squares than before. */
+  | { kind: 'frees'; piece: PieceSymbol; from: number; to: number }
+  /** The opponent's strongest reply to the played move is not possible after it. */
+  | { kind: 'prevents'; san: string };
 
 export interface MoveReview {
   /** The ply of the position after the move, counted as `TreeNode.ply` is: 1 for 1.e4. */
@@ -61,6 +157,8 @@ export interface MoveReview {
   best: { uci: string; san: string; line: string[] } | null;
   /** At most two, most important first. Empty for a move that was as good as the best one. */
   facts: Fact[];
+  /** Of an error: what the best move does and this one does not. At most two, perhaps none. */
+  deeds: Deed[];
 }
 
 export interface GameReview {

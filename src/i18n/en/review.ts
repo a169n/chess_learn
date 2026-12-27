@@ -11,7 +11,7 @@ export const review = {
   title: 'Game review',
   description:
     'Free, unlimited game review: paste a PGN or import a game from Lichess or Chess.com, see your accuracy, and find a better move for every mistake.',
-  lead: 'The engine looks at every move, shows where the game turned and which move was better. It is free, with no limit on the number of games.',
+  lead: 'The engine looks at every move, shows where the game turned and which move was better, and nearly always why. It is free, with no limit on the number of games.',
 
   /** The names of the players where a game does not give them. */
   unknownPlayer: SIDE,
@@ -50,30 +50,6 @@ export const review = {
       'no-moves': 'This game has no moves, so there is nothing to review.',
       file: 'The file could not be read. Try again, or paste its text.',
     },
-  },
-
-  imports: {
-    username: { lichess: 'Lichess username', chesscom: 'Chess.com username' },
-    submit: 'Find games',
-    searching: 'Looking for games…',
-    /** Under the field: what the button does. */
-    about: {
-      lichess:
-        'Shows the latest 20 games. Your browser asks lichess.org only when you press the button.',
-      chesscom:
-        'Shows the latest 20 games. Your browser asks chess.com only when you press the button. The site may be out of reach in some countries.',
-    },
-    /** `site` is 'Lichess' or 'Chess.com'. */
-    errors: {
-      'no-such-player': (site: string) => `${site} has no player with this name.`,
-      'too-many-requests': (site: string) =>
-        `${site} has had too many requests. Wait a minute and try again.`,
-      unreachable: (site: string) => `${site} could not be reached.`,
-    },
-    pasteInstead: 'You can also copy the PGN of the game there and paste it here.',
-    pasteButton: 'Paste PGN',
-    none: 'This player has no games of standard chess yet.',
-    listOf: (name: string) => `Latest games of ${name}`,
   },
 
   mine: {

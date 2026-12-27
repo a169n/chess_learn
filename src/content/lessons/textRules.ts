@@ -10,11 +10,14 @@
 //     the course has taught notation;
 //   - English: British spelling;
 //   - Russian: «вы» in lowercase, the chess words of the guide, «ё» where it belongs,
-//     and no Latin letter passing for a Russian one or the other way round.
+//     and no Latin letter passing for a Russian one or the other way round;
+//   - Kazakh: «сіз» in lowercase, the chess words of docs/lessons/kazakh-guide.md, quotation
+//     marks «…», and Kazakh letters where they belong (src/i18n/kazakhLetters.ts).
 //
 // The word lists hold what lessons are likely to say. They catch the usual slips, not
 // every one: the rest is for the author and the reviewers.
 import type { Lang } from '@/i18n/config';
+import { kazakhLetterProblem, kazakhQuoteProblem } from '@/i18n/kazakhLetters';
 import { paragraphsOf, plainText } from './text';
 
 export interface TextRules {
@@ -38,7 +41,7 @@ function codeOf(character: string): string {
 
 /** The word as the language quotes it. */
 function quote(word: string, lang: Lang): string {
-  return lang === 'ru' ? `«${word}»` : `"${word}"`;
+  return lang === 'en' ? `"${word}"` : `«${word}»`;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -105,9 +108,11 @@ const oneLine: Rule = (text, _lang, rules) =>
 
 const language: Rule = (text, lang) => {
   if (lang === 'en') return CYRILLIC.test(text) ? 'has Cyrillic letters' : null;
-  // A text of numbers and squares ("14", "e4") reads the same in both languages, so only
-  // a word of Latin letters shows that the text is not Russian.
-  return !CYRILLIC.test(text) && /[A-Za-z]{2}/.test(text) ? 'has no Russian letters' : null;
+  // A text of numbers and squares ("14", "e4") reads the same in every language, so
+  // only a word of Latin letters shows that the text is not Russian or Kazakh.
+  return !CYRILLIC.test(text) && /[A-Za-z]{2}/.test(text)
+    ? `has no ${lang === 'ru' ? 'Russian' : 'Kazakh'} letters`
+    : null;
 };
 
 const length: Rule = (text, lang, rules) => {
@@ -116,7 +121,7 @@ const length: Rule = (text, lang, rules) => {
 };
 
 // ---------------------------------------------------------------------------------------
-// Style, in both languages
+// Style, in every language
 
 // Also after a move: notation is welcome from Level 1 on, but no lesson teaches the
 // marks "!" and "!!" for a good move, so the reader would not know what "Qxh7+!!" says.
@@ -165,10 +170,13 @@ const capitalSquare: Rule = (text) => {
 const SCREEN_WORDS: Record<Lang, RegExp> = {
   en: /\b(?:click(?:s|ed|ing)?|tap(?:s|ped|ping)?|buttons?|press(?:es|ed|ing)?|drag(?:s|ged|ging)?|screens?)\b/i,
   ru: /(?<![а-яё])(?:кнопк|кликн|клика|щёлкн|щелкн|тапн|экран|нажм|нажат|перетащ|перетаск)[а-яё]*/iu,
+  // «Басыңызды» is "your head".
+  kk: /(?<!\p{L})(?:(?:батырма|түйме|экран|тышқан|нұқ|түрт|сүйре)\p{L}*|басыңыз(?!\p{L}))/iu,
 };
 const BOARD_WORDS: Record<Lang, string> = {
   en: '"Move…", "Select…", "Choose…"',
   ru: '«Пойдите…», «Отметьте…», «Выберите…»',
+  kk: '«Жүріңіз…», «Белгілеңіз…», «Таңдаңыз…»',
 };
 
 const screen: Rule = (text, lang) => {
@@ -178,16 +186,16 @@ const screen: Rule = (text, lang) => {
     : null;
 };
 
-// A move in short notation, in Latin or in Russian letters: a piece move, a pawn capture,
+// A move in short notation, in Latin or in Russian letters (Kazakh has the same): a piece move, a pawn capture,
 // a promotion, castling, a pawn move with a check sign, a figurine with its square.
 // A square alone ("d8") is not a move.
 const RUSSIAN_PIECE = '(?:Кр|Ф|Л|С|К)';
 const NOTATION = new RegExp(
   [
     '(?<![A-Za-z])[KQRBN][a-h]?[1-8]?x?[a-h][1-8](?:=[QRBN])?[+#]?(?![A-Za-z0-9])',
-    `(?<![А-Яа-яЁё])${RUSSIAN_PIECE}[a-h]?[1-8]?:?[a-h][1-8][+#]?`,
-    '(?<![A-Za-zА-Яа-яЁё0-9])[a-h][x:][a-h][1-8][+#]?',
-    `(?<![A-Za-z0-9])[a-h][18]=?(?:[QRBN](?![a-z])|${RUSSIAN_PIECE}(?![а-яё]))[+#]?`,
+    `(?<!\\p{L})${RUSSIAN_PIECE}[a-h]?[1-8]?:?[a-h][1-8][+#]?`,
+    '(?<![\\p{L}0-9])[a-h][x:][a-h][1-8][+#]?',
+    `(?<![A-Za-z0-9])[a-h][18]=?(?:[QRBN](?![a-z])|${RUSSIAN_PIECE}(?!\\p{Ll}))[+#]?`,
     '(?<![A-Za-z0-9-])(?:0-0-0|0-0|O-O-O|O-O)(?![A-Za-z0-9-])[+#]?',
     '(?<![A-Za-z0-9])[a-h][1-8][+#]',
     '[\\u2654-\\u265F]x?[a-h][1-8]',
@@ -197,6 +205,7 @@ const NOTATION = new RegExp(
 const IN_WORDS: Record<Lang, string> = {
   en: '"move the rook to d8"',
   ru: '«пойдите ладьёй на d8»',
+  kk: '«турамен d8 шаршысына жүріңіз»',
 };
 
 const notation: Rule = (text, lang, rules) => {
@@ -435,27 +444,70 @@ const yo: Rule = (text, lang) => {
   return null;
 };
 
-// A Russian letter and a rank where a square is meant: «е4» typed with the Russian «е»,
+// A Cyrillic letter and a rank where a square is meant: «е4» typed with the Russian «е»,
 // alone or after a piece letter («Фе4», «Кре1»). A piece letter before a rank and a
 // file, as in «Л1e2», is a move.
-const RUSSIAN_SQUARE =
-  /(?:(?<![а-яё])|(?<=(?<![А-Яа-яЁё])Кр))[а-яёА-ЯЁ][1-8](?![0-9A-Za-zа-яёА-ЯЁ])/u;
+const CYRILLIC_SQUARE = /(?:(?<![\p{Ll}])|(?<=(?<!\p{L})Кр))[а-яёА-ЯЁ][1-8](?![0-9\p{L}])/u;
 
-const russianSquare: Rule = (text, lang) => {
-  const found = lang === 'ru' ? RUSSIAN_SQUARE.exec(text)?.[0] : null;
+const cyrillicSquare: Rule = (text, lang) => {
+  const found = lang === 'en' ? null : CYRILLIC_SQUARE.exec(text)?.[0];
   return found
     ? `names a square with a Russian letter («${found}»): the files are the Latin letters a to h`
     : null;
 };
 
-// A Russian piece letter in front of a Latin file is notation: «Фh5», «Крg1».
-const PIECE_BEFORE_FILE = new RegExp(`(?<![а-яёА-ЯЁ])${RUSSIAN_PIECE}(?=[a-h])`, 'gu');
+// A piece letter in front of a Latin file is notation: «Фh5», «Крg1».
+const PIECE_BEFORE_FILE = new RegExp(`(?<!\\p{L})${RUSSIAN_PIECE}(?=[a-h])`, 'gu');
 const TWO_ALPHABETS = /[a-zа-яё]*(?:[a-z][а-яё]|[а-яё][a-z])[a-zа-яё]*/iu;
 
 const mixedAlphabets: Rule = (text, lang) => {
-  const found =
-    lang === 'ru' ? TWO_ALPHABETS.exec(text.replace(PIECE_BEFORE_FILE, ' '))?.[0] : null;
+  if (lang !== 'ru') return null;
+  const found = TWO_ALPHABETS.exec(text.replace(PIECE_BEFORE_FILE, ' '))?.[0];
   return found ? `mixes Latin and Russian letters in «${found}»` : null;
+};
+
+// ---------------------------------------------------------------------------------------
+// Kazakh
+
+const kazakhLetters: Rule = (text, lang) =>
+  lang === 'kk' ? kazakhLetterProblem(text.replace(PIECE_BEFORE_FILE, ' ')) : null;
+
+const kazakhQuotes: Rule = (text, lang) => (lang === 'kk' ? kazakhQuoteProblem(text) : null);
+
+const kazakhAddress: Rule = (text, lang) => {
+  if (lang !== 'kk') return null;
+  const familiar = /(?<!\p{L})(?:сен|сені|сенің|саған|сенде|сенен|сенімен)(?!\p{L})/iu.exec(
+    text.replace(QUOTED, ' '),
+  )?.[0];
+  if (familiar) return `says «${familiar}» to the reader: the lessons address the reader as «сіз»`;
+  for (const found of text.matchAll(/(?<!\p{L})Сіз(?:ді|дің|ге|де|ден|бен)?(?!\p{L})/gu)) {
+    if (START_OF_A_SENTENCE.test(text.slice(0, found.index))) continue;
+    return `writes «${found[0]}» with a capital letter: the lessons write «сіз» in lowercase`;
+  }
+  return null;
+};
+
+/** Words the Kazakh guide replaces. Between brackets they may stand: «уәзір (ферзь)». */
+const REPLACED_KK: [word: RegExp, better: string][] = [
+  [/(?<!\p{L})корол\p{L}*/iu, 'патша'],
+  [/(?<!\p{L})ферз\p{L}*/iu, 'уәзір'],
+  [/(?<!\p{L})ладья\p{L}*/iu, 'тура'],
+  [/(?<!\p{L})(?:слон|офицер)\p{L}*/iu, 'піл'],
+  [/(?<!\p{L})(?:пешка|жаяу)\p{L}*/iu, 'сарбаз'],
+  [/(?<!\p{L})фигура\p{L}*/iu, 'тас'],
+  [/(?<!\p{L})(?:клетка|поле)\p{L}*/iu, 'шаршы'],
+  [/(?<!\p{L})вилка\p{L}*/iu, 'шанышқы'],
+  [/(?<!\p{L})қателі[кг]\p{L}*/iu, 'қате'],
+];
+
+const kazakhWords: Rule = (text, lang) => {
+  if (lang !== 'kk') return null;
+  const outside = text.replace(/\([^)]*\)/g, ' ');
+  for (const [word, better] of REPLACED_KK) {
+    const found = word.exec(outside)?.[0];
+    if (found) return `says «${found}»: the word for it in the lessons is «${better}»`;
+  }
+  return null;
 };
 
 // ---------------------------------------------------------------------------------------
@@ -488,8 +540,12 @@ const RULES: Rule[] = [
   capitalYou,
   chessWords,
   yo,
-  russianSquare,
+  cyrillicSquare,
   mixedAlphabets,
+  kazakhLetters,
+  kazakhQuotes,
+  kazakhAddress,
+  kazakhWords,
 ];
 
 /**

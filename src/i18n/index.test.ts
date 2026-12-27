@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { LOCALES } from './config';
+import { DEFAULT_LANG, LOCALES, OFFERED_LOCALES } from './config';
 import { getDict, langStaticPaths, plural } from './index';
 
 describe('plural', () => {
@@ -31,6 +31,19 @@ describe('plural', () => {
 
   test('Russian: a fraction takes the "other" form', () => {
     expect(plural('ru', 1.5, moves)).toBe('хода');
+  });
+
+  test('Kazakh has one form for 1 and another for the rest, which is the same word', () => {
+    const forms = { one: 'one', other: 'other' };
+    expect([0, 1, 2, 5, 21, 101].map((n) => plural('kk', n, forms))).toEqual([
+      'other',
+      'one',
+      'other',
+      'other',
+      'other',
+      'other',
+    ]);
+    expect(plural('kk', 5, { one: 'жүріс', other: 'жүріс' })).toBe('жүріс');
   });
 
   test('English has one form for 1 and another for everything else', () => {
@@ -106,12 +119,13 @@ describe('dictionaries', () => {
         'learn',
         'about',
         'explain',
+        'skip',
       ]),
     );
   });
 
-  test('Russian has exactly the keys of English, each of the same kind', () => {
-    expect(leaves(getDict('ru')).sort()).toEqual(leaves(getDict('en')).sort());
+  test.each(LOCALES)('has exactly the keys of English, each of the same kind (%s)', (lang) => {
+    expect(leaves(getDict(lang)).sort()).toEqual(leaves(getDict('en')).sort());
   });
 
   test('the common namespace has the navigation labels and the generic buttons', () => {
@@ -150,18 +164,20 @@ describe('dictionaries', () => {
     // After an ordinary space the line can break, and «в», «и» or «с» is left alone at the
     // end of a line. A no-break space keeps it with its word: 'играть в\u00A0шахматы'.
     const loose = strings(getDict('ru'))
-      .filter(([, text]) => /(?<![а-яё])[вксоуиа] /i.test(text))
+      .filter(([, text]) => /(?<!\p{L})[вксоуиа] /iu.test(text))
       .map(([path]) => path);
 
     expect(loose, 'write \\u00A0 instead of the space after в, к, с, о, у, и, а').toEqual([]);
   });
 
-  test('the common strings are Russian in Russian and English in English', () => {
-    // The site name is the same in both languages.
+  test('the common strings are Cyrillic in Russian and Kazakh and English in English', () => {
+    // While kk/common.ts passes the Russian words on, no language but English has a Latin name.
     const siteName = getDict('en').common.siteName;
 
-    for (const [path, text] of strings(getDict('ru').common)) {
-      if (text !== siteName) expect(text, path).toMatch(/[а-яё]/i);
+    for (const lang of ['ru', 'kk'] as const) {
+      for (const [path, text] of strings(getDict(lang).common)) {
+        if (text !== siteName) expect(text, `${lang}: ${path}`).toMatch(/[а-яё]/i);
+      }
     }
     for (const [path, text] of strings(getDict('en').common)) {
       expect(text, path).not.toMatch(/[а-яё]/i);
@@ -171,9 +187,9 @@ describe('dictionaries', () => {
 
 describe('langStaticPaths', () => {
   test('gives one page per language, with the language as route parameter and as prop', () => {
-    expect(langStaticPaths()).toEqual([
-      { params: { lang: 'en' }, props: { lang: 'en' } },
-      { params: { lang: 'ru' }, props: { lang: 'ru' } },
-    ]);
+    expect(langStaticPaths()).toEqual(
+      OFFERED_LOCALES.map((lang) => ({ params: { lang }, props: { lang } })),
+    );
+    expect(OFFERED_LOCALES).toEqual(expect.arrayContaining([DEFAULT_LANG, 'ru']));
   });
 });

@@ -1,6 +1,6 @@
 import { Fragment } from 'react';
 import type { Text } from '@/content/lessons/schema';
-import { parseText } from '@/content/lessons/text';
+import { parseText, textIn } from '@/content/lessons/text';
 import { useI18n } from '@/i18n/react';
 
 export interface LessonTextProps {
@@ -12,7 +12,7 @@ export interface LessonTextProps {
 /** A text of a lesson: a `<p>` for each paragraph, with its terms in bold. */
 export function LessonText({ text, lead }: LessonTextProps) {
   const { lang } = useI18n();
-  return parseText(text[lang], lang).map((runs, index) => (
+  return parseText(textIn(text, lang), lang).map((runs, index) => (
     <p key={index}>
       {lead && index === 0 && (
         <>

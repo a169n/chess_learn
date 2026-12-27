@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { switchLanguage } from './helpers';
 
 // The engine runs in a Web Worker that fetches its .wasm file. These tests prove that both
 // load under the base path (see playwright.config.ts) and show what the engine does with
@@ -101,10 +102,10 @@ test('live analysis shows the lines, follows the position and stops when switche
   expect(errors).toEqual([]);
 });
 
-test('the engine page exists in both languages and is kept out of search engines', async ({
+test('the engine page exists in every language and is kept out of search engines', async ({
   page,
 }) => {
-  for (const lang of ['en', 'ru']) {
+  for (const lang of ['en', 'ru', 'kk']) {
     const response = await page.goto(`./${lang}/dev/engine/`);
     expect(response?.status()).toBe(200);
     await expect(page.locator('html')).toHaveAttribute('lang', lang);
@@ -122,7 +123,7 @@ test('the engine page stands in the site layout, and the language switch keeps i
   await expect(page.getByRole('main')).toHaveCount(1);
   await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toHaveText('Engine demo');
 
-  await page.getByRole('banner').getByRole('link', { name: 'Русский' }).click();
+  await switchLanguage(page, 'Русский');
   await expect(page).toHaveURL(/\/chess_learn\/ru\/dev\/engine\/\?fen=/);
   await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
   await expect(page.getByTestId('fen')).toHaveText(AFTER_E4);

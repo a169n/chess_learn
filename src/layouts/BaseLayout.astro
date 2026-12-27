@@ -10,17 +10,19 @@
 import '@fontsource-variable/inter';
 import '@/styles/global.css';
 import cyrillicFont from '@fontsource-variable/inter/files/inter-cyrillic-wght-normal.woff2?url';
+import kazakhFont from '@fontsource-variable/inter/files/inter-cyrillic-ext-wght-normal.woff2?url';
 import latinFont from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
 import Footer from '@/components/Footer.astro';
 import Header from '@/components/Header.astro';
+import Icons from '@/components/Icons.astro';
+import Sharing from '@/components/Sharing.astro';
 import { getDict } from '@/i18n';
-import { DEFAULT_LANG, LOCALES, type Lang } from '@/i18n/config';
-import { localePath, withBase } from '@/lib/paths';
-import { SITE } from '@/site.config';
+import { DEFAULT_LANG, OFFERED_LOCALES, type Lang } from '@/i18n/config';
+import { localePath } from '@/lib/paths';
 
 interface Props {
   lang: Lang;
-  /** The page title. The site name is added after it, unless the title already contains it. */
+  /** The page title. The name of the site is added after it, unless the title already contains it. */
   title: string;
   /** One or two sentences for search results and link previews. */
   description: string;
@@ -37,58 +39,45 @@ interface Props {
 }
 
 const { lang, title, description, path, noindex = false, needsScripts = false } = Astro.props;
-const t = getDict(lang).common;
+const { common: t, brand } = getDict(lang);
 
-const fullTitle = title.includes(SITE.name) ? title : `${title} · ${SITE.name}`;
+const fullTitle = title.includes(brand.fullName) ? title : `${title} · ${brand.fullName}`;
 
 /** Links in the head must be full addresses, with the host. */
 const absolute = (url: string) => new URL(url, Astro.site).href;
 const canonical = absolute(localePath(lang, path));
-
-const OG_LOCALES: Record<Lang, string> = { en: 'en_US', ru: 'ru_RU' };
 ---
 
 <!doctype html>
 <html lang={lang}>
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{fullTitle}</title>
-    <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex" />}
 
     <link rel="canonical" href={canonical} />
-    {LOCALES.map((locale) => (
+    {OFFERED_LOCALES.map((locale) => (
       <link rel="alternate" hreflang={locale} href={absolute(localePath(locale, path))} />
     ))}
     <link rel="alternate" hreflang="x-default" href={absolute(localePath(DEFAULT_LANG, path))} />
 
-    <!-- Every page has Latin and Cyrillic letters (the language switch is in the other
-         language): fetch both font files at once, so the text does not change font after it appears. -->
+    <!-- Every page has Latin and Cyrillic letters (the language switch names every language):
+         fetch both font files at once, so the text does not change font after it appears. The
+         letters that Kazakh adds (Ә, Ғ, Қ, Ң, Ө, Ү, Һ) are in a third file. A page in another
+         language has them only in the menu of the switch, and loads the file when it is opened. -->
     <link rel="preload" as="font" type="font/woff2" href={latinFont} crossorigin />
     <link rel="preload" as="font" type="font/woff2" href={cyrillicFont} crossorigin />
+    {lang === 'kk' && (
+      <link rel="preload" as="font" type="font/woff2" href={kazakhFont} crossorigin />
+    )}
 
-    <link rel="icon" type="image/svg+xml" href={withBase('favicon.svg')} />
+    <Icons lang={lang} />
     <meta name="color-scheme" content="dark" />
     <!-- The colour of the header (--surface), for the browser's own bars on phones. -->
     <meta name="theme-color" content="#33312d" />
 
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content={SITE.name} />
-    <meta property="og:title" content={fullTitle} />
-    <meta property="og:description" content={description} />
-    <meta property="og:url" content={canonical} />
-    <meta property="og:locale" content={OG_LOCALES[lang]} />
-    {LOCALES.filter((locale) => locale !== lang).map((locale) => (
-      <meta property="og:locale:alternate" content={OG_LOCALES[locale]} />
-    ))}
-    <!-- Drawn by scripts/build-og-image.mjs. -->
-    <meta property="og:image" content={absolute(withBase('og.png'))} />
-    <meta property="og:image:type" content="image/png" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content={`${SITE.name}. ${t.footer.promise}`} />
-    <meta name="twitter:card" content="summary_large_image" />
+    <Sharing lang={lang} title={fullTitle} description={description} url={canonical} />
   </head>
   <body>
     <a class="skip-link" href="#main">
@@ -119,9 +108,12 @@ const OG_LOCALES: Record<Lang, string> = { en: 'en_US', ru: 'ru_RU' };
     flex-direction: column;
   }
 
+  /* The page goes on under the notch of a phone held sideways (viewport-fit=cover): what is on
+     it keeps clear of that. */
   main {
     flex: 1 0 auto;
     min-width: 0;
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   }
 
   .no-scripts {

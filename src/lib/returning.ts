@@ -5,7 +5,7 @@ import { switchLang } from './paths';
 
 /**
  * Whether the page is the one that was open just before: it was loaded again, reached with
- * the Back button, or opened from itself in the other language.
+ * the Back button, or opened from itself in another language.
  */
 export function isReturning(type: string | undefined, referrer: string, here: string): boolean {
   if (type === 'reload' || type === 'back_forward') return true;

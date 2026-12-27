@@ -1,10 +1,10 @@
 // What the home page offers a learner who comes back, from what is saved in the browser.
-import { nextLesson, type NextLesson } from '@/lib/nextLesson';
+import { nextLesson, type CourseLesson, type NextLesson } from '@/lib/nextLesson';
+import { rankOf, type Rank } from '@/lib/ranks';
 import type { LessonProgress, PuzzleProfile, StoredGame } from '@/storage';
 
 /** What the home page knows of a lesson; the title is ready to be shown. */
-export interface HomeLesson {
-  id: string;
+export interface HomeLesson extends CourseLesson {
   title: string;
 }
 
@@ -15,13 +15,15 @@ export interface SavedWork {
   games: StoredGame[];
   /** The level of the game against the computer that is not finished; null without one. */
   inPlay: number | null;
+  /** The learner has said that the rules are known. */
+  rulesSkipped: boolean;
 }
 
 /** Each is null when there is nothing of its kind to go on with. */
 export interface ContinueItems {
   lesson: NextLesson<HomeLesson> | null;
-  /** The puzzle rating, as a whole number. */
-  rating: number | null;
+  /** The puzzle rating, as a whole number, and the rank, by how many are solved. */
+  puzzles: { rating: number; rank: Rank } | null;
   /** The level of the game to be played on. It comes in the place of the last finished one. */
   inPlay: number | null;
   game: StoredGame | null;
@@ -29,10 +31,14 @@ export interface ContinueItems {
 
 /** `course` is every lesson on the site, in teaching order. */
 export function continueFrom(course: HomeLesson[], saved: SavedWork): ContinueItems {
-  const { lessons, profile, games, inPlay } = saved;
+  const { lessons, profile, games, inPlay, rulesSkipped } = saved;
+  const stage = stageOf(course, lessons, rulesSkipped);
   return {
-    lesson: stageOf(course, lessons) === 'begun' ? nextLesson(course, lessons) : null,
-    rating: profile.solved + profile.failed > 0 ? Math.round(profile.rating) : null,
+    lesson: stage === 'begun' ? nextLesson(course, lessons, rulesSkipped) : null,
+    puzzles:
+      profile.solved + profile.failed > 0
+        ? { rating: Math.round(profile.rating), rank: rankOf(profile.solved).rank }
+        : null,
     inPlay,
     game: inPlay === null ? (games[0] ?? null) : null,
   };
@@ -42,10 +48,30 @@ export function continueFrom(course: HomeLesson[], saved: SavedWork): ContinueIt
     the next one, `done` to the puzzles. */
 export type CourseStage = 'new' | 'begun' | 'done';
 
-export function stageOf(course: HomeLesson[], lessons: LessonProgress[]): CourseStage {
-  const isBegun = course.some(({ id }) => lessons.some((row) => row.lessonId === id));
+export function stageOf(
+  course: HomeLesson[],
+  lessons: LessonProgress[],
+  rulesSkipped: boolean,
+): CourseStage {
+  const isBegun =
+    rulesSkipped || course.some(({ id }) => lessons.some((row) => row.lessonId === id));
   if (!isBegun) return 'new';
-  return nextLesson(course, lessons) ? 'begun' : 'done';
+  return nextLesson(course, lessons, rulesSkipped) ? 'begun' : 'done';
+}
+
+/**
+ * The lesson that "I can already play" leads to: the next one after the rules, or the first of
+ * them when they are all behind the learner. It is offered as long as the course goes on with
+ * a lesson on the rules, to who has begun them too; null when it is not.
+ */
+export function lessonPastRules(
+  course: HomeLesson[],
+  lessons: LessonProgress[],
+  rulesSkipped: boolean,
+): string | null {
+  if (nextLesson(course, lessons, rulesSkipped)?.lesson.level !== 0) return null;
+  const past = nextLesson(course, lessons, true)?.lesson ?? course.find(({ level }) => level > 0);
+  return past?.id ?? null;
 }
 
 export function countOf(items: ContinueItems): number {
@@ -80,6 +106,19 @@ export function rememberHome(memory: HomeMemory): void {
   } catch {
     // Storage is blocked or full: the next visit starts like the first.
   }
+}
+
+/** The rules are skipped: the next visit begins with the first lesson after them. */
+export function rememberRulesSkipped(lesson: string): void {
+  // The lesson to go on with is one of the things, and was not there for a new visitor.
+  let count = 1;
+  try {
+    const note = JSON.parse(localStorage.getItem(HOME_KEY) ?? '{}') as Partial<HomeMemory>;
+    count = note.stage === 'begun' ? (note.count ?? 1) : Math.min((note.count ?? 0) + 1, 3);
+  } catch {
+    // Storage is blocked, or the note is damaged.
+  }
+  rememberHome({ count, stage: 'begun', lesson });
 }
 
 /** The link that leads a learner who has begun the course to the next lesson. */

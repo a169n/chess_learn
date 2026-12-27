@@ -1,5 +1,6 @@
 // A backup is everything the site has saved in this browser, as one object that can be
-// written to a file as JSON: the settings, lesson progress, puzzle results and games.
+// written to a file as JSON: the settings, lesson progress, puzzle results, games and the last
+// analysis.
 // Cached reviews are left out, because they can be worked out again.
 import {
   readSavedData,
@@ -9,6 +10,7 @@ import {
   type PuzzleProfile,
   type StoredGame,
 } from './db';
+import { analysisFrom, replaceAnalysis, savedAnalysis, type SavedAnalysis } from './lastAnalysis';
 import { getSettings, settingsFrom, updateSettings, type Settings } from './settings';
 
 export interface Backup {
@@ -20,16 +22,20 @@ export interface Backup {
   puzzleProfile: PuzzleProfile;
   puzzleAttempts: PuzzleAttempt[];
   games: StoredGame[];
+  /** The analysis board as it was last left. Not there when there is none, or in an older file. */
+  analysis?: SavedAnalysis;
 }
 
 export async function exportBackup(): Promise<Backup> {
   const saved = await readSavedData();
+  const analysis = savedAnalysis('browser');
   return {
     app: 'chess-learn',
     version: 1,
     exportedAt: Date.now(),
     settings: getSettings(),
     ...saved,
+    ...(analysis && { analysis }),
   };
 }
 
@@ -45,6 +51,7 @@ export async function importBackup(
   if (!backup) return { ok: false, error: 'invalid' };
   await replaceSavedData(backup);
   updateSettings(backup.settings);
+  replaceAnalysis(backup.analysis ?? null);
   return { ok: true };
 }
 
@@ -106,14 +113,23 @@ function isGameSource(value: unknown): value is StoredGame['source'] {
 
 function lessonFrom(value: unknown): LessonProgress | null {
   if (!isObject(value)) return null;
-  const { lessonId, stepIndex, completed, mistakes, updatedAt } = value;
-  return isString(lessonId) &&
-    isCount(stepIndex) &&
-    isBoolean(completed) &&
-    isCount(mistakes) &&
-    isTimeOfSaving(updatedAt)
-    ? { lessonId, stepIndex, completed, mistakes, updatedAt }
-    : null;
+  const { lessonId, stepIndex, completed, mistakes, updatedAt, skippedSteps, skipped } = value;
+  if (
+    !isString(lessonId) ||
+    !isCount(stepIndex) ||
+    !isBoolean(completed) ||
+    !isCount(mistakes) ||
+    !isTimeOfSaving(updatedAt) ||
+    // Neither is there in an older file.
+    (skippedSteps !== undefined && !(Array.isArray(skippedSteps) && skippedSteps.every(isCount))) ||
+    (skipped !== undefined && skipped !== true)
+  ) {
+    return null;
+  }
+  const lesson: LessonProgress = { lessonId, stepIndex, completed, mistakes, updatedAt };
+  if (skippedSteps) lesson.skippedSteps = [...skippedSteps];
+  if (skipped) lesson.skipped = true;
+  return lesson;
 }
 
 function profileFrom(value: unknown): PuzzleProfile | null {
@@ -177,6 +193,8 @@ function backupFrom(data: unknown): Backup | null {
   const games = listFrom(data.games, gameFrom);
   if (!isTimeOfSaving(exportedAt) || !isObject(settings)) return null;
   if (!lessons || !puzzleProfile || !puzzleAttempts || !games) return null;
+  const analysis = data.analysis === undefined ? undefined : analysisFrom(data.analysis);
+  if (analysis === null) return null;
   return {
     app: 'chess-learn',
     version: 1,
@@ -188,5 +206,6 @@ function backupFrom(data: unknown): Backup | null {
     puzzleProfile,
     puzzleAttempts,
     games,
+    ...(analysis && { analysis }),
   };
 }

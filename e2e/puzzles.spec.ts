@@ -1,4 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
+import { getDict } from '../src/i18n';
+import { LOCALES } from '../src/i18n/config';
 import { boardReady, clickMove, drawnPieces, fenOf, square, watch } from './helpers';
 
 // The puzzles page. The puzzle files are replaced by a few known puzzles, except in the test
@@ -453,7 +455,7 @@ test.describe('layout', () => {
       // The results have their place between the board and the bar on a screen of common height.
       if (height > 800) expect(before.bar.y).toBeGreaterThanOrEqual(before.stats.bottom);
 
-      // Nothing moves when the coach has something else to say.
+      // Nothing moves when Tai has something else to say.
       await clickMove(page, 'a1', 'a7');
       await expect(status(page)).toContainText('Неверный ход');
       expect(await parts()).toEqual(before);
@@ -475,7 +477,7 @@ test.describe('layout', () => {
     [375, 553],
     [360, 640],
   ]) {
-    test(`another puzzle or try brings the coach into view at ${width}x${height}`, async ({
+    test(`another puzzle or try brings Tai into view at ${width}x${height}`, async ({
       page,
       isMobile,
     }) => {
@@ -536,20 +538,20 @@ test.describe('layout', () => {
     expect(await isInside()).toBe(true);
   });
 
-  for (const lang of ['en', 'ru']) {
+  for (const lang of LOCALES) {
     test(`nothing overflows, and the panel is in reach (${lang})`, async ({ page, isMobile }) => {
       await mockPuzzles(page);
       await page.goto(`./${lang}/puzzles/?theme=fork`);
       await expect(page.getByTestId('fen')).toContainText(' w ');
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       await expect(status(page)).toBeInViewport({ ratio: 1 });
-      const hint = button(page, lang === 'en' ? 'Hint' : 'Подсказка');
+      const hint = button(page, getDict(lang).common.actions.hint);
       await expect(hint).toBeInViewport({ ratio: 1 });
       if (isMobile) await expectTouchTargets(page.locator('main').locator('a, button'));
       expect(await fitsTheWindow(page)).toBe(true);
 
       await clickMove(page, 'a1', 'a8');
-      const next = button(page, lang === 'en' ? 'Next puzzle' : 'Следующая задача');
+      const next = button(page, getDict(lang).puzzles.actions.next);
       await expect(next).toBeInViewport({ ratio: 1 });
       expect(await fitsTheWindow(page)).toBe(true);
       if (isMobile) await expectTouchTargets(page.locator('main').locator('a, button'));

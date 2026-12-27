@@ -2,7 +2,8 @@
 // The home page. The titles of the lessons are read here, while the site is built: the
 // component that shows the next one gets them as a prop (see src/content/lessons/index.ts).
 import { LESSONS } from '@/content/lessons';
-import { plainText } from '@/content/lessons/text';
+import { levelOf } from '@/content/lessons/curriculum';
+import { plainText, textIn } from '@/content/lessons/text';
 import HomePage from '@/features/home/HomePage.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { getDict, langStaticPaths } from '@/i18n';
@@ -16,7 +17,11 @@ interface Props {
 
 const { lang } = Astro.props;
 const t = getDict(lang).home;
-const lessons = LESSONS.map(({ id, title }) => ({ id, title: plainText(title[lang], lang) }));
+const lessons = LESSONS.map(({ id, title }) => ({
+  id,
+  level: levelOf(id),
+  title: plainText(textIn(title, lang), lang),
+}));
 ---
 
 <BaseLayout lang={lang} title={t.metaTitle} description={t.description} path="">

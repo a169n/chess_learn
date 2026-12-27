@@ -1,6 +1,14 @@
 import { readdir } from 'node:fs/promises';
 import { expect, type Locator, type Page, test } from '@playwright/test';
-import { clickMove, drawnPieces, openPage, square, watch } from './helpers';
+import {
+  clickMove,
+  drawnPieces,
+  offCentre,
+  openPage,
+  square,
+  switchLanguage,
+  watch,
+} from './helpers';
 import { puzzles as en } from '../src/i18n/en/puzzles';
 import { puzzles as ru } from '../src/i18n/ru/puzzles';
 
@@ -146,7 +154,7 @@ test('a lesson goes on where the learner left it, in the other language too', as
   await expect.poll(() => savedSteps(page)).toBe(2);
   await page.reload();
   await expect(count(page)).toHaveText('Step 3 of 9');
-  await page.getByRole('link', { name: 'Русский' }).click();
+  await switchLanguage(page, 'Русский');
   await expect(count(page)).toHaveText('Шаг 3 из 9');
 
   await page.goto('./en/learn/');
@@ -207,7 +215,7 @@ test('no script that a lesson page loads holds a text of a lesson', async ({ pag
   const code = (await Promise.all(scripts))
     .join('\n')
     .replace(/\\u([0-9a-f]{4})/gi, (_all, hex: string) => String.fromCharCode(parseInt(hex, 16)));
-  // They are the right scripts: the words of the player are in them, in both languages.
+  // They are the right scripts: the words of the player are in them, in every language.
   expect(code).toContain('Look at the board again');
   expect(code).toContain('Теперь найдите следующий ход');
 
@@ -309,7 +317,7 @@ for (const [name, width, height] of [
     const inView = async (element: Locator) => {
       const box = (await element.boundingBox())!;
       const dock = (await feedback(page).boundingBox())!;
-      const top = width >= 900 ? (await count(page).boundingBox())!.y : 0;
+      const top = width >= 900 || height < 480 ? (await count(page).boundingBox())!.y : 0;
       return box.y >= top && box.y + box.height <= dock.y && dock.y + dock.height <= height;
     };
     await page.getByRole('button', { name: 'One move' }).click();
@@ -323,6 +331,14 @@ for (const [name, width, height] of [
     await expect.poll(() => inView(page.locator('[data-answer="right"]'))).toBe(true);
   });
 }
+
+test('"Hint" stands in the middle of its button where that has no lamp', async ({ page }) => {
+  await page.setViewportSize({ width: 667, height: 375 });
+  await openRookAt(page, 4);
+  const hint = page.getByRole('button', { name: 'Hint' });
+  await expect(hint.locator('svg')).toBeHidden();
+  expect(await offCentre(hint)).toBeLessThan(1.5);
+});
 
 test('a sign says that the text goes on under the buttons', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 664 });
@@ -354,14 +370,12 @@ for (const [name, width, height] of [
       const board = (await page.getByTestId('board').boundingBox())!;
       const box = (await sign.boundingBox())!;
       const isShown = (await sign.evaluate((element) => getComputedStyle(element).opacity)) > '0';
-      if (isShown) expect(box.y).toBeGreaterThanOrEqual(board.y + board.height);
+      const isBeside = box.x >= board.x + board.width;
+      if (isShown && !isBeside) expect(box.y).toBeGreaterThanOrEqual(board.y + board.height);
       expect(box.height).toBeLessThanOrEqual(16);
       expect(box.width).toBeLessThanOrEqual(40);
-      return isShown;
     };
-    const shownAtStart = await expectItSmall();
-    // Sideways the board fills the window, and all of the text is below it.
-    if (width > height) expect(shownAtStart).toBe(true);
+    await expectItSmall();
 
     await page.getByRole('button', { name: 'Hint' }).click();
     await expect(feedback(page)).toContainText('The knight stands on the same file');
@@ -419,7 +433,14 @@ test('a wrong move made with the keyboard gives the piece back to it', async ({ 
   expect(await focused()).toBe('e1');
 });
 
-for (const path of ['./en/learn/', './ru/learn/', ROOK, './ru/learn/the-rook/']) {
+for (const path of [
+  './en/learn/',
+  './ru/learn/',
+  './kk/learn/',
+  ROOK,
+  './ru/learn/the-rook/',
+  './kk/learn/the-rook/',
+]) {
   test(`nothing is wider than the window on ${path}`, async ({ page }) => {
     for (const width of [page.viewportSize()!.width, 360]) {
       await page.setViewportSize({ width, height: 740 });
@@ -434,3 +455,42 @@ for (const path of ['./en/learn/', './ru/learn/', ROOK, './ru/learn/the-rook/'])
     }
   });
 }
+
+test('a step and a lesson can be skipped, and nothing moves', async ({ page }) => {
+  await openPage(page, ROOK);
+  const skipStep = page.getByRole('button', { name: 'Skip step' });
+  await expect(skipStep).toHaveCount(0);
+  await next(page).click();
+  await expect(skipStep).toBeVisible();
+  const places = async () => {
+    await page.waitForTimeout(500);
+    const board = (await page.getByTestId('board').boundingBox())!;
+    const main = (await page.getByRole('button', { name: /Continue|Check/ }).boundingBox())!;
+    const bar = (await page.getByRole('progressbar').boundingBox())!;
+    // (A phone scrolls the page once in a lesson, after the first answer: see scroll.ts.)
+    return [board.width, main.x, main.y, bar.y - board.y, bar.width].map(Math.round);
+  };
+  const start = await places();
+  await skipStep.click();
+  await expect(count(page)).toHaveText('Step 3 of 9');
+  // A question.
+  await page.getByRole('button', { name: 'Two moves' }).click();
+  await expect(skipStep).toHaveCount(0);
+  await next(page).click();
+  await expect(count(page)).toHaveText('Step 4 of 9');
+  expect(await places()).toEqual(start);
+
+  await page.getByRole('link', { name: 'Skip lesson' }).filter({ visible: true }).last().click();
+  await expect(page).toHaveURL(/\/en\/learn\/the-bishop\/$/);
+  await page.goto('./en/learn/');
+  await expect(page.locator('[data-lesson="the-rook"]')).toHaveText('Skipped');
+  await expect(page.getByRole('link', { name: 'Continue' })).toHaveAttribute('href', /the-bishop/);
+
+  // It is taken up where it was left.
+  await openPage(page, ROOK);
+  await expect(count(page)).toHaveText('Step 4 of 9');
+  await next(page).click();
+  await expect.poll(() => savedSteps(page)).toBe(4);
+  await page.goto('./en/learn/');
+  await expect(page.locator('[data-lesson="the-rook"]')).toHaveText('In progress: step 5');
+});

@@ -2,7 +2,8 @@
 // The course map: levels, units and lessons as plain HTML. `CourseProgress` adds what the
 // learner has done.
 import { LESSONS, lessonsByUnit } from '@/content/lessons';
-import { plainText } from '@/content/lessons/text';
+import { levelOf } from '@/content/lessons/curriculum';
+import { plainText, textIn } from '@/content/lessons/text';
 import { CourseProgress } from '@/features/learn/CourseProgress';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { getDict, langStaticPaths } from '@/i18n';
@@ -26,7 +27,8 @@ const levels = ([0, 1] as const)
 const number = new Map(LESSONS.map((lesson, index) => [lesson.id, index + 1]));
 const course = LESSONS.map((lesson) => ({
   id: lesson.id,
-  title: plainText(lesson.title[lang], lang),
+  level: levelOf(lesson.id),
+  title: plainText(textIn(lesson.title, lang), lang),
   steps: lesson.steps.length,
 }));
 ---
@@ -45,7 +47,7 @@ const course = LESSONS.map((lesson) => ({
         <p class="level-text">{t.levels[level].text}</p>
         {inLevel.map(({ unit, lessons }) => (
           <section class="unit" aria-labelledby={unit.id}>
-            <h3 id={unit.id}>{plainText(unit.title[lang], lang)}</h3>
+            <h3 id={unit.id}>{plainText(textIn(unit.title, lang), lang)}</h3>
             <ol class="lessons" role="list">
               {lessons.map((lesson) => (
                 <li>
@@ -53,8 +55,8 @@ const course = LESSONS.map((lesson) => ({
                     <span class="number" aria-hidden="true">
                       {number.get(lesson.id)}
                     </span>
-                    <span class="title">{plainText(lesson.title[lang], lang)}</span>
-                    <span class="summary">{plainText(lesson.summary[lang], lang)}</span>
+                    <span class="title">{plainText(textIn(lesson.title, lang), lang)}</span>
+                    <span class="summary">{plainText(textIn(lesson.summary, lang), lang)}</span>
                     <span class="meta">
                       <span>{t.map.steps(lesson.steps.length)}</span>
                       {/* The state of the lesson comes here (CourseProgress.tsx). */}
@@ -80,8 +82,14 @@ const course = LESSONS.map((lesson) => ({
 
   /* As tall as the panel that comes here with its script. */
   .progress {
-    min-height: 148px;
+    min-height: 196px;
     margin-top: var(--space-5);
+  }
+
+  @media (pointer: coarse), (max-width: 899px) {
+    .progress {
+      min-height: 208px;
+    }
   }
 
   .level {
@@ -130,6 +138,12 @@ const course = LESSONS.map((lesson) => ({
     }
   }
 
+  /* Skipped: it stays open and steps back. */
+  .lesson:has(:global([data-status='skipped'])) {
+    background: none;
+    color: var(--text-dim);
+  }
+
   .number {
     grid-row: 1 / -1;
     display: flex;
@@ -170,7 +184,7 @@ const course = LESSONS.map((lesson) => ({
 
   @media (max-width: 519px) {
     .progress {
-      min-height: 200px;
+      min-height: 271px;
     }
   }
 </style>

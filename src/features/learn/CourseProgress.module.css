@@ -34,6 +34,28 @@
   grid-column: 1 / -1;
 }
 
+/* For who can play already. The row is as tall with the rules skipped as without. */
+.rules {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+}
+
+.rules > button {
+  flex: none;
+}
+
+.rules > :first-child {
+  flex: 1 1 6em;
+}
+
 @media (max-width: 519px) {
   .panel {
     grid-template-columns: minmax(0, 1fr);

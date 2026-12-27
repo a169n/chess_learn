@@ -12,7 +12,7 @@
      showing (svh), so that the board does not change size when they slide away. */
   --window: 100vh;
   /* The widest the board gets: 720px, and no taller than the window once the page is
-     scrolled to it, so that all of it can be seen at once on a phone held sideways. */
+     scrolled to it, so that all of it can be seen at once. */
   --board-limit: min(720px, max(280px, calc(var(--window) - var(--board-chrome) - var(--space-4))));
   /* A board that reaches the edges of the screen has square corners. */
   --board-radius: 0px;
@@ -93,9 +93,10 @@
 }
 
 /*
- * From 900px: the board and the panel side by side, in the middle of the window.
+ * From 900px, and in a low window: the board and the panel side by side, in the middle of the
+ * window. What a low window has of its own comes after this.
  */
-@media (min-width: 900px) {
+@media (min-width: 900px), (min-width: 560px) and (max-height: 480px) {
   /* The short messages at the bottom of the window (src/ui/Toast) are centred under the
      board, not under both: in the middle of the window they would cover the buttons of the
      panel they often come from. The room left free at the right is the panel and the gap. */
@@ -155,5 +156,85 @@
     /* Never sideways: what is drawn a little past the edge (a focus ring, a link that
        reaches out for the finger) would bring a scrollbar under the panel. */
     overflow: hidden auto;
+  }
+}
+
+/*
+ * A low window: a phone held sideways. The board is as tall as the window, which begins with
+ * it (startOfScreen.ts), and all that is left at its right is the panel, with the bar from
+ * above the board at its head and the one from below at its foot.
+ */
+@media (min-width: 560px) and (max-height: 480px) {
+  :global(:root):has(.layout) {
+    --toast-space-right: max(280px, 100vw - 100vh);
+  }
+
+  .layout {
+    /* The space above and below the board, or what a phone keeps for its own bar there. At the
+       sides the page keeps clear of the notch by itself (BaseLayout). */
+    --top: max(var(--space-2), env(safe-area-inset-top));
+    --bottom: max(var(--space-2), env(safe-area-inset-bottom));
+    /* What stands beside the board at the least: the panel with the gap before it. */
+    --beside: 320px;
+    --size: min(
+      720px,
+      var(--window) - var(--top) - var(--bottom),
+      100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 2 * var(--space-3) -
+        var(--beside)
+    );
+
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 480px);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'eval board above'
+      'eval board side'
+      'eval board below';
+    gap: 0;
+    height: var(--window);
+    padding: var(--top) var(--space-3) var(--bottom);
+  }
+
+  .hasEval {
+    --beside: calc(308px + 28px + var(--space-1));
+  }
+
+  .stage {
+    display: contents;
+  }
+
+  .eval,
+  .board {
+    align-self: center;
+    height: var(--size);
+  }
+
+  .eval {
+    padding-right: var(--space-1);
+  }
+
+  .board {
+    width: var(--size);
+  }
+
+  .above,
+  .side,
+  .below {
+    width: auto;
+    min-width: 0;
+    margin-left: var(--space-3);
+    padding: 0;
+  }
+
+  .above {
+    margin-bottom: var(--space-1);
+  }
+
+  .side {
+    grid-area: side;
+  }
+
+  .below {
+    margin-top: var(--space-1);
   }
 }

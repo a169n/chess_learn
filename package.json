@@ -1,7 +1,7 @@
 {
   "name": "chess-learn",
   "version": "0.1.0",
-  "description": "A free website for learning chess, in English and Russian, with a built-in engine.",
+  "description": "Tai Chess (Тай Шахмат): a free website for learning chess, in Kazakh, Russian and English, with a built-in engine.",
   "private": true,
   "type": "module",
   "license": "MIT",

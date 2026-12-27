@@ -3,10 +3,9 @@
 // page is then scrolled down to one place, the same in every step (`restingPlace`): the
 // board moves at most once in a lesson, whatever the lengths of its texts. Only the answers
 // of a question go before that: where they do not fit under the board, the page follows
-// them down (`showAnswers`). From 900 px wide (BoardLayout) the page is never scrolled; a
-// text that is longer than the panel scrolls inside it.
-
-const WIDE = '(min-width: 900px)';
+// them down (`showAnswers`). Where the panel stands beside the board (BoardLayout) the page is
+// never scrolled; a text that is longer than the panel scrolls inside it.
+import { isSideBySide } from '@/board';
 
 /** The text that must be in view when a lesson is opened, in px: about four lines. */
 const FIRST_LINES = 96;
@@ -67,8 +66,6 @@ export interface StepParts {
   dock: HTMLElement;
 }
 
-const isWide = () => window.matchMedia?.(WIDE).matches ?? true;
-
 function scrollPage(to: number, smooth: boolean): void {
   if (Math.abs(to - window.scrollY) < 1) return;
   const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -88,9 +85,9 @@ function restOf({ layout }: StepParts): number {
   });
 }
 
-/** Brings the board and the text of a new step into view. */
-export function showStep(parts: StepParts): void {
-  if (isWide()) return;
+/** Brings the board and the text of a new step into view, gliding there unless told otherwise. */
+export function showStep(parts: StepParts, smooth = true): void {
+  if (isSideBySide()) return;
   const { content, dock } = parts;
   const to = scrollForStep({
     scroll: window.scrollY,
@@ -98,7 +95,7 @@ export function showStep(parts: StepParts): void {
     rest: restOf(parts),
     need: Math.ceil(content.getBoundingClientRect().bottom + window.scrollY + dock.offsetHeight),
   });
-  scrollPage(to, true);
+  scrollPage(to, smooth);
 }
 
 /**
@@ -106,11 +103,10 @@ export function showStep(parts: StepParts): void {
  * few lines of the text are in view.
  */
 export function showFirstStep(parts: StepParts): void {
-  if (isWide() || window.scrollY > 0) return;
+  if (isSideBySide() || window.scrollY > 0) return;
   const { top, height } = parts.content.getBoundingClientRect();
   const lines = Math.min(height, FIRST_LINES);
   const hidden = top + lines - (window.innerHeight - parts.dock.offsetHeight);
-  // On a phone held sideways the board fills the window: scrolling would not help there.
   const rest = restOf(parts);
   if (hidden > 0 && hidden <= rest) scrollPage(rest, false);
 }
@@ -124,7 +120,7 @@ const ANSWER_GAP = 8;
  * and never up: the learner has found the answers and goes on from there.
  */
 export function showAnswers({ content, dock }: StepParts, first: Element, last: Element): void {
-  const wide = isWide();
+  const wide = isSideBySide();
   const box = wide ? content.parentElement : null;
   if (wide && !box) return;
   const from = box ? box.getBoundingClientRect().top : 0;
@@ -141,7 +137,7 @@ export function showAnswers({ content, dock }: StepParts, first: Element, last: 
 
 /** Brings what was just said, and the buttons under it, into view. */
 export function showFeedback(parts: StepParts): void {
-  if (isWide()) return;
+  if (isSideBySide()) return;
   const hidden = Math.ceil(parts.dock.getBoundingClientRect().bottom - window.innerHeight);
   if (hidden > 0) scrollPage(Math.max(window.scrollY + hidden, restOf(parts)), true);
 }

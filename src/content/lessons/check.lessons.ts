@@ -7,7 +7,8 @@
 //      `validateLesson` finds, and the exercises that stand on a board of another
 //      lesson. These, and only these, fail the check;
 //   2. notes, where a lesson is outside what the writing guide asks for (`lessonNotes`);
-//   3. the engine report: what the engine the site ships thinks of every move step and
+//   3. the texts that have no Kazakh yet (missing.ts);
+//   4. the engine report: what the engine the site ships thinks of every move step and
 //      every line step (engineReport.ts says how to read it).
 // vitest.lessons.config.ts prints all of it as it comes and adds the result.
 //
@@ -26,6 +27,7 @@ import {
   reportOnStep,
 } from './engineReport';
 import { checkLessons, formatCheck, lessonIds, type LessonCheck } from './lessonCheck';
+import { formatMissing } from './missing';
 
 /** Every lesson file by its path ('./data/the-rook.ts'), with the function that loads it. */
 const files = import.meta.glob<{ lesson?: unknown }>(['./data/*.ts', '!./data/*.test.ts']);
@@ -45,6 +47,7 @@ let engine: Engine | undefined;
 beforeAll(async () => {
   check = await checkLessons(ids, files);
   console.log(formatCheck(check));
+  console.log(formatMissing(check.checked.flatMap(({ lesson }) => lesson ?? [])));
 });
 
 afterAll(() => {

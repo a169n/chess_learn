@@ -2,10 +2,12 @@ import { describe, expect, test } from 'vitest';
 import type { Lesson, Step, Text } from '@/content/lessons/schema';
 import {
   canContinue,
+  canSkip,
   lessonReducer,
   openLesson,
   progressOf,
   starsFor,
+  starsOf,
   type LessonAction,
   type LessonState,
   type StepState,
@@ -439,6 +441,84 @@ describe('going through a lesson', () => {
     const again = after(over, { type: 'restart' });
     expect(again.index).toBe(0);
     expect(progressOf(again)).toEqual({ stepIndex: 0, completed: true, mistakes: 0 });
+  });
+});
+
+describe('skipping a step', () => {
+  const lesson = lessonOf(EXPLAIN, CHOICE, SELECT);
+  const next: LessonAction = { type: 'continue' };
+  const skip: LessonAction = { type: 'skip' };
+  const right: LessonAction = { type: 'choose', option: 1 };
+
+  test('goes on to the next step, and the step is kept as not solved', () => {
+    const state = after(lesson, next, skip);
+    expect(state.index).toBe(2);
+    expect(progressOf(state)).toEqual({
+      stepIndex: 2,
+      completed: false,
+      mistakes: 0,
+      skippedSteps: [1],
+    });
+  });
+
+  test('only a step that asks something and is not done can be skipped', () => {
+    const start = after(lesson);
+    expect(canSkip(start)).toBe(false);
+    expect(after(start, skip)).toBe(start);
+    const asked = after(start, next);
+    expect(canSkip(asked)).toBe(true);
+    const solved = after(asked, right);
+    expect(canSkip(solved)).toBe(false);
+    expect(after(solved, skip)).toBe(solved);
+    expect(canSkip(after(solved, next, { type: 'back' }))).toBe(false);
+  });
+
+  test('also while a wrong move is on the board, and nothing is left running', () => {
+    const state = after(lessonOf(LINE, CHOICE), move('f6', 'f7'), skip);
+    expect(state).toMatchObject({ index: 1, mistakes: 1 });
+    expect(after(state, { type: 'return' })).toBe(state);
+  });
+
+  test('the last step ends the lesson', () => {
+    const state = after(lesson, next, right, next, skip);
+    expect(state.step).toBeNull();
+    expect(progressOf(state)).toMatchObject({ completed: true, skippedSteps: [2] });
+  });
+
+  test('who goes back and solves it has not skipped it; mistakes count there', () => {
+    const back = after(lesson, next, skip, { type: 'back' });
+    const solved = after(back, { type: 'choose', option: 0 }, right);
+    expect(progressOf(solved)).toEqual({ stepIndex: 2, completed: false, mistakes: 1 });
+  });
+
+  test('is remembered with the lesson, and forgotten when it is taken again', () => {
+    const saved = { stepIndex: 3, completed: true, mistakes: 0, skippedSteps: [1, 7] };
+    const over = openLesson(lesson, saved);
+    expect(over.skipped).toEqual([1]);
+    expect(after(over, { type: 'restart' }).skipped).toEqual([]);
+  });
+
+  test('a lesson in which nothing was solved is skipped, not done, and begins anew', () => {
+    const over = after(lesson, next, skip, skip);
+    expect(over.step).toBeNull();
+    const saved = progressOf(over);
+    expect(saved).toEqual({
+      stepIndex: 3,
+      completed: false,
+      mistakes: 0,
+      skippedSteps: [1, 2],
+      skipped: true,
+    });
+    expect(openLesson(lesson, saved)).toMatchObject({ index: 0, reached: 0, skipped: [] });
+  });
+
+  test('costs stars: none for a lesson in which nothing was solved', () => {
+    const stars = (skippedSteps: number[], mistakes = 0) =>
+      starsOf(openLesson(lesson, { stepIndex: 3, completed: true, mistakes, skippedSteps }));
+    expect(stars([])).toBe(3);
+    expect(stars([1])).toBe(2);
+    expect(stars([1], 3)).toBe(1);
+    expect(stars([1, 2])).toBe(0);
   });
 });
 

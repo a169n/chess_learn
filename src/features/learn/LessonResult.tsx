@@ -1,14 +1,14 @@
-// The end of a lesson: its stars and where to go from here.
+// The end of a lesson: Tai, the stars and where to go from here.
 import { ChevronRight, LayoutGrid, Puzzle, RotateCcw, Star } from 'lucide-react';
 import { useEffect, useRef } from 'react';
-import { plainText } from '@/content/lessons/text';
+import { plainText, textIn } from '@/content/lessons/text';
 import { useI18n } from '@/i18n/react';
 import { cx } from '@/lib/cx';
 import { localePath } from '@/lib/paths';
-import { Button, LinkButton } from '@/ui';
+import { Button, LinkButton, Tai } from '@/ui';
 import type { NextLesson } from './LessonPlayer';
 import styles from './LessonResult.module.css';
-import { starsFor, type LessonAction, type LessonState } from './player';
+import { hasSolvedNothing, starsOf, type LessonAction, type LessonState } from './player';
 
 export interface LessonResultProps {
   state: LessonState;
@@ -22,7 +22,10 @@ export function LessonResult({ state, next, isOpening, act }: LessonResultProps)
   const { lang, t } = useI18n();
   const words = t.learn.result;
   const { puzzleTheme } = state.lesson;
-  const stars = starsFor(state.mistakes);
+  const stars = starsOf(state);
+  const isEmpty = hasSolvedNothing(state);
+  const { skipped, mistakes } = state;
+  const skippedSteps = skipped.length > 0 && t.skip.result.steps(skipped.length);
   const course = localePath(lang, 'learn');
 
   const heading = useRef<HTMLHeadingElement>(null);
@@ -34,6 +37,7 @@ export function LessonResult({ state, next, isOpening, act }: LessonResultProps)
 
   return (
     <div className={styles.screen}>
+      <Tai mood="pleased" className={styles.tai} />
       <section className={styles.card} data-testid="lesson-result">
         <div
           className={cx(styles.stars, !isOpening && styles.news)}
@@ -46,16 +50,20 @@ export function LessonResult({ state, next, isOpening, act }: LessonResultProps)
           ))}
         </div>
         <h2 ref={heading} tabIndex={-1} className={styles.title}>
-          {words.title}
+          {isEmpty ? t.skip.result.title : words.title}
         </h2>
-        <p className={styles.mistakes}>{words.mistakes(state.mistakes)}</p>
+        <p className={styles.mistakes}>
+          {[!isEmpty && words.mistakes(mistakes), skippedSteps].filter(Boolean).join(' · ')}
+        </p>
 
         <div className={styles.actions}>
           {next ? (
             <a className={styles.next} href={localePath(lang, `learn/${next.id}`)}>
               <span className={styles.nextText}>
                 <span className={styles.nextLabel}>{words.next}</span>
-                <span className={styles.nextTitle}>{plainText(next.title[lang], lang)}</span>
+                <span className={styles.nextTitle}>
+                  {plainText(textIn(next.title, lang), lang)}
+                </span>
               </span>
               <ChevronRight aria-hidden="true" />
             </a>

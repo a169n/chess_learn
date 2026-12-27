@@ -1,14 +1,21 @@
 import { expect, test, type Page } from '@playwright/test';
-import { boardReady, clickMove, fenOf, openPage, square, watch } from './helpers';
+import { getDict } from '../src/i18n';
+import { LOCALES } from '../src/i18n/config';
+import {
+  boardReady,
+  clickMove,
+  fenOf,
+  openPage,
+  openPgnTab,
+  square,
+  switchLanguage,
+  watch,
+} from './helpers';
 
 // The ways from one section to another. Each section has its own tests; these hold what no
 // section can see by itself: what one hands over, the next one takes.
 
-const SECTIONS = {
-  en: ['Learn', 'Puzzles', 'Play', 'Review', 'Analysis'],
-  ru: ['Уроки', 'Задачи', 'Игра', 'Разбор', 'Анализ'],
-} as const;
-const PATHS = ['learn', 'puzzles', 'play', 'review', 'analysis'];
+const PATHS = ['learn', 'puzzles', 'play', 'review', 'analysis'] as const;
 
 /** Black's third move allows checkmate. */
 const GAME = '[White "Anna"]\n[Black "Boris"]\n\n1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7#';
@@ -38,6 +45,7 @@ async function save(page: Page, store: string, key: string, row: object): Promis
 /** Pastes the game, waits for its report and goes to Black's mistake. */
 async function reviewToTheMistake(page: Page): Promise<void> {
   await page.goto('./en/review/');
+  await openPgnTab(page);
   await page.getByRole('textbox', { name: /PGN/ }).fill(GAME);
   await button(page, 'Review the game').click();
   await expect(page.getByTestId('coach')).toBeVisible({ timeout: 90_000 });
@@ -65,10 +73,10 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-for (const lang of ['en', 'ru'] as const) {
+for (const lang of LOCALES) {
   test(`home: a link leads to every section, and back (${lang})`, async ({ page, baseURL }) => {
     const problems = watch(page, baseURL);
-    for (const [index, path] of PATHS.entries()) {
+    for (const path of PATHS) {
       await page.goto(`./${lang}/`);
       const href = `/chess_learn/${lang}/${path}/`;
       await main(page).locator(`a[href="${href}"]`).filter({ visible: true }).first().click();
@@ -76,14 +84,33 @@ for (const lang of ['en', 'ru'] as const) {
       await expect(main(page).getByRole('heading', { level: 1 })).toBeVisible();
       const section = page
         .getByRole('banner')
-        .getByRole('link', { name: SECTIONS[lang][index], exact: true });
+        .getByRole('link', { name: getDict(lang).common.nav[path], exact: true });
       await expect(section).toHaveAttribute('aria-current', 'page');
-      await page.getByRole('banner').getByRole('link', { name: 'Chess Learn' }).click();
+      await page
+        .getByRole('banner')
+        .getByRole('link', { name: getDict(lang).brand.fullName })
+        .click();
       await expect(page).toHaveURL((url) => url.pathname === `/chess_learn/${lang}/`);
     }
     expect(problems).toEqual([]);
   });
 }
+
+test('home: the way to the games on Chess.com', async ({ page, baseURL }) => {
+  const problems = watch(page, baseURL);
+  for (const lang of LOCALES) {
+    await page.goto(`./${lang}/`);
+    await main(page)
+      .getByRole('link', { name: getDict(lang).games.home })
+      .click();
+    await expect(page.getByRole('tab', { name: 'Chess.com' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await expect(main(page).getByRole('textbox')).toBeFocused();
+  }
+  expect(problems).toEqual([]); // And Chess.com is not asked for anything yet.
+});
 
 test('play: a game that is given up is reviewed, by the names of the page', async ({
   page,
@@ -115,7 +142,7 @@ test('play: a game that is given up is reviewed, by the names of the page', asyn
   await expect(button(page, /^Move 1, White: e4/)).toBeVisible();
 
   // Played in English, and named in Russian on a Russian page.
-  await page.getByRole('banner').getByRole('link', { name: 'Русский' }).click();
+  await switchLanguage(page, 'Русский');
   await expect(page.getByTestId('board-below')).toContainText('Вы');
   await expect(page.getByTestId('board-above')).toContainText('Компьютер (уровень 1)');
   await page.goto('./ru/');
@@ -166,7 +193,7 @@ test('puzzles: the analysis board has the position of the puzzle, from the learn
   await expect(page.getByTestId('status')).toContainText('Solved!');
 
   // The language switch keeps a puzzle that has ended, too.
-  await page.getByRole('banner').getByRole('link', { name: 'Русский' }).click();
+  await switchLanguage(page, 'Русский');
   await expect(page).toHaveURL(/\/ru\/puzzles\/$/);
   await expect(page.getByTestId('about')).toBeVisible();
   await page.getByTestId('about').getByRole('link', { name: 'Анализ' }).click();
@@ -219,6 +246,7 @@ test('settings: other board colours show on the boards of all sections', async (
     await page.goto(`./en/${path}/`);
     if (path === 'play') await page.getByRole('button', { name: 'Start' }).click();
     if (path === 'review') {
+      await openPgnTab(page);
       await page.getByRole('textbox', { name: /PGN/ }).fill(GAME);
       await page.getByRole('button', { name: 'Review the game' }).click();
       await expect(page.getByTestId('coach')).toBeVisible({ timeout: 90_000 });
@@ -233,22 +261,24 @@ test('settings: other board colours show on the boards of all sections', async (
 
 test('the language switch keeps the page', async ({ page, baseURL }) => {
   const problems = watch(page, baseURL);
-  const switchTo = (name: string) =>
-    page.getByRole('banner').getByRole('link', { name, exact: true }).click();
   for (const path of ['', ...PATHS, 'learn/the-rook', 'settings', 'about']) {
     const address = (lang: string) => `/chess_learn/${lang}/${path && `${path}/`}`;
     await page.goto(`./en/${path && `${path}/`}`);
-    await switchTo('Русский');
-    await expect(page).toHaveURL((url) => url.pathname === address('ru'));
-    await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
-    await switchTo('English');
-    await expect(page).toHaveURL((url) => url.pathname === address('en'));
+    for (const [lang, name] of [
+      ['ru', 'Русский'],
+      ['kk', 'Қазақша'],
+      ['en', 'English'],
+    ] as const) {
+      await switchLanguage(page, name);
+      await expect(page).toHaveURL((url) => url.pathname === address(lang));
+      await expect(page.locator('html')).toHaveAttribute('lang', lang);
+    }
   }
 
   // And what is on it: the move of a review.
   await reviewToTheMistake(page);
   await page.waitForTimeout(500); // The place is kept a moment after the last step.
-  await switchTo('Русский');
+  await switchLanguage(page, 'Русский');
   await expect(page.getByTestId('coach-label')).toHaveText('Зевок');
   await expect(page.getByTestId('fen')).toHaveText(AFTER_ERROR);
   expect(problems).toEqual([]);
@@ -287,16 +317,68 @@ test.describe('what the sections have in common', () => {
     for (const path of ['play', 'puzzles', 'analysis', 'learn/the-rook']) {
       await page.goto(`./ru/${path}/`);
       await expect(main(page).getByRole('heading', { level: 1 }).first()).toBeVisible();
-      const panel = page.locator('[data-testid="board-side"] > div').first();
-      if ((await panel.count()) === 0) continue; // The start of a game on a phone.
-      const scrolls = await panel.evaluate(
-        (box) =>
-          box.scrollWidth > box.clientWidth &&
-          ['auto', 'scroll'].includes(getComputedStyle(box).overflowX),
+      const panel = page.locator('[data-testid="board-side"] > div');
+      // There is none at the start of a game on a phone.
+      const scrolls = await panel.evaluateAll((boxes) =>
+        boxes.some(
+          (box) =>
+            box.scrollWidth > box.clientWidth &&
+            ['auto', 'scroll'].includes(getComputedStyle(box).overflowX),
+        ),
       );
       expect(scrolls, path).toBe(false);
     }
   });
+
+  for (const width of [360, 390]) {
+    test(`letters a tenth larger keep the names on the buttons in one line at ${width}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 740 });
+      await page.addInitScript(() => {
+        document.addEventListener('DOMContentLoaded', () => {
+          document.documentElement.style.fontSize = '110%';
+        });
+      });
+      /** The names in the panel that take a second line or do not fit. */
+      const broken = () =>
+        main(page).evaluate((root) =>
+          [...root.querySelectorAll('button, [role="tab"], label:has([type="radio"])')]
+            .filter((control) => control.checkVisibility() && control.textContent.trim() !== '')
+            .filter((control) => !control.closest('[data-testid="board"], [data-testid="bar"]'))
+            .filter((control) => {
+              const walker = document.createTreeWalker(control, NodeFilter.SHOW_TEXT);
+              const range = document.createRange();
+              while (walker.nextNode()) {
+                range.selectNodeContents(walker.currentNode);
+                const lines = new Set(
+                  [...range.getClientRects()].map(({ top }) => Math.round(top)),
+                );
+                if (lines.size > 1) return true;
+              }
+              // A move in a line of the engine reaches out for the finger.
+              return !control.closest('ol') && control.scrollWidth > control.clientWidth + 2;
+            })
+            .map((control) => control.textContent),
+        );
+      await page.goto('./ru/play/');
+      await expect(main(page).getByRole('heading', { level: 1 })).toBeVisible();
+      await expect(main(page).getByRole('button', { name: 'Начать' })).toBeVisible();
+      expect(await broken()).toEqual([]);
+      await main(page).getByRole('button', { name: 'Начать' }).click();
+      await expect(main(page).getByRole('button', { name: 'Взять ход назад' })).toBeVisible();
+      expect(await broken()).toEqual([]);
+      for (const [path, name] of [
+        ['analysis', 'Копировать PGN'],
+        ['settings', 'Сбросить всё'],
+        ['review', 'Показать партии'],
+      ]) {
+        await page.goto(`./ru/${path}/`);
+        await expect(main(page).getByRole('button', { name })).toBeVisible();
+        expect(await broken(), path).toEqual([]);
+      }
+    });
+  }
 
   test('letters twice as large fit on every page', async ({ page }) => {
     await page.addInitScript(() => {
@@ -315,10 +397,98 @@ test.describe('what the sections have in common', () => {
       const width = await page.evaluate(() => document.documentElement.clientWidth);
       expect(right).toBeLessThanOrEqual(width);
     }
-    // The coach's bubble holds what he says.
+    // Tai's bubble holds what Tai says.
     await page.goto('./ru/puzzles/');
     const status = page.getByTestId('status');
     await expect(status).toContainText('Сможете');
     expect(await status.evaluate((box) => box.scrollHeight <= box.clientHeight + 1)).toBe(true);
+  });
+});
+
+test.describe('who can play already', () => {
+  test('is past the rules with one press on the home page, and can take it back', async ({
+    page,
+    baseURL,
+  }) => {
+    const problems = watch(page, baseURL);
+    await page.goto('./en/');
+    await main(page).getByRole('link', { name: 'I can already play' }).click();
+    await expect(page).toHaveURL(/\/en\/learn\/two-rook-mate\/$/);
+    await boardReady(page);
+
+    // The home page goes on from there, from its first moment.
+    await page.goto('./en/', { waitUntil: 'commit' });
+    const first = main(page).getByRole('link').first();
+    await expect(first).toHaveText('Continue learning');
+    await expect(first).toHaveAttribute('href', /two-rook-mate/);
+    await expect(main(page).getByRole('link', { name: 'I can already play' })).toHaveCount(0);
+    await expect(main(page).getByRole('link', { name: 'Next lesson Two-rook mate' })).toBeVisible();
+
+    await page.goto('./en/learn/');
+    const goOn = main(page).getByRole('link', { name: 'Start', exact: true });
+    await expect(goOn).toHaveAttribute('href', /two-rook-mate/);
+    await expect(page.locator('[data-status="skipped"]')).toHaveCount(19);
+    await expect(main(page).getByText(/^Lessons done: 0 of \d+ · rules skipped$/)).toBeVisible();
+    // They stay open.
+    await expect(page.locator('a[href$="/learn/the-rook/"]')).toBeVisible();
+
+    await button(page, 'Bring the rules back').click();
+    await expect(page.locator('[data-status="skipped"]')).toHaveCount(0);
+    await expect(goOn).toHaveAttribute('href', /the-board/);
+    await page.goto('./en/');
+    await expect(main(page).getByRole('link', { name: 'I can already play' })).toBeVisible();
+    expect(problems).toEqual([]);
+  });
+
+  test('finds it on the home page also after a look into the first lesson', async ({ page }) => {
+    await page.goto('./ru/learn/the-board/');
+    await boardReady(page);
+    await button(page, 'Продолжить').click();
+    await expect(page.getByText(/^Шаг 2 из/)).toBeVisible();
+
+    // The page kept no note yet; the second time the note is there before anything is drawn.
+    const known = main(page).getByRole('link', { name: 'Я уже умею играть' });
+    await page.goto('./ru/');
+    await expect(main(page).getByRole('link', { name: /Начатый урок.*Доска/ })).toBeVisible();
+    await expect(known).toBeVisible();
+    await page.goto('./ru/', { waitUntil: 'commit' });
+    await expect(main(page).getByRole('link').first()).toHaveText('Продолжить обучение');
+    await expect(known).toBeVisible();
+    await known.click();
+    await expect(page).toHaveURL(/\/ru\/learn\/two-rook-mate\/$/);
+
+    await page.goto('./ru/');
+    await expect(main(page).getByRole('link').first()).toHaveAttribute('href', /two-rook-mate/);
+    await expect(main(page).getByRole('link', { name: /Следующий урок/ })).toBeVisible();
+    await expect(known).toHaveCount(0);
+    // What was done in the lesson is not hidden.
+    await page.goto('./ru/learn/');
+    await expect(page.locator('[data-lesson="the-board"]')).toHaveText('Начат: шаг 2');
+    await expect(page.locator('[data-status="skipped"]')).toHaveCount(18);
+  });
+
+  test('skips them on the course map; it is on the home page after Back too', async ({ page }) => {
+    await page.goto('./ru/');
+    await main(page).getByRole('link', { name: 'Все уроки' }).click();
+    const panel = page.locator('.progress');
+    const height = async () => (await panel.boundingBox())!.height;
+    await expect(button(page, 'Пропустить правила')).toBeVisible();
+    const before = await height();
+    await button(page, 'Пропустить правила').click();
+    await expect(button(page, 'Вернуть правила')).toBeVisible();
+    expect(await height()).toBe(before);
+    await page.goBack();
+    await expect(main(page).getByRole('link').first()).toHaveAttribute('href', /two-rook-mate/);
+  });
+
+  test('is not sent to the lessons from the other sections', async ({ page }) => {
+    for (const path of ['puzzles', 'play', 'review', 'analysis']) {
+      await page.goto(`./ru/${path}/`);
+      await expect(main(page).getByRole('heading', { level: 1 }).first()).toBeVisible();
+      await page.waitForLoadState('networkidle');
+      await expect(page).toHaveURL((url) => url.pathname === `/chess_learn/ru/${path}/`);
+      await expect(main(page).locator('a[href*="/ru/learn/"]')).toHaveCount(0);
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+    }
   });
 });

@@ -43,6 +43,34 @@
   min-width: 0;
 }
 
+/* A word and no box: the line stays as low as it is, and the finger finds 44px. */
+.skip {
+  position: relative;
+  flex: none;
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+  font-weight: 550;
+}
+
+.skip::after {
+  position: absolute;
+  inset: 50% calc(-1 * var(--space-2)) auto;
+  height: 44px;
+  content: '';
+  transform: translateY(-50%);
+}
+
+.skip:active {
+  color: var(--text);
+}
+
+@media (hover: hover) {
+  .skip:hover {
+    color: var(--text);
+    text-decoration: underline;
+  }
+}
+
 .body {
   flex: 1;
   padding-block: var(--space-3) var(--space-4);
@@ -183,15 +211,15 @@
   z-index: 5;
   bottom: 0;
   margin-inline: calc(-1 * var(--space-4));
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-3) var(--space-4) max(var(--space-3), env(safe-area-inset-bottom));
   border-top: 1px solid var(--border);
   background: var(--surface);
 }
 
 /*
- * Text goes on under the dock: a small tab with an arrow stands on its edge. On a phone held
- * sideways the dock begins right under the board, so the tab is no taller than the space
- * between the two (--space-4). It stands at the right, where few lines of a text end, so that
+ * Text goes on under the dock: a small tab with an arrow stands on its edge. Where the dock
+ * begins right under the board the tab is no taller than the space between the two
+ * (--space-4). It stands at the right, where few lines of a text end, so that
  * it hides next to nothing of the line behind it.
  */
 .more {
@@ -304,6 +332,25 @@
   padding-inline: var(--space-2);
 }
 
+/* Two short lines where the place is narrow. */
+.skipLesson {
+  padding-inline: var(--space-1);
+  font-size: var(--fs-sm);
+}
+
+/* On a wide screen the same link is in view above the player; a low window scrolls it away. */
+@media (min-width: 900px), (min-width: 560px) and (max-height: 480px) {
+  .skipLesson {
+    display: none;
+  }
+}
+
+@media (min-width: 560px) and (max-height: 480px) {
+  .skipLesson {
+    display: inline-flex;
+  }
+}
+
 /* "Check" that waits for other squares: it looks as if it were disabled. */
 .main[aria-disabled] {
   opacity: 0.5;
@@ -318,7 +365,7 @@
  * From 900px: a card as tall as the board. The text scrolls inside it when it has to; the
  * feedback and the buttons stay at its foot.
  */
-@media (min-width: 900px) {
+@media (min-width: 900px), (min-width: 560px) and (max-height: 480px) {
   .panel {
     height: 100%;
     min-height: 0;
@@ -350,5 +397,64 @@
   .dock {
     position: relative;
     margin-inline: 0;
+    padding-bottom: var(--space-3);
+  }
+}
+
+/* A small phone held sideways: the words on the buttons need the room of the lamp. */
+@media (min-width: 560px) and (max-width: 779px) and (max-height: 480px) {
+  .hint > button > [aria-hidden='true'] {
+    display: none;
+  }
+
+  .hint > button {
+    padding-inline: var(--space-1);
+  }
+}
+
+/*
+ * A phone held sideways: less space round everything. What is said to an answer never takes the
+ * whole card: a long text scrolls in its own place, and some of the step stays in view.
+ */
+@media (min-width: 560px) and (max-height: 480px) {
+  .header {
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .body {
+    padding: var(--space-2) var(--space-3) var(--space-3);
+  }
+
+  .title {
+    margin-bottom: var(--space-1);
+    font-size: var(--fs-lg);
+  }
+
+  .text {
+    font-size: var(--fs-md);
+    line-height: 1.4;
+  }
+
+  .options {
+    margin-top: var(--space-2);
+  }
+
+  .option {
+    min-height: 44px;
+    padding-block: var(--space-1);
+  }
+
+  .dock {
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .feedback {
+    gap: var(--space-2);
+    max-height: 40vh;
+    margin-bottom: var(--space-2);
+    padding: var(--space-2);
+    overflow-y: auto;
+    font-size: var(--fs-sm);
+    line-height: 1.4;
   }
 }

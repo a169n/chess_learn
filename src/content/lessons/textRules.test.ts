@@ -10,6 +10,7 @@ const IN_WORDS: TextRules = { ...RICH, notation: false };
 
 const en = (text: string, rules = RICH) => textProblems(text, 'en', rules);
 const ru = (text: string, rules = RICH) => textProblems(text, 'ru', rules);
+const kk = (text: string, rules = RICH) => textProblems(text, 'kk', rules);
 
 describe('texts that follow the writing guide', () => {
   test.each([
@@ -161,7 +162,7 @@ describe('the language of a text', () => {
     expect(ru('Two')).toEqual([expect.stringMatching(/no Russian letters/)]);
   });
 
-  test('a text of numbers and squares is the same in both languages', () => {
+  test('a text of numbers and squares is the same in every language', () => {
     for (const text of ['14', 'e4', 'a1, h8', 'a1 — h8', '0-0', '1', 'd5 + e5']) {
       expect(ru(text), text).toEqual([]);
       expect(en(text), text).toEqual([]);
@@ -541,5 +542,49 @@ describe('Latin and Russian letters that look alike', () => {
 
   test('Russian notation, where a Russian piece letter meets a Latin square, is fine', () => {
     expect(ru('Сыграйте Фh5, Крg1, К:e5, Лad1 и e8Ф. Пешка h и h-пешка.')).toEqual([]);
+  });
+});
+
+describe('Kazakh', () => {
+  test.each([
+    'Турамен d8 шаршысына жүріңіз.',
+    'Мат — ойынның мақсаты. **Шанышқы** — қос соққының бір түрі.',
+    '«Сіз ақ таспен ойнайсыз», — дейді бапкер. Сіздің ақ атыңыз қорғаусыз.',
+    'Уәзір (ферзь) — ең күшті тас. Эндшпиль, цугцванг, объект.',
+    'Фd3 жүрісінен кейін қарсылас Л:e5 жүрісін жасайды.',
+    'Басыңызды қатырмаңыз',
+    '14',
+    'e4',
+  ])('a good text passes: %s', (text) => {
+    expect(kk(text)).toEqual([]);
+  });
+
+  test('the Russian rules for «ё», «ты» and the chess words are not for it', () => {
+    // «её» without its dots, a verb in -ешь and «съел» are slips in Russian alone.
+    expect(ru('ее')).not.toEqual([]);
+    expect(kk('Менің ее деген сөзім')).toEqual([]);
+  });
+
+  test.each([
+    ['The rook', /has no Kazakh letters/],
+    ['Он ходит по диагонали и бьёт так же', /looks like Russian/],
+    ['Уазирмен жүріңіз', /«уәзірмен»/],
+    ['Тура е4 шаршысында', /square with a Russian letter/], // A Russian «е».
+    ['Турa қайда?', /two alphabets/], // A Latin "a".
+    ['Бұл "шах" деп аталады', /quotation marks/],
+    ['Сен дұрыс таптың', /«Сен» to the reader/],
+    ['Енді Сіз жүресіз', /«Сіз» with a capital letter/],
+    ['Ферзьмен жүріңіз', /«уәзір»/],
+    ['Батырманы табыңыз', /speaks of the screen/],
+    ['Тақтаны басыңыз', /speaks of the screen/],
+    ['Мат - ойынның мақсаты', /long dash/],
+  ])('a slip is reported: %s', (text, problem) => {
+    expect(kk(text)).toEqual([expect.stringMatching(problem)]);
+  });
+
+  test('moves are told in words until notation has been taught', () => {
+    expect(kk('Кf3 жүрісін жасаңыз', IN_WORDS)).toEqual([
+      expect.stringMatching(/in notation \(Кf3\).*шаршысына/),
+    ]);
   });
 });

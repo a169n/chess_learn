@@ -17,6 +17,7 @@ import {
 } from '@/board';
 import type { BoardMove } from '@/board';
 import { GameTree, applyMove, materialBalance, turnOf } from '@/chess';
+import type { Color } from '@/chess';
 import type { EnginePool } from '@/engine';
 import { useI18n } from '@/i18n/react';
 import { handOver } from '@/lib/handOver';
@@ -30,8 +31,8 @@ import { Graph } from './Graph';
 import styles from './Report.module.css';
 import type { OpenGame } from './ReviewPage';
 import { Summary } from './Summary';
-import { sideOfReview } from './games';
-import type { ReviewSide } from './games';
+import { sideOfReview } from './side';
+import type { ReviewSide } from './side';
 import { savePlace, savedPlace } from './place';
 import { usePlayers } from './usePlayers';
 import { betterLine, boardView, hasAnswer } from './view';
@@ -66,7 +67,7 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
     [firstTree],
   );
   const [firstPlace] = useState(() => savedPlace(stored.id, review.moves.length));
-  const tree = useGameTree(firstTree, ids[firstPlace]);
+  const tree = useGameTree(firstTree, ids[firstPlace.ply]);
   const labels = useMemo(
     () => new Map(review.moves.map((move, i) => [ids[i + 1], move.label])),
     [review, ids],
@@ -74,16 +75,18 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
   /** How many moves have been played at the position the game stands on. */
   const at = ids.indexOf(tree.currentId);
   const move = review.moves[at - 1];
-  // Not at every step: whoever holds an arrow key down takes dozens in a second.
-  useEffect(() => {
-    const timer = window.setTimeout(() => savePlace(stored.id, at), PLACE_DELAY);
-    return () => window.clearTimeout(timer);
-  }, [stored.id, at]);
 
   const [mode, setMode] = useState<Mode>(GAME);
   const [side, setSide] = useState<ReviewSide>(() => sideOfReview(stored));
-  const [flipped, setFlipped] = useState(side === 'b');
+  // Seen from the side that is reviewed, until the learner turns the board.
+  const [bottom, setBottom] = useState<Color>(firstPlace.bottom ?? (side === 'b' ? 'b' : 'w'));
+  const flipped = bottom === 'b';
   const orientation = flipped ? 'black' : 'white';
+  // Not at every step: whoever holds an arrow key down takes dozens in a second.
+  useEffect(() => {
+    const timer = window.setTimeout(() => savePlace(stored.id, { ply: at, bottom }), PLACE_DELAY);
+    return () => window.clearTimeout(timer);
+  }, [stored.id, at, bottom]);
   // Until the learner chooses, the figures come first and the moves once the game is under way.
   const [chosenTab, setChosenTab] = useState<'summary' | 'moves' | null>(null);
   const tab = chosenTab ?? (at === 0 ? 'summary' : 'moves');
@@ -197,14 +200,20 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
 
   // --- The rest ---
 
+  /** Turns the board. It is remembered at once: the next click may lead to the other language. */
+  function seeFrom(color: Color) {
+    setBottom(color);
+    savePlace(stored.id, { ply: at, bottom: color });
+  }
+
   function chooseSide(next: ReviewSide) {
     setSide(next);
-    setFlipped(next === 'b');
+    seeFrom(next === 'b' ? 'b' : 'w');
     void db.games.put({ ...stored, meta: { ...stored.meta, reviewSide: next } });
   }
 
   function openInAnalysis() {
-    savePlace(stored.id, at);
+    savePlace(stored.id, { ply: at, bottom });
     // Without storage the game cannot be handed over, but the position can.
     const position = new URLSearchParams({ fen: view.fen, side: orientation });
     const isHanded = handOver({ pgn: stored.pgn, at, orientation });
@@ -258,7 +267,7 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
                 onPrev={() => (inLine ? lineAt(inLine.at - 1) : goTo(at - 1))}
                 onNext={() => (inLine ? lineAt(inLine.at + 1) : goTo(at + 1))}
                 onLast={() => (inLine ? lineAt(inLine.line.length) : goTo(review.moves.length))}
-                onFlip={() => setFlipped(!flipped)}
+                onFlip={() => seeFrom(flipped ? 'w' : 'b')}
                 canPrev={inLine ? inLine.at > 0 : at > 0}
                 canNext={inLine ? inLine.at < inLine.line.length : at < review.moves.length}
               />

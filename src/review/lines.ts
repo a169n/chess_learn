@@ -53,14 +53,18 @@ export function untilQuiet(line: MoveResult[], plies: number): MoveResult[] {
 
 /**
  * The material `color` has lost in these moves, less what it has taken and what its own
- * promotions brought, in pawns. A promotion by the opponent is no loss of material here.
+ * promotions brought, in pawns. A promotion by the opponent is no loss of material here, and
+ * so a piece that a pawn of the opponent's has just become counts as that pawn when it is taken.
  */
 export function givenUp(moves: MoveResult[], color: Color): number {
   let lost = 0;
+  const made = new Set<Square>();
   for (const move of moves) {
-    const taken = move.captured ? PIECE_VALUE[move.captured] : 0;
+    const wasPawn = made.delete(move.to) && move.color === color;
+    const taken = move.captured ? PIECE_VALUE[wasPawn ? 'p' : move.captured] : 0;
     if (move.color !== color) {
       lost += taken;
+      if (made.delete(move.from) || move.promotion) made.add(move.to);
     } else {
       lost -= taken;
       if (move.promotion) lost -= PIECE_VALUE[move.promotion] - PIECE_VALUE.p;

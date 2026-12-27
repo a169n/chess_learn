@@ -13,16 +13,20 @@ import type { en } from '../en';
 import { about } from './about';
 import { analysis } from './analysis';
 import { board } from './board';
+import { brand } from './brand';
 import { common } from './common';
 import { explain } from './explain';
+import { games } from './games';
 import { home } from './home';
 import { learn } from './learn';
 import { play } from './play';
 import { puzzles } from './puzzles';
 import { review } from './review';
 import { settings } from './settings';
+import { skip } from './skip';
 
 export const ru: typeof en = {
+  brand,
   common,
   home,
   board,
@@ -34,4 +38,6 @@ export const ru: typeof en = {
   learn,
   about,
   explain,
+  games,
+  skip,
 };

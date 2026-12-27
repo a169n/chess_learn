@@ -131,30 +131,57 @@ function moveOf(word: string): string | null | false {
  * section begins or, for games without tags, after its result.
  */
 export function splitPgn(text: string): string[] {
+  if (typeof text !== 'string') return [];
+  return [...cutGames(text)].filter((game) => game !== null);
+}
+
+/** How long `splitPgnInSteps` works before it lets the page answer, in milliseconds. */
+const STEP = 12;
+
+/**
+ * The same for a text that may be long: a file of thousands of games takes a phone seconds,
+ * and in between the page goes on answering. Rejects with an `AbortError` after `signal` was
+ * aborted.
+ */
+export async function splitPgnInSteps(text: string, signal?: AbortSignal): Promise<string[]> {
   const games: string[] = [];
-  if (typeof text !== 'string') return games;
+  let pause = performance.now() + STEP;
+  for (const game of cutGames(text)) {
+    if (game !== null) games.push(game);
+    if (performance.now() < pause) continue;
+    await new Promise((resolve) => setTimeout(resolve));
+    if (signal?.aborted) throw new DOMException('The reading was stopped', 'AbortError');
+    pause = performance.now() + STEP;
+  }
+  return games;
+}
+
+/** The games of a text one by one, with a `null` now and then while one is being read. */
+function* cutGames(text: string): Generator<string | null> {
   let start = 0;
   let hasMoves = false;
   let hasResult = false;
+  let read = 0;
   const cut = (at: number) => {
     const game = text.slice(start, at).trim();
-    if (game) games.push(game);
     start = at;
     hasMoves = false;
     hasResult = false;
+    return game || null;
   };
   for (const token of tokens(text)) {
+    read += 1;
+    if (read % 256 === 0) yield null;
     if (token.kind === 'comment') continue;
     if (token.kind === 'tag') {
-      if (hasMoves || hasResult) cut(token.at);
+      if (hasMoves || hasResult) yield cut(token.at);
     } else {
-      if (hasResult) cut(token.at);
+      if (hasResult) yield cut(token.at);
       if (token.kind === 'word' && resultOf(token.text)) hasResult = true;
       else hasMoves = true;
     }
   }
-  cut(text.length);
-  return games;
+  yield cut(text.length);
 }
 
 /** A game with everything the game tree keeps. `parseGame` gives the public part of it. */

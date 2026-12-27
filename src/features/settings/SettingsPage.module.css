@@ -84,6 +84,13 @@
   border-radius: var(--radius-sm);
 }
 
+@media (max-width: 389px) {
+  .swatch {
+    width: 24px;
+    height: 24px;
+  }
+}
+
 .wood {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -105,13 +112,24 @@
   height: 28px;
 }
 
+@media (max-width: 479px) {
+  .pieces {
+    padding-inline: 2px;
+  }
+
+  .piece {
+    width: 24px;
+    height: 24px;
+  }
+}
+
 /* ---------- Languages ---------- */
 
 .languages {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
   gap: var(--space-2);
-  max-width: 360px;
+  max-width: 480px;
   padding: 0;
   list-style: none;
 }

@@ -201,6 +201,32 @@ describe('Load', () => {
   });
 });
 
+describe('Load: a file', () => {
+  const upload = (text: string) =>
+    userEvent.upload(
+      screen.getByLabelText('Open a file', { selector: 'input' }),
+      new File([text], 'games.pgn'),
+    );
+
+  test('with one game puts it on the board', async () => {
+    open();
+    fireEvent.click(button('Load'));
+    await upload('[White "Anna"]\n\n1. d4 d5 *');
+    await waitFor(() => expect(written()).toBe('1. d4 d5'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  test('with several lists them; one that cannot be read is told', async () => {
+    open();
+    fireEvent.click(button('Load'));
+    await upload('[White "Anna"]\n\n1. d4 d5 *\n\n[White "Vera"]\n\n1. e4 e4 *');
+    fireEvent.click(await screen.findByRole('button', { name: /^Open on the board: Vera/ }));
+    expect(screen.getByRole('alert')).toHaveTextContent('This looks like a PGN');
+    fireEvent.click(screen.getByRole('button', { name: /^Open on the board: Anna/ }));
+    expect(written()).toBe('1. d4 d5');
+  });
+});
+
 describe('opening the page', () => {
   test('a position in the address that is not legal is told, and the start is shown', () => {
     open('?fen=8/8/8/8/8/8/8/8+w+-+-+0+1');
@@ -219,6 +245,25 @@ describe('opening the page', () => {
     fireEvent.click(button('Restore'));
     expect(fen()).toBe(AFTER_E4);
     second.unmount();
+  });
+
+  test('another day begins with the last analysis, not with a position that was only opened', () => {
+    const first = open();
+    move('e2', 'e4');
+    first.unmount();
+    sessionStorage.clear(); // The tab is closed.
+    const second = open(`?fen=${encodeURIComponent(KINGS)}`);
+    expect(fen()).toBe(KINGS);
+    second.unmount();
+    sessionStorage.clear();
+    const third = open();
+    expect(fen()).toBe(AFTER_E4);
+    // A board that was emptied by hand stays empty.
+    fireEvent.click(button('Reset'));
+    third.unmount();
+    sessionStorage.clear();
+    open();
+    expect(fen()).toBe(START);
   });
 
   test('a page the Back button brings back as it was is the one a reload finds', () => {

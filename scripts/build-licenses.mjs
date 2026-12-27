@@ -97,7 +97,7 @@ export function licensesText(root = ROOT) {
   const packages = shippedPackages(lock);
   const parts = [
     [
-      'Open-source libraries in Chess Learn',
+      'Open-source libraries in Tai Chess',
       '',
       'The scripts of this site contain code from the libraries below. Each is used under its',
       'own licence, which is given in full. This file is written by scripts/build-licenses.mjs.',

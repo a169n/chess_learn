@@ -1,4 +1,5 @@
 import type { Color, PieceSymbol, Square } from '@/chess';
+import type { Deed } from '@/review/types';
 import { plural } from '../plural';
 
 const SIDE: Record<Color, string> = { w: 'White', b: 'Black' };
@@ -14,6 +15,71 @@ const PIECE: Record<PieceSymbol, string> = {
 
 /** There are many pawns, and seldom more than one piece that can be meant. */
 const thePiece = (piece: PieceSymbol) => `${piece === 'p' ? 'a' : 'the'} ${PIECE[piece]}`;
+
+/** What was won or lost: a piece, or no piece's worth exactly. */
+const theGain = (piece: PieceSymbol | null) => (piece ? thePiece(piece) : 'material');
+
+/** A pawn that is taken may be won back one day; a piece that is taken is won. */
+const winsIt = (piece: PieceSymbol) => (piece === 'p' ? 'takes it' : 'wins it');
+
+const the = ({ piece, square }: { piece: PieceSymbol; square: Square }) =>
+  `the ${PIECE[piece]} on ${square}`;
+
+/** What the better move does, to go on with after «it»: `develops a piece`. */
+function deed(done: Deed): string {
+  switch (done.kind) {
+    case 'castles':
+      return 'castles';
+    case 'other-taker':
+      return 'takes in another way';
+    case 'other-promotion':
+      return `makes ${done.piece === 'q' ? 'a queen' : `a ${PIECE[done.piece]}`} of the pawn`;
+    case 'saves':
+      return done.how === 'moves'
+        ? `takes the ${PIECE[done.piece]} out of danger`
+        : `${done.how === 'defends' ? 'defends' : 'saves'} ${the(done)}`;
+    case 'takes':
+      return `takes ${the(done)}`;
+    case 'takes-back':
+      return `takes back on ${done.square}`;
+    case 'trades':
+      return done.own === done.piece
+        ? `trades ${PIECE[done.own]}s`
+        : `trades the ${PIECE[done.own]} for the ${PIECE[done.piece]}`;
+    case 'attacks':
+      return `attacks ${done.targets.map(the).join(' and ')}${done.targets.length > 1 ? ' at once' : ''}`;
+    case 'pins':
+      return `pins ${the(done)} to the king`;
+    case 'answers-check':
+      return done.how === 'king' ? 'moves the king out of check' : 'covers the king from the check';
+    case 'develops':
+      return 'develops a piece';
+    case 'centre':
+      return 'puts a pawn in the centre';
+    case 'controls':
+      return `takes control of ${done.square} with a pawn`;
+    case 'opens-way':
+      return `opens the way for ${the(done)}`;
+    case 'pushes-passed':
+      return 'pushes a passed pawn';
+    case 'stops-pawn':
+      return `stops the passed pawn on ${done.square}`;
+    case 'nears-pawn':
+      return `brings the king closer to the passed pawn on ${done.square}`;
+    case 'king-to-centre':
+      return 'brings the king closer to the centre';
+    case 'rook-to-file':
+      return done.isOpen
+        ? 'puts the rook on an open file'
+        : 'puts the rook on a file free of its own pawns';
+    case 'checks':
+      return 'gives check';
+    case 'frees':
+      return `gives the ${PIECE[done.piece]} more squares: ${done.to} instead of ${done.from}`;
+    case 'prevents':
+      return `does not allow ${done.san}`;
+  }
+}
 
 const percent = (value: number) => `${Math.round(value)}%`;
 
@@ -81,13 +147,77 @@ export const explain = {
     `${SIDE[color]} had ${mateWith(n, san)}.`,
   /** `played` is the move that is explained, `reply` the one that takes the piece. */
   hangsPiece: (played: string, piece: PieceSymbol, square: Square, reply: string) =>
-    `After ${played} the ${PIECE[piece]} on ${square} is undefended, and ${reply} wins it.`,
-  /** `color` made the move and loses the piece. */
-  losesMaterial: (color: Color, played: string, piece: PieceSymbol, reply: string) =>
-    `After ${played} ${SIDE[OTHER[color]]} replies ${reply}: ${SIDE[color]} loses ${thePiece(piece)} and does not get enough for it.`,
+    `After ${played} the ${PIECE[piece]} on ${square} is undefended, and ${reply} ${winsIt(piece)}.`,
+  /** The piece that moved was the defender of the piece on `square`. */
+  leavesPiece: (played: string, piece: PieceSymbol, square: Square, reply: string) =>
+    `After ${played} nothing defends the ${PIECE[piece]} on ${square} any more, and ${reply} ${winsIt(piece)}.`,
+  /** The piece on `square` could be taken with gain already before the move. */
+  notSaved: (played: string, piece: PieceSymbol, square: Square, reply: string) =>
+    `The ${PIECE[piece]} on ${square} was under attack, and ${played} does not save it: ${reply}.`,
+  /** The same where the opponent plays another move first: the two moves are `line`. */
+  notSavedNext: (played: string, piece: PieceSymbol, square: Square, [reply, then]: string[]) =>
+    `The ${PIECE[piece]} on ${square} was under attack, and ${played} does not save it: ${reply}, and then ${then}.`,
+  /** `color` made the move and loses the piece, or material where it is null. */
+  losesMaterial: (color: Color, played: string, piece: PieceSymbol | null, reply: string) =>
+    `After ${played} ${SIDE[OTHER[color]]} replies ${reply}: ${SIDE[color]} loses ${theGain(piece)}${piece === null || piece === 'p' ? '' : ' and does not get enough for it'}.`,
   /** `color` replies `reply` and takes the piece with its next move. */
   losesNext: (color: Color, played: string, reply: string, piece: PieceSymbol, then: string) =>
     `After ${played} ${SIDE[color]} replies ${reply} and then takes the ${PIECE[piece]}: ${then}.`,
+  /** The same where `reply` attacks two pieces at once. */
+  losesToFork: (color: Color, played: string, reply: string, piece: PieceSymbol, then: string) =>
+    `After ${played} ${SIDE[color]} replies ${reply}, a fork, and then takes the ${PIECE[piece]}: ${then}.`,
+  /**
+   * `color` wins the piece, or material where it is null, with its move number `n`. `line` is
+   * all the moves to there, or only the first where they are too many to read.
+   */
+  losesLater: (
+    color: Color,
+    played: string,
+    piece: PieceSymbol | null,
+    n: number,
+    line: string[],
+  ) => {
+    const wins = `After ${played} ${SIDE[color]} wins ${theGain(piece)}`;
+    if (n === 1) return `${wins}: ${line[0]}.`;
+    return `${wins} in ${n} moves${line.length > 1 ? ': ' : ', starting with '}${line.join(' ')}.`;
+  },
+  /** The pawn on `square` becomes a queen, or a piece has to be given for it. */
+  letsThrough: (played: string, square: Square) =>
+    `After ${played} the pawn on ${square} can no longer be stopped without a loss.`,
+
+  // What was wrong with a move that loses nothing at once.
+  /**
+   * `color` is the side that replies, in this sentence and the next ones. The piece attacked
+   * stands on `square`; null: it is the one that has just moved.
+   */
+  losesTime: (
+    color: Color,
+    played: string,
+    reply: string,
+    piece: PieceSymbol,
+    square: Square | null,
+  ) =>
+    `After ${played} ${SIDE[color]} gains time with ${reply}, which attacks ${square === null ? `the ${PIECE[piece]}` : the({ piece, square })}.`,
+  earlyQueen: (color: Color, reply: string) =>
+    `The queen came out early: ${SIDE[color]} gains time with ${reply}, which attacks it.`,
+  opensKing: (color: Color, played: string, reply: string) =>
+    `The move ${played} opens a line to ${SIDE[OTHER[color]]}’s own king: ${SIDE[color]} replies ${reply}.`,
+  /** `color` has moved its king. */
+  noCastling: (color: Color, played: string) =>
+    `After ${played} ${SIDE[color]} can no longer castle.`,
+  checkedOut: (color: Color, played: string, reply: string) =>
+    `After ${played} ${SIDE[color]} replies ${reply}: the king moves out of check and can no longer castle.`,
+  getsPinned: (color: Color, played: string, reply: string, piece: PieceSymbol, square: Square) =>
+    `After ${played} ${SIDE[color]} replies ${reply}, and the ${PIECE[piece]} on ${square} is pinned to the king.`,
+  samePiece: (piece: PieceSymbol) =>
+    `The ${PIECE[piece]} moves again before all the knights and bishops are out.`,
+  tooEarly: (piece: PieceSymbol) =>
+    `It is early to move the ${PIECE[piece]}: most knights and bishops are still at home.`,
+  edgePawn: 'A pawn move on the edge neither develops a piece nor takes a place in the centre.',
+  edgeKnight: (square: Square, squares: number) =>
+    `On the edge a knight controls few squares: only ${squares} from ${square}.`,
+
+  // What was missed.
   /** `color` could have won the piece in two moves. */
   missedWin: (color: Color, piece: PieceSymbol, san: string, then: string) =>
     `${SIDE[color]} could have won the ${PIECE[piece]}: ${san}, and then ${then}.`,
@@ -95,13 +225,32 @@ export const explain = {
   couldWin: (color: Color, piece: PieceSymbol) =>
     `${SIDE[color]} could have won the ${PIECE[piece]}.`,
   missedCapture: (color: Color, piece: PieceSymbol, san: string | null) =>
-    `${SIDE[color]} missed a chance to take ${thePiece(piece)}${san === null ? '.' : `: ${san} was winning material.`}`,
-  /** Said in place of the better move where the learner may look for it. */
+    `${SIDE[color]} missed a chance to take ${thePiece(piece)}${san === null ? '.' : piece === 'p' ? `: ${san}.` : `: ${san} was winning material.`}`,
+  /** `color` could have won it with its move number `n`; null: no move is named. */
+  missedLater: (color: Color, piece: PieceSymbol | null, n: number, san: string | null) => {
+    const won = `${SIDE[color]} could have won ${theGain(piece)}`;
+    if (n === 1) return san === null ? `${won}.` : `${won}: ${san}.`;
+    return `${won} in ${n} moves${san === null ? '.' : `, starting with ${san}.`}`;
+  },
+  missedPromotion: (square: Square, san: string | null) =>
+    `The pawn on ${square} could have become a queen${san === null ? '.' : `: the first move was ${san}.`}`,
+
+  // The better move. Where the learner may look for it, it is not named (`san` is null).
   wasBetter: 'There was a better move: try to find it.',
   betterMove: (san: string) => `The better move was ${san}.`,
-  /** The played move took on the same square, with another piece. */
-  betterToTakeWith: (piece: PieceSymbol, san: string) =>
-    `It was better to take with the ${PIECE[piece]}: ${san}.`,
+  /** What it does and the played move does not: one or two deeds. */
+  betterDoes: (san: string | null, deeds: Deed[]) =>
+    `${san === null ? 'There was a better move' : `The better move was ${san}`}: it ${deeds.map(deed).join(' and ')}.`,
+  betterToCastle: (san: string | null) =>
+    `It was better to castle${san === null ? '' : `: ${san}`}.`,
+  /**
+   * The played move took on the same square, with another piece, perhaps of the same kind.
+   * The hint names no piece: it may be a pawn, which is not called one.
+   */
+  betterToTakeWith: (piece: PieceSymbol, isOtherKind: boolean, san: string | null) =>
+    san === null
+      ? 'It was better to take in another way.'
+      : `It was better to take with ${isOtherKind ? 'the' : 'the other'} ${PIECE[piece]}: ${san}.`,
   chances,
 
   // What came of a move tried in place of one from the game ("Try again").

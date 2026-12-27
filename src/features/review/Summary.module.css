@@ -62,10 +62,24 @@
   line-height: 1.2;
 }
 
-.result {
+/* Between the two: the result beside their names, and what the figures are. */
+.between {
+  display: grid;
+  align-self: stretch;
+  align-content: end;
+  gap: 2px;
   min-width: 2.25rem;
-  font-weight: 650;
+  padding-block: var(--space-2);
   text-align: center;
+}
+
+.between > .caption {
+  line-height: 1.8rem;
+}
+
+.result {
+  font-weight: 650;
+  line-height: 1.3125rem;
 }
 
 .opening {
@@ -141,4 +155,26 @@
 
 .facts dt {
   color: var(--text-dim);
+}
+
+/* Beside the board: the figures stand closer, so that all four kinds of errors are in view on
+   the screen of a laptop. */
+@media (min-width: 900px), (min-width: 560px) and (max-height: 480px) {
+  .summary {
+    gap: var(--space-2);
+    padding-block: var(--space-1);
+  }
+
+  .player,
+  .between {
+    padding-block: var(--space-1);
+  }
+
+  .counts {
+    line-height: 1.25rem;
+  }
+
+  .counts th {
+    padding-block: 2px;
+  }
 }

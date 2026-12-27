@@ -2,13 +2,15 @@
 // The bar at the top of every page: logo and site name, the five sections with the
 // current one marked, the language switch and the settings link.
 // From 900px it is one row, 56px high. Below that the sections move to a second row,
-// which scrolls sideways if a phone is too narrow for all five.
+// which scrolls sideways if a phone is too narrow for all five. A phone held sideways has one
+// low row again, without what there is no room for.
 import { Settings } from 'lucide-react';
 import { getDict } from '@/i18n';
 import type { Lang } from '@/i18n/config';
 import { localePath } from '@/lib/paths';
 import LangSwitch from './LangSwitch.astro';
 import Logo from './Logo.astro';
+import SiteName from './SiteName.astro';
 import { SECTIONS, sectionOf } from './nav';
 
 interface Props {
@@ -32,8 +34,8 @@ function current(target: string): 'page' | 'true' | undefined {
 
 <header class="header">
   <a class="brand" href={localePath(lang)}>
-    <Logo size={28} />
-    <span class="name">{t.siteName}</span>
+    <Logo size={40} />
+    <SiteName lang={lang} />
   </a>
 
   <nav class="sections" aria-label={t.header.sections}>
@@ -61,7 +63,8 @@ function current(target: string): 'page' | 'true' | undefined {
     align-items: stretch;
     column-gap: var(--space-4);
     height: var(--header-height);
-    padding-inline: var(--space-5);
+    padding-inline: max(var(--space-5), env(safe-area-inset-left))
+      max(var(--space-5), env(safe-area-inset-right));
     border-bottom: 1px solid var(--border);
     background: var(--surface);
   }
@@ -73,24 +76,17 @@ function current(target: string): 'page' | 'true' | undefined {
     display: flex;
     align-items: center;
     justify-self: start;
-    gap: var(--space-2);
+    /* The mark has a little air of its own at the sides. */
+    gap: 6px;
+    margin-left: -4px;
     max-width: 100%;
     color: var(--text);
     text-decoration: none;
   }
 
-  .brand :global(svg) {
-    flex: none;
-  }
-
-  /* With very large text the name gives up its room to the language and the settings. */
-  .name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    font-size: var(--fs-lg);
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    white-space: nowrap;
+  .brand :global(.logo) {
+    width: var(--mark, 40px);
+    height: var(--mark, 40px);
   }
 
   /* ---------- Sections ---------- */
@@ -216,7 +212,28 @@ function current(target: string): 'page' | 'true' | undefined {
 
   /* ---------- Phones and narrow windows ---------- */
 
-  @media (max-width: 899px) {
+  /* The gear alone; its name stays for screen readers. */
+  @media (max-width: 899px), (max-height: 480px) {
+    .settings {
+      padding: 0;
+    }
+
+    .settings-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .tools {
+      margin-right: calc(-1 * var(--space-2));
+    }
+  }
+
+  @media (max-width: 559px), (max-width: 899px) and (min-height: 481px) {
     .header {
       grid-template-areas:
         'brand tools'
@@ -224,7 +241,8 @@ function current(target: string): 'page' | 'true' | undefined {
       grid-template-columns: minmax(0, 1fr) auto;
       grid-template-rows: var(--header-height) auto;
       height: auto;
-      padding-inline: var(--space-4);
+      padding-inline: max(var(--space-4), env(safe-area-inset-left))
+        max(var(--space-4), env(safe-area-inset-right));
     }
 
     /* The row of sections reaches both edges of the screen and scrolls sideways if it must. */
@@ -254,24 +272,57 @@ function current(target: string): 'page' | 'true' | undefined {
       right: var(--space-2);
       left: var(--space-2);
     }
+  }
 
-    /* The gear alone; its name stays for screen readers. */
-    .settings {
-      padding: 0;
+  /* ---------- Phones held sideways ---------- */
+
+  @media (min-width: 560px) and (max-height: 480px) {
+    .header {
+      --header-height: 44px;
+      --mark: 34px;
+
+      column-gap: var(--space-2);
+      padding-inline: max(var(--space-3), env(safe-area-inset-left))
+        max(var(--space-3), env(safe-area-inset-right));
     }
 
-    .settings-label {
+    /* Clear of the notch to the pixel. */
+    .brand {
+      margin-left: 0;
+    }
+
+    .sections {
+      justify-content: space-evenly;
+    }
+  }
+
+  /* The five words stand closer. In Kazakh, which has the longest, they and the name of the site
+     fit from 590 px. */
+  @media (min-width: 560px) and (max-width: 779px) and (max-height: 480px) {
+    .section {
+      padding-inline: var(--space-2);
+    }
+
+    .section[aria-current]::after {
+      right: var(--space-2);
+      left: var(--space-2);
+    }
+  }
+
+  /* On the smallest phones the name stays for screen readers, and the mark for everybody. */
+  @media (min-width: 560px) and (max-width: 599px) and (max-height: 480px) {
+    .brand :global(.site-name) {
       position: absolute;
       width: 1px;
       height: 1px;
       margin: -1px;
       overflow: hidden;
       clip-path: inset(50%);
-      white-space: nowrap;
     }
 
-    .tools {
-      margin-right: calc(-1 * var(--space-2));
+    .brand {
+      justify-content: center;
+      min-width: 44px;
     }
   }
 </style>

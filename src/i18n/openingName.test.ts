@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
+import { kazakhLetterProblem } from './kazakhLetters';
 import { openingName } from './openingName';
 import type { OpeningsData } from '@/chess';
 
@@ -61,5 +62,32 @@ describe('openingName in Russian', () => {
   test('every opening of the book has a Russian name', () => {
     expect(names.length).toBeGreaterThan(3000);
     expect(names.filter((name) => /[a-z]/i.test(openingName(name, 'ru')))).toEqual([]);
+  });
+});
+
+describe('openingName in Kazakh', () => {
+  test.each([
+    ['Sicilian Defense: Najdorf Variation', 'Сицилия қорғанысы, Найдорф нұсқасы'],
+    ['Ruy Lopez: Morphy Defense, Closed', 'Испан партиясы, Морфи қорғанысы, жабық нұсқа'],
+    // Common words begin with a small letter behind the first word, a surname never.
+    ["Queen's Gambit Declined", 'Қабылданбаған уәзір гамбиті'],
+    ['Danish Gambit Accepted', 'Қабылданған солтүстік гамбиті'],
+    ['Englund Gambit Declined', 'Қабылданбаған Энглунд гамбиті'],
+    ['Benko Gambit Accepted', 'Қабылданған Волга гамбиті'],
+    [
+      'Caro-Kann Defense: Advance Variation',
+      'Каро\u00A0— Канн қорғанысы, сарбаз алға жүретін нұсқа',
+    ],
+  ])('%s is %s', (name, written) => {
+    expect(openingName(name, 'kk')).toBe(written);
+  });
+
+  test('every opening of the book has a Kazakh name, and none is half of each', () => {
+    expect(names.filter((name) => /[a-z]/i.test(openingName(name, 'kk')))).toEqual([]);
+  });
+
+  test('the names are typed with Kazakh letters', () => {
+    const problems = names.map((name) => kazakhLetterProblem(openingName(name, 'kk')));
+    expect(problems.filter(Boolean)).toEqual([]);
   });
 });

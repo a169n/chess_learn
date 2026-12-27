@@ -2,6 +2,10 @@
 import react from '@astrojs/react';
 import sitemap from '@astrojs/sitemap';
 import { defineConfig } from 'astro/config';
+import { DEFAULT_LANG, OFFERED_LOCALES } from './src/i18n/config.ts';
+
+/** The pages for visitors: those of a language, without the ones for developers. */
+const PAGES = new RegExp(`/(${OFFERED_LOCALES.join('|')})/(?!dev/)`);
 
 // SITE_URL and BASE_PATH keep the build portable to another host or path.
 // On GitHub Pages the site is served from /chess_learn/, so build with BASE_PATH=/chess_learn/.
@@ -12,11 +16,14 @@ export default defineConfig({
   output: 'static',
   integrations: [
     react(),
-    // Every page in both languages, each with a link to the other. Left out: the pages for
+    // Every page in every language, each with links to the others. Left out: the pages for
     // developers, and the root page, which only sends the visitor on to a language.
     sitemap({
-      filter: (page) => /\/(en|ru)\/(?!dev\/)/.test(page),
-      i18n: { defaultLocale: 'en', locales: { en: 'en', ru: 'ru' } },
+      filter: (page) => PAGES.test(page),
+      i18n: {
+        defaultLocale: DEFAULT_LANG,
+        locales: Object.fromEntries(OFFERED_LOCALES.map((lang) => [lang, lang])),
+      },
     }),
   ],
   vite: {

@@ -2,11 +2,12 @@
 // file, and starting afresh. The contents of a backup are checked in src/storage/backup.ts.
 import { db, DEFAULT_SETTINGS, exportBackup, updateSettings } from '@/storage';
 
-/** 'chess-learn-2026-12-27.json', by the learner's own clock. */
+/** 'tai-chess-2026-12-27.json', by the learner's own clock. A file is known by what is in it, so
+    the older ones, 'chess-learn-….json', load as well. */
 export function backupFileName(now: Date): string {
   const two = (n: number) => String(n).padStart(2, '0');
   const day = `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
-  return `chess-learn-${day}.json`;
+  return `tai-chess-${day}.json`;
 }
 
 /** Hands the browser a file with everything that is saved. Returns the name of the file. */
@@ -40,10 +41,10 @@ export function readBackupFile(text: string): object | null {
   }
 }
 
-/** Whether something would be lost if what is saved were replaced: lessons, puzzles or games. */
+/** Whether something would be lost if what is saved were replaced: lessons, puzzles, games or an analysis. */
 export async function hasSavedWork(): Promise<boolean> {
-  const { lessons, puzzleAttempts, games } = await exportBackup();
-  return lessons.length + puzzleAttempts.length + games.length > 0;
+  const { lessons, puzzleAttempts, games, analysis } = await exportBackup();
+  return !!analysis || lessons.length + puzzleAttempts.length + games.length > 0;
 }
 
 /** The language is chosen by the links and the header, and is no part of what is saved. */

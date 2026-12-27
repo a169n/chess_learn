@@ -13,19 +13,21 @@ import {
   type KeyboardEvent,
   type MouseEvent,
 } from 'react';
-import { BoardLayout, spokenMove, type SpokenMove } from '@/board';
+import { BoardLayout, isSideBySide, spokenMove, type SpokenMove } from '@/board';
 import { pieceAt } from '@/chess';
 import type { ChoiceStep, Lesson, Step, Text } from '@/content/lessons/schema';
-import { plainText } from '@/content/lessons/text';
+import { plainText, textIn } from '@/content/lessons/text';
 import { useI18n } from '@/i18n/react';
 import { cx } from '@/lib/cx';
-import { Button, IconButton, ProgressBar } from '@/ui';
+import { localePath } from '@/lib/paths';
+import { Button, IconButton, LinkButton, ProgressBar } from '@/ui';
 import styles from './LessonPlayer.module.css';
 import { LessonResult } from './LessonResult';
 import { LessonText } from './LessonText';
 import {
   canCheck,
   canContinue,
+  canSkip,
   hintOf,
   type LessonAction,
   type LessonState,
@@ -36,6 +38,7 @@ import { showAnswers, showFeedback, showFirstStep, showStep } from './scroll';
 import { StepBoard } from './StepBoard';
 import { useLesson } from './useLesson';
 import { useMoreBelow } from './useMoreBelow';
+import { leaveLesson, useSkipLink } from './useSkipLink';
 
 /** Two presses closer than this may be one double click, in ms: the browsers' own measure. */
 const DOUBLE_CLICK_MS = 500;
@@ -59,16 +62,18 @@ export function LessonPlayer({ lesson, saved, next }: LessonPlayerProps) {
   // shows must not take the focus.
   const [first] = useState(state);
   const isOpening = state === first;
+  useSkipLink(lesson.id, state.step === null);
 
   if (!state.step) {
     return <LessonResult state={state} next={next} isOpening={isOpening} act={act} />;
   }
-  return <StepScreen state={state} step={state.step} isOpening={isOpening} act={act} />;
+  return <StepScreen state={state} step={state.step} next={next} isOpening={isOpening} act={act} />;
 }
 
 interface StepScreenProps {
   state: LessonState;
   step: StepState;
+  next: NextLesson | null;
   isOpening: boolean;
   act: (action: LessonAction) => boolean;
 }
@@ -82,7 +87,7 @@ function replyOf(task: Step, { phase, played, lastMove, fen }: StepState): Spoke
   );
 }
 
-function StepScreen({ state, step, isOpening, act }: StepScreenProps) {
+function StepScreen({ state, step, next, isOpening, act }: StepScreenProps) {
   const { lang, t } = useI18n();
   const words = t.learn.player;
   const { index, lesson } = state;
@@ -90,11 +95,14 @@ function StepScreen({ state, step, isOpening, act }: StepScreenProps) {
   const all = lesson.steps.length;
   const hint = hintOf(task);
   const reply = replyOf(task, step);
+  const nextHref = localePath(lang, next ? `learn/${next.id}` : 'learn');
 
   const screen = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const dock = useRef<HTMLDivElement>(null);
   const shownIndex = useRef<number | null>(null);
+  /** The step began beside the board, where the page is not scrolled for it. */
+  const beganBeside = useRef(false);
 
   // A new step: its board and its text come into view, and the keyboard and a screen reader
   // go on from the text. When the page is opened the focus stays where it is.
@@ -103,6 +111,7 @@ function StepScreen({ state, step, isOpening, act }: StepScreenProps) {
     const parts = { layout: screen.current, content: content.current, dock: dock.current };
     if (shownIndex.current === index) return;
     shownIndex.current = index;
+    beganBeside.current = isSideBySide();
     if (isOpening) {
       showFirstStep(parts);
     } else {
@@ -110,6 +119,14 @@ function StepScreen({ state, step, isOpening, act }: StepScreenProps) {
       showStep(parts);
     }
   }, [index, isOpening]);
+
+  /** A phone is held upright again: a step that began sideways comes into view as any other. */
+  function placeStep(): void {
+    if (!beganBeside.current || !screen.current || !content.current || !dock.current) return;
+    beganBeside.current = false;
+    const parts = { layout: screen.current, content: content.current, dock: dock.current };
+    showStep(parts, false);
+  }
 
   useEffect(() => {
     if (step.said === 0 || !screen.current || !content.current || !dock.current) return;
@@ -138,15 +155,16 @@ function StepScreen({ state, step, isOpening, act }: StepScreenProps) {
   // The second half of a double click must not skip what is said to "Check", nor a whole
   // step. Someone who clicks quickly through a lesson is let through all the same.
   const pressedAt = useRef(-Infinity);
-  function handleMain(event: MouseEvent): void {
+  function press(event: MouseEvent, action: LessonAction): void {
     if (event.detail > 1 && event.timeStamp - pressedAt.current < DOUBLE_CLICK_MS) return;
     pressedAt.current = event.timeStamp;
-    act({ type: asksCheck ? 'check' : 'continue' });
+    act(action);
   }
 
   return (
     <div ref={screen} className={cx(styles.screen, !task.board && styles.noBoard)}>
       <BoardLayout
+        onUpright={placeStep}
         board={<StepBoard key={index} task={task} step={step} act={act} />}
         side={
           <div className={styles.panel}>
@@ -160,12 +178,22 @@ function StepScreen({ state, step, isOpening, act }: StepScreenProps) {
                   aria-label={words.progress}
                 />
               </div>
+              {/* It keeps its place where there is nothing to skip. */}
+              <button
+                type="button"
+                className={styles.skip}
+                style={{ visibility: canSkip(state) ? undefined : 'hidden' }}
+                onClick={(event) => press(event, { type: 'skip' })}
+                onKeyDown={keepSinglePress}
+              >
+                {t.skip.step}
+              </button>
             </div>
 
             <div className={styles.body} key={index}>
               <div ref={content} className={styles.content} tabIndex={-1} data-testid="step-text">
                 {task.title && (
-                  <h2 className={styles.title}>{plainText(task.title[lang], lang)}</h2>
+                  <h2 className={styles.title}>{plainText(textIn(task.title, lang), lang)}</h2>
                 )}
                 <div className={styles.text}>
                   <LessonText text={task.type === 'explain' ? task.text : task.prompt} />
@@ -210,13 +238,25 @@ function StepScreen({ state, step, isOpening, act }: StepScreenProps) {
                       {t.common.actions.hint}
                     </Button>
                   )}
+                  {/* A step to read has no hint, and its place is free. */}
+                  {task.type === 'explain' && index < all - 1 && (
+                    <LinkButton
+                      variant="ghost"
+                      fullWidth
+                      className={styles.skipLesson}
+                      href={nextHref}
+                      onClick={(event) => leaveLesson(event, lesson.id, nextHref)}
+                    >
+                      {t.skip.lesson}
+                    </LinkButton>
+                  )}
                 </div>
                 <Button
                   variant="primary"
                   className={styles.main}
                   disabled={asksCheck ? !canCheck(step) && !isChecked : !mayGoOn}
                   aria-disabled={isChecked || undefined}
-                  onClick={handleMain}
+                  onClick={(event) => press(event, { type: asksCheck ? 'check' : 'continue' })}
                   onKeyDown={keepSinglePress}
                 >
                   {asksCheck ? words.check : t.common.actions.continue}
@@ -314,7 +354,7 @@ function Options({ task, step, act }: OptionsProps) {
             aria-disabled={isSolved || isWrong || undefined}
             onClick={() => act({ type: 'choose', option: place })}
           >
-            <span>{plainText(option[lang], lang)}</span>
+            <span>{plainText(textIn(option, lang), lang)}</span>
             <span className={styles.verdict}>
               {isRight && <Check aria-hidden="true" />}
               {isWrong && <X aria-hidden="true" />}

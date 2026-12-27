@@ -2,10 +2,11 @@ import { beforeEach, describe, expect, test } from 'vitest';
 import { applyMove, LABELS, type Label } from '@/chess';
 import { getDict } from '@/i18n';
 import { LOCALES, type Lang } from '@/i18n/config';
+import { kazakhLetterProblem } from '@/i18n/kazakhLetters';
 import { PIECE_CASES } from '@/i18n/ru/explain';
 import { DEFAULT_SETTINGS, updateSettings } from '@/storage';
 import { explain, explainTry } from './explain';
-import type { MoveReview } from './types';
+import type { Deed, MoveReview } from './types';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -25,6 +26,7 @@ function move(changes: Partial<MoveReview> = {}): MoveReview {
     accuracy: 50,
     best: { uci: 'g1f3', san: 'Nf3', line: ['Nf3', 'd5'] },
     facts: [{ kind: 'better-move', san: 'Nf3' }],
+    deeds: [],
     ...changes,
   };
 }
@@ -107,8 +109,8 @@ describe('what was wrong with a move', () => {
     [
       'a pawn is lost',
       { facts: [{ kind: 'loses-material', piece: 'p', after: 'Bxe4' }] },
-      'After a3 Black replies Bxe4: White loses a pawn and does not get enough for it. The better move was Nf3.',
-      'После a3 чёрные отвечают Bxe4: белые теряют пешку без достаточной компенсации. Лучше было Nf3.',
+      'After a3 Black replies Bxe4: White loses a pawn. The better move was Nf3.',
+      'После a3 чёрные отвечают Bxe4: белые теряют пешку. Лучше было Nf3.',
     ],
     [
       'two facts make two sentences',
@@ -146,6 +148,7 @@ describe('what was wrong with a move', () => {
       label: 'blunder',
       best: { uci: 'd3e4', san: 'dxe4', line: ['dxe4'] },
       facts: [{ kind: 'loses-material', piece: 'q', after: 'dxe4' }],
+      deeds: [{ kind: 'other-taker', piece: 'p', isOtherKind: true }],
     };
     expect(say('en', queenTakes)).toBe(
       'After Qxe4 Black replies dxe4: White loses the queen and does not get enough for it. It was better to take with the pawn: dxe4.',
@@ -154,9 +157,19 @@ describe('what was wrong with a move', () => {
       'После Qxe4 чёрные отвечают dxe4: белые теряют ферзя без достаточной компенсации. Брать лучше было пешкой: dxe4.',
     );
     const noFact = { ...queenTakes, facts: [{ kind: 'better-move' as const, san: 'dxe4' }] };
-    expect(say('en', noFact)).toBe(
-      'White’s winning chances fell from 62% to 48%. It was better to take with the pawn: dxe4.',
+    expect(say('en', noFact)).toBe('It was better to take with the pawn: dxe4.');
+    expect(explain(move(noFact), 'en', 'latin', { hidesBetter: true })).toBe(
+      'It was better to take in another way.',
     );
+    // The pawn is no «фигура», so the hint names none.
+    expect(explain(move(noFact), 'ru', 'latin', { hidesBetter: true })).toBe(
+      'Взять здесь лучше было по-другому.',
+    );
+    const sameKind = {
+      deeds: [{ kind: 'other-taker' as const, piece: 'r' as const, isOtherKind: false }],
+    };
+    expect(say('en', sameKind)).toBe('It was better to take with the other rook: Nf3.');
+    expect(say('ru', sameKind)).toBe('Брать лучше было другой ладьёй: Nf3.');
   });
 
   test('the wrong promotion piece is not the wrong piece to take with', () => {
@@ -193,6 +206,363 @@ describe('what was wrong with a move', () => {
     expect(say('en', { ...stalemate, label: 'best', facts: [] })).toBe(
       'This is stalemate: Black has no legal move, and the game is a draw.',
     );
+  });
+});
+
+describe('what went wrong, and what the better move does', () => {
+  type Facts = MoveReview['facts'];
+  const facts: [name: string, facts: Facts, en: string, ru: string][] = [
+    [
+      'the piece was under attack before',
+      [{ kind: 'hangs-piece', piece: 'r', square: 'a8', capturedBy: 'Bxa8', why: 'attacked' }],
+      'The rook on a8 was under attack, and a3 does not save it: Bxa8.',
+      'Ладья на a8 была под ударом, и ход a3 её не спасает: Bxa8.',
+    ],
+    [
+      'the same for a piece with a defender',
+      [{ kind: 'loses-material', piece: 'n', after: 'dxe5', attackedOn: 'e5' }],
+      'The knight on e5 was under attack, and a3 does not save it: dxe5.',
+      'Конь на e5 был под ударом, и ход a3 его не спасает: dxe5.',
+    ],
+    [
+      'the same where the opponent has a move to play first',
+      [{ kind: 'loses-next', piece: 'q', after: 'Nxc7+', then: 'gxf5', attackedOn: 'f5' }],
+      'The queen on f5 was under attack, and a3 does not save it: Nxc7+, and then gxf5.',
+      'Ферзь на f5 был под ударом, и ход a3 его не спасает: Nxc7+, а затем gxf5.',
+    ],
+    [
+      'a piece is traded, and something else is lost',
+      [{ kind: 'loses-material', piece: null, after: 'Qxe3' }],
+      'After a3 Black replies Qxe3: White loses material.',
+      'После a3 чёрные отвечают Qxe3: белые теряют материал.',
+    ],
+    [
+      'the defender has left',
+      [{ kind: 'hangs-piece', piece: 'b', square: 'c4', capturedBy: 'Rxc4', why: 'left' }],
+      'After a3 nothing defends the bishop on c4 any more, and Rxc4 wins it.',
+      'После a3 слон на c4 остаётся без защитника: Rxc4 — и фигура потеряна.',
+    ],
+    [
+      'a fork',
+      [{ kind: 'loses-next', piece: 'r', after: 'Nc2+', then: 'Nxa1', isFork: true }],
+      'After a3 Black replies Nc2+, a fork, and then takes the rook: Nxa1.',
+      'После a3 чёрные отвечают вилкой Nc2+, а следующим ходом забирают ладью: Nxa1.',
+    ],
+    [
+      'a pawn that is lost some moves later',
+      [{ kind: 'loses-later', piece: 'p', n: 2, line: ['Nxd3', 'cxd3', 'Nxa5'] }],
+      'After a3 Black wins a pawn in 2 moves: Nxd3 cxd3 Nxa5.',
+      'После a3 чёрные за 2 хода выигрывают пешку: Nxd3 cxd3 Nxa5.',
+    ],
+    [
+      'at once, and no piece’s worth',
+      [{ kind: 'loses-later', piece: null, n: 1, line: ['fxe4'] }],
+      'After a3 Black wins material: fxe4.',
+      'После a3 чёрные выигрывают материал: fxe4.',
+    ],
+    [
+      'a line that is too long to read is only begun',
+      [
+        {
+          kind: 'loses-later',
+          piece: null,
+          n: 4,
+          line: ['d5', 'e5', 'd4', 'Ne4', 'f5', 'Ng3', 'dxe3'],
+        },
+      ],
+      'After a3 Black wins material in 4 moves, starting with d5.',
+      'После a3 чёрные за 4 хода выигрывают материал, начиная с d5.',
+    ],
+    [
+      'a pawn runs',
+      [{ kind: 'lets-through', square: 'a4' }],
+      'After a3 the pawn on a4 can no longer be stopped without a loss.',
+      'После a3 пешку на a4 уже не остановить без потерь.',
+    ],
+    [
+      'the reply attacks the piece that moved',
+      [{ kind: 'loses-time', piece: 'n', after: 'd5' }],
+      'After a3 Black gains time with d5, which attacks the knight.',
+      'После a3 чёрные выигрывают время: d5 с нападением на коня.',
+    ],
+    [
+      'the reply attacks another piece',
+      [{ kind: 'loses-time', piece: 'b', square: 'c4', after: 'd5' }],
+      'After a3 Black gains time with d5, which attacks the bishop on c4.',
+      'После a3 чёрные выигрывают время: d5 с нападением на слона на c4.',
+    ],
+    [
+      'the queen is out early',
+      [{ kind: 'early-queen', after: 'Nc6' }],
+      'The queen came out early: Black gains time with Nc6, which attacks it.',
+      'Ферзь вышел рано: чёрные выигрывают время, нападая на него ходом Nc6.',
+    ],
+    [
+      'a line to the king',
+      [{ kind: 'opens-king', after: 'Qh4+' }],
+      'The move a3 opens a line to White’s own king: Black replies Qh4+.',
+      'Ход a3 открывает линию к своему королю: чёрные отвечают Qh4+.',
+    ],
+    [
+      'castling is lost',
+      [{ kind: 'no-castling' }],
+      'After a3 White can no longer castle.',
+      'После a3 белые больше не могут рокироваться.',
+    ],
+    [
+      'castling is lost to a check',
+      [{ kind: 'no-castling', after: 'Qg3+' }],
+      'After a3 Black replies Qg3+: the king moves out of check and can no longer castle.',
+      'После a3 чёрные отвечают Qg3+: король уходит от шаха и лишается рокировки.',
+    ],
+    [
+      'a pin',
+      [{ kind: 'gets-pinned', piece: 'n', square: 'c3', after: 'Bb4' }],
+      'After a3 Black replies Bb4, and the knight on c3 is pinned to the king.',
+      'После a3 чёрные отвечают Bb4 и связывают коня на c3.',
+    ],
+    [
+      'the same piece in the opening',
+      [{ kind: 'same-piece', piece: 'b' }],
+      'The bishop moves again before all the knights and bishops are out.',
+      'Слон ходит ещё раз, хотя вышли ещё не все кони и слоны.',
+    ],
+    [
+      'too early',
+      [{ kind: 'too-early', piece: 'r' }],
+      'It is early to move the rook: most knights and bishops are still at home.',
+      'Ходить ладьёй рано: большинство коней и слонов ещё на исходных местах.',
+    ],
+    [
+      'a pawn on the edge',
+      [{ kind: 'edge-pawn' }],
+      'A pawn move on the edge neither develops a piece nor takes a place in the centre.',
+      'Ход крайней пешкой не развивает фигуру и не занимает центр.',
+    ],
+    [
+      'a knight on the edge',
+      [{ kind: 'edge-knight', square: 'h3', squares: 4 }],
+      'On the edge a knight controls few squares: only 4 from h3.',
+      'На краю доски у коня мало полей: с h3 — только 4.',
+    ],
+  ];
+  const both = (changes: Partial<MoveReview>, options = {}) =>
+    (['en', 'ru'] as const).map((lang) =>
+      explain(move(changes), lang, 'latin', options).replaceAll('\u00A0', ' '),
+    );
+
+  test.each(facts)('%s', (_name, given, en, ru) => {
+    expect(both({ facts: given, best: null })).toEqual([en, ru]);
+  });
+
+  test('a chance that was missed, with and without the move', () => {
+    const later: Facts = [{ kind: 'missed-later', piece: 'r', n: 3, san: 'f3' }];
+    expect(both({ facts: later })).toEqual([
+      'White could have won the rook in 3 moves, starting with f3.',
+      'Белые могли за 3 хода выиграть ладью, начиная с f3.',
+    ]);
+    expect(both({ facts: later }, { hidesBetter: true })).toEqual([
+      'White could have won the rook in 3 moves.',
+      'Белые могли за 3 хода выиграть ладью.',
+    ]);
+    const queen: Facts = [{ kind: 'missed-promotion', square: 'g5', san: 'h6' }];
+    expect(both({ facts: queen })).toEqual([
+      'The pawn on g5 could have become a queen: the first move was h6.',
+      'Пешка на g5 могла пройти в ферзи: первым ходом было h6.',
+    ]);
+    expect(both({ facts: queen }, { hidesBetter: true })).toEqual([
+      'The pawn on g5 could have become a queen.',
+      'Пешка на g5 могла пройти в ферзи.',
+    ]);
+  });
+
+  const deeds: [deed: Deed, en: string, ru: string][] = [
+    [
+      { kind: 'saves', piece: 'n', square: 'f5', how: 'moves' },
+      'takes the knight out of danger',
+      'уводит коня из-под удара',
+    ],
+    [
+      { kind: 'saves', piece: 'p', square: 'e5', how: 'defends' },
+      'defends the pawn on e5',
+      'защищает пешку на e5',
+    ],
+    [
+      { kind: 'saves', piece: 'q', square: 'g5', how: 'other' },
+      'saves the queen on g5',
+      'спасает ферзя на g5',
+    ],
+    [{ kind: 'takes', piece: 'p', square: 'f7' }, 'takes the pawn on f7', 'берёт пешку на f7'],
+    [{ kind: 'takes-back', square: 'e4' }, 'takes back on e4', 'отвечает взятием на e4'],
+    [{ kind: 'trades', own: 'r', piece: 'r' }, 'trades rooks', 'меняет ладьи'],
+    [
+      { kind: 'trades', own: 'b', piece: 'n' },
+      'trades the bishop for the knight',
+      'меняет слона на коня',
+    ],
+    [
+      { kind: 'attacks', targets: [{ piece: 'n', square: 'g5' }] },
+      'attacks the knight on g5',
+      'нападает на коня на g5',
+    ],
+    [
+      {
+        kind: 'attacks',
+        targets: [
+          { piece: 'r', square: 'f7' },
+          { piece: 'p', square: 'h6' },
+        ],
+      },
+      'attacks the rook on f7 and the pawn on h6 at once',
+      'нападает сразу на ладью на f7 и пешку на h6',
+    ],
+    [
+      { kind: 'pins', piece: 'n', square: 'c6' },
+      'pins the knight on c6 to the king',
+      'связывает коня на c6',
+    ],
+    [
+      { kind: 'answers-check', how: 'king' },
+      'moves the king out of check',
+      'уводит короля от шаха',
+    ],
+    [
+      { kind: 'answers-check', how: 'cover' },
+      'covers the king from the check',
+      'закрывает короля от шаха',
+    ],
+    [{ kind: 'develops' }, 'develops a piece', 'развивает фигуру'],
+    [{ kind: 'centre' }, 'puts a pawn in the centre', 'занимает центр пешкой'],
+    [
+      { kind: 'controls', square: 'd5' },
+      'takes control of d5 with a pawn',
+      'берёт пешкой под контроль поле d5',
+    ],
+    [
+      { kind: 'opens-way', piece: 'q', square: 'd1' },
+      'opens the way for the queen on d1',
+      'открывает дорогу ферзю на d1',
+    ],
+    [
+      { kind: 'pushes-passed', square: 'e7' },
+      'pushes a passed pawn',
+      'двигает вперёд проходную пешку',
+    ],
+    [
+      { kind: 'stops-pawn', square: 'g3' },
+      'stops the passed pawn on g3',
+      'останавливает проходную пешку на g3',
+    ],
+    [
+      { kind: 'nears-pawn', square: 'a4' },
+      'brings the king closer to the passed pawn on a4',
+      'приближает короля к проходной пешке на a4',
+    ],
+    [
+      { kind: 'king-to-centre' },
+      'brings the king closer to the centre',
+      'ведёт короля ближе к центру',
+    ],
+    [
+      { kind: 'rook-to-file', isOpen: true },
+      'puts the rook on an open file',
+      'ставит ладью на открытую линию',
+    ],
+    [
+      { kind: 'rook-to-file', isOpen: false },
+      'puts the rook on a file free of its own pawns',
+      'ставит ладью на линию, где нет своих пешек',
+    ],
+    [{ kind: 'checks' }, 'gives check', 'даёт шах'],
+    [
+      { kind: 'frees', piece: 'r', from: 2, to: 5 },
+      'gives the rook more squares: 5 instead of 2',
+      'даёт ладье больше полей: 5 вместо 2',
+    ],
+    [{ kind: 'prevents', san: 'dxe6' }, 'does not allow dxe6', 'не допускает dxe6'],
+    [
+      { kind: 'other-promotion', piece: 'q' },
+      'makes a queen of the pawn',
+      'превращает пешку в ферзя',
+    ],
+  ];
+
+  test.each(deeds)('%o', (deed, en, ru) => {
+    // Named once the answer is shown, and said as a hint before.
+    expect(both({ deeds: [deed] })).toEqual([
+      `The better move was Nf3: it ${en}.`,
+      `Лучше было Nf3: этот ход ${ru}.`,
+    ]);
+    expect(both({ deeds: [deed] }, { hidesBetter: true })).toEqual([
+      `There was a better move: it ${en}.`,
+      `Был ход лучше: он ${ru}.`,
+    ]);
+  });
+
+  test('two deeds in one sentence, and castling by its name', () => {
+    const two: Deed[] = [
+      { kind: 'develops' },
+      { kind: 'saves', piece: 'p', square: 'e5', how: 'defends' },
+    ];
+    expect(both({ deeds: two }, { hidesBetter: true })).toEqual([
+      'There was a better move: it develops a piece and defends the pawn on e5.',
+      'Был ход лучше: он развивает фигуру и защищает пешку на e5.',
+    ]);
+    const castles = {
+      deeds: [{ kind: 'castles' as const }],
+      best: { uci: 'e1g1', san: 'O-O', line: ['O-O'] },
+    };
+    expect(both({ ...castles, facts: [{ kind: 'better-move', san: 'O-O' }] })).toEqual([
+      'It was better to castle: O-O.',
+      'Лучше была рокировка: O-O.',
+    ]);
+    expect(
+      both({ ...castles, facts: [{ kind: 'better-move', san: 'O-O' }] }, { hidesBetter: true }),
+    ).toEqual(['It was better to castle.', 'Лучше была рокировка.']);
+  });
+
+  test('beside a fault one deed is said, and none that weighs little', () => {
+    const lost: Facts = [{ kind: 'loses-material', piece: 'n', after: 'exd4' }];
+    const said = (...deeds: Deed[]) => both({ facts: lost, deeds })[0].split('. ')[1];
+    expect(said({ kind: 'develops' }, { kind: 'checks' })).toBe(
+      'The better move was Nf3: it develops a piece.',
+    );
+    expect(said({ kind: 'checks' })).toBe('The better move was Nf3.');
+  });
+
+  test('while the answer is hidden, a loss is enough, and a habit comes with a hint', () => {
+    const hint = { deeds: [{ kind: 'centre' as const }] };
+    const hidden = (facts: Facts) => both({ facts, ...hint }, { hidesBetter: true })[0];
+    expect(hidden([{ kind: 'loses-material', piece: 'n', after: 'exd4' }])).toBe(
+      'After a3 Black replies exd4: White loses the knight and does not get enough for it.',
+    );
+    expect(hidden([{ kind: 'edge-pawn' }])).toBe(
+      'A pawn move on the edge neither develops a piece nor takes a place in the centre. There was a better move: it puts a pawn in the centre.',
+    );
+  });
+});
+
+describe('a line under a hidden answer', () => {
+  const said = (line: string[], hidesBetter: boolean) =>
+    explain(
+      move({
+        facts: [{ kind: 'loses-later', piece: 'p', n: 2, line }],
+        best: { uci: 'd7d5', san: 'Rad8', line: [] },
+      }),
+      'en',
+      'latin',
+      { hidesBetter },
+    );
+
+  test('is only begun where it has the best move in it', () => {
+    const line = ['Nf4', 'Rad8+', 'Nxh5'];
+    expect(said(line, true)).toBe('After a3 Black wins a pawn in 2 moves, starting with Nf4.');
+    expect(said(line, false)).toContain('in 2 moves: Nf4 Rad8+ Nxh5.');
+  });
+
+  test('is whole otherwise, also where the opponent has a move of that name', () => {
+    expect(said(['Nf4', 'Kg7', 'Nxh5'], true)).toContain('in 2 moves: Nf4 Kg7 Nxh5.');
+    expect(said(['Rad8', 'Kg7', 'Nxh5'], true)).toContain('in 2 moves: Rad8 Kg7 Nxh5.');
   });
 });
 
@@ -345,20 +715,51 @@ describe('the words', () => {
       k: {
         nominative: 'король',
         genitive: 'короля',
+        dative: 'королю',
         accusative: 'короля',
         instrumental: 'королём',
       },
-      q: { nominative: 'ферзь', genitive: 'ферзя', accusative: 'ферзя', instrumental: 'ферзём' },
-      r: { nominative: 'ладья', genitive: 'ладьи', accusative: 'ладью', instrumental: 'ладьёй' },
-      b: { nominative: 'слон', genitive: 'слона', accusative: 'слона', instrumental: 'слоном' },
-      n: { nominative: 'конь', genitive: 'коня', accusative: 'коня', instrumental: 'конём' },
-      p: { nominative: 'пешка', genitive: 'пешки', accusative: 'пешку', instrumental: 'пешкой' },
+      q: {
+        nominative: 'ферзь',
+        genitive: 'ферзя',
+        dative: 'ферзю',
+        accusative: 'ферзя',
+        instrumental: 'ферзём',
+      },
+      r: {
+        nominative: 'ладья',
+        genitive: 'ладьи',
+        dative: 'ладье',
+        accusative: 'ладью',
+        instrumental: 'ладьёй',
+      },
+      b: {
+        nominative: 'слон',
+        genitive: 'слона',
+        dative: 'слону',
+        accusative: 'слона',
+        instrumental: 'слоном',
+      },
+      n: {
+        nominative: 'конь',
+        genitive: 'коня',
+        dative: 'коню',
+        accusative: 'коня',
+        instrumental: 'конём',
+      },
+      p: {
+        nominative: 'пешка',
+        genitive: 'пешки',
+        dative: 'пешке',
+        accusative: 'пешку',
+        instrumental: 'пешкой',
+      },
     });
   });
 
-  test('a lost pawn is not called a piece in Russian', () => {
+  test('a pawn that is taken is not called lost: it may be won back', () => {
     const fact = { kind: 'hangs-piece', piece: 'p', square: 'd7', capturedBy: 'Qxd7' } as const;
-    expect(say('ru', { facts: [fact] })).toContain('— и пешка потеряна.');
+    expect(say('ru', { facts: [fact] })).toContain('без защиты: Qxd7.');
   });
 
   test('every piece that can be taken is named in both languages', () => {
@@ -423,7 +824,8 @@ describe('the words', () => {
 
 describe('what came of a move that was tried instead', () => {
   const tried = (san: string, changes: { accepted: boolean; isBest?: boolean; winAfter: number }) =>
-    LOCALES.map((lang) =>
+    // The languages whose sentences stand below.
+    (['en', 'ru'] as const).map((lang) =>
       explainTry(
         move(),
         {
@@ -474,5 +876,321 @@ describe('what came of a move that was tried instead', () => {
         'en',
       ),
     ).toBe('Checkmate: the game is over.');
+  });
+});
+
+describe('in Kazakh', () => {
+  type Facts = MoveReview['facts'];
+  const kk = (changes: Partial<MoveReview>, options = {}) =>
+    explain(move(changes), 'kk', 'latin', options).replaceAll('\u00A0', ' ');
+
+  const facts: [facts: Facts, said: string][] = [
+    [[{ kind: 'allows-mate', n: 1 }], 'Енді қаралар 1 жүрісте мат қоя алады.'],
+    [[{ kind: 'missed-mate', n: 1, san: 'Qxf7#' }], 'Ақтар 1 жүрісте мат қоя алатын еді: Qxf7#.'],
+    [
+      [{ kind: 'missed-mate', n: 3, san: 'Qg7+' }],
+      'Ақтар 3 жүрісте мат қоя алатын еді: бірінші жүріс — Qg7+.',
+    ],
+    [
+      [{ kind: 'hangs-piece', piece: 'r', square: 'd4', capturedBy: 'Bxd4' }],
+      'a3 жүрісінен кейін d4 турасы қорғаусыз қалады: қарсылас оны Bxd4 жүрісімен алады.',
+    ],
+    [
+      [{ kind: 'hangs-piece', piece: 'n', square: 'e5', capturedBy: 'Rxe5' }],
+      'a3 жүрісінен кейін e5 шаршысындағы ат қорғаусыз қалады: қарсылас оны Rxe5 жүрісімен алады.',
+    ],
+    [
+      [{ kind: 'hangs-piece', piece: 'r', square: 'a8', capturedBy: 'Bxa8', why: 'attacked' }],
+      'a8 турасы шабуыл астында еді, a3 жүрісі оны құтқармайды: қарсылас оны Bxa8 жүрісімен алады.',
+    ],
+    [
+      [{ kind: 'hangs-piece', piece: 'b', square: 'c4', capturedBy: 'Rxc4', why: 'left' }],
+      'a3 жүрісінен кейін c4 пілі қорғаушысынан айырылады: қарсылас оны Rxc4 жүрісімен алады.',
+    ],
+    [
+      [{ kind: 'loses-material', piece: 'q', after: 'Bxd4' }],
+      'a3 жүрісінен кейін қаралардың жауабы — Bxd4: ақтар уәзірден айырылып, орнын толтыра алмайды.',
+    ],
+    [
+      [{ kind: 'loses-material', piece: 'p', after: 'Bxe4' }],
+      'a3 жүрісінен кейін қаралардың жауабы — Bxe4: ақтар сарбаздан айырылады.',
+    ],
+    [
+      [{ kind: 'loses-material', piece: 'n', after: 'dxe5', attackedOn: 'e5' }],
+      'e5 шаршысындағы ат шабуыл астында еді, a3 жүрісі оны құтқармайды: қарсылас оны dxe5 жүрісімен алады.',
+    ],
+    [
+      [{ kind: 'loses-next', piece: 'r', after: 'Qxg2', then: 'Qxh1+' }],
+      'a3 жүрісінен кейін қаралар Qxg2 жүрісін жасап, содан кейін Qxh1+ жүрісімен ақ тураны алады.',
+    ],
+    [
+      [{ kind: 'loses-next', piece: 'r', after: 'Nc2+', then: 'Nxa1', isFork: true }],
+      'a3 жүрісінен кейін қаралар Nc2+ жүрісімен шанышқы жасап, келесі жүрісте ақ тураны алады: Nxa1.',
+    ],
+    [
+      [{ kind: 'loses-later', piece: 'p', n: 2, line: ['Nxd3', 'cxd3', 'Nxa5'] }],
+      'a3 жүрісінен кейін қаралар 2 жүрісте сарбаз ұтады: Nxd3 cxd3 Nxa5.',
+    ],
+    [
+      [{ kind: 'loses-later', piece: 'n', n: 1, line: ['fxe4'] }],
+      'a3 жүрісінен кейін қаралар ақ атты ұтады: fxe4.',
+    ],
+    [
+      [{ kind: 'loses-later', piece: null, n: 4, line: ['d5', 'e5', 'd4', 'Ne4', 'f5', 'Ng3'] }],
+      'a3 жүрісінен кейін қаралар 4 жүрісте материал ұтады: бірінші жүріс — d5.',
+    ],
+    [
+      [{ kind: 'lets-through', square: 'a4' }],
+      'a3 жүрісінен кейін a4 сарбазын шығынсыз тоқтату енді мүмкін емес.',
+    ],
+    [
+      [{ kind: 'missed-capture', piece: 'n', san: 'Rxd5' }],
+      'Ақтар қара атты алмай қалды: Rxd5 жүрісі материал ұтатын еді.',
+    ],
+    [
+      [{ kind: 'missed-capture', piece: 'p', san: 'Rxd5' }],
+      'Ақтар қара сарбазды алмай қалды: Rxd5.',
+    ],
+    [
+      [{ kind: 'missed-win', piece: 'n', san: 'Qa4+', then: 'Qxg4' }],
+      'Ақтар қара атты ұта алатын еді: алдымен Qa4+, содан кейін Qxg4.',
+    ],
+    [
+      [{ kind: 'missed-later', piece: 'r', n: 3, san: 'f3' }],
+      'Ақтар 3 жүрісте қара тураны ұта алатын еді: бірінші жүріс — f3.',
+    ],
+    [
+      [{ kind: 'missed-later', piece: null, n: 1, san: 'f3' }],
+      'Ақтар материал ұта алатын еді: f3.',
+    ],
+    [
+      [{ kind: 'missed-promotion', square: 'g5', san: 'h6' }],
+      'g5 сарбазы уәзірге айнала алатын еді: бірінші жүріс — h6.',
+    ],
+    [
+      [{ kind: 'loses-time', piece: 'n', after: 'd5' }],
+      'a3 жүрісінен кейін қаралар d5 жүрісімен ақ атқа шабуыл жасап, уақыт ұтады.',
+    ],
+    [
+      [{ kind: 'loses-time', piece: 'b', square: 'c4', after: 'd5' }],
+      'a3 жүрісінен кейін қаралар d5 жүрісімен c4 піліне шабуыл жасап, уақыт ұтады.',
+    ],
+    [
+      [{ kind: 'early-queen', after: 'Nc6' }],
+      'Уәзір ерте шықты: қаралар Nc6 жүрісімен оған шабуыл жасап, уақыт ұтады.',
+    ],
+    [
+      [{ kind: 'opens-king', after: 'Qh4+' }],
+      'a3 жүрісі ақтардың өз патшасына апаратын сызықты ашады: қаралар Qh4+ жүрісімен шах береді.',
+    ],
+    [[{ kind: 'no-castling' }], 'a3 жүрісінен кейін ақтар енді рокировка жасай алмайды.'],
+    [
+      [{ kind: 'no-castling', after: 'Qg3+' }],
+      'a3 жүрісінен кейін қаралар Qg3+ жүрісімен шах береді: патша шахтан қашып, рокировка жасай алмай қалады.',
+    ],
+    [
+      [{ kind: 'gets-pinned', piece: 'n', square: 'c3', after: 'Bb4' }],
+      'a3 жүрісінен кейін қаралар Bb4 жүрісімен c3 шаршысындағы атты байлайды: оның артында патша тұр.',
+    ],
+    [
+      [{ kind: 'same-piece', piece: 'b' }],
+      'Аттар мен пілдердің бәрі шықпай тұрып, сол піл қайта жүрді.',
+    ],
+    [
+      [{ kind: 'too-early', piece: 'r' }],
+      'Турамен жүруге әлі ерте: аттар мен пілдердің көбі орнынан шыққан жоқ.',
+    ],
+    [
+      [{ kind: 'edge-pawn' }],
+      'Шеткі сарбаздың жүрісі тас өрістетпейді, орталықтан да орын алмайды.',
+    ],
+    [
+      [{ kind: 'edge-knight', square: 'h3', squares: 4 }],
+      'Тақтаның шетінде ат аз шаршыны бақылайды: h3 шаршысынан — 4 шаршыны ғана.',
+    ],
+  ];
+
+  test.each(facts)('%j', (given, said) => {
+    expect(kk({ facts: given, best: null })).toBe(said);
+  });
+
+  test('a better move, named and to be looked for', () => {
+    expect(kk({})).toBe('Ақтардың жеңу мүмкіндігі 62% еді, енді 48%. Бұдан Nf3 жүрісі жақсы еді.');
+    expect(kk({}, { hidesBetter: true })).toBe(
+      'Ақтардың жеңу мүмкіндігі 62% еді, енді 48%. Бұдан жақсы жүріс бар еді: соны өзіңіз тауып көріңіз.',
+    );
+  });
+
+  test('a chance that was missed is told without the move while that is hidden', () => {
+    const hidden = (...given: Facts) => kk({ facts: given }, { hidesBetter: true });
+    expect(hidden({ kind: 'missed-mate', n: 3, san: 'Qg7+' })).toBe(
+      'Ақтар 3 жүрісте мат қоя алатын еді.',
+    );
+    expect(hidden({ kind: 'missed-win', piece: 'n', san: 'Qa4+', then: 'Qxg4' })).toBe(
+      'Ақтар қара атты ұта алатын еді.',
+    );
+    expect(hidden({ kind: 'missed-capture', piece: 'q', san: 'Rxd5' })).toBe(
+      'Ақтар қара уәзірді алмай қалды.',
+    );
+    expect(hidden({ kind: 'missed-later', piece: 'r', n: 3, san: 'f3' })).toBe(
+      'Ақтар 3 жүрісте қара тураны ұта алатын еді.',
+    );
+    expect(hidden({ kind: 'missed-promotion', square: 'g5', san: 'h6' })).toBe(
+      'g5 сарбазы уәзірге айнала алатын еді.',
+    );
+  });
+
+  const deeds: [deed: Deed, said: string][] = [
+    [{ kind: 'saves', piece: 'n', square: 'f5', how: 'moves' }, 'атты шабуылдан әкетеді'],
+    [{ kind: 'saves', piece: 'p', square: 'e5', how: 'defends' }, 'e5 сарбазын қорғайды'],
+    [{ kind: 'saves', piece: 'q', square: 'g5', how: 'other' }, 'g5 уәзірін құтқарады'],
+    [{ kind: 'takes', piece: 'p', square: 'f7' }, 'f7 сарбазын алады'],
+    [{ kind: 'takes-back', square: 'e4' }, 'жауап ретінде e4 шаршысындағы тасты алады'],
+    [{ kind: 'trades', own: 'r', piece: 'r' }, 'тураларды айырбастайды'],
+    [{ kind: 'trades', own: 'b', piece: 'n' }, 'пілді атқа айырбастайды'],
+    [
+      { kind: 'attacks', targets: [{ piece: 'n', square: 'g5' }] },
+      'g5 шаршысындағы атқа шабуыл жасайды',
+    ],
+    [
+      {
+        kind: 'attacks',
+        targets: [
+          { piece: 'r', square: 'f7' },
+          { piece: 'p', square: 'h6' },
+        ],
+      },
+      'f7 турасына және h6 сарбазына қатар шабуыл жасайды',
+    ],
+    [{ kind: 'pins', piece: 'n', square: 'c6' }, 'c6 шаршысындағы атты байлайды'],
+    [{ kind: 'answers-check', how: 'king' }, 'патшаны шахтан әкетеді'],
+    [{ kind: 'answers-check', how: 'cover' }, 'патшаны шахтан қалқалайды'],
+    [{ kind: 'develops' }, 'тас өрістетеді'],
+    [{ kind: 'centre' }, 'орталыққа сарбаз қояды'],
+    [{ kind: 'controls', square: 'd5' }, 'd5 шаршысын сарбазбен бақылауға алады'],
+    [{ kind: 'opens-way', piece: 'q', square: 'd1' }, 'd1 уәзіріне жол ашады'],
+    [{ kind: 'pushes-passed', square: 'e7' }, 'өтетін сарбазбен алға жүреді'],
+    [{ kind: 'stops-pawn', square: 'g3' }, 'g3 шаршысындағы өтетін сарбазды тоқтатады'],
+    [{ kind: 'nears-pawn', square: 'a4' }, 'патшаны a4 шаршысындағы өтетін сарбазға жақындатады'],
+    [{ kind: 'king-to-centre' }, 'патшаны орталыққа жақындатады'],
+    [{ kind: 'rook-to-file', isOpen: true }, 'тураны ашық тік жолға қояды'],
+    [{ kind: 'rook-to-file', isOpen: false }, 'тураны өз сарбаздары жоқ тік жолға қояды'],
+    [{ kind: 'checks' }, 'шах береді'],
+    [
+      { kind: 'frees', piece: 'r', from: 2, to: 5 },
+      'тураға бұрынғы 2 шаршының орнына 5 шаршы ашады',
+    ],
+    [{ kind: 'prevents', san: 'dxe6' }, 'dxe6 жүрісіне жол бермейді'],
+    [{ kind: 'other-promotion', piece: 'q' }, 'сарбазды уәзірге айналдырады'],
+  ];
+
+  test.each(deeds)('%j', (deed, said) => {
+    expect(kk({ deeds: [deed] })).toBe(`Бұдан Nf3 жүрісі жақсы еді: ол ${said}.`);
+    expect(kk({ deeds: [deed] }, { hidesBetter: true })).toBe(
+      `Бұдан жақсы жүріс бар еді: ол ${said}.`,
+    );
+  });
+
+  test('two deeds, castling, and another piece to take with', () => {
+    const two: Deed[] = [{ kind: 'develops' }, { kind: 'checks' }];
+    expect(kk({ deeds: two })).toBe(
+      'Бұдан Nf3 жүрісі жақсы еді: ол тас өрістетеді әрі шах береді.',
+    );
+    const castles: Deed[] = [{ kind: 'castles' }];
+    expect(kk({ deeds: castles })).toBe('Рокировка жасаған дұрыс еді: Nf3.');
+    expect(kk({ deeds: castles }, { hidesBetter: true })).toBe('Рокировка жасаған дұрыс еді.');
+    const taker = (isOtherKind: boolean): Partial<MoveReview> => ({
+      deeds: [{ kind: 'other-taker', piece: 'r', isOtherKind }],
+    });
+    expect(kk(taker(true))).toBe('Турамен алған дұрыс еді: Nf3.');
+    expect(kk(taker(false))).toBe('Басқа турамен алған дұрыс еді: Nf3.');
+    expect(kk(taker(true), { hidesBetter: true })).toBe('Басқа таспен алған дұрыс еді.');
+  });
+
+  const fine: [name: string, changes: Partial<MoveReview>, said: string][] = [
+    ['theory', { label: 'theory' }, 'Дебюттегі белгілі жүріс.'],
+    ['forced', { label: 'forced' }, 'Бұл жерде басқа жүріс болмады.'],
+    [
+      'superb',
+      { label: 'superb' },
+      'Құрбан ету өзін ақтайды: ақтар материал береді, бірақ жеңу мүмкіндігі бәрібір қаралардікінен жоғары.',
+    ],
+    ['strong', { label: 'strong' }, 'Үздік жүріс: қалған жүрістердің бәрі бұдан әлдеқайда нашар.'],
+    ['best', { label: 'best', uci: 'g1f3', san: 'Nf3' }, 'Осы позициядағы үздік жүріс.'],
+    ['as good', { label: 'best' }, 'Шахмат бағдарламасы таңдаған Nf3 жүрісінен кем емес.'],
+    [
+      'another mate',
+      { label: 'best', winBefore: 100, winAfter: 100 },
+      'Бұл жүріс те матқа апарады. Шахмат бағдарламасы Nf3 жүрісін таңдайды.',
+    ],
+    [
+      'mated anyway',
+      { label: 'best', winBefore: 0, winAfter: 0 },
+      'Енді маттан құтылу мүмкін емес. Шахмат бағдарламасы Nf3 жүрісін таңдайды.',
+    ],
+    [
+      'a dead draw',
+      { label: 'best', best: null },
+      'Бұл жүріс ештеңені өзгертпейді: екі жақта да мат қоюға жететін тас қалмады.',
+    ],
+    ['excellent', { label: 'excellent' }, 'Бұл жүріс үздік Nf3 жүрісінен сәл ғана кем.'],
+    [
+      'good',
+      { label: 'good', winAfter: 59 },
+      'Жақсы жүріс, бірақ ақтардың жеңу мүмкіндігі сәл азайды: 62% еді, енді 59%. Бұдан Nf3 жүрісі сәл жақсырақ еді.',
+    ],
+    [
+      'good, but there was a mate',
+      { label: 'good', facts: [{ kind: 'missed-mate', n: 2, san: 'Qg7+' }] },
+      'Ақтар әлі де жеңіп тұр, бірақ 2 жүрісте мат қоя алатын еді: бірінші жүріс — Qg7+.',
+    ],
+    [
+      'good, and mated: the game was lost',
+      { label: 'good', facts: [{ kind: 'allows-mate', n: 1 }] },
+      'Ақтар онсыз да жеңіліп жатқан еді, енді қаралар 1 жүрісте мат қоя алады. Бұдан Nf3 жүрісі жақсы еді.',
+    ],
+    ['checkmate', { label: 'strong', san: 'Qxf7#' }, 'Мат: партия аяқталды.'],
+    [
+      'stalemate',
+      { label: 'best', facts: [], fenAfter: '7k/5Q2/6K1/8/8/8/8/8 b - - 1 1' },
+      'Бұл — пат: қаралардың жүретін жүрісі жоқ, партия тең аяқталды.',
+    ],
+  ];
+
+  test.each(fine)('%s', (_name, changes, said) => {
+    expect(kk(changes)).toBe(said);
+  });
+
+  test('a move that was tried', () => {
+    const tried = (accepted: boolean, isBest: boolean, winAfter: number) =>
+      explainTry(
+        move(),
+        { move: applyMove(START, 'd4')!, accepted, isBest, winAfter, score: null, loss: 0 },
+        'kk',
+        'latin',
+      ).replaceAll('\u00A0', ' ');
+    expect(tried(true, true, 62.4)).toBe(
+      'Осы позицияда шахмат бағдарламасы да d4 жүрісін таңдайды.',
+    );
+    expect(tried(true, false, 62)).toBe('d4 жүрісі үздік Nf3 жүрісінен кем емес.');
+    expect(tried(true, false, 59.4)).toBe(
+      'd4 жүрісінен кейін ақтардың жеңу мүмкіндігі — 59%, ал үздік Nf3 жүрісінен кейін — 62%.',
+    );
+    expect(tried(false, false, 50.2)).toBe(
+      'd4 жүрісінен кейін ақтардың жеңу мүмкіндігі 62% емес, 50% болар еді.',
+    );
+  });
+
+  test('no ending is glued to a square, a move or a number, and every letter is Kazakh', () => {
+    const said = [
+      ...facts.map(([given]) => kk({ facts: given })),
+      ...deeds.map(([deed]) => kk({ deeds: [deed] })),
+      ...fine.map(([, changes]) => kk(changes)),
+    ];
+    for (const text of said) {
+      expect(text).not.toMatch(/[a-h][1-8][+#]?-?\p{Script=Cyrillic}|[\d%]-?\p{Script=Cyrillic}/u);
+      expect(kazakhLetterProblem(text)).toBeNull();
+      expect(text.split(/(?<=\.) /).length).toBeLessThanOrEqual(2);
+    }
   });
 });

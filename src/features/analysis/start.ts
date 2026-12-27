@@ -2,8 +2,9 @@
 import { GameTree, normalizeFen } from '@/chess';
 import { handedGame, type HandedGame } from '@/lib/handOver';
 import { hasReturned } from '@/lib/returning';
+import { savedAnalysis, type PackedGame, type SavedAnalysis } from '@/storage';
 import { readLoadText } from './load';
-import { readScreen, unpackGame, type PackedGame, type SavedScreen } from './saved';
+import { unpackGame } from './saved';
 
 /** What the page finds when it is opened. */
 export interface Opening {
@@ -11,8 +12,8 @@ export interface Opening {
   search: string;
   /** A game another page handed over. */
   handed: HandedGame | null;
-  /** The board as this tab last had it. */
-  saved: SavedScreen | null;
+  /** The board as this tab last had it or, in a new tab, as it was last left in any. */
+  saved: SavedAnalysis | null;
   /** The page was open just before: see `@/lib/returning`. */
   returning: boolean;
 }
@@ -24,17 +25,17 @@ export interface Start {
   orientation: 'white' | 'black';
   /** What was asked for and could not be shown. */
   problem: 'fen' | 'pgn' | null;
-  /** What the address asked for when this game began: see `SavedScreen`. */
+  /** What the address asked for when this game began: see `SavedAnalysis`. */
   asked: string | null;
-  /** The game this tab had, when another one is shown in its place: Restore brings it back. */
+  /** The game that was kept, when another one is shown in its place: Restore brings it back. */
   before: PackedGame | null;
 }
 
 /**
  * A game that was handed over comes first, then the position in the address, then the game
- * this tab had. Whoever comes back to a page with a position in its address (a reload, the
+ * that was kept. Whoever comes back to a page with a position in its address (a reload, the
  * Back button) has played on from there: that game is not thrown away for the position it
- * began with. But a tab keeps one game, and it may have begun at another address since.
+ * began with. But only one game is kept, and it may have begun at another address since.
  */
 export function chooseStart({ search, handed, saved, returning }: Opening): Start {
   const query = new URLSearchParams(search);
@@ -79,7 +80,7 @@ export function readStart(): Start {
   return chooseStart({
     search: window.location.search,
     handed: handedGame(),
-    saved: readScreen(),
+    saved: savedAnalysis('tab') ?? savedAnalysis('browser'),
     returning: hasReturned(),
   });
 }

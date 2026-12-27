@@ -1,15 +1,15 @@
 /*
  * The puzzle screen. On a phone everything, from the heading to the buttons, fits into the
  * window under the header of the site, with the board from edge to edge. What the board
- * leaves goes to the coach first (--talk); on a low screen he and the bar are smaller, and the
+ * leaves goes to Tai first (--talk); on a low screen Tai and the bar are smaller, and the
  * results are what is scrolled to.
  */
 .screen {
   /* The rows of the site's header in a narrow window: see src/components/Header.astro. */
   --site-header: calc(var(--header-height) + var(--control-md) + 2px);
   --window: 100vh;
-  /* In rem: with larger text the coach needs more room, and the board gives it.
-     44px for the heading, 14px round the coach, 112px for the results. */
+  /* In rem: with larger text Tai needs more room, and the board gives it.
+     44px for the heading, 14px round Tai, 112px for the results. */
   --talk-least: 4.625rem;
   --talk: clamp(
     var(--talk-least),
@@ -118,7 +118,7 @@
   }
 }
 
-@media (max-width: 899px) {
+@media (max-width: 559px), (max-width: 899px) and (min-height: 481px) {
   /* The bar above the board brings 8px of its own above and below: less will do. */
   .top {
     margin: -8px 0 2px;
@@ -155,18 +155,8 @@
   }
 }
 
-/* A phone held sideways: the board is small, and what stands over it is wider than it is. */
-@media (max-width: 899px) and (max-height: 480px) {
-  .top {
-    --width: min(100vw - 32px, 480px);
-
-    width: var(--width);
-    margin-left: calc(50% - var(--width) / 2);
-  }
-}
-
 /* The panel is as tall as the board. Where that is less than it needs, it scrolls as one. */
-@media (min-width: 900px) {
+@media (min-width: 900px), (min-width: 560px) and (max-height: 480px) {
   .screen {
     --talk: 8rem;
     min-height: 0;
@@ -198,5 +188,29 @@
 
   .top {
     gap: var(--space-2);
+  }
+}
+
+/* A phone held sideways: all of it is in view beside the board, the bar at the foot. */
+@media (min-width: 560px) and (max-height: 480px) {
+  .screen {
+    --talk: 4.75rem;
+    --bar: 50px;
+    --bubble-title: 0.9375rem;
+    --bubble-text: 0.875rem;
+    --bubble-gap: 1px;
+  }
+
+  .panel {
+    gap: var(--space-2);
+  }
+
+  .top {
+    gap: 0;
+    margin: 0;
+  }
+  /* The panel cuts off what sticks out of it. */
+  .theme {
+    margin-right: 0;
   }
 }

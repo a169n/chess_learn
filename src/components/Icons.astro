@@ -1,0 +1,22 @@
+---
+// The icons of the site and what a phone needs to put it on its home screen, for the head of
+// every page. The pictures are drawn by scripts/build-brand.mjs.
+//
+// A phone shows `name` under the icon: an iPhone takes it from the manifest or, if that has not
+// loaded, from the meta tag.
+import { getDict } from '@/i18n';
+import type { Lang } from '@/i18n/config';
+import { withBase } from '@/lib/paths';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+---
+
+<link rel="icon" sizes="32x32" href={withBase('favicon.ico')} />
+<link rel="icon" type="image/svg+xml" href={withBase('favicon.svg')} />
+<link rel="apple-touch-icon" href={withBase('apple-touch-icon.png')} />
+<link rel="manifest" href={withBase(`${lang}/manifest.webmanifest`)} />
+<meta name="apple-mobile-web-app-title" content={getDict(lang).brand.name} />

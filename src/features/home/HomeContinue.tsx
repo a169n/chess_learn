@@ -1,5 +1,5 @@
-// "Pick up where you left off" on the home page: the next lesson, the puzzle rating and the
-// last game or the one that is not finished, of what there is in the browser. A new visitor has nothing, and sees nothing.
+// "Pick up where you left off" on the home page: the next lesson, the puzzles with the
+// learner's rank and rating, and the last game or the one that is not finished, of what there is in the browser. A new visitor has nothing, and sees nothing.
 import { ChevronRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { Lang } from '@/i18n/config';
@@ -9,11 +9,13 @@ import { useI18n } from '@/i18n/react';
 import { levelInPlay } from '@/lib/currentGame';
 import { cx } from '@/lib/cx';
 import { localePath } from '@/lib/paths';
-import { db, learnerOf, outcomeFor, type StoredGame } from '@/storage';
+import { rankImage } from '@/lib/ranks';
+import { db, getSettings, learnerOf, outcomeFor, type StoredGame } from '@/storage';
 import { AppShell } from '@/ui';
 import {
   continueFrom,
   countOf,
+  lessonPastRules,
   NEXT_LINK_ID,
   rememberHome,
   scoreText,
@@ -43,7 +45,7 @@ function Continue({ lessons }: { lessons: HomeLesson[] }) {
   if (!shown || countOf(shown.items) === 0) return null;
 
   const words = t.home.continue;
-  const { lesson, rating, inPlay, game } = shown.items;
+  const { lesson, puzzles, inPlay, game } = shown.items;
   return (
     <section className={cx(styles.section, shown.isNew && styles.arrives)}>
       <h2 className={styles.title}>{words.title}</h2>
@@ -55,11 +57,12 @@ function Continue({ lessons }: { lessons: HomeLesson[] }) {
             text={lesson.lesson.title}
           />
         )}
-        {rating !== null && (
+        {puzzles && (
           <Item
             href={localePath(lang, 'puzzles')}
-            label={words.puzzles}
-            text={words.rating(rating)}
+            picture={rankImage(puzzles.rank)}
+            label={`${words.puzzles} · ${t.brand.ranks[puzzles.rank].name}`}
+            text={words.rating(puzzles.rating)}
           />
         )}
         {inPlay !== null && (
@@ -90,10 +93,19 @@ function gameText(game: StoredGame, t: Dict): string {
   return score ? `${players}, ${score}` : players;
 }
 
-function Item({ href, label, text }: { href: string; label: string; text: string }) {
+interface ItemProps {
+  href: string;
+  /** The address of a picture that says nothing the words do not. */
+  picture?: string;
+  label: string;
+  text: string;
+}
+
+function Item({ href, picture, label, text }: ItemProps) {
   return (
     <li>
       <a className={styles.item} href={href}>
+        {picture && <img className={styles.picture} src={picture} alt="" width="44" height="44" />}
         <span className={styles.words}>
           <span className={styles.label}>{label}</span>{' '}
           <span className={styles.text} title={text}>
@@ -128,18 +140,20 @@ function useContinueItems(lessons: HomeLesson[]): Shown | null {
         db.games.list(),
       ]);
       if (isGone) return;
+      const { rulesSkipped } = getSettings();
       const items = continueFrom(lessons, {
         lessons: saved,
         profile,
         games,
         inPlay: levelInPlay(),
+        rulesSkipped,
       });
       const count = countOf(items);
-      const stage = stageOf(lessons, saved);
+      const stage = stageOf(lessons, saved, rulesSkipped);
       const next = items.lesson?.lesson.id ?? null;
       rememberHome({ count, stage, lesson: next });
 
-      // The rest of the page follows two attributes of <html> (see HomePage.astro). A place
+      // The rest of the page follows three attributes of <html> (see HomePage.astro). A place
       // kept free for the list now gets its right size. Where none was kept, none is made: it
       // would make the board smaller before the visitor's eyes.
       const page = document.documentElement.dataset;
@@ -153,6 +167,13 @@ function useContinueItems(lessons: HomeLesson[]): Shown | null {
       }
       if (stage === 'new') delete page.course;
       else page.course = stage;
+      const past = lessonPastRules(lessons, saved, rulesSkipped);
+      if (past) {
+        delete page.pastRules;
+        const link = document.querySelector<HTMLElement>('[data-skip-rules]');
+        link?.setAttribute('href', localePath(lang, `learn/${past}`));
+        link?.setAttribute('data-skip-rules', past);
+      } else page.pastRules = '';
 
       setShown({ items, isNew });
     };

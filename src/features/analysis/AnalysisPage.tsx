@@ -4,19 +4,20 @@
 //
 // The game lives in `useGameTree`; what is told apart from it here is how it is looked at
 // (the side at the bottom, the engine) and the game that Restore brings back. The game and
-// the side at the bottom are kept for the tab after every change (saved.ts), so that a
-// reload or the other language finds them again.
+// the side at the bottom are kept after every change (saved.ts), so that a reload, the other
+// language and a visit on another day find them again.
 import {
   BookOpen,
   CircleAlert,
   ClipboardCopy,
+  Download,
   FolderOpen,
   RotateCcw,
   Trash2,
   Undo2,
   X,
 } from 'lucide-react';
-import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Board,
   BoardLayout,
@@ -26,6 +27,7 @@ import {
   MoveList,
   PlayerBar,
   playSound,
+  scrollToStart,
   soundFor,
   useGameTree,
   type BoardArrow,
@@ -37,21 +39,14 @@ import { openingName } from '@/i18n/openingName';
 import { siteName } from '@/i18n/playerNames';
 import { useI18n } from '@/i18n/react';
 import { forgetHandedGame } from '@/lib/handOver';
-import { useSettings, type Settings } from '@/storage';
+import { saveAnalysis, useSettings, type PackedGame, type Settings } from '@/storage';
 import { AppShell, Button, IconButton, Modal, Toggle, useToast } from '@/ui';
 import styles from './AnalysisPage.module.css';
 import type { LoadedText } from './load';
-import { LoadDialog } from './LoadDialog';
+import { LoadDialog, type LoadTab } from './LoadDialog';
 import { describePosition, resultAt } from './position';
 import { keepResultTrue } from './result';
-import {
-  packGame,
-  readEngineOn,
-  saveEngineOn,
-  saveScreen,
-  unpackGame,
-  type PackedGame,
-} from './saved';
+import { packGame, readEngineOn, saveEngineOn, unpackGame } from './saved';
 import { readStart } from './start';
 import { useOpening } from './useOpening';
 import { useSteadyAnalysis } from './useSteadyAnalysis';
@@ -100,15 +95,30 @@ function AnalysisScreen() {
   const [asked, setAsked] = useState(start.asked);
   const [engineOn, setEngineOn] = useState(readEngineOn);
   const [loading, setLoading] = useState(false);
+  // The buttons that open the dialog are far down on a phone, and the focus goes back to them
+  // when it closes: the board that has just got a game is brought into view after that.
+  const [loaded, setLoaded] = useState(0);
+  useEffect(() => {
+    if (loaded > 0) scrollToStart();
+  }, [loaded]);
+  /** Where the last game was taken from: the next one is probably there, too. */
+  const [loadTab, setLoadTab] = useState<LoadTab>('text');
   /** The game as it was before it was last reset, replaced or cut: Restore brings it back. */
   const [before, setBefore] = useState<PackedGame | null>(start.before);
   /** A text the browser did not let the page copy, for the learner to copy by hand. */
   const [toCopy, setToCopy] = useState<string | null>(null);
 
   useEffect(forgetHandedGame, []);
+  // An empty board, or a position that was only opened, does not take the place of the last
+  // analysis, which another day begins with. One that was emptied by hand does.
+  const isWorth = useRef(false);
   useEffect(() => {
-    const save = () =>
-      saveScreen({ game: packGame(game.tree, game.currentId), orientation, asked });
+    const save = () => {
+      const analysis = { game: packGame(game.tree, game.currentId), orientation, asked };
+      saveAnalysis(analysis, 'tab');
+      isWorth.current ||= analysis.game.moves.length > 0;
+      if (isWorth.current) saveAnalysis(analysis, 'browser');
+    };
     save();
     // The Back button can bring this page back as it was, without loading it. Another
     // analysis may have been saved since then.
@@ -170,9 +180,11 @@ function AnalysisScreen() {
     window.history.replaceState(window.history.state, '', window.location.pathname);
   }
 
-  function load({ tree: next, games, variations }: LoadedText): void {
+  function load({ tree: next, games, variations }: LoadedText, side?: 'white' | 'black'): void {
     replaceGame(next);
+    if (side) setOrientation(side);
     setLoading(false);
+    setLoaded((times) => times + 1);
     // What was left out of the text is said, in one message.
     const notes = [
       games > 1 && words.load.firstOf(games),
@@ -319,7 +331,19 @@ function AnalysisScreen() {
               </p>
               <div className={styles.moves}>
                 {!hasMoves && (
-                  <p className={styles.noMoves}>{stuck ? words.noMovePossible : words.noMoves}</p>
+                  <div className={styles.noMoves}>
+                    <p>{stuck ? words.noMovePossible : words.noMoves}</p>
+                    <Button
+                      size="sm"
+                      icon={<Download />}
+                      onClick={() => {
+                        setLoadTab('chesscom');
+                        setLoading(true);
+                      }}
+                    >
+                      {t.games.fromSites}
+                    </Button>
+                  </div>
                 )}
                 {moves}
               </div>
@@ -389,7 +413,14 @@ function AnalysisScreen() {
         }
       />
 
-      {loading && <LoadDialog onLoad={load} onClose={() => setLoading(false)} />}
+      {loading && (
+        <LoadDialog
+          tab={loadTab}
+          onTab={setLoadTab}
+          onLoad={load}
+          onClose={() => setLoading(false)}
+        />
+      )}
 
       <Modal
         open={toCopy !== null}

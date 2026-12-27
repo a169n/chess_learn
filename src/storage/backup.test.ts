@@ -14,6 +14,7 @@ const DEFAULT_SETTINGS = {
   autoQueen: false,
   reviewDepth: 'standard',
   analysisLines: 1,
+  rulesSkipped: false,
 } as const;
 
 const DEFAULT_PROFILE = { rating: 800, solved: 0, failed: 0, streak: 0, bestStreak: 0 };
@@ -35,6 +36,7 @@ const SETTINGS = {
   autoQueen: true,
   reviewDepth: 'deep',
   analysisLines: 2,
+  rulesSkipped: true,
 } as const;
 
 const LESSONS = [
@@ -258,6 +260,44 @@ describe('importBackup', () => {
     expect(await page.db.reviews.get(REVIEW.key)).toBeUndefined();
   });
 
+  describe('the last analysis', () => {
+    const KEY = 'cl.analysis.current';
+    const ANALYSIS = {
+      game: { fen: '4k3/8/8/8/8/8/8/4K2R w K - 0 1', headers: {}, moves: [[0, 'h1h7']], at: 1 },
+      orientation: 'black',
+      asked: null,
+    };
+
+    test('is a part of the backup and comes back with it', async () => {
+      const first = await loadPage();
+      localStorage.setItem(KEY, JSON.stringify(ANALYSIS));
+      const file = JSON.parse(JSON.stringify(await first.exportBackup()));
+      expect(file.analysis).toEqual(ANALYSIS);
+
+      localStorage.removeItem(KEY);
+      // This tab may have a board of its own: it makes room for the one of the file.
+      sessionStorage.setItem(KEY, JSON.stringify({ ...ANALYSIS, orientation: 'white' }));
+      expect(await first.importBackup(file)).toEqual({ ok: true });
+      expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual(ANALYSIS);
+      expect(sessionStorage.getItem(KEY)).toBeNull();
+    });
+
+    test('a backup made before there was one is still read', async () => {
+      const page = await loadPage();
+      localStorage.setItem(KEY, JSON.stringify(ANALYSIS));
+      expect(await page.importBackup(backupFile())).toEqual({ ok: true });
+      await expectEverythingSaved(page);
+      // Everything is replaced by what the file holds.
+      expect(localStorage.getItem(KEY)).toBeNull();
+    });
+
+    test('a damaged one makes the whole file invalid', async () => {
+      const page = await loadPage();
+      const file = { ...backupFile(), analysis: { game: { fen: 5 } } };
+      expect(await page.importBackup(file)).toEqual({ ok: false, error: 'invalid' });
+    });
+  });
+
   test('tells the subscribers of the settings', async () => {
     const page = await loadPage();
     const listener = vi.fn();
@@ -459,6 +499,41 @@ describe('importBackup', () => {
       mistakes: 0,
       updatedAt: 1_766_750_000_000,
     });
+  });
+
+  test('what was skipped is a part of the backup and comes back with it', async () => {
+    const page = await loadPage();
+    const file = backupFile();
+    file.lessons[0].skipped = true;
+    file.lessons[1].skippedSteps = [2, 5];
+    expect(await page.importBackup(file)).toEqual({ ok: true });
+
+    const { lessons, settings } = await page.exportBackup();
+    expect(lessons).toEqual([
+      { ...LESSONS[0], skipped: true },
+      { ...LESSONS[1], skippedSteps: [2, 5] },
+    ]);
+    expect(settings.rulesSkipped).toBe(true);
+  });
+
+  test('a backup made before anything could be skipped is still read', async () => {
+    const page = await loadPage();
+    const file = backupFile();
+    delete file.settings.rulesSkipped;
+    expect(await page.importBackup(file)).toEqual({ ok: true });
+    expect(page.getSettings()).toEqual({ ...SETTINGS, rulesSkipped: false });
+    expect(await page.db.lessons.get('the-fork')).not.toHaveProperty('skipped');
+  });
+
+  test.each([
+    ['skipped', 'yes'],
+    ['skippedSteps', 3],
+    ['skippedSteps', [1.5]],
+  ])('a lesson with a damaged "%s" makes the file invalid', async (field, value) => {
+    const page = await loadPage();
+    const file = backupFile();
+    file.lessons[0][field] = value;
+    expect(await page.importBackup(file)).toEqual({ ok: false, error: 'invalid' });
   });
 
   test('a rating need not be a whole number', async () => {

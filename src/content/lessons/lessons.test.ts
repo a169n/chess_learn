@@ -6,7 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import { isPuzzleTheme } from '@/chess';
 import { LOCALES } from '@/i18n/config';
-import { LESSON_ORDER, UNITS, groupByUnit, inTeachingOrder } from './curriculum';
+import { LESSON_ORDER, UNITS, groupByUnit, inTeachingOrder, levelOf } from './curriculum';
+import { LESSON_TITLES_KK, UNIT_TITLES_KK } from './kazakhTitles';
 import { LESSONS, getLesson, lessonsByUnit, nextLesson } from './index';
 import type { Lesson } from './schema';
 import { textProblems } from './textRules';
@@ -113,8 +114,9 @@ const planned = (level?: 0 | 1) =>
     .length;
 
 describe('the curriculum', () => {
-  test('has the units of the plan, in order, with their titles in both languages', () => {
-    expect(UNITS).toEqual(
+  test('has the units of the plan, in order, with their titles in English and Russian', () => {
+    const units = UNITS.map(({ title: { en, ru }, ...unit }) => ({ ...unit, title: { en, ru } }));
+    expect(units).toEqual(
       UNIT_PLAN.map(([id, level, en, ru]) => ({ id, level, title: { en, ru } })),
     );
   });
@@ -145,8 +147,8 @@ describe('the curriculum', () => {
     const { numbers, course } = courseOfTheGuide();
     expect(numbers).toEqual(LESSON_ORDER.map((_, index) => index + 1));
     expect(
-      LESSON_ORDER.map(({ id, title, puzzleTheme }) =>
-        puzzleTheme ? { id, ...title, puzzleTheme } : { id, ...title },
+      LESSON_ORDER.map(({ id, title: { en, ru }, puzzleTheme }) =>
+        puzzleTheme ? { id, en, ru, puzzleTheme } : { id, en, ru },
       ),
     ).toEqual(course);
   });
@@ -159,6 +161,7 @@ describe('the curriculum', () => {
       ...Array<number>(planned(0)).fill(0),
       ...Array<number>(planned(1)).fill(1),
     ]);
+    expect(LESSON_ORDER.map(({ id }) => levelOf(id))).toEqual(levels);
     expect(LESSON_ORDER[0].id).toBe('the-board');
     expect(LESSON_ORDER[planned(0) - 1].id).toBe('at-the-board');
   });
@@ -167,9 +170,19 @@ describe('the curriculum', () => {
     const rules = { limit: TEXT_LIMITS.title, plain: true, notation: false };
     for (const { id, title } of [...LESSON_ORDER, ...UNITS]) {
       for (const lang of LOCALES) {
-        expect(textProblems(title[lang], lang, rules), `${id} (${lang})`).toEqual([]);
+        // A title without Kazakh is not translated yet.
+        const text = title[lang];
+        if (text === undefined) continue;
+        expect(textProblems(text, lang, rules), `${id} (${lang})`).toEqual([]);
       }
     }
+  });
+
+  test('the Kazakh titles belong to units and lessons that exist', () => {
+    const units = UNITS.map((unit) => unit.id);
+    const lessons = LESSON_ORDER.map((lesson) => lesson.id);
+    for (const id of Object.keys(UNIT_TITLES_KK)) expect(units).toContain(id);
+    for (const id of Object.keys(LESSON_TITLES_KK)) expect(lessons).toContain(id);
   });
 
   test('names only puzzle themes that exist', () => {
@@ -298,7 +311,7 @@ describe('the lessons that are written', () => {
 
   test('getLesson finds a lesson by its id', () => {
     expect(getLesson('the-rook')).toBe(files['./data/the-rook.ts'].lesson);
-    expect(getLesson('the-rook')?.title).toEqual({ en: 'The rook', ru: 'Ладья' });
+    expect(getLesson('the-rook')?.title).toEqual({ en: 'The rook', ru: 'Ладья', kk: 'Тура' });
     for (const lesson of LESSONS) expect(getLesson(lesson.id)).toBe(lesson);
     expect(getLesson('no-such-lesson')).toBeUndefined();
     expect(getLesson('')).toBeUndefined();
