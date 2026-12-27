@@ -6,14 +6,15 @@ import BareLayout from '@/layouts/BareLayout.astro';
 import { getDict, LANGUAGE_NAMES } from '@/i18n';
 import { DEFAULT_LANG, OFFERED_LOCALES } from '@/i18n/config';
 import { localePath } from '@/lib/paths';
-import { SITE } from '@/site.config';
 import { LinkButton } from '@/ui/Button';
 
 /** The home page of each language: { en: '/en/', ru: '/ru/', … }, with the base path. */
 const homes = Object.fromEntries(OFFERED_LOCALES.map((lang) => [lang, localePath(lang)]));
+
+const title = [...new Set(OFFERED_LOCALES.map((lang) => getDict(lang).brand.fullName))].join(' · ');
 ---
 
-<BareLayout title={SITE.name}>
+<BareLayout title={title}>
   <script is:inline slot="head" define:vars={{ homes, fallback: DEFAULT_LANG }}>
     (function () {
       let lang = null;

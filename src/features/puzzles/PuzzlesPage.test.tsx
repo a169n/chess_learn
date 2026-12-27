@@ -432,6 +432,16 @@ describe('the list of themes', () => {
     await says(TASK);
   });
 
+  test("has the learner's rank above it, and how far the next one is", async () => {
+    await db.puzzles.saveProfile({ rating: 900, solved: 12, failed: 1, streak: 0, bestStreak: 2 });
+    open('#themes');
+    const card = screen.getByTestId('rank');
+    await waitFor(() => expect(card).toHaveTextContent('tai, the second year'));
+    expect(card).toHaveTextContent('Next: qunan, after 38 more puzzles');
+    expect(card.querySelector('img')).toHaveAttribute('src', '/ranks/tai.svg');
+    expect(within(card).getByRole('link')).toHaveAttribute('href', '/en/about/#ranks');
+  });
+
   test('the puzzle waits while the list is open, and "Back" closes the list', async () => {
     await opened();
     await press(common.actions.hint);

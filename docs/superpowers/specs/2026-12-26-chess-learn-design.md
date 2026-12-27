@@ -1,4 +1,4 @@
-# Chess Learn: design
+# Tai Chess (Тай Шахмат): design
 
 Date: 2026-12-26. Status: the owner said "go" without answering the open questions, so every choice below that the owner did not state is **Claude's call**, marked as such, and open to change. Research behind these calls: `docs/research/2026-12-26-landscape-and-building-blocks.md`.
 
@@ -42,7 +42,7 @@ Board library: **react-chessboard 5** (MIT) over chessground (GPL, would put the
 
 ## 5. The product
 
-Name: **Chess Learn** *(working title, Claude's call; one constant in `src/site.config.ts`)*.
+Name: **Tai Chess**, in Kazakh and Russian **Тай Шахмат**, in short Tai / Тай (the owner's choice of 2026-12-27; until then the working title was Chess Learn, which lives on in the address, the repository and the names of what is stored). Тай is a horse past one year and not yet two; the character Tai is one in round glasses and a green hoodie. The names are in `src/site.config.ts`, the slogan and the other words of the brand in `src/i18n/<language>/brand.ts`; see "As built: the brand" in the foundation plan.
 
 Navigation: Learn, Puzzles, Play, Review, Analysis; a language switch; Settings; About in the footer.
 

@@ -14,14 +14,14 @@ import kazakhFont from '@fontsource-variable/inter/files/inter-cyrillic-ext-wght
 import latinFont from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
 import Footer from '@/components/Footer.astro';
 import Header from '@/components/Header.astro';
+import Icons from '@/components/Icons.astro';
 import { getDict } from '@/i18n';
 import { DEFAULT_LANG, OFFERED_LOCALES, type Lang } from '@/i18n/config';
 import { localePath, withBase } from '@/lib/paths';
-import { SITE } from '@/site.config';
 
 interface Props {
   lang: Lang;
-  /** The page title. The site name is added after it, unless the title already contains it. */
+  /** The page title. The name of the site is added after it, unless the title already contains it. */
   title: string;
   /** One or two sentences for search results and link previews. */
   description: string;
@@ -38,9 +38,9 @@ interface Props {
 }
 
 const { lang, title, description, path, noindex = false, needsScripts = false } = Astro.props;
-const t = getDict(lang).common;
+const { common: t, brand } = getDict(lang);
 
-const fullTitle = title.includes(SITE.name) ? title : `${title} · ${SITE.name}`;
+const fullTitle = title.includes(brand.fullName) ? title : `${title} · ${brand.fullName}`;
 
 /** Links in the head must be full addresses, with the host. */
 const absolute = (url: string) => new URL(url, Astro.site).href;
@@ -74,13 +74,13 @@ const OG_LOCALES: Record<Lang, string> = { en: 'en_US', ru: 'ru_RU', kk: 'kk_KZ'
       <link rel="preload" as="font" type="font/woff2" href={kazakhFont} crossorigin />
     )}
 
-    <link rel="icon" type="image/svg+xml" href={withBase('favicon.svg')} />
+    <Icons lang={lang} />
     <meta name="color-scheme" content="dark" />
     <!-- The colour of the header (--surface), for the browser's own bars on phones. -->
     <meta name="theme-color" content="#33312d" />
 
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:site_name" content={brand.fullName} />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
@@ -88,12 +88,15 @@ const OG_LOCALES: Record<Lang, string> = { en: 'en_US', ru: 'ru_RU', kk: 'kk_KZ'
     {OFFERED_LOCALES.filter((locale) => locale !== lang).map((locale) => (
       <meta property="og:locale:alternate" content={OG_LOCALES[locale]} />
     ))}
-    <!-- Drawn by scripts/build-og-image.mjs. -->
-    <meta property="og:image" content={absolute(withBase('og.png'))} />
+    <!-- One for each language, drawn by scripts/build-brand.mjs. -->
+    <meta property="og:image" content={absolute(withBase(`og-${lang}.png`))} />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content={`${SITE.name}. ${t.footer.promise}`} />
+    <meta
+      property="og:image:alt"
+      content={`${brand.share.picture} ${brand.fullName}. ${brand.line}`}
+    />
     <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>

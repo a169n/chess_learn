@@ -8,7 +8,7 @@ import { isAbortError } from '@/engine';
 import { localePath } from '@/lib/paths';
 import { db, learnerOf, useSettings } from '@/storage';
 import type { Settings, StoredGame } from '@/storage';
-import { Button, Card, LinkButton, Select, Spinner, Tabs } from '@/ui';
+import { Button, Card, LinkButton, Select, Spinner, Tabs, Tai } from '@/ui';
 import { GameList } from './GameList';
 import {
   dayOf,
@@ -310,10 +310,13 @@ function MyGamesTab({ shown, onChoose }: { shown: boolean; onChoose: Choose }) {
   if (games.length === 0) {
     return (
       <div className={styles.empty}>
-        <p>{words.empty}</p>
-        <LinkButton href={localePath(lang, 'play')} icon={<Swords />}>
-          {words.play}
-        </LinkButton>
+        <Tai mood="thinking" className={styles.tai} />
+        <div>
+          <p>{words.empty}</p>
+          <LinkButton href={localePath(lang, 'play')} icon={<Swords />}>
+            {words.play}
+          </LinkButton>
+        </div>
       </div>
     );
   }

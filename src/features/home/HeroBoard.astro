@@ -16,6 +16,7 @@ import type { Square } from '@/chess';
 import { getDict } from '@/i18n';
 import type { Lang } from '@/i18n/config';
 import { DEFAULT_SETTINGS } from '@/storage';
+import { Tai } from '@/ui/Tai';
 import { HERO_ANSWER, HERO_FEN, HERO_LAST_MOVE, piecesOf } from './heroPosition';
 
 interface Props {
@@ -71,6 +72,10 @@ const label = [
 ].join(' ');
 ---
 
+<div class="hello">
+  <Tai mood="thinking" className="tai" />
+  <p class="bubble">{t.brand.hello}</p>
+</div>
 <figure class="hero-board">
   <div class="board" role="img" aria-label={label} style={themeColors(theme)} data-hero>
     {RANKS.flatMap((rank) =>
@@ -165,6 +170,49 @@ const label = [
 </figure>
 
 <style>
+  /* ---------- Tai, on the upper edge of the board ---------- */
+
+  .hello {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--space-4);
+    height: 80px;
+    padding-inline: var(--space-3) 0;
+  }
+
+  .hello :global(.tai) {
+    height: 80px;
+  }
+
+  .bubble {
+    position: relative;
+    margin-bottom: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    border-radius: 12px;
+    background: var(--surface-2);
+    font-size: 0.9375rem;
+    line-height: 1.35;
+    text-wrap: balance;
+  }
+
+  /* The tail, which points at Tai's mouth. */
+  .bubble::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: 100%;
+    width: 12px;
+    height: 14px;
+    background: var(--surface-2);
+    clip-path: polygon(100% 0, 0 70%, 100% 100%);
+  }
+
+  @media (min-width: 900px) and (max-height: 560px), (min-width: 640px) and (max-height: 480px) {
+    .hello {
+      display: none;
+    }
+  }
+
   .board {
     position: relative;
     width: 100%;

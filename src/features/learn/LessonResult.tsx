@@ -1,11 +1,11 @@
-// The end of a lesson: its stars and where to go from here.
+// The end of a lesson: Tai, the stars and where to go from here.
 import { ChevronRight, LayoutGrid, Puzzle, RotateCcw, Star } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { plainText, textIn } from '@/content/lessons/text';
 import { useI18n } from '@/i18n/react';
 import { cx } from '@/lib/cx';
 import { localePath } from '@/lib/paths';
-import { Button, LinkButton } from '@/ui';
+import { Button, LinkButton, Tai } from '@/ui';
 import type { NextLesson } from './LessonPlayer';
 import styles from './LessonResult.module.css';
 import { starsFor, type LessonAction, type LessonState } from './player';
@@ -34,6 +34,7 @@ export function LessonResult({ state, next, isOpening, act }: LessonResultProps)
 
   return (
     <div className={styles.screen}>
+      <Tai mood="pleased" className={styles.tai} />
       <section className={styles.card} data-testid="lesson-result">
         <div
           className={cx(styles.stars, !isOpening && styles.news)}

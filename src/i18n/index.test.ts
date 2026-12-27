@@ -170,7 +170,7 @@ describe('dictionaries', () => {
   });
 
   test('the common strings are Cyrillic in Russian and Kazakh and English in English', () => {
-    // The site name is the same in every language.
+    // While kk/common.ts passes the Russian words on, no language but English has a Latin name.
     const siteName = getDict('en').common.siteName;
 
     for (const lang of ['ru', 'kk'] as const) {

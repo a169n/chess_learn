@@ -62,7 +62,7 @@ for (const [width, height] of PHONES) {
       );
     });
 
-    test('puzzles: the coach, the board and the buttons', async ({ page }) => {
+    test('puzzles: Tai, the board and the buttons', async ({ page }) => {
       await openPage(page, './ru/puzzles/');
       await expect(page.getByRole('button', { name: 'Подсказка' })).toBeEnabled();
       await expectSideBySide(page);

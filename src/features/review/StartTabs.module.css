@@ -76,10 +76,28 @@
   background: color-mix(in srgb, var(--danger) 14%, transparent);
 }
 
+/* Tai stands on the lower edge of the card, beside what there is to do. */
 .empty {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-4);
+}
+
+.empty > div {
   display: grid;
   gap: var(--space-4);
   justify-items: start;
+  min-width: 0;
+}
+
+.tai {
+  height: 112px;
+}
+
+@media (max-width: 479px) {
+  .tai {
+    height: 88px;
+  }
 }
 
 .depth {

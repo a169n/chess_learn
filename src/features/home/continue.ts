@@ -1,5 +1,6 @@
 // What the home page offers a learner who comes back, from what is saved in the browser.
 import { nextLesson, type NextLesson } from '@/lib/nextLesson';
+import { rankOf, type Rank } from '@/lib/ranks';
 import type { LessonProgress, PuzzleProfile, StoredGame } from '@/storage';
 
 /** What the home page knows of a lesson; the title is ready to be shown. */
@@ -20,8 +21,8 @@ export interface SavedWork {
 /** Each is null when there is nothing of its kind to go on with. */
 export interface ContinueItems {
   lesson: NextLesson<HomeLesson> | null;
-  /** The puzzle rating, as a whole number. */
-  rating: number | null;
+  /** The puzzle rating, as a whole number, and the rank, by how many are solved. */
+  puzzles: { rating: number; rank: Rank } | null;
   /** The level of the game to be played on. It comes in the place of the last finished one. */
   inPlay: number | null;
   game: StoredGame | null;
@@ -32,7 +33,10 @@ export function continueFrom(course: HomeLesson[], saved: SavedWork): ContinueIt
   const { lessons, profile, games, inPlay } = saved;
   return {
     lesson: stageOf(course, lessons) === 'begun' ? nextLesson(course, lessons) : null,
-    rating: profile.solved + profile.failed > 0 ? Math.round(profile.rating) : null,
+    puzzles:
+      profile.solved + profile.failed > 0
+        ? { rating: Math.round(profile.rating), rank: rankOf(profile.solved).rank }
+        : null,
     inPlay,
     game: inPlay === null ? (games[0] ?? null) : null,
   };

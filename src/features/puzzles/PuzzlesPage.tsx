@@ -33,7 +33,7 @@ function Puzzles() {
   return (
     <div ref={view}>
       {picking ? (
-        <ThemePicker source={source} />
+        <ThemePicker source={source} solved={state.profile?.solved ?? null} />
       ) : (
         <PuzzleScreen state={state} trainer={trainer} source={source} watch={watch} />
       )}
