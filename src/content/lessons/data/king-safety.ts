@@ -23,12 +23,12 @@ export const lesson: Lesson = {
       type: 'explain',
       title: { en: 'Castle early', ru: 'Рокируйтесь пораньше' },
       text: {
-        en: `In the opening the centre pawns are often exchanged, and the files in the middle open. A king on its starting square stands right on them: the enemy queen and rooks give check along these files and pin the pieces in front of it.
+        en: `In the opening the centre pawns are often exchanged, and the files in the middle become open. A king on its starting square stands on one of them, the e-file: the enemy queen and rooks give check along it and pin the pieces in front of the king.
 
 So castle early, as a rule within the first ten moves. Here White has castled, and the white rook already pins a black knight to the king in the centre.`,
-        ru: `В дебюте центральные пешки часто размениваются, и вертикали в середине доски открываются. Король на начальном поле стоит прямо на них: чужие ферзь и ладьи объявляют ему шах и связывают фигуры перед ним.
+        ru: `В дебюте центральные пешки часто размениваются, и вертикали в середине доски открываются. Король на начальном поле стоит на одной из них, на вертикали e: чужие ферзь и ладьи объявляют по ней шах и связывают фигуры перед королём.
 
-Поэтому рокируйтесь пораньше, обычно в первые десять ходов. Здесь белые уже рокировались, и их ладья связала чёрного коня с королём, который остался в центре.`,
+Поэтому рокируйтесь пораньше, обычно в первые десять ходов. Здесь белые уже рокировались, и их ладья связала чёрного коня: за ним стоит король, который остался в центре.`,
       },
       board: {
         fen: 'r1bqkb1r/pppp1ppp/2n5/8/3Pn3/5N2/PPP2PPP/RNBQR1K1',
@@ -44,8 +44,8 @@ So castle early, as a rule within the first ten moves. Here White has castled, a
       // -2.5 and everything else losing the knight.
       board: { fen: 'rnbqr1k1/pppp1pbp/5np1/4N3/3P4/6P1/PPP2PBP/RNBQK2R w KQ - 0 9' },
       prompt: {
-        en: 'The black rook pins your knight on e5 to the king, and Black is ready to attack the knight with a pawn. Save it with a move that also makes the king safe.',
-        ru: 'Чёрная ладья связала вашего коня e5 с королём, и чёрные готовы напасть на коня пешкой. Спасите его ходом, который заодно обезопасит короля.',
+        en: 'The black rook pins your knight on e5 to the king, and Black is ready to attack the knight with a pawn. Save the knight with a move that also makes the king safe.',
+        ru: 'Чёрная ладья связала вашего коня e5: за ним стоит король. Чёрные готовы напасть на коня пешкой. Спасите коня ходом, который заодно обезопасит короля.',
       },
       accept: ['O-O'],
       wrong: [
@@ -60,7 +60,7 @@ So castle early, as a rule within the first ten moves. Here White has castled, a
           move: 'f4',
           text: {
             en: 'The pawn defends the knight, but the knight still cannot move, and after d6 Black wins it for a pawn.',
-            ru: 'Пешка защитила коня, но ходить он по-прежнему не может, и после d6 чёрные заберут его за пешку.',
+            ru: 'Пешка защитила коня, но ходить он по-прежнему не может, и после d6 чёрные выиграют его за пешку.',
           },
         },
         {
@@ -116,7 +116,7 @@ So castle early, as a rule within the first ten moves. Here White has castled, a
       ],
       hint: {
         en: 'Look for a check on the open file that attacks the knight at the same time.',
-        ru: 'Найдите шах по открытой вертикали, который одновременно нападает на коня.',
+        ru: 'Найдите шах по открытой вертикали с одновременным нападением на коня.',
       },
       success: {
         en: 'The queen gives check along the open e-file and attacks the knight along the diagonal: once Black has answered the check, you capture the knight.',
@@ -130,7 +130,7 @@ So castle early, as a rule within the first ten moves. Here White has castled, a
         en: `At the start of the game two pawns are defended only by the king: f2 and f7. That is why early attacks so often aim at these squares. A bishop on c4 looks straight at f7, and a knight or the queen may join it.
 
 Watch your own f-pawn and count the pieces that attack it. Castling helps here as well: the rook comes to stand right behind the pawn and defends it.`,
-        ru: `В начале партии две пешки защищает только король: это пешки f2 и f7. Поэтому ранние атаки часто нацелены именно на них. Слон с c4 смотрит прямо на f7, а к нему может подключиться конь или ферзь.
+        ru: `В начале партии две пешки защищает только король: это пешки f2 и f7. Поэтому ранние атаки часто нацелены именно на них. Слон с c4 смотрит прямо на f7, а к нему может присоединиться конь или ферзь.
 
 Следите за своей пешкой f и считайте, сколько фигур на неё нападает. Рокировка помогает и здесь: ладья встаёт прямо за пешкой и защищает её.`,
       },
@@ -159,7 +159,7 @@ Watch your own f-pawn and count the pieces that attack it. Castling helps here a
           move: 'Bxf7+',
           text: {
             en: 'That is check, but after the king goes to e7 both your bishop and your knight are attacked, and one of them is lost.',
-            ru: 'Это шах, но после отхода короля на e7 и слон, и конь окажутся под боем, и одну из фигур вы потеряете.',
+            ru: 'Это шах, но король уйдёт на e7, и под боем окажутся и слон, и конь: одну из этих фигур вы потеряете.',
           },
         },
         {
@@ -176,7 +176,7 @@ Watch your own f-pawn and count the pieces that attack it. Castling helps here a
       },
       success: {
         en: 'The knight forks the queen and the rook, and the king cannot capture it, because the bishop on c4 defends it.',
-        ru: 'Конь поставил вилку ферзю и ладье, а взять его король не может: коня защищает слон c4.',
+        ru: 'Конь сделал вилку на ферзя и ладью, а взять его король не может: коня защищает слон c4.',
       },
     },
     {
@@ -188,8 +188,8 @@ Watch your own f-pawn and count the pieces that attack it. Castling helps here a
         orientation: 'black',
       },
       prompt: {
-        en: 'You play Black. The white bishop and knight attack f7, and only your king defends it. With one move, give the pawn a second defender and make your king safe.',
-        ru: 'Вы играете чёрными. Белые слон и конь нападают на f7, а защищает пешку только король. Одним ходом дайте пешке второго защитника и уведите короля в безопасное место.',
+        en: 'You play Black. The white bishop and knight attack the pawn on f7, and only your king defends it. With one move, give it a second defender and make your king safe.',
+        ru: 'Вы играете чёрными. Белые слон и конь нападают на пешку f7, а защищает её только король. Одним ходом дайте ей второго защитника и уведите короля в безопасное место.',
       },
       accept: ['O-O'],
       wrong: [
@@ -211,7 +211,7 @@ Watch your own f-pawn and count the pieces that attack it. Castling helps here a
           move: 'h6',
           text: {
             en: 'The pawn attacks the knight, but the knight captures on f7 and forks the queen and the rook.',
-            ru: 'Пешка напала на коня, но он возьмёт на f7 и поставит вилку ферзю и ладье.',
+            ru: 'Пешка напала на коня, но он возьмёт на f7 и сделает вилку на ферзя и ладью.',
           },
         },
       ],
@@ -233,7 +233,7 @@ Watch your own f-pawn and count the pieces that attack it. Castling helps here a
 A pawn never moves back. Once it has advanced, it no longer guards the squares it guarded before, and enemy pieces can settle there. So leave the pawns in front of your castled king alone unless you have a good reason.`,
         ru: `После рокировки три пешки перед королём — его **пешечное прикрытие**. Пока они стоят на начальных полях, чужим фигурам трудно подобраться к королю.
 
-Назад пешка не ходит. Когда она продвинулась, поля, которые она защищала, остаются без её защиты, и там могут устроиться чужие фигуры. Поэтому не двигайте пешки перед рокированным королём без веской причины.`,
+Назад пешка не ходит. Сделав ход, она уже не защищает те поля, которые защищала раньше, и там могут устроиться чужие фигуры. Поэтому после рокировки не двигайте пешки перед королём без веской причины.`,
       },
       board: {
         fen: 'r1bq1rk1/ppp2ppp/2np1n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1',
