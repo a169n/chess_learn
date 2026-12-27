@@ -18,7 +18,7 @@ const POSITIONS = {
   'a middlegame, Black to move':
     'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 4 4',
   'a pawn about to promote': '1n5k/P7/8/8/8/8/8/K7 w - - 0 1',
-  'a single legal move': '7k/8/8/8/8/8/5q2/7K w - - 0 1',
+  'a single legal move': '7k/8/8/8/8/8/4q3/7K w - - 0 1',
 };
 
 describe('the computer on the real engine', () => {
