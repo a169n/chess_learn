@@ -156,7 +156,7 @@ Here the queen can give check on f7 or on h7. On f7 the rook captures it. On h7 
         ru: 'Ваша ладья уже держит под боем всю вертикаль a. Найдите шах конём с такого поля, где чёрные не смогут его взять.',
       },
       success: {
-        en: "The rook attacks a7 and a8, Black's own rook and pawns stand on c8, b7 and c7. Nothing can capture the knight, and a knight's check cannot be blocked.",
+        en: "The rook attacks a7 and a8, and Black's own rook and pawns stand on c8, b7 and c7. Nothing can capture the knight, and a knight's check cannot be blocked.",
         ru: 'Ладья держит под боем a7 и a8, на c8, b7 и c7 стоят чёрные ладья и пешки, взять коня чёрным нечем, а закрыться от него нельзя.',
       },
     },
