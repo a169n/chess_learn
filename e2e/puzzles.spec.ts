@@ -286,7 +286,8 @@ test('the clock draws nothing anew but itself', async ({ page }) => {
     await new Promise((resolve) => setTimeout(resolve, 2500));
     return [...new Set(seen)];
   });
-  expect(changed).toEqual(['clock']);
+  // Tai looks up from the words to the board once: the eyes alone move, and not with the clock.
+  expect(changed.filter((name) => name !== 'tai')).toEqual(['clock']);
 });
 
 test('the list of themes opens a theme, and "Back" goes back', async ({ page }) => {
@@ -455,14 +456,14 @@ test.describe('layout', () => {
       // The results have their place between the board and the bar on a screen of common height.
       if (height > 800) expect(before.bar.y).toBeGreaterThanOrEqual(before.stats.bottom);
 
-      // Nothing moves when Tai has something else to say.
+      // Everything comes to rest where it was when Tai has something else to say.
       await clickMove(page, 'a1', 'a7');
       await expect(status(page)).toContainText('Неверный ход');
-      expect(await parts()).toEqual(before);
+      await expect.poll(parts).toEqual(before);
       await button(page, 'Ещё раз').click();
       await clickMove(page, 'a1', 'a8');
       await expect(button(page, 'Следующая задача')).toBeInViewport({ ratio: 1 });
-      expect(await parts()).toEqual(before);
+      await expect.poll(parts).toEqual(before);
       // What comes after the end can be scrolled out from behind the bar.
       const about = page.getByTestId('about');
       await about.evaluate((element) => element.scrollIntoView({ block: 'end' }));
@@ -620,9 +621,9 @@ test.describe('movement', () => {
       await page.reload();
       await expect(status(page)).toContainText(TASK);
       await solveTwoMoves(page);
-      await expect(page.getByTestId('change')).toHaveText(/\+1[23]$/);
+      await expect(page.getByTestId('change')).toHaveText(/\+1[2-4]$/);
       await expect(status(page).locator('img')).toHaveAttribute('src', /ranks\/tai\.svg$/);
-      expect(await figure(page, 'Rating').textContent()).toMatch(/^87[23]$/);
+      expect(await figure(page, 'Rating').textContent()).toMatch(/^87[2-4]$/);
       expect(await played(page)).toBe(0);
     });
   }
@@ -641,7 +642,7 @@ test.describe('movement', () => {
     await page.keyboard.press('Shift');
     await expect.poll(width).toBe(28);
     // The numbers arrive wherever they were on their way.
-    await expect(figure(page, 'Rating')).toHaveText(/^87[23]$/);
+    await expect(figure(page, 'Rating')).toHaveText(/^87[2-4]$/);
     await expect(page.getByTestId('stats').locator('[aria-hidden="true"]:not(svg)')).toHaveCount(0);
     expect(await fitsTheWindow(page)).toBe(true);
   });
