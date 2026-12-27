@@ -61,7 +61,7 @@ The white knight stood on e4, the marked square, in front of its rook, and has j
 
 Here the first two fail. If the pawn on a7 captured the bishop, the rook would still give check. If the knight blocked the rook on d7, the bishop would still give check.
 
-So the only answer to a double check is a king move, here to one of the marked squares. If the king has no square, it is checkmate, and that happens often.`,
+So only a king move answers a double check, here to a marked square. If the king has no square, it is checkmate, and that happens often.`,
         ru: `От шаха есть три защиты: взять фигуру, которая его объявила, закрыться от шаха или уйти королём.
 
 Первые две здесь не помогают. Если бы пешка a7 взяла слона, остался бы шах от ладьи. Если бы конь закрыл короля от ладьи на d7, остался бы шах от слона.
