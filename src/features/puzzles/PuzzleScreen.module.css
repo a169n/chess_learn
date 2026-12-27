@@ -101,6 +101,22 @@
   min-width: 0;
 }
 
+/*
+ * On a phone that is only a little too low the board is a little smaller, so that it ends above
+ * the bar. Where that would take more than a fifth of it (--fit is less than 80vw, and the other
+ * side of the max() is then wider than any screen) it keeps its full width: once the header of
+ * the site is scrolled away, all of it can be seen. No media query asks for the height: that
+ * changes when a browser hides its bars, and the board must not.
+ */
+@media (max-width: 479px) {
+  .board {
+    --fit: calc(var(--window) - var(--site-header) - var(--talk) - var(--bar) - 47px);
+
+    width: min(100%, max(var(--fit), calc((80vw - var(--fit)) * 1000)));
+    margin-inline: auto;
+  }
+}
+
 @media (max-width: 899px) {
   /* The bar above the board brings 8px of its own above and below: less will do. */
   .top {

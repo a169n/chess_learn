@@ -136,7 +136,7 @@ test('a wrong move shows the failure, and Solution plays the line', async ({ pag
   // Trying it again changes no figure.
   const rating = await figure(page, 'Rating').textContent();
   await button(page, 'Retry').click();
-  await expect(status(page)).toContainText('just for practice');
+  await expect(status(page)).toContainText('Can you find mate in two? This is just for practice.');
   await clickMove(page, 'e2', 'e8');
   await expect(status(page)).toContainText('White to move');
   await clickMove(page, 'e1', 'e8');
@@ -187,6 +187,30 @@ test('a hint marks the piece to move, and is not forgotten by a reload', async (
   await expect(status(page)).toContainText('Solved!');
   await expect(figure(page, 'Rating')).toHaveText('808');
   await expect(button(page, 'Next puzzle')).toBeVisible();
+});
+
+test('a double click presses no button that takes the place of another', async ({ page }) => {
+  await open(page);
+  /** Two real clicks at one point near the left edge, where the next button will be. */
+  async function pressTwice(name: string): Promise<void> {
+    const box = (await button(page, name).boundingBox())!;
+    const [x, y] = [box.x + Math.min(60, box.width / 2), box.y + box.height / 2];
+    await page.mouse.click(x, y);
+    await page.waitForTimeout(150);
+    await page.mouse.click(x, y);
+  }
+  await solveTwoMoves(page);
+  await pressTwice('Next puzzle');
+  await expect(status(page)).toContainText(TASK);
+  await expect(page.locator('[data-tone="hint"]')).toHaveCount(0);
+
+  // "Solution" becomes "Retry", which would take the solution back.
+  await page.waitForTimeout(450);
+  await button(page, 'Hint').click();
+  await page.waitForTimeout(450);
+  await pressTwice('Solution');
+  await expect(status(page)).toContainText('Watch the moves');
+  await expect(status(page)).toContainText('That was the solution');
 });
 
 test('Back and Forward look at the earlier positions, and so do the arrow keys', async ({
@@ -445,6 +469,45 @@ test.describe('layout', () => {
     });
   }
 
+  // Two phones in a browser that shows its bars, and a small one.
+  for (const [width, height] of [
+    [390, 664],
+    [375, 553],
+    [360, 640],
+  ]) {
+    test(`another puzzle or try brings the coach into view at ${width}x${height}`, async ({
+      page,
+      isMobile,
+    }) => {
+      test.skip(!isMobile, 'a computer has everything in view');
+      await page.setViewportSize({ width, height });
+      await open(page);
+      const toTheEnd = () => page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      await solveTwoMoves(page);
+      await expect(page.getByTestId('about')).toBeVisible();
+      await toTheEnd();
+      await expect(status(page)).not.toBeInViewport({ ratio: 1 });
+      await button(page, 'Next puzzle').click();
+      await expect(status(page)).toContainText(TASK);
+      await expect(status(page)).toBeInViewport({ ratio: 1 });
+
+      await solveTwoMoves(page);
+      await toTheEnd();
+      await page.getByTestId('about').getByRole('button', { name: 'Retry' }).click();
+      await expect(status(page)).toContainText(TASK);
+      await expect(status(page)).toBeInViewport({ ratio: 1 });
+    });
+  }
+
+  test('the whole board stands above the bar at 320x568', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'a computer has the bar beside the board');
+    await page.setViewportSize({ width: 320, height: 568 });
+    await open(page);
+    const firstRank = (await square(page, 'a1').boundingBox())!;
+    expect(firstRank.y + firstRank.height).toBeLessThanOrEqual((await boxOf(page, 'bar')).y);
+    expect(firstRank.width).toBeGreaterThan(34);
+  });
+
   test('no sideways scrolling at 320 pixels', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
     await mockPuzzles(page);
@@ -459,14 +522,18 @@ test.describe('layout', () => {
     await expect(button(page, 'Следующая задача')).toBeInViewport({ ratio: 1 });
     expect(await fitsTheWindow(page)).toBe(true);
     // The longest texts keep to the bubble.
-    const isInside = await status(page).evaluate((bubble) => {
-      const { top, bottom } = bubble.getBoundingClientRect();
-      return [...bubble.children].every((part) => {
-        const box = part.getBoundingClientRect();
-        return box.top >= top && box.bottom <= bottom;
+    const isInside = () =>
+      status(page).evaluate((bubble) => {
+        const { top, bottom } = bubble.getBoundingClientRect();
+        return [...bubble.children].every((part) => {
+          const box = part.getBoundingClientRect();
+          return box.top >= top && box.bottom <= bottom;
+        });
       });
-    });
-    expect(isInside).toBe(true);
+    expect(await isInside()).toBe(true);
+    await page.getByTestId('about').getByRole('button', { name: 'Повторить' }).click();
+    await expect(status(page)).toContainText('Это просто тренировка.');
+    expect(await isInside()).toBe(true);
   });
 
   for (const lang of ['en', 'ru']) {

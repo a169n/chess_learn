@@ -19,12 +19,19 @@ import { type SolverEvent, isOver } from './solver';
 import type { TrainerState } from './trainer';
 import { follow } from './useAddress';
 import type { LookBack } from './useLookBack';
+import { useSettle } from './useSettle';
 
-/**
- * How long after "Hint" its button takes no second press: it has become "Solution", which
- * counts as failed, and a double click must not be one.
- */
-const SETTLE_MS = 400;
+/** Which buttons stand at the head of the bar. */
+type Shows = 'again' | 'themes' | 'next' | 'wrong' | 'showing' | 'hint' | 'hinted';
+
+function showsFor({ status, solver }: TrainerState): Shows {
+  if (status === 'failed') return 'again';
+  if (status === 'empty') return 'themes';
+  if (!solver) return 'hint';
+  if (isOver(solver)) return 'next';
+  if (solver.phase === 'wrong' || solver.phase === 'showing') return solver.phase;
+  return solver.hintSquare ? 'hinted' : 'hint';
+}
 
 export interface BarProps {
   state: TrainerState;
@@ -41,7 +48,10 @@ export function Bar({ state, look, act, next, lead, moveFocus }: BarProps) {
   const { lang, t } = useI18n();
   const words = t.puzzles.actions;
   const { status, solver, source } = state;
-  const hintedAt = useRef(-Infinity);
+  const shows = showsFor(state);
+
+  const { isSettling, press } = useSettle(shows);
+
   // A ref for any element serves for a button and for a link.
   const leadButton = lead as Ref<HTMLButtonElement>;
 
@@ -57,20 +67,15 @@ export function Bar({ state, look, act, next, lead, moveFocus }: BarProps) {
     if (pressed?.disabled) moveFocus(other);
   }, [look, moveFocus]);
   function go(step: -1 | 1): void {
+    if (isSettling()) return;
     stepped.current = true;
     look.go(step);
   }
 
-  function hint(): void {
-    hintedAt.current = performance.now();
-    act({ type: 'hint' });
-  }
-  const solution = () => act({ type: 'solution' });
-  function solutionAfterHint(): void {
-    if (performance.now() - hintedAt.current > SETTLE_MS) solution();
-  }
-
-  const phase = solver?.phase;
+  const hint = () => press(() => act({ type: 'hint' }));
+  const solution = () => press(() => act({ type: 'solution' }));
+  const retry = () => press(() => act({ type: 'retry' }));
+  const goOn = () => press(next);
   const solutionButton = (
     <BarButton key="solution" icon={<Eye />} onClick={solution}>
       {t.common.actions.solution}
@@ -80,29 +85,29 @@ export function Bar({ state, look, act, next, lead, moveFocus }: BarProps) {
     <BarButton
       key="retry"
       icon={<RotateCcw />}
-      isLeading={phase === 'wrong'}
-      ref={phase === 'wrong' ? leadButton : undefined}
-      onClick={() => act({ type: 'retry' })}
+      isLeading={shows === 'wrong'}
+      ref={shows === 'wrong' ? leadButton : undefined}
+      onClick={retry}
     >
       {t.common.actions.retry}
     </BarButton>
   );
 
   let first: ReactNode;
-  if (status === 'failed') {
+  if (shows === 'again') {
     first = (
       <Button
         key="again"
         className={styles.large}
         variant="primary"
         icon={<RotateCcw />}
-        onClick={next}
+        onClick={goOn}
         ref={leadButton}
       >
         {t.common.actions.retry}
       </Button>
     );
-  } else if (status === 'empty') {
+  } else if (shows === 'themes') {
     first = (
       <LinkButton
         key="themes"
@@ -110,38 +115,41 @@ export function Bar({ state, look, act, next, lead, moveFocus }: BarProps) {
         variant="primary"
         icon={<LayoutGrid />}
         href={puzzlesUrl(lang, source, true)}
-        onClick={follow}
+        onClick={(event) => {
+          if (isSettling()) event.preventDefault();
+          else follow(event);
+        }}
         ref={lead as Ref<HTMLAnchorElement>}
       >
         {words.themes}
       </LinkButton>
     );
-  } else if (solver && isOver(solver)) {
+  } else if (shows === 'next') {
     first = (
       <Button
         key="next"
         className={styles.large}
         variant="primary"
         icon={<SkipForward />}
-        onClick={next}
+        onClick={goOn}
         aria-busy={status === 'loading'}
         ref={leadButton}
       >
         {words.next}
       </Button>
     );
-  } else if (phase === 'wrong') {
+  } else if (shows === 'wrong') {
     first = [retryButton, solutionButton];
-  } else if (phase === 'showing') {
+  } else if (shows === 'showing') {
     first = retryButton;
   } else {
     // One button that changes, so the focus stays where it is.
-    const isHinted = !!solver?.hintSquare;
+    const isHinted = shows === 'hinted';
     first = (
       <BarButton
         key="hint"
         icon={isHinted ? <Eye /> : <Lightbulb />}
-        onClick={isHinted ? solutionAfterHint : hint}
+        onClick={isHinted ? solution : hint}
         disabled={!solver}
         // A key that is held down presses the button over and over.
         onKeyDown={(event) => {

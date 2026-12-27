@@ -84,9 +84,14 @@ describe('statusText', () => {
       statusText(
         { ...NOTHING, status: 'ready', solver: events.reduce(solve, startPuzzle(PUZZLE)) },
         t.status,
-        true,
+        PUZZLE.fen,
       );
-    expect(at(step)).toMatchObject({ title: 'White to move', text: t.status.lookingBack });
+    // It is Black who is to move there: the bubble speaks of the board the learner sees.
+    expect(at(step)).toMatchObject({
+      sign: 'b',
+      title: 'Black to move',
+      text: t.status.lookingBack,
+    });
     expect(at(step, wrong)).toMatchObject({ title: 'Not the right move' });
     expect(at(step, first, step, last)).toMatchObject({ title: 'Solved!' });
   });
@@ -136,11 +141,10 @@ describe('statusText', () => {
     expect(after(...events)).toMatchObject({ tone, title, text });
   });
 
-  test('a puzzle that has been counted is for practice', () => {
-    expect(after(step, wrong, retry)).toMatchObject({
-      title: 'White to move',
-      text: t.status.practice,
-    });
+  test('another try says once more what there is to do, and that it is for practice', () => {
+    const text = 'Can you find mate in two? This is just for practice.';
+    expect(after(step, wrong, retry)).toMatchObject({ title: 'White to move', text });
+    expect(after(step, wrong, retry, first, step).text).toBe(t.status.goOn);
     const result = { solved: true, hinted: false };
     const solver = resumePuzzle(PUZZLE, {
       hinted: false,
@@ -149,9 +153,7 @@ describe('statusText', () => {
       isPractice: false,
     });
     const again = [retry, step].reduce(solve, solver);
-    expect(statusText({ ...NOTHING, status: 'ready', solver: again }, t.status).text).toBe(
-      t.status.practice,
-    );
+    expect(statusText({ ...NOTHING, status: 'ready', solver: again }, t.status).text).toBe(text);
   });
 
   test('a practice try that succeeds is not a solved puzzle once more', () => {

@@ -3,7 +3,7 @@ import { type Color, turnOf } from '@/chess';
 import type { Dict } from '@/i18n';
 import { type Goal, goalOf } from './goal';
 import { levelReached } from './level';
-import { isOver, positionOf } from './solver';
+import { type SolverState, isOver, positionOf } from './solver';
 import type { TrainerState } from './trainer';
 
 export interface StatusText {
@@ -36,8 +36,18 @@ function goalText(goal: Goal, t: Words['goal']): string {
   }
 }
 
-/** `lookingBack`: the board shows a position before the present one. */
-export function statusText(state: TrainerState, t: Words, lookingBack = false): StatusText {
+/** What there is to do, also in another try: then with a word on why it counts for nothing. */
+function task({ solution, isPractice }: SolverState, t: Words): string {
+  const text = goalText(goalOf(solution), t.goal);
+  return isPractice ? `${text} ${t.practice}` : text;
+}
+
+/** `earlier`: the position on the board, while the learner looks at one before the present. */
+export function statusText(
+  state: TrainerState,
+  t: Words,
+  earlier: string | null = null,
+): StatusText {
   const { status, solver } = state;
   if (status === 'failed') {
     return { sign: 'wrong', title: t.unavailable, text: t.unavailableText, tone: 'wrong' };
@@ -47,17 +57,16 @@ export function statusText(state: TrainerState, t: Words, lookingBack = false): 
   }
   if (!solver) return { sign: 'loading', title: t.loading, text: '', tone: 'plain' };
 
-  const turn = turnOf(positionOf(solver));
+  const turn = turnOf(earlier ?? positionOf(solver));
   const toMove = { sign: turn, title: t.toMove[turn], tone: 'plain' } as const;
   switch (solver.phase) {
     case 'intro':
       return { ...toMove, text: t.watch };
     case 'solving':
-      if (lookingBack) return { ...toMove, text: t.lookingBack };
+      if (earlier) return { ...toMove, text: t.lookingBack };
       if (solver.hintSquare) return { ...toMove, text: t.hint(solver.hintSquare) };
-      if (solver.isPractice) return { ...toMove, text: t.practice };
       if (solver.moves.length > 1) return { ...toMove, text: t.goOn };
-      return { ...toMove, text: goalText(goalOf(solver.solution), t.goal) };
+      return { ...toMove, text: task(solver, t) };
     case 'replying':
       return { sign: 'right', title: t.right, text: t.reply, tone: 'right' };
     case 'wrong':

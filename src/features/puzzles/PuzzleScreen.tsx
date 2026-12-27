@@ -86,12 +86,26 @@ export function PuzzleScreen({ state, trainer, source, watch }: PuzzleScreenProp
     moveFocus(leading.current ?? said.current);
   }, [status, phase, puzzle, moveFocus]);
 
+  // Another puzzle, or another try, begins with what there is to do. On a low phone the learner
+  // has scrolled down to the buttons under the board: the coach comes back into view.
+  const begins = useRef(false);
+  const start = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!begins.current || status === 'loading') return;
+    begins.current = false;
+    const isCalm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // "nearest" leaves the page alone where he can be seen.
+    start.current?.scrollIntoView({ block: 'nearest', behavior: isCalm ? 'auto' : 'smooth' });
+  }, [status, phase, puzzle]);
+
   function act(event: SolverEvent): boolean {
     hasActed.current = true;
+    if (event.type === 'retry') begins.current = true;
     return trainer.dispatch(event);
   }
   function next(): void {
     hasActed.current = true;
+    begins.current = true;
     trainer.next();
   }
 
@@ -105,7 +119,7 @@ export function PuzzleScreen({ state, trainer, source, watch }: PuzzleScreenProp
   const { level } = levelOf(profile?.solved ?? 0);
   const theme = source === 'mixed' ? words.all.name : words.themes[source].name;
   const top = (
-    <div className={styles.top}>
+    <div className={styles.top} ref={start}>
       <header className={styles.header}>
         <span className={styles.level}>
           <LevelBadge level={level} />
@@ -127,7 +141,7 @@ export function PuzzleScreen({ state, trainer, source, watch }: PuzzleScreenProp
         </a>
       </header>
       <Talk
-        said={statusText(state, words.status, isBack)}
+        said={statusText(state, words.status, isBack && shown ? shown.fen : null)}
         change={earnedChange(state)}
         headingRef={said}
       />
@@ -142,17 +156,19 @@ export function PuzzleScreen({ state, trainer, source, watch }: PuzzleScreenProp
       <BoardLayout
         above={isWide ? undefined : top}
         board={
-          <Board
-            // Another puzzle is another board: its pieces do not slide there from the last one.
-            key={puzzle?.id ?? 'none'}
-            fen={shown?.fen ?? NO_PIECES}
-            orientation={color}
-            movable={canMove ? color : 'none'}
-            onMove={(move) => act({ type: 'move', move })}
-            lastMove={shown?.lastMove}
-            squareTones={tones}
-            promotion="ask"
-          />
+          <div className={styles.board}>
+            <Board
+              // Another puzzle is another board: its pieces do not slide there from the last one.
+              key={puzzle?.id ?? 'none'}
+              fen={shown?.fen ?? NO_PIECES}
+              orientation={color}
+              movable={canMove ? color : 'none'}
+              onMove={(move) => act({ type: 'move', move })}
+              lastMove={shown?.lastMove}
+              squareTones={tones}
+              promotion="ask"
+            />
+          </div>
         }
         side={
           <div className={styles.panel}>

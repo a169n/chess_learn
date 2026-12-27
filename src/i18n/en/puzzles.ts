@@ -34,8 +34,8 @@ export const puzzles = {
     },
     goOn: 'Right so far. Find the next move.',
     hint: (square: string) => `Hint: move the piece on ${square}.`,
-    /** A puzzle that has its result is being solved again. */
-    practice: 'Already counted. This try is just for practice.',
+    /** Said after the task when a puzzle that has its result is tried again. */
+    practice: 'This is just for practice.',
     /** The learner is looking at an earlier position of the puzzle. */
     lookingBack: 'An earlier position. Go forward to move.',
     right: 'Correct!',

@@ -146,7 +146,7 @@ describe('PuzzlesPage', () => {
     await waitFor(() => expect(screen.getByTestId('change')).toHaveTextContent('\u221216'));
     await press(common.actions.retry);
     expect(fen()).toBe(TO_SOLVE);
-    expect(status()).toHaveTextContent(words.status.practice);
+    expect(status()).toHaveTextContent(`${TASK} ${words.status.practice}`);
     await move('a1', 'a8');
     expect(status()).toHaveTextContent(words.status.solvedLate);
     expect(figure(words.stats.rating)).toBe('784');
@@ -296,7 +296,7 @@ describe('Back and Forward', () => {
 
     await userEvent.click(back());
     expect(fen()).toBe(BEFORE);
-    expect(status()).toHaveTextContent(words.status.lookingBack);
+    expect(status()).toHaveTextContent(`Black to move${words.status.lookingBack}`);
     // There is nothing before it: the focus goes to the button that leads on.
     expect(back()).toBeDisabled();
     await waitFor(() => expect(forward()).toHaveFocus());

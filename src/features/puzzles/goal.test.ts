@@ -72,6 +72,40 @@ describe('goalOf: material', () => {
     });
   });
 
+  test('a small piece is not named beside a bigger one that was only partly paid for', () => {
+    // Four puzzles of the site. A queen and a pawn for a bishop (4BNde), for two pawns (IrP2p)
+    // and for a rook (ZLaeA), and a queen and a bishop for a rook (7zRjZ).
+    for (const [fen, moves] of [
+      ['5rk1/3q4/5pP1/3ppN2/1p6/3P3K/BPP5/5R2 b - - 0 43', 'f8a8 a2d5 d7d5 f5e7 g8g7 e7d5'],
+      [
+        '2rr2k1/p2q1p1p/1p2pPp1/4P2P/2pP2P1/5R2/PPQ2B2/6K1 b - - 0 26',
+        'd7e8 h5g6 f7g6 f6f7 e8f7 f3f7',
+      ],
+      ['6r1/p1pk1p1p/1pn1p3/3p4/1P3P2/4PN2/Pq1QbKPP/R6R w - - 0 16', 'd2e2 g8g2 f2g2 b2e2'],
+      ['1q1r2k1/R5p1/1P1p1b1p/8/2PNp3/4Q3/5PPP/6K1 b - - 1 28', 'f6d4 e3d4 b8a7 b6a7'],
+    ]) {
+      expect(goal(fen, moves)).toEqual({ kind: 'material' });
+    }
+  });
+
+  test('a small piece is named when it is nearly the whole gain', () => {
+    // 2. Rxd5 exd5 3. Bxd5 Ka6 4. Bxf7 Ka7 5. Bxh5: a knight and three pawns for the rook.
+    const fen = 'k7/5p2/4p3/3n3p/2B5/8/8/K2R4 b - - 0 1';
+    expect(goal(fen, 'a8a7 d1d5 e6d5 c4d5 a7a6 d5f7 a6a7 f7h5')).toEqual({
+      kind: 'win',
+      piece: 'p',
+    });
+  });
+
+  test('a queen that is traded for a queen does not hide the rook that is won', () => {
+    // 2. Qxd5 Rxd5 3. Rxd5 Kc8 4. Rxf5 Kd8 5. Rxh5: a rook, a knight and a pawn.
+    const fen = 'k2r4/8/8/3q1n1p/3Q4/8/8/K2R4 b - - 0 1';
+    expect(goal(fen, 'a8b8 d4d5 d8d5 d1d5 b8c8 d5f5 c8d8 f5h5')).toEqual({
+      kind: 'win',
+      piece: 'r',
+    });
+  });
+
   test('of a bishop and a knight it names the one that was not traded', () => {
     // 2. Bxd5 exd5 3. Rxg5: bishop for bishop, and the knight is won.
     const fen = 'k7/8/4p3/3b2n1/8/5B2/8/K5R1 b - - 0 1';

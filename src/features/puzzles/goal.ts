@@ -15,7 +15,7 @@ export type Goal =
   | { kind: 'win'; piece: Prize }
   /** The gain comes from a pawn that is promoted. */
   | { kind: 'promote' }
-  /** A gain smaller than any piece that is taken: a rook for a bishop, say. */
+  /** A gain that no single piece stands for: a rook for a bishop, say, or a queen for two pieces. */
   | { kind: 'material' }
   /** Nothing is won. */
   | { kind: 'best' };
@@ -54,13 +54,18 @@ export function goalOf(solution: readonly MoveResult[]): Goal {
 }
 
 /**
- * The most valuable piece among those taken that is worth no more than the gain. A bishop and
- * a knight are worth the same: then it is the one of which more were taken than lost.
+ * The most valuable piece the learner takes that the gain pays for. A piece that was traded for
+ * one of its kind is not won. Nor is any named when it would mislead: where a queen is won for
+ * a bishop, and a pawn with it, the pawn is not what there is to look for.
  */
 function bestPrize(taken: Prize[], lost: PieceSymbol[], gain: number): Prize | undefined {
-  const count = (pieces: PieceSymbol[], piece: Prize) => pieces.filter((p) => p === piece).length;
-  const ahead = (piece: Prize) => count(taken, piece) - count(lost, piece);
-  return taken
-    .filter((piece) => PIECE_VALUE[piece] <= gain)
-    .sort((a, b) => PIECE_VALUE[b] - PIECE_VALUE[a] || ahead(b) - ahead(a))[0];
+  const won = [...taken];
+  for (const piece of lost) {
+    const traded = won.indexOf(piece as Prize);
+    if (traded >= 0) won.splice(traded, 1);
+  }
+  won.sort((a, b) => PIECE_VALUE[b] - PIECE_VALUE[a]);
+  const prize = won.find((piece) => PIECE_VALUE[piece] <= gain);
+  if (!prize) return undefined;
+  return prize === won[0] || gain - PIECE_VALUE[prize] <= 1 ? prize : undefined;
 }
