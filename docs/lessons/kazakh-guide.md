@@ -513,7 +513,7 @@ Three better lines with тай:
 
 Best someone who also plays or teaches chess. In order of weight:
 
-1. **сарбаз or пешка.** The programme, the state list and Lichess say сарбаз; news and many teachers say пешка. The word is on every page.
+1. **сарбаз or пешка.** Settled on 2026-12-27 by the owner, who speaks Kazakh: сарбаз, and уәзір for the queen. Lessons give the Russian word in brackets where the piece is first taught.
 2. **Кр, Ф, Л, С, К** in Kazakh texts (section 4): does a Kazakh learner expect them?
 3. **соңғы көлденең жолдағы мат**: understood, but long. Is «соңғы қатардағы мат» what people say? (Көлденең жол itself is used for the ranks 1 to 8 in a Kazakh text on the board, beside тік жол.)
 4. **өтпелі соққы** for a skewer: the state list has it for Russian «сквозной удар», and we take that to be the skewer. Is найза better?
