@@ -67,7 +67,7 @@ A pawn has no letter. A pawn move is just the square: e4. The arrows on the boar
           move: 'Nh3',
           text: {
             en: 'That move is written Nh3: the square after the letter is where the piece lands, and you were asked for f3.',
-            ru: 'Этот ход записывается Кh3: после буквы стоит поле, на которое фигура приходит, а в записи это f3.',
+            ru: 'Этот ход записывается Кh3: после буквы стоит поле, на которое приходит фигура, а вам нужно f3.',
           },
         },
       ],
@@ -127,7 +127,7 @@ A check adds + at the end of the move, and checkmate adds #. Qh5+ is a check by 
       ],
       hint: {
         en: 'The first letter of a pawn capture is the file the pawn stands on.',
-        ru: 'Первая буква во взятии пешкой — вертикаль, на которой эта пешка стоит.',
+        ru: 'Когда берёт пешка, первая буква в записи — вертикаль, на которой эта пешка стоит.',
       },
       success: {
         en: 'The e is the pawn from the e-file, the x is the capture, and d5 is the square where it captured.',
@@ -151,7 +151,7 @@ A check adds + at the end of the move, and checkmate adds #. Qh5+ is a check by 
       answer: 2,
       explain: {
         en: 'Qxb7#. Q is the queen, x shows the capture, b7 is the square, and # says that it is mate: the bishop on g2 defends the queen, so the king can neither capture it nor move away.',
-        ru: 'Ф:b7#. Ф — ферзь, двоеточие — взятие, b7 — поле, а знак # говорит, что это мат: ферзя защищает слон на g2, поэтому король взять его не может, а уйти ему некуда.',
+        ru: 'Ф:b7#. Ф — ферзь, двоеточие — взятие, b7 — поле, а знак # говорит, что это мат: ферзя защищает слон на g2, поэтому королю его не взять, а уйти некуда.',
       },
     },
     {
@@ -236,7 +236,7 @@ A check adds + at the end of the move, and checkmate adds #. Qh5+ is a check by 
       ],
       answer: 1,
       explain: {
-        en: 'Rhe1. When two pieces of the same kind can go to the same square, the file the piece comes from is written after its letter (or its rank, if both are on the same file). Here it is h, for the rook from h1; Rde1 would be the rook from d1.',
+        en: 'Rhe1. When two pieces of the same kind can go to the same square, the file the piece comes from is written after its letter (or the rank, if both are on the same file). Here it is h, for the rook from h1; Rde1 would be the rook from d1.',
         ru: 'Лhe1. Когда на одно поле могут пойти две одинаковые фигуры, после буквы фигуры пишут вертикаль, с которой она уходит (или горизонталь, если вертикаль у них общая). Здесь это h — ладья с h1, а Лde1 — это ход ладьи с d1.',
       },
     },
