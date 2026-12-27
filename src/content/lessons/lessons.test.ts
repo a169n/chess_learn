@@ -12,7 +12,8 @@ import type { Lesson } from './schema';
 import { textProblems } from './textRules';
 import { TEXT_LIMITS, repeatedBoards, validateLesson } from './validate';
 
-/** The units as the foundation plan lists them, each with its lessons in teaching order. */
+// The units of the course, each with its lessons in teaching order. The tests count the
+// lessons here, so that a new lesson is one more name in this list and no number.
 const UNIT_PLAN: [id: string, level: 0 | 1, en: string, ru: string, lessons: string[]][] = [
   [
     'board-and-pieces',
@@ -43,6 +44,7 @@ const UNIT_PLAN: [id: string, level: 0 | 1, en: string, ru: string, lessons: str
     'Ценность фигур и запись ходов',
     ['piece-values', 'notation'],
   ],
+  ['real-game', 0, 'A real game', 'Настоящая партия', ['at-the-board']],
   [
     'basic-mates',
     1,
@@ -63,6 +65,7 @@ const UNIT_PLAN: [id: string, level: 0 | 1, en: string, ru: string, lessons: str
       'discovered-attack',
       'double-check',
       'removing-the-defender',
+      'the-sacrifice',
     ],
   ],
   [
@@ -86,32 +89,39 @@ const UNIT_PLAN: [id: string, level: 0 | 1, en: string, ru: string, lessons: str
  *
  *     11. `checkmate` — Checkmate / Мат. Check with no way out … `puzzleTheme: 'mateIn1'`.
  */
-function courseOfTheGuide(): { id: string; en: string; ru: string; puzzleTheme?: string }[] {
+function courseOfTheGuide() {
   const guide = readFileSync(
     fileURLToPath(new URL('../../../docs/lessons/writing-guide.md', import.meta.url)),
     'utf8',
   );
-  const course = [];
+  const numbers: number[] = [];
+  const course: { id: string; en: string; ru: string; puzzleTheme?: string }[] = [];
   for (const line of guide.split('\n')) {
-    const lesson = /^\d+\. `([a-z-]+)` — ([^/]+) \/ ([^.]+)\. /.exec(line);
+    const lesson = /^(\d+)\. `([a-z-]+)` — ([^/]+) \/ ([^.]+)\. /.exec(line);
     if (!lesson) continue;
-    const [, id, en, ru] = lesson;
+    const [, number, id, en, ru] = lesson;
+    numbers.push(Number(number));
     const puzzleTheme = /`puzzleTheme: '(\w+)'`/.exec(line)?.[1];
     course.push(puzzleTheme ? { id, en, ru, puzzleTheme } : { id, en, ru });
   }
-  return course;
+  return { numbers, course };
 }
 
+/** The number of lessons in the units of a level, or in all of them. */
+const planned = (level?: 0 | 1) =>
+  UNIT_PLAN.filter((unit) => level === undefined || unit[1] === level).flatMap((unit) => unit[4])
+    .length;
+
 describe('the curriculum', () => {
-  test('has the nine units of the plan, in order, with their titles in both languages', () => {
+  test('has the units of the plan, in order, with their titles in both languages', () => {
     expect(UNITS).toEqual(
       UNIT_PLAN.map(([id, level, en, ru]) => ({ id, level, title: { en, ru } })),
     );
   });
 
-  test('has 36 lessons, each once', () => {
-    expect(LESSON_ORDER).toHaveLength(36);
-    expect(new Set(LESSON_ORDER.map((lesson) => lesson.id)).size).toBe(36);
+  test('has every lesson once', () => {
+    expect(LESSON_ORDER).toHaveLength(planned());
+    expect(new Set(LESSON_ORDER.map((lesson) => lesson.id)).size).toBe(planned());
   });
 
   test('puts every lesson into the unit the plan gives it, in teaching order', () => {
@@ -132,8 +142,8 @@ describe('the curriculum', () => {
   });
 
   test('is the course of the writing guide: the same ids, titles and puzzle themes', () => {
-    const course = courseOfTheGuide();
-    expect(course).toHaveLength(36);
+    const { numbers, course } = courseOfTheGuide();
+    expect(numbers).toEqual(LESSON_ORDER.map((_, index) => index + 1));
     expect(
       LESSON_ORDER.map(({ id, title, puzzleTheme }) =>
         puzzleTheme ? { id, ...title, puzzleTheme } : { id, ...title },
@@ -141,11 +151,16 @@ describe('the curriculum', () => {
     ).toEqual(course);
   });
 
-  test('the first 18 lessons are Level 0 and the other 18 are Level 1', () => {
+  test('Level 0 comes first, from the board to a real game, and then Level 1', () => {
     const levels = LESSON_ORDER.map(
       (lesson) => UNITS.find((unit) => unit.id === lesson.unit)?.level,
     );
-    expect(levels).toEqual([...Array<number>(18).fill(0), ...Array<number>(18).fill(1)]);
+    expect(levels).toEqual([
+      ...Array<number>(planned(0)).fill(0),
+      ...Array<number>(planned(1)).fill(1),
+    ]);
+    expect(LESSON_ORDER[0].id).toBe('the-board');
+    expect(LESSON_ORDER[planned(0) - 1].id).toBe('at-the-board');
   });
 
   test('has titles that a lesson can carry: each passes the rules for a title', () => {
@@ -159,7 +174,7 @@ describe('the curriculum', () => {
 
   test('names only puzzle themes that exist', () => {
     const themes = LESSON_ORDER.flatMap((lesson) => lesson.puzzleTheme ?? []);
-    expect(themes).toHaveLength(18);
+    expect(themes.length).toBeGreaterThan(0);
     for (const theme of themes) expect(isPuzzleTheme(theme), theme).toBe(true);
   });
 });
@@ -211,8 +226,8 @@ describe('the lessons that are written', () => {
   });
   const names = Object.keys(files).map((path) => path.slice('./data/'.length, -'.ts'.length));
 
-  test('there is at least the model lesson', () => {
-    expect(names).toContain('the-rook');
+  test('are all the lessons of the course', () => {
+    expect([...names].sort()).toEqual(LESSON_ORDER.map((lesson) => lesson.id).sort());
   });
 
   test.each(Object.entries(files))('%s exports a lesson named after its file', (path, file) => {

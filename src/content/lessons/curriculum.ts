@@ -1,4 +1,4 @@
-// The course: its units and its 36 lessons in teaching order. This is the outline of
+// The course: its units and its lessons in teaching order. This is the outline of
 // docs/lessons/writing-guide.md (a test compares the two); the lessons themselves are
 // the files in ./data, and a lesson that is not written yet is simply not shown.
 //
@@ -35,6 +35,7 @@ export const UNITS: Unit[] = [
     level: 0,
     title: { en: 'Values and notation', ru: 'Ценность фигур и запись ходов' },
   },
+  { id: 'real-game', level: 0, title: { en: 'A real game', ru: 'Настоящая партия' } },
   { id: 'basic-mates', level: 1, title: { en: 'Basic checkmates', ru: 'Простые маты' } },
   { id: 'tactics', level: 1, title: { en: 'Tactics', ru: 'Тактика' } },
   {
@@ -87,6 +88,7 @@ export const LESSON_ORDER: LessonOutline[] = [
     'Ценность фигур и размены',
   ),
   lesson('values-and-notation', 'notation', 'Reading and writing moves', 'Запись ходов'),
+  lesson('real-game', 'at-the-board', 'At the board', 'За доской'),
 
   // Level 1. First tactics and checkmates
   lesson('basic-mates', 'two-rook-mate', 'Two-rook mate', 'Линейный мат'),
@@ -119,6 +121,7 @@ export const LESSON_ORDER: LessonOutline[] = [
     'Уничтожение защиты',
     'capturingDefender',
   ),
+  lesson('tactics', 'the-sacrifice', 'The sacrifice', 'Жертва', 'sacrifice'),
   lesson(
     'opening-principles',
     'control-the-centre',
