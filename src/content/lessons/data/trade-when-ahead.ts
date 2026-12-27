@@ -24,14 +24,14 @@ export const lesson: Lesson = {
       text: {
         en: `You have won a piece. How do you turn it into a win? The surest way is to trade: queen for queen, rook for rook.
 
-A lead in pieces or pawns is called a **material advantage**, and every equal trade makes it count for more.
+A lead in pieces or pawns is called a **material advantage**. With every equal trade of pieces it usually counts for more.
 
-Here White has four pieces against three, not counting the kings. After three trades White will have a knight and Black nothing. The queens face each other, so White can begin at once.`,
+Here White has four pieces against three, not counting the kings. After three trades White will have a knight and pawns, and Black only pawns. The queens face each other, so White can begin at once.`,
         ru: `Вы выиграли фигуру. Как довести партию до победы? Самый надёжный способ — размены: ферзя на ферзя, ладью на ладью.
 
-Лишние фигуры или пешки — это **материальный перевес**. С каждым равноценным разменом он всё ощутимее.
+Лишние фигуры или пешки — это **материальный перевес**. С каждым равноценным разменом фигур он обычно всё ощутимее.
 
-Здесь у белых четыре фигуры против трёх, не считая королей. После трёх разменов у белых останется конь, а у чёрных — ничего. Ферзи стоят друг против друга, и начать можно сразу.`,
+Здесь у белых четыре фигуры против трёх, не считая королей. После трёх разменов у белых останутся конь и пешки, а у чёрных — одни пешки. Ферзи стоят друг против друга, и начать можно сразу.`,
       },
       board: {
         fen: 'r2q1rk1/pp3ppp/8/8/8/5N2/PP3PPP/R2Q1RK1',
@@ -169,12 +169,12 @@ Here White has four pieces against three, not counting the kings. After three tr
       text: {
         en: `When you are ahead, trade pieces but keep your pawns. A pawn can become a queen, and that is how an extra knight or bishop usually wins.
 
-Remember the draws: a king with only a knight, or only a bishop, cannot give checkmate. White is a knight up here, but the last pawns have been traded, and the game is a draw.
+Remember the draws: a king with only a knight, or only a bishop, cannot checkmate a lone king. White is a knight up here, but the last pawns have been traded, and the game is a draw.
 
 So before every trade, ask yourself what will be left on the board.`,
         ru: `При перевесе меняйте фигуры, а пешки берегите. Пешка может стать ферзём — так обычно и выигрывают с лишним конём или слоном.
 
-Вспомните про ничьи: король с одним конём или одним слоном мат не поставит. Здесь у белых лишний конь, но последние пешки разменяны — и это ничья.
+Вспомните про ничьи: король с одним конём или одним слоном не поставит мат одинокому королю. Здесь у белых лишний конь, но последние пешки разменяны — и это ничья.
 
 Поэтому перед каждым разменом спросите себя: что останется на доске?`,
       },
