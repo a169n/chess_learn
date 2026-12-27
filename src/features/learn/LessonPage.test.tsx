@@ -139,6 +139,16 @@ describe('LessonPage', () => {
     expect(toneOf('a8')).toBe('correct');
   });
 
+  test('a learner in a hurry need not wait for a wrong move to go back', async () => {
+    await open(lessonOf([LINE]));
+    await click('f6');
+    await click('f5');
+    expect(toneOf('f5')).toBe('wrong');
+    await click('f6');
+    await click('g6');
+    expect(feedback()).toHaveTextContent('Correct! Now find the next move.');
+  });
+
   test('Back while the reply is on its way: nothing is played on the other board', async () => {
     await open(lessonOf([EXPLAIN, LINE]));
     await press('Continue');

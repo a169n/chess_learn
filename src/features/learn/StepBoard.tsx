@@ -45,23 +45,33 @@ export function StepBoard({ task, step, act }: StepBoardProps) {
   };
   const onMove: BoardProps['onMove'] = (move) => act({ type: 'move', move });
 
+  // A learner who is quicker than the wrong move goes back need not wait for it: the press
+  // takes it back first and then picks up what it was meant for.
+  const takeBack = () => act({ type: 'return' });
+
   switch (task.type) {
     case 'move':
     case 'line': {
       const side = turnOf(step.fen) === 'w' ? 'white' : 'black';
-      return <Board {...shown} movable={isReady ? side : 'none'} onMove={onMove} promotion="ask" />;
+      return (
+        <div onPointerDownCapture={takeBack}>
+          <Board {...shown} movable={isReady ? side : 'none'} onMove={onMove} promotion="ask" />
+        </div>
+      );
     }
     case 'collect': {
       const color = step.piece && pieceAt(step.fen, step.piece)?.color;
       const dests = new Map(step.piece ? [[step.piece, freeDests(step.fen, step.piece)]] : []);
       return (
-        <Board
-          {...shown}
-          movable={isReady && color ? (color === 'w' ? 'white' : 'black') : 'none'}
-          dests={dests}
-          onMove={onMove}
-          promotion="never"
-        />
+        <div onPointerDownCapture={takeBack}>
+          <Board
+            {...shown}
+            movable={isReady && color ? (color === 'w' ? 'white' : 'black') : 'none'}
+            dests={dests}
+            onMove={onMove}
+            promotion="never"
+          />
+        </div>
       );
     }
     case 'select':
