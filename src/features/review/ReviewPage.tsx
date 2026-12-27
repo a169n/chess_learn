@@ -12,6 +12,7 @@
 // The start tabs stay mounted while a game is shown: whoever comes back for the next game
 // finds the list of games as it was.
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { scrollToStart } from '@/board';
 import { parseGame } from '@/chess';
 import type { ParsedGame } from '@/chess';
 import { EnginePool } from '@/engine';
@@ -125,7 +126,7 @@ function ReviewScreen() {
     if (shown.current === state.at) return;
     shown.current = state.at;
     if (state.at === 'opening') return;
-    window.scrollTo(0, 0);
+    scrollToStart();
     view.current
       ?.querySelector<HTMLElement>('[data-view]:not([hidden]) h1')
       ?.focus({ preventScroll: true });

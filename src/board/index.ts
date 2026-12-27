@@ -42,6 +42,9 @@ export type { SoundKind } from './sounds';
 export { ARROW_COLORS, BOARD_THEMES, TONE_COLORS, squareTexture, themeColors } from './themes';
 export type { BoardTheme } from './themes';
 
+export { isSideBySide, useSideBySide } from './sideBySide';
+export { scrollToStart } from './startOfScreen';
+
 export { spokenMove } from './spokenMove';
 export type { SpokenMove } from './spokenMove';
 

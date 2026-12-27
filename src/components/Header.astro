@@ -2,7 +2,8 @@
 // The bar at the top of every page: logo and site name, the five sections with the
 // current one marked, the language switch and the settings link.
 // From 900px it is one row, 56px high. Below that the sections move to a second row,
-// which scrolls sideways if a phone is too narrow for all five.
+// which scrolls sideways if a phone is too narrow for all five. A phone held sideways has one
+// low row again, without what there is no room for.
 import { Settings } from 'lucide-react';
 import { getDict } from '@/i18n';
 import type { Lang } from '@/i18n/config';
@@ -61,7 +62,8 @@ function current(target: string): 'page' | 'true' | undefined {
     align-items: stretch;
     column-gap: var(--space-4);
     height: var(--header-height);
-    padding-inline: var(--space-5);
+    padding-inline: max(var(--space-5), env(safe-area-inset-left))
+      max(var(--space-5), env(safe-area-inset-right));
     border-bottom: 1px solid var(--border);
     background: var(--surface);
   }
@@ -216,7 +218,28 @@ function current(target: string): 'page' | 'true' | undefined {
 
   /* ---------- Phones and narrow windows ---------- */
 
-  @media (max-width: 899px) {
+  /* The gear alone; its name stays for screen readers. */
+  @media (max-width: 899px), (max-height: 480px) {
+    .settings {
+      padding: 0;
+    }
+
+    .settings-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .tools {
+      margin-right: calc(-1 * var(--space-2));
+    }
+  }
+
+  @media (max-width: 559px), (max-width: 899px) and (min-height: 481px) {
     .header {
       grid-template-areas:
         'brand tools'
@@ -224,7 +247,8 @@ function current(target: string): 'page' | 'true' | undefined {
       grid-template-columns: minmax(0, 1fr) auto;
       grid-template-rows: var(--header-height) auto;
       height: auto;
-      padding-inline: var(--space-4);
+      padding-inline: max(var(--space-4), env(safe-area-inset-left))
+        max(var(--space-4), env(safe-area-inset-right));
     }
 
     /* The row of sections reaches both edges of the screen and scrolls sideways if it must. */
@@ -254,24 +278,46 @@ function current(target: string): 'page' | 'true' | undefined {
       right: var(--space-2);
       left: var(--space-2);
     }
+  }
 
-    /* The gear alone; its name stays for screen readers. */
-    .settings {
-      padding: 0;
+  /* ---------- Phones held sideways ---------- */
+
+  @media (min-width: 560px) and (max-height: 480px) {
+    .header {
+      --header-height: 44px;
+
+      column-gap: var(--space-2);
+      padding-inline: max(var(--space-3), env(safe-area-inset-left))
+        max(var(--space-3), env(safe-area-inset-right));
     }
 
-    .settings-label {
+    .sections {
+      justify-content: space-evenly;
+    }
+  }
+
+  /* The name of the site stays for screen readers, and the logo for everybody. */
+  @media (min-width: 560px) and (max-width: 779px) and (max-height: 480px) {
+    .name {
       position: absolute;
       width: 1px;
       height: 1px;
       margin: -1px;
-      overflow: hidden;
       clip-path: inset(50%);
-      white-space: nowrap;
     }
 
-    .tools {
-      margin-right: calc(-1 * var(--space-2));
+    .brand {
+      justify-content: center;
+      min-width: 44px;
+    }
+
+    .section {
+      padding-inline: var(--space-2);
+    }
+
+    .section[aria-current]::after {
+      right: var(--space-2);
+      left: var(--space-2);
     }
   }
 </style>

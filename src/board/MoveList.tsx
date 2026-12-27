@@ -17,6 +17,7 @@ import { moveNumberLabel, type GameTree, type Label, type TreeNode } from '@/che
 import { useI18n } from '@/i18n/react';
 import { LabelBadge } from './LabelBadge';
 import styles from './MoveList.module.css';
+import { LOW_WINDOW } from './sideBySide';
 import { MoveText, spaced, useMoveName } from './MoveText';
 
 export interface MoveListProps {
@@ -35,13 +36,19 @@ export interface MoveListProps {
 /** How far from the edge of its box a move that was scrolled to comes to stand, in pixels. */
 const EDGE = 8;
 
-/** The boxes round an element that scroll, from the inside out. The page itself is none. */
+/**
+ * The boxes round an element that scroll, from the inside out. The page itself is none, nor is
+ * the panel in a low window: it scrolls as one there, as the page does on a phone, and going
+ * through the game must not carry off what else is in it.
+ */
 function scrollBoxesOf(element: HTMLElement): HTMLElement[] {
   const boxes: HTMLElement[] = [];
   for (let box = element.parentElement; box !== null; box = box.parentElement) {
     if (box === document.body || box === document.documentElement) break;
     const { overflowY } = getComputedStyle(box);
-    if (overflowY === 'auto' || overflowY === 'scroll') boxes.push(box);
+    if (overflowY !== 'auto' && overflowY !== 'scroll') continue;
+    boxes.push(box);
+    if (window.matchMedia?.(LOW_WINDOW).matches) break;
   }
   return boxes;
 }

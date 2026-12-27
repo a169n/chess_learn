@@ -15,6 +15,7 @@ import {
   PieceIcon,
   PlayerBar,
   squareTexture,
+  useSideBySide,
 } from '@/board';
 import { START_FEN } from '@/chess';
 import { BOT_LEVELS } from '@/engine/bot';
@@ -24,7 +25,6 @@ import { Button, Toggle } from '@/ui';
 import type { Choices } from './choices';
 import { otherSide } from './game';
 import styles from './StartScreen.module.css';
-import { useWideWindow } from './useWideWindow';
 
 const COLORS = ['white', 'random', 'black'] as const;
 
@@ -40,7 +40,7 @@ export function StartScreen({ choices, onChange, onStart, focus }: StartScreenPr
   const { t } = useI18n();
   const [{ pieceSet, boardTheme }] = useSettings();
   const theme = BOARD_THEMES[boardTheme];
-  const wide = useWideWindow();
+  const wide = useSideBySide();
   const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {

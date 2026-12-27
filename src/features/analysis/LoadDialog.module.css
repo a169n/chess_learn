@@ -35,3 +35,10 @@
   margin-top: 2px;
   color: color-mix(in srgb, var(--danger) 80%, var(--text));
 }
+
+/* A phone held sideways: the whole field is in view, with the buttons under it. */
+@media (max-height: 480px) {
+  .text {
+    height: max(4.5rem, 100vh - 230px);
+  }
+}

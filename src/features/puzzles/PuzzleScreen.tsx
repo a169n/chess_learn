@@ -4,7 +4,7 @@
 import { ChevronRight } from 'lucide-react';
 import { type PointerEvent, useCallback, useEffect, useMemo, useRef } from 'react';
 import { flushSync } from 'react-dom';
-import { Board, BoardLayout, spokenMove, type SquareTone } from '@/board';
+import { Board, BoardLayout, spokenMove, type SquareTone, useSideBySide } from '@/board';
 import type { Square } from '@/chess';
 import { useI18n } from '@/i18n/react';
 import { AboutPuzzle } from './AboutPuzzle';
@@ -31,7 +31,6 @@ import type { Trainer, TrainerState } from './trainer';
 import { follow } from './useAddress';
 import { useLookBack } from './useLookBack';
 import { useMoveFocus } from './useMoveFocus';
-import { useWideWindow } from './useWideWindow';
 
 /** What the board shows until the first puzzle is there. */
 const NO_PIECES = '8/8/8/8/8/8/8/8';
@@ -69,7 +68,7 @@ const WRONG_STANDS_MS = 500;
 export function PuzzleScreen({ state, trainer, source, watch }: PuzzleScreenProps) {
   const { lang, t } = useI18n();
   const words = t.puzzles;
-  const isWide = useWideWindow();
+  const isWide = useSideBySide();
   const { status, solver, profile } = state;
   const phase = solver?.phase;
   const puzzle = solver?.puzzle;
