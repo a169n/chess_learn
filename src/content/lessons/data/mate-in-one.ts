@@ -117,8 +117,8 @@ Here the queen can give check on f7 or on h7. On f7 the rook captures her. On h7
         },
       ],
       hint: {
-        en: 'The white king stands in the corner, at the end of the longest diagonal of the board.',
-        ru: 'Белый король стоит в углу — в конце самой длинной диагонали доски.',
+        en: 'The white king stands in the corner, at the end of one of the two longest diagonals.',
+        ru: 'Белый король стоит в углу — в конце одной из двух самых длинных диагоналей.',
       },
       success: {
         en: "The bishop gives check along the diagonal that ends in the corner h1 and attacks g2 on the way, White's own bishop and pawn stand on g1 and h2, and nothing can capture your bishop or block the check.",
@@ -206,11 +206,12 @@ Here the queen can give check on f7 or on h7. On f7 the rook captures her. On h7
       type: 'move',
       title: { en: 'Not the first check', ru: 'Не первый попавшийся шах' },
       // The obvious check is the queen's on h7, defended by the bishop: the king walks out
-      // to f8. Four checks fail and the rook's quiet one mates.
+      // to f8. Four checks fail and the rook's quiet one mates. Two of the four, on h7 and on
+      // h8, force mate a move later: hence "in one move" in the prompt.
       board: { fen: '6k1/5pp1/1q6/7Q/8/3B4/3r1PPP/4R1K1 w - - 0 1' },
       prompt: {
-        en: 'You play White. Give checkmate. Take your time: the first check you see is not always the right one.',
-        ru: 'Вы играете белыми. Поставьте мат. Не спешите: первый шах, который бросается в глаза, не всегда верный.',
+        en: 'You play White. Give checkmate in one move. Take your time: the first check you see is not always the right one.',
+        ru: 'Вы играете белыми. Поставьте мат в один ход. Не спешите: первый шах, который бросается в глаза, не всегда верный.',
       },
       accept: ['Re8#'],
       anyMate: true,
@@ -272,7 +273,7 @@ Here the queen can give check on f7 or on h7. On f7 the rook captures her. On h7
       },
       success: {
         en: 'The pawn on h2 may not capture the knight, because that would leave the white king in check from your rook, and the king is shut in by its own rook and pawns.',
-        ru: 'Пешка h2 не может взять коня, потому что тогда белый король оказался бы под шахом вашей ладьи, а уйти королю мешают свои же ладья и пешки.',
+        ru: 'Пешка h2 не может взять коня, потому что тогда белый король оказался бы под шахом вашей ладьи, а уйти королю мешают его же ладья и пешки.',
       },
     },
   ],
