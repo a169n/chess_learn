@@ -52,30 +52,6 @@ export const review = {
     },
   },
 
-  imports: {
-    username: { lichess: 'Lichess username', chesscom: 'Chess.com username' },
-    submit: 'Find games',
-    searching: 'Looking for games…',
-    /** Under the field: what the button does. */
-    about: {
-      lichess:
-        'Shows the latest 20 games. Your browser asks lichess.org only when you press the button.',
-      chesscom:
-        'Shows the latest 20 games. Your browser asks chess.com only when you press the button. The site may be out of reach in some countries.',
-    },
-    /** `site` is 'Lichess' or 'Chess.com'. */
-    errors: {
-      'no-such-player': (site: string) => `${site} has no player with this name.`,
-      'too-many-requests': (site: string) =>
-        `${site} has had too many requests. Wait a minute and try again.`,
-      unreachable: (site: string) => `${site} could not be reached.`,
-    },
-    pasteInstead: 'You can also copy the PGN of the game there and paste it here.',
-    pasteButton: 'Paste PGN',
-    none: 'This player has no games of standard chess yet.',
-    listOf: (name: string) => `Latest games of ${name}`,
-  },
-
   mine: {
     name: 'Saved games',
     empty: 'No games here yet. Play against the computer, or review a game: both are kept here.',

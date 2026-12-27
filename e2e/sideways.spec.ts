@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
-import { boardReady, clickMove, openPage, square, withSettings } from './helpers';
+import { boardReady, clickMove, openPage, openPgnTab, square, withSettings } from './helpers';
 
 // A phone held sideways: the board has the height of the window and the panel stands beside
 // it, with everything that is needed to go on in view. The sizes are those of a few phones,
@@ -103,6 +103,7 @@ for (const [width, height] of PHONES) {
       test.setTimeout(90_000);
       await withSettings(page, { reviewDepth: 'fast', sound: false });
       await page.goto('./ru/review/');
+      await openPgnTab(page);
       await page.getByRole('textbox', { name: /PGN/ }).fill(PGN);
       await page.getByRole('button', { name: 'Разобрать партию' }).click();
       await expect(page.getByTestId('coach')).toBeVisible({ timeout: 60_000 });

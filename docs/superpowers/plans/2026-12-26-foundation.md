@@ -236,6 +236,38 @@ The site is **Тай Шахмат** (Kazakh and Russian) and **Tai Chess** (Engl
 - They are shown in the bubble when a puzzle brings one (`statusText.ts`, in the place of the sign), over the list of themes (`RankCard.tsx`), in "Pick up where you left off" and on the about page (`#ranks`). The puzzle screen has no other place for them on purpose.
 - In Russian they are written as Russian texts about Kazakh horses write them: кулын, тай, кунан, донен, бесты, тулпар. A tulpar is no age but the winged horse of legends, and is never explained as "the next age".
 
+## As built: games from elsewhere
+
+Games from Chess.com, Lichess and PGN files, for the review and for the analysis board. The code both use is `src/games/` (`@/games`); the words are the namespace `games` (`src/i18n/{en,ru,kk}/games.ts`, Kazakh written at once). `review.imports` is gone from the dictionaries: a `kk/review.ts` that still has it does not pass the type check, and the key is to be left out there, too.
+
+**Where a visitor meets it**
+
+- The review opens on "Chess.com" for whoever has no saved games, and on "My games" for the others, with buttons for both sites above the list. `/review/?from=chesscom` and `?from=lichess` open that tab with the cursor in the field; the card of the review on the home page has such a link.
+- The dialog "Load" of the analysis board has the tabs FEN/PGN, Chess.com and Lichess; it opens on the tab used last. Without moves on the board a button leads there as well.
+- Every game in a list has two buttons: review, and open on the board from the learner's side (`handOver` from the review; directly in the dialog). A tap beside them does what the page is for (`actions.main`).
+- A game may have been saved before anyone knew whose it is (pasted, say). Chosen from the learner's own list later, it learns that: `savedAgain(saved, chosen)` (`@/storage`), for the review and for the dialog. What is known already stays.
+- After a game is loaded in the dialog the analysis page calls `scrollToStart()`, in an effect: `Modal` gives the focus back to its button first, and that button is below the first screen of a phone.
+
+**Asking the sites**
+
+- Nobody is asked before a button is pressed: the page about the site promises it. The name is remembered (`usernames.ts`), and nothing is asked because of that. It is remembered after an answer, and when a file opened by hand has games of that player. Where the site did not answer it is remembered only if no other name is: it may be mistyped.
+- `readAddress(text, site)` reads the field: a name, `@name`, the address of a player or a game, or a shared text with such an address in it. An address says itself which site it is.
+- `fetchChesscomGames` and `fetchLichessGames` give a `GamePage`: the games and `older`, a function that asks for the ones before, or `null`. Chess.com goes by months, Lichess by twenties. `others` counts the games of other variants (Chess960), which are left out of the list; a line under it says how many (`LeftOut`), for files as well.
+- `GameList` shows twenty games at a time, and twenty more by itself when older ones have come to its end.
+- Chess.com has no public address for one game. `findChesscomGame(name, id)` looks for it among the games of one of its players, three months at a time. The list of a month has the number of a game in `url` and a longer id in `uuid`; the PGN has only the longer one in `Link`. Both are compared, and the saved game is `chesscom:<uuid>`, the same from the site and from a file.
+- **When Chess.com does not answer.** Its protection may ask a browser whether it is human. The answer (403) lacks the header that lets a page read it, so the browser reports a failed request like any other: the page cannot tell it from a site that is blocked. We do not get round that. The panel says so and offers what the visitor's own browser can do: links to the PGN file of this month and the last, a button to open the file, and how to copy one game. A browser that says it is offline gets none of this, only a button to try again.
+
+**Files**
+
+- `usePgnReader()` reads a file or a pasted text; `PgnFindings` shows what came of it. A file is listed like the games of a site: `listGames` takes the ids, ratings, times and time controls from the tags. Whose games they are it takes from the name that was asked for, the name of the file (`ChessCom_name_YYYYMM.pgn`), the remembered names, or the one player who is in all of three games or more.
+- For a month without games Chess.com gives a file of 0 bytes. An empty file has words of its own (`games.noGames`), and so has a file with other variants only.
+- Up to 5 MB. `splitPgnInSteps` (`@/chess`) pauses every 12 ms; 5 MB with 1950 games take 0.4 s here and never hold the page up for more than about 25 ms. `GameList` asks for the details of a game only when it is shown.
+- The file button has no `accept`: iOS does not know the ending `.pgn` and shows such files in grey when a list of types is given. Not tried on a real iPhone.
+
+**Tests**
+
+- `recordedSites(page)` in `e2e/helpers.ts` answers for both sites from `src/games/fixtures/`, for a player called `learner`, and collects what was asked. No test asks the real ones. The review opens on another tab than before: `openPgnTab(page)` before a PGN is typed in.
+
 ## Review Focus
 
 1. **Non-root base path.** Under `/chess_learn/`, the engine worker, its `.wasm`, piece images, fonts and data files must all load. Tests: Task 1 smoke test, Task 5 engine page test, Task 6 piece-image test, all run under the base path.

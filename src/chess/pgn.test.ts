@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { parseGame, splitPgn } from './pgn';
+import { parseGame, splitPgn, splitPgnInSteps } from './pgn';
 import { START_FEN } from './rules';
 
 const ITALIAN = `[Event "Casual game"]
@@ -297,5 +297,30 @@ describe('parseGame', () => {
   test('reads what it can of a comment or variation that is never closed', () => {
     expect(sans('1. e4 e5 {the rest is a comment 2. Nf3')).toEqual(['e4', 'e5']);
     expect(sans('1. e4 e5 (2. d4 exd4')).toEqual(['e4', 'e5']);
+  });
+});
+
+describe('splitPgnInSteps', () => {
+  test('gives the same games as splitPgn', async () => {
+    const text = `${ITALIAN}\n\n${FOOLS_MATE}\n\n1. e4 (1. d4 d5) e5 *`;
+    expect(await splitPgnInSteps(text)).toEqual(splitPgn(text));
+    expect(await splitPgnInSteps('')).toEqual([]);
+  });
+
+  test('lets the page do other things in between', async () => {
+    const text = `${ITALIAN}\n\n`.repeat(3000);
+    let turns = 0;
+    const other = setInterval(() => (turns += 1), 0);
+    const games = await splitPgnInSteps(text);
+    clearInterval(other);
+    expect(games).toHaveLength(3000);
+    expect(turns).toBeGreaterThan(1);
+  });
+
+  test('can be stopped', async () => {
+    const stopper = new AbortController();
+    const games = splitPgnInSteps(`${ITALIAN}\n\n`.repeat(3000), stopper.signal);
+    stopper.abort();
+    await expect(games).rejects.toMatchObject({ name: 'AbortError' });
   });
 });

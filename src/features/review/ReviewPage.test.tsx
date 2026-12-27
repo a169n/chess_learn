@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -62,7 +64,10 @@ function click(name: string) {
   return userEvent.click(square.querySelector('[data-piece]') ?? square);
 }
 
+const toPgn = () => userEvent.click(screen.getByRole('tab', { name: 'Paste PGN' }));
+
 async function paste(text: string) {
+  await toPgn();
   fireEvent.change(screen.getByRole('textbox', { name: /PGN/ }), { target: { value: text } });
   await press('Review the game');
 }
@@ -77,6 +82,7 @@ async function review() {
 describe('what was pasted', () => {
   test('is refused in plain words when it is no game', async () => {
     open();
+    await toPgn();
     await press('Review the game');
     expect(screen.getByRole('alert')).toHaveTextContent('Paste the moves of a game first');
     await paste('1. e4 e5 2. Ke4');
@@ -87,8 +93,8 @@ describe('what was pasted', () => {
   test('several games are listed, and the one that is chosen is reviewed', async () => {
     open();
     await paste(`${PGN}\n\n[White "Vera"]\n[Black "Gleb"]\n\n1. d4 d5 *`);
-    expect(screen.getByText('This PGN holds 2 games. Choose one:')).toBeVisible();
-    await userEvent.click(screen.getByRole('button', { name: /Vera – Gleb/ }));
+    expect(await screen.findByText('2 games')).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: /^Review: Vera – Gleb/ }));
     await screen.findByTestId('coach');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Vera – Gleb');
   });
@@ -96,7 +102,9 @@ describe('what was pasted', () => {
   test('a game without moves is not kept', async () => {
     open();
     await paste(`[White "Anna"]\n[Black "Boris"]\n\n*\n\n${PGN}`);
-    await userEvent.click(screen.getAllByRole('button', { name: /Anna – Boris/ })[0]);
+    await userEvent.click(
+      (await screen.findAllByRole('button', { name: /^Review: Anna – Boris/ }))[0],
+    );
     expect(await screen.findByText(/no moves/)).toBeVisible();
     expect(await db.games.list()).toEqual([]);
   });
@@ -243,7 +251,6 @@ describe('the address', () => {
     await waitFor(() => expect(window.history.state).toMatchObject({ ply: 5 }));
     // A game that is chosen anew begins at its start.
     await press('Another game');
-    await userEvent.click(screen.getByRole('tab', { name: 'Paste PGN' }));
     await paste(PGN);
     await screen.findByTestId('coach');
     expect(fen()).toContain('PPPPPPPP/RNBQKBNR w');
@@ -359,25 +366,254 @@ test('saved games without a date say when they were added and how long they are'
   });
   open();
   // There are games: they are shown first.
-  const rows = await within(await screen.findByRole('list', { name: 'Saved games' })).findAllByRole(
-    'button',
+  const list = await screen.findByRole('list', { name: 'Saved games' });
+  const rows = await within(list).findAllByRole('listitem');
+  expect(rows.map((row) => row.textContent.replaceAll('\u00A0', ' '))).toEqual(
+    [
+      'White – Black9 Mar 2024 · PGN',
+      'White – Blackadded 5 Jan, 14:06 · 1 move · PGN',
+      'White – Blackadded 5 Jan, 14:05 · 2 moves · PGN',
+    ].map((text) => `${text}ReviewOpen on the board`),
   );
-  expect(rows.map((row) => row.textContent.replaceAll('\u00A0', ' '))).toEqual([
-    'White – Black9 Mar 2024 · PGN',
-    'White – Blackadded 5 Jan, 14:06 · 1 move · PGN',
-    'White – Blackadded 5 Jan, 14:05 · 2 moves · PGN',
-  ]);
+  expect(screen.getAllByRole('tab').map((tab) => tab.textContent)[0]).toBe('My games');
 });
 
-describe('the import tabs', () => {
-  test('nobody is asked before the button is pressed; an error leads to the paste tab', async () => {
+describe('games from elsewhere', () => {
+  const recorded = (name: string) =>
+    readFileSync(join(process.cwd(), 'src/games/fixtures', name), 'utf8');
+  const MONTHS = 'https://api.chess.com/pub/player/learner/games';
+  const answers: Record<string, string> = {
+    [`${MONTHS}/archives`]: JSON.stringify({
+      archives: ['06', '07', '08', '09', '10', '11', '12'].map((m) => `${MONTHS}/2026/${m}`),
+    }),
+    [`${MONTHS}/2026/12`]: recorded('chesscom-2026-12.json'),
+    [`${MONTHS}/2026/11`]: recorded('chesscom-2026-11.json'),
+  };
+  /** Chess.com with the games of the player 'learner'. */
+  const answer = () =>
+    vi
+      .mocked(fetch)
+      .mockImplementation(async (url) => new Response(answers[url as string] ?? '{}'));
+
+  const field = () => screen.getByRole('textbox', { name: /^Chess\.com username/ });
+  async function ask(text: string) {
+    await userEvent.clear(field());
+    await userEvent.type(field(), text);
+    await userEvent.keyboard('{Enter}');
+  }
+
+  test('are what a visitor without saved games sees first; nobody is asked yet', async () => {
     open();
-    await userEvent.click(screen.getByRole('tab', { name: 'Chess.com' }));
+    const tab = screen.getByRole('tab', { name: 'Chess.com' });
+    expect(tab).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getAllByRole('tab')[0]).toBe(tab);
+    expect(screen.getByRole('heading', { name: 'Your games from Chess.com' })).toBeVisible();
     expect(fetch).not.toHaveBeenCalled();
-    await userEvent.type(screen.getByRole('textbox', { name: 'Chess.com username' }), 'learner');
-    await press('Find games');
-    expect(await screen.findByRole('alert')).toHaveTextContent('Chess.com could not be reached');
-    await userEvent.click(within(screen.getByRole('alert')).getByRole('button'));
+  });
+
+  test('the address chooses the site, also where there are saved games', async () => {
+    await db.games.put({
+      ...{ id: 'a', pgn: PGN, white: 'Anna', black: 'Boris', result: '1-0' },
+      ...{ source: 'pgn', createdAt: 1 },
+    });
+    window.history.replaceState(null, '', '/en/review/?from=lichess');
+    open();
+    const name = screen.getByRole('textbox', { name: /^Lichess username/, hidden: true });
+    await waitFor(() => expect(name).toHaveFocus());
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  test('from the saved games one press brings the newest ones of a known player', async () => {
+    answer();
+    localStorage.setItem('cl.review.usernames.v1', '{"chesscom":"learner"}');
+    await db.games.put({
+      ...{ id: 'a', pgn: PGN, white: 'Anna', black: 'Boris', result: '1-0' },
+      ...{ source: 'pgn', createdAt: 1 },
+    });
+    open();
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Chess.com: new games of learner' }),
+    );
+    expect(await screen.findByRole('list', { name: 'Latest games of learner' })).toBeVisible();
+  });
+
+  test('a list says how each game went; it can be filtered and goes further back', async () => {
+    answer();
+    open();
+    await ask('https://www.chess.com/member/learner');
+    const list = await screen.findByRole('list', { name: 'Latest games of learner' });
+    expect(field()).toHaveValue('learner');
+    expect(within(list).getAllByRole('listitem')).toHaveLength(7);
+    expect(within(list).getAllByText('Lost')).toHaveLength(3);
+    expect(screen.getByText(/^1 more game is of another chess variant/)).toBeVisible();
+    await press('Lost');
+    expect(within(list).getAllByRole('listitem')).toHaveLength(3);
+    expect(fetch).toHaveBeenCalledTimes(3);
+
+    // The five months before those have no game, and then there are no more months.
+    await press('Show older games');
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Show older games' })).toBeNull(),
+    );
+    expect(fetch).toHaveBeenCalledTimes(8);
+  });
+
+  test('a game goes to the board from the side of the learner', async () => {
+    answer();
+    const assign = vi.spyOn(window.location, 'assign').mockImplementation(() => undefined);
+    open();
+    await ask('learner');
+    await userEvent.click(
+      (await screen.findAllByRole('button', { name: /^Open on the board: .*as Black/ }))[0],
+    );
+    expect(handedGame()).toMatchObject({ at: 0, orientation: 'black' });
+    expect(assign).toHaveBeenCalledWith('/en/analysis/');
+    assign.mockRestore();
+  });
+
+  test('the link of a game on Chess.com needs one of its players, once', async () => {
+    answer();
+    open();
+    await ask('Look: https://www.chess.com/game/live/186857487618?move=3');
+    // Nothing is sent yet: the second field is empty.
+    expect(fetch).not.toHaveBeenCalled();
+    const who = screen.getByRole('textbox', { name: /^Who played this game/ });
+    await userEvent.type(who, '@learner{Enter}');
+    expect(await screen.findByText('Here is the game')).toBeVisible();
+    expect(screen.getByRole('button', { name: /^Review: .*as Black/ })).toBeVisible();
+
+    await ask('https://www.chess.com/game/live/186857487618');
+    expect(await screen.findByText('Here is the game')).toBeVisible();
+
+    await ask('https://www.chess.com/game/live/123456789');
+    expect(await screen.findByRole('alert')).toHaveTextContent('in the latest 3 months of play');
+    await press('Look further back');
+    expect(await screen.findByText(/in the latest 6 months of play/)).toBeVisible();
+    await press('Look further back');
+    expect(await screen.findByText(/has to be one of the two players/)).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Look further back' })).toBeNull();
+  });
+
+  test('what is neither a name nor a link is said, and nobody is asked', async () => {
+    open();
+    await ask('https://www.chess.com/home');
+    expect(await screen.findByRole('alert')).toHaveTextContent('neither a username nor a link');
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  test('when Chess.com does not answer, the file of a month does', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 0, 15) });
+    open();
+    await ask('learner');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Chess.com did not answer');
+    const links = screen.getAllByRole('link', { name: /^Download/ });
+    expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+      ['Download: January 2026', `${MONTHS}/2026/01/pgn`],
+      ['Download: December 2025', `${MONTHS}/2025/12/pgn`],
+    ]);
+    expect(links[0]).toHaveAttribute('target', '_blank');
+    const picker = screen.getByLabelText('Open the file', { selector: 'input' });
+    // An iPhone does not know the ending .pgn and would let no such file be chosen.
+    expect(picker).not.toHaveAttribute('accept');
+    await userEvent.upload(
+      picker,
+      new File([recorded('chesscom-2025-11.pgn')], 'ChessCom_learner_202511.pgn'),
+    );
+    const list = await screen.findByRole('list', { name: '14 games of Learner' });
+    expect(within(list).getAllByText('Won').length).toBeGreaterThan(0);
+    expect(screen.getByText(/^1 more game is of another chess variant/)).toBeVisible();
+    vi.useRealTimers();
+
+    await press('Paste PGN');
     expect(screen.getByRole('textbox', { name: /PGN/ })).toBeVisible();
+  });
+
+  const names = () => localStorage.getItem('cl.review.usernames.v1');
+  const openByHand = (text: string, name: string) =>
+    userEvent.upload(
+      screen.getByLabelText('Open the file', { selector: 'input' }),
+      new File([text], name),
+    );
+
+  test('a month without games is an empty file, and that is said', async () => {
+    open();
+    await ask('learner');
+    await screen.findAllByRole('link', { name: /^Download/ });
+    await openByHand('', 'ChessCom_learner_202612.pgn');
+    const said = await screen.findByText(/no games in this file/);
+    expect(said).toHaveTextContent('download another month');
+    // An empty box is still told what to do with it.
+    await paste('');
+    expect(await screen.findByText(/^Paste the moves of a game first/)).toBeVisible();
+  });
+
+  test('a file with other variants only is told apart from one that is no PGN', async () => {
+    open();
+    await ask('learner');
+    await screen.findAllByRole('link', { name: /^Download/ });
+    const game = '[Variant "Chess960"]\n[White "Learner"]\n[Black "Anna"]\n\n1. e4 e5 *';
+    await openByHand(`${game}\n\n${game}`, 'ChessCom_learner_202612.pgn');
+    expect(await screen.findByText(/^Only standard chess can be opened here/)).toBeVisible();
+  });
+
+  test('the name is remembered though Chess.com does not answer', async () => {
+    open();
+    await ask('learnr'); // Nobody can say yet that there is no such player.
+    await screen.findAllByRole('link', { name: /^Download/ });
+    expect(names()).toBe('{"chesscom":"learnr"}');
+    await ask('learner');
+    await screen.findAllByRole('link', { name: /^Download/ });
+    // A name that may be right does not take the place of another; the games prove it.
+    expect(names()).toBe('{"chesscom":"learnr"}');
+    await openByHand(recorded('chesscom-2025-11.pgn'), 'games.pgn');
+    await screen.findByRole('list', { name: '14 games of Learner' });
+    expect(names()).toBe('{"chesscom":"learner"}');
+  });
+
+  test('a player who does not exist is not remembered', async () => {
+    vi.mocked(fetch).mockImplementation(async () => new Response('{}', { status: 404 }));
+    open();
+    await ask('nobody');
+    expect(await screen.findByRole('alert')).toHaveTextContent('no player with this name');
+    expect(names()).toBeNull();
+  });
+
+  test('without internet nothing is offered but to try again', async () => {
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    open();
+    await ask('learner');
+    expect(await screen.findByRole('alert')).toHaveTextContent('no internet connection');
+    expect(screen.queryByRole('link', { name: /^Download/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Paste PGN' })).toBeNull();
+    online.mockRestore();
+    answer();
+    await press('Retry');
+    expect(await screen.findByRole('list', { name: 'Latest games of learner' })).toBeVisible();
+  });
+
+  test('a game saved before anyone knew whose it is learns it from the list', async () => {
+    answer();
+    const { games } = JSON.parse(recorded('chesscom-2026-11.json')) as {
+      games: { url: string; pgn: string }[];
+    };
+    const { pgn } = games.find((game) => game.url.endsWith('/186857487618'))!;
+    open();
+    await paste(pgn);
+    await screen.findByTestId('coach');
+    expect((await db.games.list())[0].meta?.learner).toBeUndefined();
+    await press('Another game');
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Chess.com' }));
+    await ask('https://www.chess.com/game/live/186857487618');
+    await userEvent.type(
+      screen.getByRole('textbox', { name: /^Who played this game/ }),
+      'learner{Enter}',
+    );
+    await userEvent.click(await screen.findByRole('button', { name: /^Review: .*as Black/ }));
+    await screen.findByTestId('coach');
+    expect(screen.getByTestId('board-below')).toHaveTextContent('Learner');
+    const saved = await db.games.list();
+    expect(saved).toHaveLength(1);
+    expect(saved[0].meta?.learner).toBe('black');
   });
 });

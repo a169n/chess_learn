@@ -2,7 +2,6 @@
 import { describe, expect, test } from 'vitest';
 import type { Lang } from '@/i18n/config';
 import { learnerOf } from '@/storage';
-import type { StoredGame } from '@/storage';
 import {
   MAX_PGN_LENGTH,
   dayOf,
@@ -10,29 +9,28 @@ import {
   moveCountOf,
   momentText,
   readPgnText,
-  sideOfReview,
   storedFromImport,
   storedFromPgn,
   tagsOf,
-} from './games';
-import type { ImportedGame } from './imports';
+} from './pgnGames';
+import type { ImportedGame } from './shared';
 
 const ONE =
   '[White "Anna"]\n[Black "Boris"]\n[Date "2024.03.09"]\n[Result "1-0"]\n\n1. e4 e5 2. Qh5 Ke7 3. Qxe5# 1-0';
 const TWO = `${ONE}\n\n[White "Vera"]\n[Black "Gleb"]\n[Result "1/2-1/2"]\n\n1. d4 d5 1/2-1/2\n`;
 
 describe('readPgnText', () => {
-  test('nothing but white space is empty', () => {
-    expect(readPgnText(' \n ')).toEqual({ kind: 'empty' });
+  test('nothing but white space is empty', async () => {
+    expect(await readPgnText(' \n ')).toEqual({ kind: 'empty' });
   });
 
-  test('one game, with or without tags', () => {
-    expect(readPgnText(ONE)).toEqual({ kind: 'one', pgn: ONE });
-    expect(readPgnText('1. e4 e5')).toEqual({ kind: 'one', pgn: '1. e4 e5' });
+  test('one game, with or without tags', async () => {
+    expect(await readPgnText(ONE)).toEqual({ kind: 'one', pgn: ONE });
+    expect(await readPgnText('1. e4 e5')).toEqual({ kind: 'one', pgn: '1. e4 e5' });
   });
 
-  test('several games are given one by one', () => {
-    const read = readPgnText(TWO);
+  test('several games are given one by one', async () => {
+    const read = await readPgnText(TWO);
     expect(read.kind).toBe('several');
     expect(read.kind === 'several' && read.games.map((pgn) => tagsOf(pgn).white)).toEqual([
       'Anna',
@@ -40,20 +38,20 @@ describe('readPgnText', () => {
     ]);
   });
 
-  test('text that is no game, and a game with an illegal move, cannot be read', () => {
-    expect(readPgnText('hello there')).toEqual({ kind: 'unreadable' });
-    expect(readPgnText('1. e4 e5 2. Ke4')).toEqual({ kind: 'unreadable' });
-    expect(readPgnText('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1')).toEqual({
+  test('text that is no game, and a game with an illegal move, cannot be read', async () => {
+    expect(await readPgnText('hello there')).toEqual({ kind: 'unreadable' });
+    expect(await readPgnText('1. e4 e5 2. Ke4')).toEqual({ kind: 'unreadable' });
+    expect(await readPgnText('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1')).toEqual({
       kind: 'unreadable',
     });
   });
 
-  test('a game without a move', () => {
-    expect(readPgnText('[White "Anna"]\n\n*')).toEqual({ kind: 'no-moves' });
+  test('a game without a move', async () => {
+    expect(await readPgnText('[White "Anna"]\n\n*')).toEqual({ kind: 'no-moves' });
   });
 
-  test('text that is too long is refused unread', () => {
-    expect(readPgnText('x'.repeat(MAX_PGN_LENGTH + 1))).toEqual({ kind: 'too-long' });
+  test('text that is too long is refused unread', async () => {
+    expect(await readPgnText('x'.repeat(MAX_PGN_LENGTH + 1))).toEqual({ kind: 'too-long' });
   });
 });
 
@@ -120,29 +118,6 @@ test('an imported game remembers which side the learner had', () => {
   const game = storedFromImport(imported, 7);
   expect(game).toMatchObject({ id: 'lichess:abc', source: 'lichess', createdAt: 7 });
   expect(learnerOf(game)).toBe('b');
-  expect(sideOfReview(game)).toBe('b');
-});
-
-describe('the learner’s side of a saved game', () => {
-  const game: StoredGame = {
-    id: '1',
-    pgn: ONE,
-    white: 'You',
-    black: 'Computer',
-    result: '1-0',
-    source: 'play',
-    createdAt: 1,
-  };
-  test('comes from the play page, and is both when nobody said', () => {
-    expect(learnerOf({ ...game, meta: { learner: 'white' } })).toBe('w');
-    expect(learnerOf({ ...game, meta: { learner: 'black' } })).toBe('b');
-    expect(learnerOf(game)).toBeNull();
-    expect(sideOfReview(game)).toBe('both');
-  });
-  test('the choice made in the review wins', () => {
-    expect(sideOfReview({ ...game, meta: { learner: 'white', reviewSide: 'both' } })).toBe('both');
-    expect(sideOfReview({ ...game, meta: { learner: 'white', reviewSide: 'junk' } })).toBe('w');
-  });
 });
 
 test('moveCountOf counts the moves of both sides as one, without reading the game', () => {
