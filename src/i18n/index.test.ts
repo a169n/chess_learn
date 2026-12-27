@@ -163,7 +163,7 @@ describe('dictionaries', () => {
     // After an ordinary space the line can break, and «в», «и» or «с» is left alone at the
     // end of a line. A no-break space keeps it with its word: 'играть в\u00A0шахматы'.
     const loose = strings(getDict('ru'))
-      .filter(([, text]) => /(?<![а-яё])[вксоуиа] /i.test(text))
+      .filter(([, text]) => /(?<!\p{L})[вксоуиа] /iu.test(text))
       .map(([path]) => path);
 
     expect(loose, 'write \\u00A0 instead of the space after в, к, с, о, у, и, а').toEqual([]);

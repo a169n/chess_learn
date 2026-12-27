@@ -13,7 +13,7 @@ export const puzzles = {
   level: (level: number) => `Your level: ${level}`,
   /** The link that says which theme the puzzles have, and leads to the picker. */
   theme: 'Theme',
-  /** What the coach says about the puzzle: a heading and a sentence of two lines at most. */
+  /** What Tai says about the puzzle: a heading and a sentence of two lines at most. */
   status: {
     loading: 'Choosing a puzzle…',
     toMove: { w: 'White to move', b: 'Black to move' } satisfies Record<Color, string>,

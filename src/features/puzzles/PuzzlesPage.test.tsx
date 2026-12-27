@@ -11,7 +11,7 @@ import { PuzzlesPage } from './PuzzlesPage';
 vi.setConfig({ testTimeout: 30_000 });
 configure({ asyncUtilTimeout: 10_000 });
 
-const { puzzles: words, common } = getDict('en');
+const { puzzles: words, brand, common } = getDict('en');
 
 const BEFORE = '6k1/5ppp/8/8/8/8/5PPP/R5K1 b - - 0 1';
 const TO_SOLVE = '7k/5ppp/8/8/8/8/5PPP/R5K1 w - - 1 2';
@@ -122,7 +122,7 @@ describe('PuzzlesPage', () => {
     );
   });
 
-  test('Next loads the other puzzle, and after the last one the coach says so', async () => {
+  test('Next loads the other puzzle, and after the last one Tai says so', async () => {
     await opened();
     await move('a1', 'a8');
     await press(words.actions.next);
@@ -260,9 +260,9 @@ describe('PuzzlesPage', () => {
     await says(words.status.shown);
   });
 
-  test('the coach shows how it goes', async () => {
+  test('Tai shows how it goes', async () => {
     await opened();
-    const mood = () => screen.getByTestId('coach').dataset.mood;
+    const mood = () => screen.getByTestId('tai').dataset.mood;
     expect(mood()).toBe('thinking');
     await move('a1', 'a7');
     expect(mood()).toBe('sorry');
@@ -271,14 +271,16 @@ describe('PuzzlesPage', () => {
     expect(mood()).toBe('pleased');
   });
 
-  test('the fifth solved puzzle brings level 2, and the coach says so', async () => {
+  test('the fifth solved puzzle brings level 2 and the rank of tai, and Tai says so', async () => {
     await db.puzzles.saveProfile({ rating: 800, solved: 4, failed: 1, streak: 0, bestStreak: 2 });
     await opened();
     const bar = () => screen.getByRole('progressbar');
     expect(bar()).toHaveAccessibleName(words.stats.toLevel(2));
     expect(bar()).toHaveAttribute('aria-valuenow', '4');
     await move('a1', 'a8');
-    await says(words.status.levelReached(2));
+    await says(brand.rank.reached(2, 'tai', 'the second year'));
+    expect(status().querySelector('img')).toHaveAttribute('src', '/ranks/tai.svg');
+    expect(status()).toHaveTextContent(/^Tai says: Solved!/);
     expect(status()).toHaveTextContent(words.status.solved);
     expect(screen.getByText(words.level(2))).toBeInTheDocument();
     expect(bar()).toHaveAccessibleName(words.stats.toLevel(3));

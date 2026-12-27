@@ -185,7 +185,7 @@ describe('your data', () => {
     updateSettings({ boardTheme: 'blue' });
     open();
     await userEvent.click(screen.getByRole('button', { name: t.data.export }));
-    expect(await screen.findByText(/chess-learn-\d{4}-\d\d-\d\d\.json/)).toBeInTheDocument();
+    expect(await screen.findByText(/tai-chess-\d{4}-\d\d-\d\d\.json/)).toBeInTheDocument();
     const data = JSON.parse(await written!.text());
     expect(data).toMatchObject({ app: 'chess-learn', settings: { boardTheme: 'blue' } });
   });
