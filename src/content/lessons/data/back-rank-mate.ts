@@ -58,8 +58,8 @@ The rank the king stands on, at the back of its army, is called the **back rank*
         },
       ],
       hint: {
-        en: "Look at Black's back rank: not one black piece is guarding it.",
-        ru: 'Посмотрите на последнюю горизонталь чёрных: её не охраняет ни одна фигура.',
+        en: "Look at Black's back rank: apart from the king, no black piece guards it.",
+        ru: 'Посмотрите на последнюю горизонталь чёрных: кроме самого короля, её никто не охраняет.',
       },
       success: {
         en: 'The rook gave check on the back rank, and the pawns on f7, g7 and h7 occupy all three squares in front of their own king: mate.',
