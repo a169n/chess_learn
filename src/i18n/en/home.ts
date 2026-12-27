@@ -9,6 +9,9 @@ export const home = {
   title: 'Learn chess for free',
   lead: 'Short lessons on a real board, puzzles, games against the computer, and a review that explains your mistakes in plain words.',
   start: 'Start the first lesson',
+  /** In place of `start` for a learner who has begun the course, and who has finished it. */
+  goOn: 'Continue learning',
+  solve: 'Solve puzzles',
   allLessons: 'See all lessons',
   /** The promise in three short lines, under the buttons. */
   promise: { free: 'Free for everyone', ads: 'No ads', account: 'No account' },

@@ -2,7 +2,7 @@ import type { settings as en } from '../en/settings';
 
 export const settings: typeof en = {
   title: 'Настройки',
-  lead: 'Все изменения сразу сохраняются в\u00A0этом браузере.',
+  lead: 'Изменения вступают в\u00A0силу сразу.',
   description:
     'Цвет доски, фигуры, звуки, запись ходов и\u00A0настройки движка на сайте Chess Learn. Здесь же можно сохранить свои успехи в\u00A0файл.',
   notSaved:
@@ -47,7 +47,7 @@ export const settings: typeof en = {
   engine: {
     title: 'Разбор и\u00A0анализ',
     depth: 'Глубина разбора',
-    depths: { fast: 'Быстрый', standard: 'Обычный', deep: 'Глубокий' },
+    depths: { fast: 'Быстро', standard: 'Обычно', deep: 'Глубоко' },
     depthHint: 'Глубокий разбор находит больше, но идёт дольше.',
     lines: 'Число вариантов при анализе',
   },

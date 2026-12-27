@@ -28,13 +28,26 @@ export interface ContinueItems {
  */
 export function continueFrom(course: HomeLesson[], saved: SavedWork): ContinueItems {
   const { lessons, profile, games } = saved;
-  const begun = course.some(({ id }) => lessons.some((row) => row.lessonId === id));
-  const done = new Set(lessons.filter((row) => row.completed).map((row) => row.lessonId));
   return {
-    lesson: (begun && course.find(({ id }) => !done.has(id))) || null,
+    lesson: stageOf(course, lessons) === 'begun' ? firstNotDone(course, lessons)! : null,
     rating: profile.solved + profile.failed > 0 ? Math.round(profile.rating) : null,
     game: games[0] ?? null,
   };
+}
+
+function firstNotDone(course: HomeLesson[], lessons: LessonProgress[]): HomeLesson | undefined {
+  const done = new Set(lessons.filter((row) => row.completed).map((row) => row.lessonId));
+  return course.find(({ id }) => !done.has(id));
+}
+
+/** Decides where the first button of the page leads: `new` to the first lesson, `begun` to
+    the next one, `done` to the puzzles. */
+export type CourseStage = 'new' | 'begun' | 'done';
+
+export function stageOf(course: HomeLesson[], lessons: LessonProgress[]): CourseStage {
+  const isBegun = course.some(({ id }) => lessons.some((row) => row.lessonId === id));
+  if (!isBegun) return 'new';
+  return firstNotDone(course, lessons) ? 'begun' : 'done';
 }
 
 export function countOf(items: ContinueItems): number {
@@ -48,16 +61,28 @@ export function scoreText(result: string): string {
   return SCORES[result] ?? '';
 }
 
-// How many things there were to go on with, for the next visit. The database answers only
-// once the page is on screen; this is read before (see HomePage.astro), so that the page can
-// keep the place free and nothing moves when the answer comes.
-export const COUNT_KEY = 'cl.home.v1';
+// What the page showed, for the next visit. The database answers only once the page is on
+// screen; this is read before (see HomePage.astro), so that the page can keep the place for
+// the list free and show the right button, and nothing changes when the answer comes.
+export const HOME_KEY = 'cl.home.v1';
 
-export function rememberCount(count: number): void {
+export interface HomeMemory {
+  /** How many things there were to go on with. */
+  count: number;
+  stage: CourseStage;
+  /** The id of the next lesson, when there is one. */
+  lesson: string | null;
+}
+
+export function rememberHome(memory: HomeMemory): void {
   try {
-    if (count > 0) localStorage.setItem(COUNT_KEY, String(count));
-    else localStorage.removeItem(COUNT_KEY);
+    const isNew = memory.count === 0 && memory.stage === 'new';
+    if (isNew) localStorage.removeItem(HOME_KEY);
+    else localStorage.setItem(HOME_KEY, JSON.stringify(memory));
   } catch {
-    // Storage is blocked or full: the next visit has no place kept free.
+    // Storage is blocked or full: the next visit starts like the first.
   }
 }
+
+/** The link that leads a learner who has begun the course to the next lesson. */
+export const NEXT_LINK_ID = 'home-next-lesson';

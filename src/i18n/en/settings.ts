@@ -3,7 +3,7 @@ import type { Settings } from '@/storage';
 /** The settings page. */
 export const settings = {
   title: 'Settings',
-  lead: 'Every change is saved at once in this browser.',
+  lead: 'Every change takes effect at once.',
   description:
     'Board colours, pieces, sounds, move notation and engine settings of Chess Learn, and a copy of your progress to keep.',
   /** Shown where the browser blocks storage, as some do in a private window. */

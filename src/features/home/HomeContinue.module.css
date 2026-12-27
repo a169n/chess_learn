@@ -1,5 +1,31 @@
 /* The heights here are fixed: HomePage.astro keeps a place of the same height free while
    the browser reads what is saved. Long names are cut, never wrapped. */
+.section {
+  padding-top: var(--continue-top);
+}
+
+/* The first time there is something to go on with, no place was kept free. The list then
+   slides open, so that what stands below it does not jump. */
+.arrives {
+  animation: arrive 0.4s ease-out;
+}
+
+@keyframes arrive {
+  from {
+    max-height: 0;
+    overflow: clip;
+    opacity: 0;
+  }
+
+  to {
+    max-height: calc(
+      var(--continue-top) + var(--continue-title) + 3 * (var(--continue-item) + var(--continue-gap))
+    );
+    overflow: clip;
+    opacity: 1;
+  }
+}
+
 .title {
   height: var(--continue-title);
   overflow: hidden;

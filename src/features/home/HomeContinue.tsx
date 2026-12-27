@@ -4,14 +4,17 @@ import { ChevronRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { Lang } from '@/i18n/config';
 import { useI18n } from '@/i18n/react';
+import { cx } from '@/lib/cx';
 import { localePath } from '@/lib/paths';
 import { db } from '@/storage';
 import { AppShell } from '@/ui';
 import {
   continueFrom,
   countOf,
-  rememberCount,
+  NEXT_LINK_ID,
+  rememberHome,
   scoreText,
+  stageOf,
   type ContinueItems,
   type HomeLesson,
 } from './continue';
@@ -33,13 +36,13 @@ export function HomeContinue({ lang, lessons }: HomeContinueProps) {
 
 function Continue({ lessons }: { lessons: HomeLesson[] }) {
   const { lang, t } = useI18n();
-  const items = useContinueItems(lessons);
-  if (!items || countOf(items) === 0) return null;
+  const shown = useContinueItems(lessons);
+  if (!shown || countOf(shown.items) === 0) return null;
 
   const words = t.home.continue;
-  const { lesson, rating, game } = items;
+  const { lesson, rating, game } = shown.items;
   return (
-    <section>
+    <section className={cx(styles.section, shown.isNew && styles.arrives)}>
       <h2 className={styles.title}>{words.title}</h2>
       <ul className={styles.items} role="list">
         {lesson && (
@@ -84,9 +87,16 @@ function Item({ href, label, text }: { href: string; label: string; text: string
   );
 }
 
+interface Shown {
+  items: ContinueItems;
+  /** The page kept no place free for the list: it slides open instead of being there at once. */
+  isNew: boolean;
+}
+
 /** Null until what is saved has been read. */
-function useContinueItems(lessons: HomeLesson[]): ContinueItems | null {
-  const [items, setItems] = useState<ContinueItems | null>(null);
+function useContinueItems(lessons: HomeLesson[]): Shown | null {
+  const { lang } = useI18n();
+  const [shown, setShown] = useState<Shown | null>(null);
 
   // Read when the page is opened, and again when the visitor comes back to it with the Back
   // button: the browser may then show the page as it was left.
@@ -99,13 +109,24 @@ function useContinueItems(lessons: HomeLesson[]): ContinueItems | null {
         db.games.list(),
       ]);
       if (isGone) return;
-      const next = continueFrom(lessons, { lessons: saved, profile, games });
-      const count = countOf(next);
-      rememberCount(count);
-      // The place kept free for the list (see HomePage.astro) now has its right size.
-      if (count > 0) document.documentElement.dataset.continue = String(count);
-      else delete document.documentElement.dataset.continue;
-      setItems(next);
+      const items = continueFrom(lessons, { lessons: saved, profile, games });
+      const count = countOf(items);
+      const stage = stageOf(lessons, saved);
+      const next = items.lesson && localePath(lang, `learn/${items.lesson.id}`);
+      rememberHome({ count, stage, lesson: items.lesson?.id ?? null });
+
+      // The rest of the page follows two attributes of <html> (see HomePage.astro). A place
+      // kept free for the list now gets its right size. Where none was kept, none is made: it
+      // would make the board smaller before the visitor's eyes.
+      const page = document.documentElement.dataset;
+      const isNew = page.continue === undefined;
+      if (count === 0) delete page.continue;
+      else if (!isNew) page.continue = String(count);
+      if (next) document.getElementById(NEXT_LINK_ID)?.setAttribute('href', next);
+      if (stage === 'new') delete page.course;
+      else page.course = stage;
+
+      setShown({ items, isNew });
     };
     const readAgain = () => void read();
     void read();
@@ -114,7 +135,7 @@ function useContinueItems(lessons: HomeLesson[]): ContinueItems | null {
       isGone = true;
       window.removeEventListener('pageshow', readAgain);
     };
-  }, [lessons]);
+  }, [lang, lessons]);
 
-  return items;
+  return shown;
 }

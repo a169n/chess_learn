@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { LessonProgress, PuzzleProfile, StoredGame } from '@/storage';
-import { continueFrom, countOf, scoreText } from './continue';
+import { continueFrom, countOf, scoreText, stageOf } from './continue';
 
 const LESSONS = [
   { id: 'the-board', title: 'The board' },
@@ -69,6 +69,27 @@ describe('what the learner can go on with', () => {
     const items = continueFrom(LESSONS, { ...nothing, games: [game('new'), game('old')] });
     expect(items.game?.id).toBe('new');
     expect(countOf(items)).toBe(1);
+  });
+});
+
+describe('how far the learner is in the course', () => {
+  test('no lesson of the course is saved: the first lesson is still to come', () => {
+    expect(stageOf(LESSONS, [])).toBe('new');
+    expect(stageOf(LESSONS, [lesson('a-lesson-of-old', true)])).toBe('new');
+  });
+
+  test('some are done, or one was only opened: there is a lesson to go on with', () => {
+    expect(stageOf(LESSONS, [lesson('the-board', false)])).toBe('begun');
+    expect(stageOf(LESSONS, [lesson('the-board', true), lesson('the-rook', true)])).toBe('begun');
+  });
+
+  test('all are done', () => {
+    const all = LESSONS.map(({ id }) => lesson(id, true));
+    expect(stageOf(LESSONS, all)).toBe('done');
+  });
+
+  test('a site without lessons has nothing that is done', () => {
+    expect(stageOf([], [])).toBe('new');
   });
 });
 
