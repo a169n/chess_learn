@@ -25,7 +25,10 @@
   height: 36%;
   border-radius: 50%;
   color: #fff;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.45);
+  /* A white ring: the square under the mark has nearly the same colour. */
+  box-shadow:
+    0 0 0 1.5px #fff,
+    0 1px 4px rgb(0 0 0 / 0.45);
   animation: appear 160ms ease-out;
 }
 
