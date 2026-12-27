@@ -15,8 +15,8 @@
 import type { MoveResult } from '@/chess';
 import { hasReturned } from '@/lib/returning';
 import { A_DAY } from '@/mistakes/plan';
-import { type Mistake, type PuzzleProfile, db } from '@/storage';
-import { limitForMore, nextMistake, noteResult } from './mistakes/source';
+import { type Mistake, type PuzzleProfile, db, isWaiting } from '@/storage';
+import { limitForMore, mistakeRow, nextMistake, noteResult } from './mistakes/source';
 import { nextPuzzle } from './picker';
 import { type FileSource, type Puzzle, type PuzzleSource, loadPuzzleIndex } from './puzzleData';
 import { type PuzzleResult, recordResult } from './rating';
@@ -128,6 +128,9 @@ export function createTrainer({
   function fromBefore(source: PuzzleSource, used: ReadonlySet<string>) {
     const kept = keptPuzzle();
     if (kept?.source !== source || (kept.game ?? null) !== state.game) return null;
+    // Another tab may have asked it since, or put it away.
+    const row = source === 'mistakes' ? mistakeRow(kept.puzzle.id) : null;
+    if (row && !kept.result && !isWaiting(row, now())) return null;
     if (kept.end ? !isBack() : !kept.result && used.has(kept.puzzle.id)) return null;
     try {
       return { solver: resumePuzzle(kept.puzzle, kept), change: kept.change };

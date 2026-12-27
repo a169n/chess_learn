@@ -1,4 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
+import { getDict } from '../src/i18n';
+import { LOCALES, type Lang } from '../src/i18n/config';
 import {
   boardReady,
   clickMove,
@@ -274,3 +276,75 @@ test('Chess.com is asked at the press of the button; without an engine that is s
   await boardReady(page);
   expect(await fenOf(page)).not.toBe('');
 });
+
+/** Everything Tai says at a mistake of the learner's own, in its longest forms. */
+function allThatIsSaid(lang: Lang): [title: string, text: string][] {
+  const { mistakes: t, puzzles } = getDict(lang);
+  const { status } = puzzles;
+  const move = 'Nd5xf6+';
+  const pieces = ['p', 'n', 'b', 'r', 'q'] as const;
+  const { find } = t.task;
+  const tasks = [
+    ...[1, 2, 3].map(find.mate),
+    ...pieces.flatMap((piece) => [
+      find.win(piece),
+      find.save(piece, 'f6'),
+      find.saveMany(piece, 'f6'),
+    ]),
+    ...[find.piece, find.exchange, find.material, find.promote, find.stopMate],
+    ...[t.task.punish(move), t.task.punishMate(move), t.yourMove],
+  ];
+  const answers = [
+    ...[t.wrongText, t.answer.mate(move), t.answer.check(move), t.answer.quiet(move)],
+    ...pieces.map((piece) => t.answer.takes(piece, move)),
+  ];
+  const then = [...t.inGame.map((say) => say(move)), t.opponent.saw, t.opponent.missed];
+  const comes = [t.comes(1), t.comes(3), t.comes(10), t.learnt];
+  return [
+    ...tasks.map((text): [string, string] => [status.toMove.b, text]),
+    [t.near, t.nearText(move)],
+    ...answers.flatMap((text): [string, string][] => [
+      [status.wrong, text],
+      [t.asInGame, text],
+    ]),
+    ...comes.flatMap((when): [string, string][] => [
+      [status.solvedLate, when],
+      [status.shown, `${when} ${t.again}`],
+      ...then.map((text): [string, string] => [t.solved, `${text} ${when}`]),
+    ]),
+    [t.rest.day, t.rest.dayText],
+    [t.rest.learnt, t.rest.learntText],
+    ...[null, 1, 10].map((days): [string, string] => [t.rest.game, t.rest.gameText(days)]),
+    ...[1, 10].map((days): [string, string] => [t.rest.later, t.rest.laterText(days)]),
+  ];
+}
+
+for (const lang of LOCALES) {
+  test(`nothing Tai says moves the board on a narrow phone (${lang})`, async ({ page }) => {
+    await withMistakes(page, [mistake()]);
+    for (const size of [
+      { width: 320, height: 568 },
+      { width: 360, height: 640 },
+      { width: 390, height: 664 },
+    ]) {
+      await page.setViewportSize(size);
+      await page.goto(`./${lang}/puzzles/?theme=mistakes`);
+      await boardReady(page);
+      const tooLong = await status(page).evaluate((bubble, said) => {
+        const [title, text] = ['title', 'text'].map((name) =>
+          bubble.querySelector(`[data-words="${name}"]`)!,
+        );
+        const height = () => Math.round((bubble as HTMLElement).offsetHeight);
+        title.textContent = text.textContent = 'A';
+        const usual = height();
+        return said.filter(([first, second]) => {
+          title.textContent = first;
+          text.textContent = second;
+          return height() > usual;
+        });
+      }, allThatIsSaid(lang));
+      expect(tooLong, `${size.width} px`).toEqual([]);
+      await page.goto('about:blank');
+    }
+  });
+}

@@ -192,6 +192,12 @@ describe('the trainer', () => {
     expect(again.getState()).toMatchObject({
       solver: { phase: 'intro', isPractice: true, puzzle: { own: { ask: 'find' } } },
     });
+    // One that another tab has asked meanwhile is not asked once more.
+    keep(mistake());
+    sessionStorage.clear();
+    await opened();
+    keep(mistake({ tries: 1, triedAt: NOW, dueAt: NOW + DAY }));
+    expect((await opened()).getState().status).toBe('empty');
     // It is not the one of a game that was not asked for.
     const other = await opened('other');
     expect(other.getState().status).toBe('empty');

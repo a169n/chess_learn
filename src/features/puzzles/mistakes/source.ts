@@ -11,10 +11,13 @@ export const puzzleOfRow = (row: Mistake): Puzzle => ({
   ...{ id: row.id, fen: row.fen, moves: row.moves, rating: 0, themes: [], own: row },
 });
 
-/** The puzzle of that id; null when it is not there any more. */
+/** null when it is not there any more. */
+export const mistakeRow = (id: string): Mistake | null =>
+  mistakeBook().rows.find((row) => row.id === id) ?? null;
+
 export function mistakeWithId(id: string): Puzzle | null {
-  const row = mistakeBook().rows.find((each) => each.id === id);
-  return row ? puzzleOfRow(row) : null;
+  const row = mistakeRow(id);
+  return row && puzzleOfRow(row);
 }
 
 /** The next puzzle, ready to be solved. null: nothing waits, or the day is done. */

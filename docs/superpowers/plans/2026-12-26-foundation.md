@@ -324,6 +324,20 @@ The section `/openings/` and `/openings/<id>/`. The design is `docs/superpowers/
 - The words are the namespace `openingTrainer` (`openings.ts` in the folders of the dictionaries are the names from the book). In its sentences `{move}` and `{reply}` are drawn as moves.
 - The header has a sixth link from 1100 px; below that "Learn" stands for both (`isOpenings` in `nav.ts`).
 
+## As built: own mistakes
+
+Puzzles from the errors of the learner's own games. The design, with what was measured, is `docs/superpowers/specs/2026-12-27-own-mistakes-design.md`.
+
+- **The rule**, `src/mistakes/`: `question.ts` (which error becomes a puzzle, what it asks, which moves are right, near and wrong; the engine is a parameter `Ask`), `find.ts` (a reviewed game to at most four puzzles), `look.ts` (one game, and what was found is kept), `collect.ts` (the queue over many games), `plan.ts` (the day), `progress.ts` (types for the page, which loads `collect.ts` only when it is needed). `src/mistakes/fixtures/errors.json` has twenty errors with the engine's lines: after a change of the rule the test says which of them changed, and nothing else does. The turn is passed on to see a threat (`dangerAt`), never while the king is in check: the engine would end for good.
+- **Two questions.** `find`: the better move in place of the learner's. `punish`: the opponent's answer to it; the learner has the other side, the board is turned, and the learner's own move plays itself first.
+- **What is kept**, `src/storage/mistakes.ts`: `cl.mistakes.v1` in localStorage with the rows, the games that were looked at (each once a side) and what is known of rows that had to go. About 400 bytes a row, at most 300. The id is the position to solve. In a backup it is `mistakes`, not there in older files; a damaged row makes the file invalid, while in localStorage it is only left out.
+- **The puzzle screen is the one there was.** A row becomes a `Puzzle` with `own` (`src/features/puzzles/mistakes/source.ts`). `solver.ts` has the phase `near` (a good move stands for 0.8 s and goes back, and counts for nothing), other right first moves (`own.right`), and `rest`, the moves that go on behind the solution in phase `solved`; ordinary puzzles never come to them. `trainer.ts` records such a puzzle by itself: no rating, no row, no "failed"; `noted.counts` says that it was the first clean time, which is one solved puzzle for level and rank. `mistakes/words.ts` is asked before `statusText.ts` for what Tai says.
+- **A wrong move** is answered at once; `useReply.ts` then brings the arrow, for the move of the game from the row, for others from one engine at depth 12. What comes too late is dropped.
+- **Addresses.** `/puzzles/?theme=mistakes`, with `&game=<id>` for one game (the day of ten does not count there), and `#collect` for the search. `/review/?game=<id>&ply=23` opens the report at a move; where the reader left the report goes before it.
+- **The search** has one engine, so that the board stays quick, and goes on while its puzzles are solved. It stops with the page; how many games are left is noted for the tab (`cl.mistakes.rest`). A game of Chess.com or Lichess is saved with the learner's games only when a puzzle came of it, under the day it was played.
+- **In the review** `useLookForMistakes` belongs to `Report`, not to `Summary`: it goes on in the other tab. Where the game does not say whose it is, the side that is chosen counts as the learner's; when the other one is chosen later, what was found for the first and never tried is dropped.
+- **The texts**, namespace `mistakes`, keep to two lines of the bubble at 360 px and three at 320 px in all three languages: a longer one makes the bubble grow and the board move. On white the figurines are darkened by `MoveWords onLight`: there are no black ones.
+
 ## As built: movement
 
 What moves answers or explains something, and then rests. The rules: 120 to 300 ms for an answer, 0.6 s for a finished puzzle, 1.5 s for a new rank; `transform` and `opacity` only (the rating is the exception: it counts); nothing waits for a movement, and the next move overtakes it.

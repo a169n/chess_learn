@@ -124,6 +124,7 @@ How a word was chosen: first what the Kazakhstan Chess Federation's school progr
 | streak | **тізбек** (?) | in a sentence: қатарынан 5 есеп |
 | progress | **жетістік** | сіздің жетістігіңіз |
 | mistake | **қате** | without mistakes: қатесіз. Not қателік: one form everywhere |
+| my mistakes (puzzles from them) | **қателерім** | to solve them: есеп шығару. Never «қате шығару», which is to make mistakes |
 | analysis, review of a game | **талдау**, партияны талдау | |
 | analysis board | **талдау тақтасы** | see "Two pages, one word" below |
 | evaluation | **баға** | the bar: баға шкаласы |

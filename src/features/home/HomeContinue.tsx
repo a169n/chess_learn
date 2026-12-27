@@ -65,7 +65,7 @@ function Continue({ lessons }: { lessons: HomeLesson[] }) {
             label={`${words.puzzles} · ${t.brand.ranks[puzzles.rank].name}`}
             text={
               puzzles.mistakes > 0
-                ? t.mistakes.home(puzzles.mistakes)
+                ? t.mistakes.waiting(puzzles.mistakes)
                 : words.rating(puzzles.rating)
             }
           />

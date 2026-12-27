@@ -14,6 +14,7 @@ round glasses, gives the puzzles and learns along with you. The site has nothing
 - **Learn:** interactive lessons, from how the pieces move to first tactics and checkmates.
 - **Openings:** 22 of them for both colours, each move explained and then played from memory.
 - **Puzzles:** by theme and level, as many as you like, with ranks named after the ages of a horse.
+- **Your own mistakes:** the errors of your games come back as puzzles until you have learnt from them.
 - **Play:** games against the computer at eight levels.
 - **Review:** the engine goes through a game move by move, and the site explains the mistakes in
   plain words.

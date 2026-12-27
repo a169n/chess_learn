@@ -19,10 +19,8 @@ const gamesCount = (n: number) => `${n} ${plural('en', n, { one: 'game', other: 
 export const mistakes = {
   name: 'My mistakes',
   card: 'Puzzles from your own games: the places where you went wrong, to be played again.',
-  /** In the list of games. */
+  /** In the list of games, on the home page and in the list of themes. */
   waiting: (n: number) => plural('en', n, { one: '1 mistake waits', other: `${n} mistakes wait` }),
-  /** On the home page, in place of the rating. */
-  home: (n: number) => plural('en', n, { one: '1 mistake waits', other: `${n} mistakes wait` }),
   /** Which of today's puzzles it is, for screen readers. */
   place: (n: number, of: number) => `${n} of ${of} today`,
 
