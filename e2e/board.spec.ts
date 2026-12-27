@@ -4,6 +4,7 @@ import {
   clickMove,
   drag,
   dragTo,
+  drawnPieces,
   fenOf,
   openPage,
   square,
@@ -21,6 +22,8 @@ const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const AFTER_E4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
 const AFTER_E4_E5 = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2';
 const WHITE_PROMOTES = '8/P7/8/8/8/8/8/k6K w - - 0 1';
+/** Both sides can castle on either side. */
+const CAN_CASTLE = 'r3k2r/pppppppp/8/8/8/8/PPPPPPPP/R3K2R w KQkq - 0 1';
 /** A drill, not a position: one rook and no kings. */
 const LONE_ROOK = '8/8/8/8/3R4/8/8/8';
 /** Fool's mate: White is checkmated. */
@@ -297,6 +300,120 @@ test.describe('dragging with the mouse', () => {
     expect(await fenOf(page)).toMatch(/^Q7\//);
   });
 
+  test('a king dragged two squares stands there at once, and its rook slides round it', async ({
+    page,
+  }) => {
+    await openPage(page, withFen(CAN_CASTLE));
+    // Writes down every piece that is given a style to slide with.
+    await page.evaluate(() => {
+      const seen: string[] = [];
+      (window as unknown as { slides: string[] }).slides = seen;
+      new MutationObserver((records) => {
+        for (const record of records) {
+          const element = record.target as HTMLElement;
+          const style = element.getAttribute('style') ?? '';
+          if (element.dataset.piece && /transition:\s*transform/.test(style)) {
+            seen.push(`${element.dataset.piece} ${style}`);
+          }
+        }
+      }).observe(document.querySelector('[data-testid="board"]')!, {
+        attributes: true,
+        attributeFilter: ['style'],
+        subtree: true,
+      });
+    });
+
+    await drag(page, 'e1', 'g1');
+
+    await expect(pieceOn(page, 'g1')).toHaveAttribute('data-piece', 'wK');
+    await expect(pieceOn(page, 'f1')).toHaveAttribute('data-piece', 'wR');
+    await expect(pieceOn(page, 'h1')).toHaveCount(0);
+    await expect(page.getByTestId('fen')).toHaveText(
+      'r3k2r/pppppppp/8/8/8/8/PPPPPPPP/R4RK1 b kq - 1 1',
+    );
+    const slides = await page.evaluate(() => (window as unknown as { slides: string[] }).slides);
+    // The rook goes two squares to the left in the time of a move; the king was put down.
+    expect(slides.length).toBeGreaterThan(0);
+    for (const slide of slides) {
+      expect(slide).toMatch(/^wR .*transition:\s*transform 200ms/);
+      expect(slide).toMatch(/translate\(-\d+(\.\d+)?px, 0px\)/);
+    }
+  });
+
+  for (const wait of [0, 100, 250]) {
+    test(`a castle by dragging that is taken back ${wait} ms later leaves the board as the game has it`, async ({
+      page,
+    }) => {
+      await openPage(page, withFen(CAN_CASTLE));
+
+      await drag(page, 'e1', 'g1');
+      if (wait > 0) await page.waitForTimeout(wait);
+      await page.keyboard.press('ArrowLeft');
+
+      await expect(page.getByTestId('fen')).toHaveText(CAN_CASTLE);
+      // Longer than a move takes to slide: whatever was still on its way has arrived.
+      await page.waitForTimeout(500);
+      expect(await drawnPieces(page)).toBe('r3k2r/pppppppp/8/8/8/8/PPPPPPPP/R3K2R');
+      // The pieces are where they are drawn: the king can be picked up on e1.
+      await square(page, 'e1').click();
+      await expect(square(page, 'e1').locator('[data-selected]')).toHaveCount(1);
+      await expect(hints(page)).toHaveCount(4);
+    });
+  }
+
+  test('Black castles long by dragging on a board that is turned round, and takes it back at once', async ({
+    page,
+  }) => {
+    await openPage(page, withFen(CAN_CASTLE.replace(' w ', ' b ')));
+    await page.keyboard.press('f');
+
+    await drag(page, 'e8', 'c8');
+    await expect(page.getByTestId('fen')).toHaveText(/^2kr3r\//);
+    await page.keyboard.press('ArrowLeft');
+
+    await page.waitForTimeout(500);
+    expect(await drawnPieces(page)).toBe('r3k2r/pppppppp/8/8/8/8/PPPPPPPP/R3K2R');
+  });
+
+  test('a castle by dragging that is deleted at once leaves the board as the game has it', async ({
+    page,
+  }) => {
+    await openPage(page, withFen(CAN_CASTLE));
+
+    await drag(page, 'e1', 'c1');
+    await page.getByRole('button', { name: 'Delete from here' }).click();
+
+    await expect(listedMoves(page)).toHaveCount(0);
+    await page.waitForTimeout(500);
+    expect(await drawnPieces(page)).toBe('r3k2r/pppppppp/8/8/8/8/PPPPPPPP/R3K2R');
+  });
+
+  test('with the slow setting too, a castle taken back while the rook slides ends as the game has it', async ({
+    page,
+  }) => {
+    await withSettings(page, { animation: 'slow' });
+    await openPage(page, withFen(CAN_CASTLE));
+
+    await drag(page, 'e1', 'g1');
+    await page.waitForTimeout(300);
+    await page.keyboard.press('ArrowLeft');
+
+    await page.waitForTimeout(800);
+    expect(await drawnPieces(page)).toBe('r3k2r/pppppppp/8/8/8/8/PPPPPPPP/R3K2R');
+  });
+
+  test('a pawn that takes in passing by a drag stands there, and the pawn it takes is gone at once', async ({
+    page,
+  }) => {
+    await openPage(page, withFen('4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 2'));
+
+    await drag(page, 'e5', 'd6');
+
+    // No waiting for a slide: the board is right the moment the pawn is put down.
+    expect(await drawnPieces(page)).toBe('4k3/8/3P4/8/8/8/8/4K3');
+    await expect(page.getByTestId('fen')).toHaveText('4k3/8/3P4/8/8/8/8/4K3 b - - 0 2');
+  });
+
   test('right-drag draws an arrow', async ({ page }) => {
     await openPage(page, boardPage());
     await expect(arrows(page)).toHaveCount(0);
@@ -429,6 +546,25 @@ test.describe('with the keyboard', () => {
     await page.keyboard.press('Space');
 
     await expect(page.getByTestId('fen')).toContainText('4P3');
+  });
+
+  test('a king carried two squares castles, and a step back at once leaves the board as the game has it', async ({
+    page,
+  }) => {
+    await openPage(page, withFen(CAN_CASTLE));
+    const board = (await page.getByTestId('board').boundingBox())!;
+
+    await pickUp(page, 'e1');
+    for (let i = 0; i < Math.round(board.width / 4 / 25); i++) {
+      await page.keyboard.press('ArrowRight');
+    }
+    await page.keyboard.press('Space');
+    await expect(page.getByTestId('fen')).toHaveText(/R4RK1 b kq/);
+    await page.keyboard.press('ArrowLeft');
+
+    await expect(page.getByTestId('fen')).toHaveText(CAN_CASTLE);
+    await page.waitForTimeout(500);
+    expect(await drawnPieces(page)).toBe('r3k2r/pppppppp/8/8/8/8/PPPPPPPP/R3K2R');
   });
 });
 

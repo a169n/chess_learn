@@ -1,24 +1,44 @@
-// What the board answers when the board library reports a drag. happy-dom lays nothing
+// What the board does when the board library reports a drag. happy-dom lays nothing
 // out, so a real drag cannot be made here (e2e/board.spec.ts makes them in a browser).
 // Instead the library's component is replaced by one that only keeps the options it is
 // given, and the tests call the handlers in them as the library would: `onPieceDrag` when
-// a drag starts, `onPieceDrop` when it ends. The answer to a drop matters: true tells the
-// library that the piece stays where it was dropped.
+// a drag starts, `onPieceDrop` when it ends.
+//
+// The library takes an answer to a drop: true would tell it that the piece stays where it
+// was dropped. The board always answers false and says itself where the piece stands,
+// with the position it passes and by switching the sliding off for that one redraw.
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { useState } from 'react';
 import type { ChessboardOptions } from 'react-chessboard';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { START_FEN, type Square } from '@/chess';
+import { applyMove, START_FEN, type Square } from '@/chess';
 import { DEFAULT_SETTINGS, updateSettings } from '@/storage';
 import { AppShell } from '@/ui';
-import { Board, type BoardProps } from './Board';
+import { Board, type BoardMove, type BoardProps } from './Board';
 import { playSound } from './sounds';
 
 let options: ChessboardOptions = {};
+/** Every redraw of the board as the library was given it: the pieces, and whether they slide. */
+let redraws: { pieces: string; slides: boolean }[] = [];
+
+/** The pieces of a position as text, square by square in alphabetical order: 'e1:wK g1:wN'. */
+function written(position: ChessboardOptions['position']): string {
+  return Object.entries(position as Record<string, { pieceType: string }>)
+    .map(([square, piece]) => `${square}:${piece.pieceType}`)
+    .sort()
+    .join(' ');
+}
 
 vi.mock('react-chessboard', async (importOriginal) => ({
   ...(await importOriginal<typeof import('react-chessboard')>()),
   Chessboard: (props: { options: ChessboardOptions }) => {
     options = props.options;
+    const redraw = {
+      pieces: written(options.position),
+      slides: options.showAnimations === true,
+    };
+    const last = redraws.at(-1);
+    if (last?.pieces !== redraw.pieces || last.slides !== redraw.slides) redraws.push(redraw);
     return null;
   },
 }));
@@ -29,13 +49,19 @@ vi.mock('./sounds', async (importOriginal) => ({
 }));
 
 const WHITE_PROMOTES = '8/P7/8/8/8/8/8/k6K w - - 0 1';
+/** White can castle on either side. */
+const CAN_CASTLE = 'r3k2r/pppppppp/8/8/8/8/PPPPPPPP/R3K2R w KQkq - 0 1';
+/** White's pawn on e5 can take the pawn on d5 in passing. */
+const EN_PASSANT = '4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 2';
 
 beforeEach(() => {
   options = {};
+  redraws = [];
   vi.mocked(playSound).mockClear();
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   updateSettings(DEFAULT_SETTINGS);
   localStorage.clear();
 });
@@ -45,6 +71,42 @@ function renderBoard(props: Partial<BoardProps> = {}) {
     <AppShell lang="en">
       <Board fen={START_FEN} movable="both" {...props} />
     </AppShell>,
+  );
+}
+
+/** The same, with a way to pass other props later, as an owner does. */
+function renderBoardWith(props: Partial<BoardProps> = {}) {
+  const view = renderBoard(props);
+  return {
+    update(next: Partial<BoardProps>) {
+      view.rerender(
+        <AppShell lang="en">
+          <Board fen={START_FEN} movable="both" {...props} {...next} />
+        </AppShell>,
+      );
+    },
+  };
+}
+
+/**
+ * A screen with a game on it: it plays the moves the board reports by the rules of chess
+ * and passes the new position back in the same update. With `refuse` it takes no move.
+ * "Take back" shows the position it started with.
+ */
+function Game({ fen: first, refuse = false }: { fen: string; refuse?: boolean }) {
+  const [fen, setFen] = useState(first);
+  function play(move: BoardMove): boolean {
+    const played = refuse ? null : applyMove(fen, move);
+    if (played) setFen(played.fen);
+    return played !== null;
+  }
+  return (
+    <AppShell lang="en">
+      <Board fen={fen} movable="both" onMove={play} />
+      <button type="button" onClick={() => setFen(first)}>
+        Take back
+      </button>
+    </AppShell>
   );
 }
 
@@ -90,11 +152,11 @@ const canDrag = (square: Square) =>
   options.canDragPiece!({ isSparePiece: false, piece: pieceOn(square), square });
 
 describe('Board: the end of a drag', () => {
-  test('a piece dropped where it can go is reported and stays there', () => {
+  test('a piece dropped where it can go is reported, once and in silence', () => {
     const onMove = vi.fn();
     renderBoard({ onMove });
 
-    expect(drag('g1', 'f3')).toBe(true);
+    drag('g1', 'f3');
 
     expect(onMove).toHaveBeenCalledTimes(1);
     expect(onMove).toHaveBeenCalledWith({ from: 'g1', to: 'f3' });
@@ -111,15 +173,20 @@ describe('Board: the end of a drag', () => {
     expect(isSelected('g1')).toBe(false);
   });
 
-  test('it stays when its owner says so, or says nothing', () => {
-    renderBoard({ onMove: () => true });
-    expect(drag('e2', 'e4')).toBe(true);
-  });
-
   test('it goes back when nobody is told about moves', () => {
     renderBoard();
 
     expect(drag('e2', 'e4')).toBe(false);
+  });
+
+  test('the library is never told that a dropped piece stays', () => {
+    // Told so, it moves the rook of a castle by a timer it never stops (see `place`).
+    renderBoard({ onMove: () => true });
+    expect(drag('e2', 'e4')).toBe(false);
+    expect(drag('g1', 'f3')).toBe(false);
+
+    render(<Game fen={CAN_CASTLE} />);
+    expect(drag('e1', 'g1')).toBe(false);
   });
 
   test('dropped where it cannot go it goes back, with the sound of a move that is not allowed', () => {
@@ -182,7 +249,7 @@ describe('Board: the end of a drag', () => {
     const onMove = vi.fn();
     renderBoard({ fen: WHITE_PROMOTES, onMove });
 
-    expect(drag('a7', 'a8')).toBe(true);
+    drag('a7', 'a8');
 
     expect(onMove).not.toHaveBeenCalled();
     expect(screen.getByRole('dialog', { name: 'Promote to' })).toBeInTheDocument();
@@ -195,7 +262,7 @@ describe('Board: the end of a drag', () => {
     updateSettings({ autoQueen: true });
     renderBoard({ fen: WHITE_PROMOTES, onMove });
 
-    expect(drag('a7', 'a8')).toBe(true);
+    drag('a7', 'a8');
 
     expect(onMove).toHaveBeenCalledWith({ from: 'a7', to: 'a8', promotion: 'q' });
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -209,11 +276,156 @@ describe('Board: the end of a drag', () => {
       onMove,
     });
 
-    expect(drag('d4', 'a4')).toBe(false);
-    expect(drag('d4', 'd8')).toBe(true);
+    drag('d4', 'a4');
+    expect(onMove).not.toHaveBeenCalled();
+    drag('d4', 'd8');
 
     expect(onMove).toHaveBeenCalledTimes(1);
     expect(onMove).toHaveBeenCalledWith({ from: 'd4', to: 'd8' });
+  });
+});
+
+describe('Board: where a dropped piece stands', () => {
+  // A piece that was dropped stands on its square already. The board shows the position
+  // its owner passes in answer without sliding anything, for that one redraw.
+  test('the position after the move is shown at once, and after that moves slide again', () => {
+    vi.useFakeTimers();
+    render(<Game fen={START_FEN} />);
+    const before = redraws.length;
+
+    drag('g1', 'f3');
+
+    const [after, ...more] = redraws.slice(before);
+    expect(after.slides).toBe(false);
+    expect(after.pieces).toContain('f3:wN');
+    expect(after.pieces).not.toContain('g1:');
+    expect(more).toEqual([]);
+
+    act(() => void vi.runAllTimers());
+    expect(redraws.slice(before)).toEqual([after, { pieces: after.pieces, slides: true }]);
+  });
+
+  test('a king dropped two squares away stands there at once, and then its rook slides to it', () => {
+    vi.useFakeTimers();
+    render(<Game fen={CAN_CASTLE} />);
+    const before = redraws.length;
+
+    drag('e1', 'g1');
+
+    // First the king alone, put down: the rook has not moved yet.
+    const [king, ...more] = redraws.slice(before);
+    expect(king.slides).toBe(false);
+    expect(king.pieces).toContain('g1:wK');
+    expect(king.pieces).toContain('h1:wR');
+    expect(king.pieces).not.toContain('e1:');
+    expect(king.pieces).not.toContain('f1:');
+    expect(more).toEqual([]);
+
+    // Then the position of the game, with sliding on: the library moves the rook.
+    act(() => void vi.runAllTimers());
+    const [, rook, ...rest] = redraws.slice(before);
+    expect(rook.slides).toBe(true);
+    expect(rook.pieces).toContain('g1:wK');
+    expect(rook.pieces).toContain('f1:wR');
+    expect(rook.pieces).not.toContain('h1:');
+    expect(rest).toEqual([]);
+  });
+
+  test('the same on the other side, for Black', () => {
+    vi.useFakeTimers();
+    render(<Game fen={CAN_CASTLE.replace(' w ', ' b ')} />);
+    const before = redraws.length;
+
+    drag('e8', 'c8');
+    act(() => void vi.runAllTimers());
+
+    const [king, rook] = redraws.slice(before);
+    expect(king).toMatchObject({ slides: false });
+    expect(king.pieces).toContain('c8:bK');
+    expect(king.pieces).toContain('a8:bR');
+    expect(rook).toMatchObject({ slides: true });
+    expect(rook.pieces).toContain('c8:bK');
+    expect(rook.pieces).toContain('d8:bR');
+    expect(rook.pieces).not.toContain('a8:');
+  });
+
+  test('a pawn that takes in passing stands there, and the pawn it took is gone at once', () => {
+    vi.useFakeTimers();
+    render(<Game fen={EN_PASSANT} />);
+    const before = redraws.length;
+
+    drag('e5', 'd6');
+
+    const [after, ...more] = redraws.slice(before);
+    expect(after).toEqual({ pieces: 'd6:wP e1:wK e8:bK', slides: false });
+    expect(more).toEqual([]);
+  });
+
+  test('a pawn that becomes a queen without being asked is a queen at once', () => {
+    vi.useFakeTimers();
+    updateSettings({ autoQueen: true });
+    render(<Game fen={WHITE_PROMOTES} />);
+    const before = redraws.length;
+
+    drag('a7', 'a8');
+
+    const [after, ...more] = redraws.slice(before);
+    expect(after.slides).toBe(false);
+    expect(after.pieces).toContain('a8:wQ');
+    expect(more).toEqual([]);
+  });
+
+  test('a pawn dropped on the last rank does not slide there, and neither does the piece it becomes', () => {
+    vi.useFakeTimers();
+    render(<Game fen={WHITE_PROMOTES} />);
+    const before = redraws.length;
+
+    drag('a7', 'a8');
+    expect(redraws.slice(before)).toEqual([{ pieces: 'a1:bK a8:wP h1:wK', slides: false }]);
+    act(() => void vi.runAllTimers());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Knight' }));
+    expect(redraws.at(-1)).toEqual({ pieces: 'a1:bK a8:wN h1:wK', slides: false });
+    act(() => void vi.runAllTimers());
+    expect(redraws.at(-1)).toEqual({ pieces: 'a1:bK a8:wN h1:wK', slides: true });
+  });
+
+  test('a piece whose move is refused changes nothing, and the next position slides as ever', () => {
+    vi.useFakeTimers();
+    render(<Game fen={START_FEN} refuse />);
+    const before = redraws.length;
+
+    drag('g1', 'f3');
+    act(() => void vi.runAllTimers());
+
+    expect(redraws.slice(before)).toEqual([]);
+    expect(redraws.at(-1)?.slides).toBe(true);
+  });
+
+  test('with an owner that plays the move later, the piece slides when the position comes', () => {
+    vi.useFakeTimers();
+    const { update } = renderBoardWith({ onMove: () => true });
+    const before = redraws.length;
+
+    drag('g1', 'f3');
+    act(() => void vi.runAllTimers());
+    update({ fen: applyMove(START_FEN, 'Nf3')!.fen });
+
+    const after = redraws.slice(before).at(-1)!;
+    expect(after.slides).toBe(true);
+    expect(after.pieces).toContain('f3:wN');
+  });
+
+  test('a castle that is taken back before its rook has set off ends on the position before it', () => {
+    vi.useFakeTimers();
+    render(<Game fen={CAN_CASTLE} />);
+    const start = redraws.at(-1)!.pieces;
+
+    drag('e1', 'g1');
+    fireEvent.click(screen.getByRole('button', { name: 'Take back' }));
+    act(() => void vi.advanceTimersByTime(1000));
+
+    expect(redraws.at(-1)).toEqual({ pieces: start, slides: true });
   });
 });
 

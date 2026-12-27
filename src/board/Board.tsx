@@ -27,6 +27,7 @@ import {
 import {
   Chessboard,
   defaultArrowOptions,
+  getPositionUpdates,
   type Arrow,
   type ChessboardOptions,
   type PositionDataType,
@@ -96,8 +97,10 @@ export interface BoardProps {
   /**
    * Called once a move is chosen, with the piece for a promotion. The owner plays the move
    * and passes the new `fen` at once, in the same update; it returns false to refuse the
-   * move, and a piece that was dragged goes back. An owner that takes a dragged move and
-   * changes nothing leaves the board library waiting for a position that does not come.
+   * move, and a piece that was dragged goes back. A piece that was dragged then stands
+   * where it was dropped, and whatever else the move changes slides into place. With an
+   * owner that takes the move and passes the new `fen` later, the piece goes back to its
+   * square in between and slides from there when the position comes.
    */
   onMove?: (move: BoardMove) => boolean | void;
   /** The move that led to the position: its two squares are marked. */
@@ -122,6 +125,24 @@ const NO_MARKS: Partial<Record<Square, DrawingTone>> = {};
 const SQUARES: Square[] = [8, 7, 6, 5, 4, 3, 2, 1].flatMap((rank) =>
   [...'abcdefgh'].map((file) => `${file}${rank}`),
 );
+
+/**
+ * A piece the learner has just put down by hand: one that was dragged and dropped, or a
+ * pawn whose promotion piece was chosen. `before` is how the pieces stood before it.
+ */
+interface Placed {
+  from: Square;
+  to: Square;
+  before: PositionDataType;
+}
+
+/** The pieces after the one on `from` has gone to `to`, whatever stood there. */
+function withMove(pieces: PositionDataType, from: Square, to: Square): PositionDataType {
+  if (!pieces[from]) return pieces;
+  const moved = { ...pieces, [to]: pieces[from] };
+  delete moved[from];
+  return moved;
+}
 
 /**
  * The pieces of a board in the form the board library takes. The chess core reads the
@@ -231,8 +252,8 @@ export function Board({
   const [selection, setSelection] = useState<Square | null>(null);
   const [promotion, setPromotion] = useState<{ from: Square; to: Square } | null>(null);
   const [marks, setMarks] = useState(NO_MARKS);
-  // True for the one redraw in which a promotion is played: see `choose`.
-  const [settling, setSettling] = useState(false);
+  // The piece that has just been put down, for the one redraw that follows: see `place`.
+  const [placed, setPlaced] = useState<Placed | null>(null);
 
   // All of it belongs to the position it was done on and goes when another one is shown,
   // for good: stepping back to the position must not bring it back. The marks go with the
@@ -301,13 +322,20 @@ export function Board({
   const canGo = (from: Square, to: Square): boolean => moves.get(from)?.includes(to) ?? false;
 
   // While the picker is open the pawn stands on the square it is promoting on.
-  const position = useMemo(() => {
-    if (!pending) return pieces;
-    const shown = { ...pieces };
-    shown[pending.to] = shown[pending.from];
-    delete shown[pending.from];
-    return shown;
-  }, [pieces, pending]);
+  const promoting = useMemo(
+    () => (pending ? withMove(pieces, pending.from, pending.to) : null),
+    [pieces, pending],
+  );
+  // A piece that was put down can bring another with it: the rook, in castling. Then the
+  // board first shows the piece on its square and the other one where it still stands,
+  // and with the next redraw the other one slides to its place.
+  const landing = useMemo(() => {
+    if (!placed || placed.before === pieces) return null;
+    const stood = withMove(placed.before, placed.from, placed.to);
+    const slides = getPositionUpdates(stood, pieces, 8, orientation);
+    return Object.keys(slides).length > 0 ? stood : null;
+  }, [placed, pieces, orientation]);
+  const position = promoting ?? landing ?? pieces;
 
   const pieceSet = useMemo(
     () =>
@@ -349,13 +377,26 @@ export function Board({
     return true;
   }
 
+  /**
+   * Notes that the learner has put a piece on its square by hand. It stands there
+   * already, so the redraw that follows slides nothing: the position the owner passes in
+   * answer appears at once. (Left to itself the library would slide the piece once more
+   * from the square it came from, or wait the length of a move before it showed what a
+   * pawn has become.) What the library offers for a piece that was dropped is not used:
+   * told that a dropped piece stays, it moves a second piece of the same move, the rook
+   * in castling, by a timer of its own that it never stops, and a position that came
+   * before that timer ran out was overwritten with the one after castling.
+   */
+  function place(from: Square, to: Square): void {
+    setPlaced({ from, to, before: pieces });
+    window.setTimeout(() => setPlaced(null), 0);
+  }
+
   function choose(piece: PromotionPiece): void {
     if (!pending) return;
     setPromotion(null);
     // The pawn already stands on its square, so the new piece appears there at once.
-    // Left to itself the library would wait the length of a move before it swapped them.
-    setSettling(true);
-    window.setTimeout(() => setSettling(false), 0);
+    place(pending.from, pending.to);
     report({ from: pending.from, to: pending.to, promotion: piece });
   }
 
@@ -394,21 +435,21 @@ export function Board({
     }
   }
 
-  /** The end of a drag. True when the piece stays where it was dropped. */
-  function handleDrop(from: Square, to: Square | null): boolean {
+  /** The end of a drag. A piece that may go where it was dropped is put down there. */
+  function handleDrop(from: Square, to: Square | null): void {
     const began = pressed.current;
     pressed.current = null;
     // Let go outside the board: the piece goes back and stays in hand.
-    if (to === null) return false;
+    if (to === null) return;
     if (to === from) {
       // A press that slipped a little is a drag for the library and a click for the
       // learner: it puts down a piece that was already held.
       if (!(began?.square === from && began.fresh)) setSelection(null);
-      return false;
+    } else if (!canGo(from, to)) {
+      playSound('illegal');
+    } else if (tryMove(from, to)) {
+      place(from, to);
     }
-    if (canGo(from, to)) return tryMove(from, to);
-    playSound('illegal');
-    return false;
   }
 
   /**
@@ -590,7 +631,7 @@ export function Board({
     draggingPieceGhostStyle: { opacity: 0 },
     draggingPieceStyle: { transform: 'scale(var(--drag-scale, 1))' },
     animationDurationInMs: duration,
-    showAnimations: duration > 0 && !reducedMotion && !settling,
+    showAnimations: duration > 0 && !reducedMotion && !placed,
     allowDragging: movable !== 'none',
     canDragPiece: ({ square }) => square !== null && !pending && canPick(square),
     // A slip of the hand during a click is not yet a drag.
@@ -613,7 +654,10 @@ export function Board({
     },
     onPieceDrop: ({ sourceSquare, targetSquare }) => {
       carrying.current = false;
-      return handleDrop(sourceSquare, targetSquare);
+      handleDrop(sourceSquare, targetSquare);
+      // For the library every piece goes back to where it was: where it stands now is
+      // for the board to say, with the position it passes (see `place`).
+      return false;
     },
     // Given up with Escape: the piece is back on its square, still in hand, and nothing
     // is reported.

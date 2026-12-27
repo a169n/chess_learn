@@ -39,6 +39,35 @@ export async function fenOf(page: Page): Promise<string> {
 }
 
 /**
+ * The pieces as the board draws them at this moment, written as the first field of a FEN.
+ * It is what the learner sees, whatever the page believes: a board that is right draws
+ * the position it was given, so this equals the first field of `fenOf(page)` once a move
+ * has come to rest.
+ */
+export async function drawnPieces(page: Page): Promise<string> {
+  return page.getByTestId('board').evaluate((board) => {
+    const ranks: string[] = [];
+    for (let rank = 8; rank >= 1; rank--) {
+      let text = '';
+      let empty = 0;
+      for (const file of 'abcdefgh') {
+        const piece = board
+          .querySelector(`[data-square="${file}${rank}"] [data-piece]`)
+          ?.getAttribute('data-piece');
+        if (piece) {
+          text += (empty || '') + (piece[0] === 'w' ? piece[1] : piece[1].toLowerCase());
+          empty = 0;
+        } else {
+          empty += 1;
+        }
+      }
+      ranks.push(text + (empty || ''));
+    }
+    return ranks.join('/');
+  });
+}
+
+/**
  * Waits until the board is on screen and can be used. `openPage` does it for a page that
  * shows its board at once; a page that shows it later (after "Start", once a game is
  * chosen) is opened with `page.goto` and waits here when the board is due.
