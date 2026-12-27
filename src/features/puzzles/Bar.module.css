@@ -78,11 +78,21 @@
   padding-inline: var(--space-2);
 }
 
-/* The narrowest phones: its name stays on one line. */
-@media (max-width: 359px) {
+/* Narrow phones: its name stays on one line. */
+@media (max-width: 389px) {
   .large {
     padding-inline: var(--space-2);
+    font-size: 0.9375rem;
+  }
+}
+
+@media (max-width: 359px) {
+  .large {
     font-size: var(--fs-sm);
+  }
+
+  .large > [aria-hidden] {
+    display: none;
   }
 }
 

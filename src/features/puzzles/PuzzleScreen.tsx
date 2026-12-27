@@ -103,6 +103,7 @@ export function PuzzleScreen({ state, trainer, source, watch }: PuzzleScreenProp
   const hasEnded = !!solver && isOver(solver) && (status === 'ready' || status === 'loading');
 
   const { level } = levelOf(profile?.solved ?? 0);
+  const theme = source === 'mixed' ? words.all.name : words.themes[source].name;
   const top = (
     <div className={styles.top}>
       <header className={styles.header}>
@@ -117,13 +118,11 @@ export function PuzzleScreen({ state, trainer, source, watch }: PuzzleScreenProp
           className={styles.theme}
           href={puzzlesUrl(lang, source, true)}
           onClick={follow}
-          title={words.chooseTheme}
+          title={theme}
           data-testid="theme"
         >
           <span className="visually-hidden">{words.theme}: </span>
-          <span className={styles.themeName}>
-            {source === 'mixed' ? words.all.name : words.themes[source].name}
-          </span>
+          <span className={styles.themeName}>{theme}</span>
           <ChevronRight aria-hidden="true" />
         </a>
       </header>
