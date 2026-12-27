@@ -329,6 +329,20 @@ test.describe('dragging with the mouse', () => {
     expect(await fenOf(page)).toBe(START);
   });
 
+  test('a press that slips on a piece is reported as one click on its square', async ({ page }) => {
+    await openPage(page, boardPage('?select=on'));
+    const e2 = await centre(page, 'e2');
+
+    await page.mouse.move(e2.x, e2.y);
+    await page.mouse.down();
+    await page.mouse.move(e2.x + 5, e2.y + 4, { steps: 2 });
+    await page.mouse.up();
+
+    // A second report would take the mark off again.
+    await page.waitForTimeout(100);
+    await expect(page.getByTestId('selected')).toHaveText('e2');
+  });
+
   test('a pawn dragged to the last rank stays there while the piece is chosen', async ({
     page,
   }) => {
@@ -2537,6 +2551,19 @@ test.describe('on a phone', () => {
       await expect(page.getByTestId('fen')).toHaveText(AFTER_E4);
     });
   }
+
+  test('a tap that slips on a piece is reported as one tap on its square', async ({ page }) => {
+    await openPage(page, boardPage('?select=on'));
+    let marks = 'e2';
+    for (const slip of [6, 12]) {
+      const e2 = await centre(page, 'e2');
+      await swipe(page, e2, { x: e2.x + slip, y: e2.y });
+      await page.waitForTimeout(200);
+      await expect(page.getByTestId('selected')).toHaveText(marks);
+      // The second one takes the mark off.
+      marks = 'no square yet';
+    }
+  });
 
   test('a second tap in which the finger slips puts the piece down again', async ({ page }) => {
     await openPage(page, boardPage());

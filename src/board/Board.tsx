@@ -118,7 +118,8 @@ export interface BoardProps {
   markers?: Partial<Record<Square, ReactNode>>;
   /**
    * Called for every click or tap on a square, whether or not a piece can be moved. A
-   * finger that swipes over the board, or scrolls the page from it, does not tap.
+   * finger that swipes over the board, or scrolls the page from it, does not tap. A piece
+   * that is dragged and let go over its own square was clicked: a hand often slips.
    */
   onSquareClick?: (square: Square) => void;
   /** Whether the learner can mark squares and draw arrows with the right mouse button. Default true. */
@@ -728,8 +729,9 @@ export function Board({
       // Let go outside the board: the piece goes back and stays in hand.
       say(t.board.carry.putBack(from));
     } else if (to === from) {
-      // A press that slipped a little is a drag for the library and a click for the
-      // learner: it puts down a piece that was already held.
+      // A press that slipped a little is a drag for the library, which reports no click,
+      // and a click for the learner: it puts down a piece that was already held.
+      if (!carry.keys) onSquareClick?.(from);
       if (!(began?.square === from && began.fresh)) setSelection(null);
       say(t.board.carry.putBack(from));
     } else if (!canPick(from) || pieces[from]?.pieceType !== carry.piece) {

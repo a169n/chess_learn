@@ -351,6 +351,29 @@ describe('Board: the end of a drag', () => {
     expect(isSelected('e2')).toBe(false);
   });
 
+  test('one that ends on its own square is a click on that square, for its owner too', () => {
+    // The library takes a press that slips on a piece for a drag, and reports no click.
+    const onSquareClick = vi.fn();
+    renderBoard({ onSquareClick, onMove: vi.fn() });
+
+    drag('e2', 'e2');
+    expect(onSquareClick.mock.calls).toEqual([['e2']]);
+
+    drag('e2', null);
+    drag('e2', 'e5');
+    drag('e2', 'e4');
+    expect(onSquareClick).toHaveBeenCalledTimes(1);
+  });
+
+  test('a piece the keyboard picks up and puts down again clicks nothing', () => {
+    const onSquareClick = vi.fn();
+    renderBoard({ onSquareClick });
+
+    carry('e2', 'e2');
+
+    expect(onSquareClick).not.toHaveBeenCalled();
+  });
+
   test('dragging another piece takes that one in hand instead', () => {
     renderBoard();
     drag('e2', 'e2');
