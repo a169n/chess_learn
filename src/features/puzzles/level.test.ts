@@ -16,6 +16,9 @@ describe('levelReached', () => {
   const wrong: SolverEvent[] = [{ type: 'step' }, { type: 'move', move: { from: 'a1', to: 'a7' } }];
   const state = (events: SolverEvent[], solved: number, change: number | null): TrainerState => ({
     status: 'ready',
+    game: null,
+    limit: 10,
+    noted: null,
     source: 'mixed',
     solver: events.reduce(solve, startPuzzle(puzzle)),
     profile: { rating: 800, solved, failed: 0, streak: 0, bestStreak: 0 } satisfies PuzzleProfile,

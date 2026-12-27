@@ -10,7 +10,7 @@ import { goalOf } from './goal';
 import {
   type PuzzleIndex,
   type PuzzleRow,
-  type PuzzleSource,
+  type FileSource,
   isPuzzleRow,
   toPuzzle,
 } from './puzzleData';
@@ -60,7 +60,7 @@ describe('public/data/puzzles', () => {
   test('holds each puzzle in the band of its rating and under its own themes, once a file', () => {
     const misplaced: string[] = [];
     for (const [path, rows] of shards) {
-      const [source, band] = path.replace('.json', '').split('/') as [PuzzleSource, string];
+      const [source, band] = path.replace('.json', '').split('/') as [FileSource, string];
       if (new Set(rows.map(([id]) => id)).size !== rows.length) misplaced.push(`${path}: twice`);
       for (const row of rows) {
         const { id, rating, themes } = toPuzzle(row);

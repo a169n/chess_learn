@@ -1,7 +1,7 @@
 // What has just happened in a puzzle, so that the screen can answer it with a movement, and where
 // Tai looks meanwhile. Two states of the solver in, one word out: nothing here moves anything.
 import { type Color, type MoveResult, type Square, kingSquare } from '@/chess';
-import { type SolverState, movePlayed } from './solver';
+import { type SolverState, isPastEnd, movePlayed } from './solver';
 
 export type Moment =
   /** Another puzzle stands on the board, before the opponent's first move. */
@@ -28,7 +28,9 @@ export function momentOf(before: SolverState | null, after: SolverState | null):
   return null;
 }
 
-function howOf({ phase, isPractice, result }: SolverState) {
+function howOf(state: SolverState) {
+  const { phase, isPractice, result } = state;
+  if (isPastEnd(state)) return 'page';
   switch (phase) {
     case 'replying':
       return 'right';

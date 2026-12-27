@@ -89,6 +89,13 @@
   white-space: nowrap;
 }
 
+/* Which of today's mistakes it is: that is never cut off. */
+.place {
+  flex: none;
+  margin-left: 0.3em;
+  font-variant-numeric: tabular-nums;
+}
+
 .theme > svg {
   flex: none;
   width: 20px;

@@ -10,7 +10,7 @@
 //
 // A pick may have to fetch a file. When the learner changes the theme meanwhile, the answer
 // belongs to the old theme: ignore it. It rejects with Error('puzzles-unavailable').
-import { type Puzzle, type PuzzleIndex, type PuzzleSource, loadPuzzles } from './puzzleData';
+import { type FileSource, type Puzzle, type PuzzleIndex, loadPuzzles } from './puzzleData';
 
 const BAND_WIDTH = 100;
 
@@ -33,13 +33,13 @@ export function choosePuzzle(
 
 export interface PickOptions {
   index: PuzzleIndex;
-  source: PuzzleSource;
+  source: FileSource;
   /** The learner's rating. */
   rating: number;
   /** The ids of the puzzles that must not be served. */
   used: ReadonlySet<string>;
   /** For tests. */
-  load?: (source: PuzzleSource, band: number) => Promise<Puzzle[]>;
+  load?: (source: FileSource, band: number) => Promise<Puzzle[]>;
   /** For tests: a number from 0 up to, not including, 1. */
   rng?: () => number;
 }

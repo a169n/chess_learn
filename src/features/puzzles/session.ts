@@ -2,12 +2,20 @@
 // on the way back from the analysis board it is there again, with the hint and the result it
 // had. A reload is thus no way round a hint or a hard puzzle. Without storage a reload gives
 // another puzzle.
-import { isPuzzleTheme } from '@/chess';
-import { type Puzzle, type PuzzleSource, isPuzzleRow, toPuzzle } from './puzzleData';
+import { mistakeWithId } from './mistakes/source';
+import {
+  type Puzzle,
+  type PuzzleSource,
+  isPuzzleRow,
+  isPuzzleSource,
+  toPuzzle,
+} from './puzzleData';
 import type { PuzzleResult } from './rating';
 
 export interface Kept {
   source: PuzzleSource;
+  /** The mistakes of one game alone: its id. */
+  game?: string;
   puzzle: Puzzle;
   /** A hint was asked for. */
   hinted: boolean;
@@ -24,7 +32,8 @@ const KEY = 'cl.puzzle.v1';
 
 export function keepPuzzle({ puzzle, ...rest }: Kept): void {
   const { id, fen, moves, rating, themes } = puzzle;
-  const row = [id, fen, moves.join(' '), rating, themes.join(' ')];
+  // Of a mistake of the learner's own the id is enough: it is kept elsewhere.
+  const row = puzzle.own ? id : [id, fen, moves.join(' '), rating, themes.join(' ')];
   try {
     sessionStorage.setItem(KEY, JSON.stringify({ ...rest, row }));
   } catch {
@@ -54,12 +63,15 @@ export function keptPuzzle(): Kept | null {
     const kept = JSON.parse(sessionStorage.getItem(KEY) ?? 'null') as Record<string, unknown>;
     const { source, row, hinted, end, isPractice, change } = kept;
     const result = readResult(kept.result);
-    if (typeof source !== 'string' || !(source === 'mixed' || isPuzzleTheme(source))) return null;
-    if (!isPuzzleRow(row) || typeof hinted !== 'boolean' || result === undefined) return null;
+    const game = typeof kept.game === 'string' && { game: kept.game };
+    if (!isPuzzleSource(source)) return null;
+    const puzzle =
+      source === 'mistakes' ? mistakeWithId(String(row)) : isPuzzleRow(row) ? toPuzzle(row) : null;
+    if (!puzzle || typeof hinted !== 'boolean' || result === undefined) return null;
     if (end !== null && end !== 'solved' && end !== 'shown') return null;
     if (typeof isPractice !== 'boolean') return null;
     if (change !== null && typeof change !== 'number') return null;
-    return { source, puzzle: toPuzzle(row), hinted, result, end, isPractice, change };
+    return { source, ...game, puzzle, hinted, result, end, isPractice, change };
   } catch {
     // There is no storage, nothing in it, or something that is not JSON.
     return null;

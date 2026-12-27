@@ -74,6 +74,14 @@
   color: var(--accent-hover);
 }
 
+/* How many of the learner's mistakes wait: beside their name. */
+.count {
+  flex: 1;
+  color: var(--accent-hover);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
 .text {
   color: var(--text-dim);
   font-size: var(--fs-sm);

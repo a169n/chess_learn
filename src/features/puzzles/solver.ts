@@ -7,6 +7,10 @@
 //   intro, solving, replying, wrong ──solution──▶ showing ──step──▶ showing … ──▶ shown
 //   solved, showing, shown ──retry──▶ intro
 //
+// A puzzle of the learner's own mistakes (`puzzle.own`) has two things more. A first move that is
+// good and not the best stands for a moment and goes back by itself (phase `near`): it counts for
+// nothing. And behind the solution the moves go on by themselves until there is what was promised.
+//
 // trainer.ts holds the state and passes the events on; PuzzleScreen.tsx shows it and sends
 // `step` after `stepDelay` for as long as `waitsForStep` says so.
 //
@@ -34,6 +38,9 @@ export const STEP_DELAY_MS = 500;
 /** The same while the solution is shown: long enough to take each move in. */
 export const SHOW_DELAY_MS = 900;
 
+/** How long a good move that is not the best stands before it goes back. */
+export const NEAR_DELAY_MS = 800;
+
 export type SolverPhase =
   /** The position before the opponent's first move, which a `step` plays. */
   | 'intro'
@@ -43,6 +50,8 @@ export type SolverPhase =
   | 'replying'
   /** The learner's move was wrong and stands on the board. */
   | 'wrong'
+  /** It was good, but there is a better one; a `step` takes it back. */
+  | 'near'
   /** The learner has found the last move. */
   | 'solved'
   /** The solution is being played, one move for each `step`. */
@@ -55,10 +64,14 @@ export interface SolverState {
   readonly phase: SolverPhase;
   /** Every move of the puzzle, the opponent's first one included (`san` is for display). */
   readonly solution: readonly MoveResult[];
+  /** The moves behind the solution that play themselves. None after another right move. */
+  readonly rest: readonly MoveResult[];
   /** The right moves that have been played. The last may be another mate than the solution's. */
   readonly moves: readonly MoveResult[];
-  /** The wrong move that stands on the board in phase `wrong`. */
+  /** The move that stands on the board in the phases `wrong` and `near`. */
   readonly wrongMove: MoveResult | null;
+  /** The last good move that was not the best, until something else is done. */
+  readonly nearMove: MoveResult | null;
   /** The square of the piece to move, once the learner has asked for a hint. */
   readonly hintSquare: Square | null;
   /** Whether a hint was asked for at any time since the puzzle was started. */
@@ -93,13 +106,27 @@ function playThrough(puzzle: Puzzle): MoveResult[] {
   return played;
 }
 
+/** As far as they can be played: they are only shown. */
+function playRest({ own }: Puzzle, solution: MoveResult[]): MoveResult[] {
+  const rest: MoveResult[] = [];
+  for (const uci of own?.rest ?? []) {
+    const move = applyMove((rest.at(-1) ?? solution.at(-1)!).fen, uci);
+    if (!move) break;
+    rest.push(move);
+  }
+  return rest;
+}
+
 export function startPuzzle(puzzle: Puzzle): SolverState {
+  const solution = playThrough(puzzle);
   return {
     puzzle,
     phase: 'intro',
-    solution: playThrough(puzzle),
+    solution,
+    rest: playRest(puzzle, solution),
     moves: [],
     wrongMove: null,
+    nearMove: null,
     hintSquare: null,
     hinted: false,
     result: null,
@@ -122,7 +149,8 @@ export function resumePuzzle(
 ): SolverState {
   const { hinted, result, end, isPractice } = before;
   const start = { ...startPuzzle(puzzle), hinted, result };
-  if (end && result) return { ...start, phase: end, moves: start.solution, isPractice };
+  const moves = [...start.solution, ...start.rest];
+  if (end && result) return { ...start, phase: end, moves, isPractice };
   return { ...start, isPractice: result !== null };
 }
 
@@ -133,12 +161,13 @@ export function solve(state: SolverState, event: SolverEvent): SolverState {
     case 'move':
       return state.phase === 'solving' ? tryMove(state, event.move) : state;
     case 'hint': {
+      if (state.phase === 'near') return solve(playNext(state), event);
       const { phase } = state;
       if (state.hintSquare || !['intro', 'solving', 'replying'].includes(phase)) return state;
       // While the opponent's move is awaited the learner's is the one after it. That piece
       // stands on its square already: it is there to move next.
       const next = state.moves.length + (phase === 'solving' ? 0 : 1);
-      return { ...state, hintSquare: state.solution[next].from, hinted: true };
+      return { ...state, hintSquare: state.solution[next].from, nearMove: null, hinted: true };
     }
     case 'retry':
       return retry(state);
@@ -148,6 +177,7 @@ export function solve(state: SolverState, event: SolverEvent): SolverState {
         ...state,
         phase: 'showing',
         wrongMove: null,
+        nearMove: null,
         hintSquare: null,
         result: state.result ?? { solved: false, hinted: state.hinted },
       };
@@ -155,32 +185,47 @@ export function solve(state: SolverState, event: SolverEvent): SolverState {
 }
 
 function playNext(state: SolverState): SolverState {
-  const moves = [...state.moves, state.solution[state.moves.length]];
+  if (state.phase === 'near') {
+    return { ...state, phase: 'solving', wrongMove: null, nearMove: state.wrongMove };
+  }
+  const all = [...state.solution, ...state.rest];
+  const moves = [...state.moves, all[state.moves.length]];
+  if (state.phase === 'solved') return { ...state, moves };
   if (state.phase !== 'showing') return { ...state, phase: 'solving', moves };
-  return { ...state, phase: moves.length === state.solution.length ? 'shown' : 'showing', moves };
+  return { ...state, phase: moves.length === all.length ? 'shown' : 'showing', moves };
 }
 
 function tryMove(state: SolverState, input: MoveInput): SolverState {
   const move = applyMove(positionOf(state), input);
   if (!move) return state;
-  const isFinal = state.moves.length === state.solution.length - 1;
-  const isRight =
-    move.uci === state.solution[state.moves.length].uci || (isFinal && move.isCheckmate);
+  const { own } = state.puzzle;
+  const isFirst = state.moves.length === 1;
+  const isSolution = move.uci === state.solution[state.moves.length].uci;
+  // Another right first move ends the puzzle: its line is not known.
+  const isAlso = isFirst && !isSolution && !!own?.right.includes(move.uci);
+  const isFinal = isAlso || state.moves.length === state.solution.length - 1;
+  const isRight = isSolution || isAlso || (isFinal && move.isCheckmate);
+  if (!isRight && isFirst && own?.near.includes(move.uci)) {
+    return { ...state, phase: 'near', wrongMove: move, nearMove: null };
+  }
   if (!isRight) {
     return {
       ...state,
       phase: 'wrong',
       wrongMove: move,
+      nearMove: null,
       hintSquare: null,
       result: state.result ?? { solved: false, hinted: state.hinted },
     };
   }
   const moves = [...state.moves, move];
-  if (!isFinal) return { ...state, phase: 'replying', moves, hintSquare: null };
+  if (!isFinal) return { ...state, phase: 'replying', moves, nearMove: null, hintSquare: null };
   return {
     ...state,
     phase: 'solved',
     moves,
+    rest: isSolution ? state.rest : [],
+    nearMove: null,
     hintSquare: null,
     result: state.result ?? { solved: true, hinted: state.hinted },
   };
@@ -192,17 +237,24 @@ function retry(state: SolverState): SolverState {
     return { ...state, phase: 'solving', wrongMove: null, isPractice: true };
   }
   if (state.phase !== 'showing' && !isOver(state)) return state;
-  return { ...state, phase: 'intro', moves: [], hintSquare: null, isPractice: true };
+  const rest = playRest(state.puzzle, [...state.solution]);
+  return { ...state, phase: 'intro', moves: [], rest, hintSquare: null, isPractice: true };
 }
 
 /** Whether a move plays itself next: send `step` after `stepDelay`. */
-export function waitsForStep({ phase }: SolverState): boolean {
-  return phase === 'intro' || phase === 'replying' || phase === 'showing';
+export function waitsForStep({ phase, moves, solution, rest }: SolverState): boolean {
+  if (phase === 'solved') return moves.length < solution.length + rest.length && rest.length > 0;
+  return ['intro', 'replying', 'showing', 'near'].includes(phase);
 }
+
+/** Whether the last move on the board is one of those that go on behind the solution. */
+export const isPastEnd = ({ moves, solution }: SolverState): boolean =>
+  moves.length > solution.length;
 
 /** How long to wait before that `step`, in milliseconds. */
 export function stepDelay({ phase }: SolverState): number {
-  return phase === 'showing' ? SHOW_DELAY_MS : STEP_DELAY_MS;
+  if (phase === 'near') return NEAR_DELAY_MS;
+  return phase === 'showing' || phase === 'solved' ? SHOW_DELAY_MS : STEP_DELAY_MS;
 }
 
 /** Whether the puzzle has ended: time for its themes, its rating and "Next". */

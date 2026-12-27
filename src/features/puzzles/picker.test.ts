@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from 'vitest';
 import { bandsByNearness, choosePuzzle, nextPuzzle } from './picker';
-import type { Puzzle, PuzzleIndex, PuzzleSource } from './puzzleData';
+import type { Puzzle, PuzzleIndex, FileSource } from './puzzleData';
 
 const BANDS = Array.from({ length: 20 }, (_, i) => 400 + i * 100);
 
@@ -59,8 +59,8 @@ describe('nextPuzzle', () => {
     total: 6,
   } as unknown as PuzzleIndex;
 
-  async function pick(source: PuzzleSource, rating: number, used: string[]) {
-    const load = vi.fn(async (from: PuzzleSource, band: number) => SHARDS[`${from}/${band}`]);
+  async function pick(source: FileSource, rating: number, used: string[]) {
+    const load = vi.fn(async (from: FileSource, band: number) => SHARDS[`${from}/${band}`]);
     const found = await nextPuzzle({
       index,
       source,
