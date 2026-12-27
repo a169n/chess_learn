@@ -253,10 +253,10 @@ function checkText(
 
 /**
  * Checks the board of a step. `rules` says what it must be: a legal 'position' for the
- * steps that are played by the rules of chess, or 'any' board that can be read.
+ * steps that are played by the rules of chess, or any board that is 'readable'.
  * Returns the FEN when the rest of the step can be checked against it.
  */
-function checkBoard(report: Report, board: unknown, rules: 'position' | 'any'): string | null {
+function checkBoard(report: Report, board: unknown, rules: 'position' | 'readable'): string | null {
   if (!isFields(board)) {
     report.add(`the step has no board: { fen: '…' }`);
     return null;
@@ -267,7 +267,7 @@ function checkBoard(report: Report, board: unknown, rules: 'position' | 'any'): 
   let usable: string | null = null;
   if (typeof fen !== 'string' || fen.trim() === '') {
     report.add('the board has no fen');
-  } else if (rules === 'any') {
+  } else if (rules === 'readable') {
     if (isReadable(fen)) usable = fen;
     else {
       report.add(
@@ -369,7 +369,7 @@ function readMove(
 
 function checkExplain(report: Report, context: TextContext, step: Fields): void {
   checkText(report, context, 'text', step.text, { limit: TEXT_LIMITS.explain });
-  if (step.board !== undefined) checkBoard(report, step.board, 'any');
+  if (step.board !== undefined) checkBoard(report, step.board, 'readable');
 }
 
 function checkMove(report: Report, context: TextContext, step: Fields): void {
@@ -546,7 +546,7 @@ function readCollect(step: Fields, report?: Report): Collect | null {
 }
 
 function checkCollect(report: Report, context: TextContext, step: Fields): void {
-  checkBoard(report, step.board, 'any');
+  checkBoard(report, step.board, 'readable');
   checkText(report, context, 'prompt', step.prompt, { limit: TEXT_LIMITS.prompt });
   checkText(report, context, 'success text', step.success, { limit: TEXT_LIMITS.success });
 
@@ -576,7 +576,7 @@ function checkCollect(report: Report, context: TextContext, step: Fields): void 
 }
 
 function checkSelect(report: Report, context: TextContext, step: Fields): void {
-  checkBoard(report, step.board, 'any');
+  checkBoard(report, step.board, 'readable');
   checkText(report, context, 'prompt', step.prompt, { limit: TEXT_LIMITS.prompt });
   checkText(report, context, 'hint', step.hint, { limit: TEXT_LIMITS.hint, optional: true });
   checkText(report, context, 'success text', step.success, { limit: TEXT_LIMITS.success });
@@ -598,7 +598,7 @@ function checkSelect(report: Report, context: TextContext, step: Fields): void {
 }
 
 function checkChoice(report: Report, context: TextContext, step: Fields): void {
-  if (step.board !== undefined) checkBoard(report, step.board, 'any');
+  if (step.board !== undefined) checkBoard(report, step.board, 'readable');
   checkText(report, context, 'prompt', step.prompt, { limit: TEXT_LIMITS.prompt });
   checkText(report, context, 'explanation', step.explain, { limit: TEXT_LIMITS.choiceExplain });
 
