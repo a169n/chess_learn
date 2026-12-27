@@ -745,6 +745,56 @@ describe('validateLesson', () => {
         [],
       );
     });
+
+    test('a pawn that could run to its last rank in the moves it has is reported', () => {
+      // Three moves take the pawn from e5 to e8, where the board would ask what it becomes.
+      const step = { board: { fen: '8/8/3n4/4P3/8/8/8/8' }, piece: 'e5', targets: ['d7'] };
+      expect(validateLesson(withStep(COLLECT, { ...step, maxMoves: 3 }))).toEqual([
+        expect.stringMatching(/^step 2: .*pawn.*last rank.*3 moves/),
+      ]);
+      expect(validateLesson(withStep(COLLECT, { ...step, maxMoves: 2 }))).toEqual([]);
+    });
+
+    test('a pawn on its start rank is one move nearer to its last rank, and Black’s pawns run down', () => {
+      // e2 to e4 at once, then e5: the pawn is still three moves from e8.
+      const white = { board: { fen: '8/8/8/8/8/8/4P3/8' }, piece: 'e2', targets: ['e4', 'e5'] };
+      expect(validateLesson(withStep(COLLECT, { ...white, maxMoves: 3 }))).toEqual([]);
+      // From d7 a black pawn needs five moves to d1; from d3 it needs two.
+      const far = { board: { fen: '8/3p4/8/8/8/8/8/8' }, piece: 'd7', targets: ['d5', 'd4'] };
+      expect(validateLesson(withStep(COLLECT, { ...far, maxMoves: 3 }))).toEqual([]);
+      const near = { board: { fen: '8/8/8/8/8/3p4/8/8' }, piece: 'd3', targets: ['d2'] };
+      expect(validateLesson(withStep(COLLECT, { ...near, maxMoves: 2 }))).toEqual([
+        expect.stringMatching(/^step 2: .*pawn.*last rank.*2 moves/),
+      ]);
+      expect(validateLesson(withStep(COLLECT, { ...near, maxMoves: 1 }))).toEqual([]);
+    });
+
+    test('the first move of a pawn from its start rank counts as two ranks', () => {
+      // e4, e5, e6, e7 in four moves; a fifth move would be e8.
+      const white = {
+        board: { fen: '8/8/8/8/8/8/4P3/8' },
+        piece: 'e2',
+        targets: ['e4', 'e5', 'e6', 'e7'],
+      };
+      expect(validateLesson(withStep(COLLECT, { ...white, maxMoves: 4 }))).toEqual([]);
+      expect(validateLesson(withStep(COLLECT, { ...white, maxMoves: 5 }))).toEqual([
+        expect.stringMatching(/^step 2: the pawn is 5 moves from its last rank and has 5 moves/),
+      ]);
+      const black = {
+        board: { fen: '8/3p4/8/8/8/8/8/8' },
+        piece: 'd7',
+        targets: ['d5', 'd4', 'd3', 'd2'],
+      };
+      expect(validateLesson(withStep(COLLECT, { ...black, maxMoves: 4 }))).toEqual([]);
+      expect(validateLesson(withStep(COLLECT, { ...black, maxMoves: 5 }))).toEqual([
+        expect.stringMatching(/^step 2: the pawn is 5 moves from its last rank and has 5 moves/),
+      ]);
+    });
+
+    test('a piece other than a pawn may stand next to the last rank and go there', () => {
+      const step = { board: { fen: '8/3R4/8/8/8/8/8/8' }, piece: 'd7', targets: ['d8', 'h8'] };
+      expect(validateLesson(withStep(COLLECT, { ...step, maxMoves: 2 }))).toEqual([]);
+    });
   });
 
   describe('a select step', () => {

@@ -474,35 +474,43 @@ function checkLine(report: Report, context: TextContext, step: Fields): void {
   }
 }
 
+/** What a collect step asks for, once it is sound enough to be searched. */
+interface Collect {
+  /** The fewest moves the stars take; null when the piece cannot reach every one of them. */
+  fewest: number | null;
+  /** The moves a pawn needs to its last rank with nothing in its way; null for other pieces. */
+  movesToLastRank: number | null;
+}
+
 /**
- * The fewest moves the stars of a collect step take, when the step is sound enough to
- * search: a board that can be read, a piece, up to eight stars on empty squares.
- * 'unsound' otherwise; `report`, when given, is told why.
+ * Reads a collect step: a board that can be read, a piece, up to eight stars on empty
+ * squares. null when the step is not sound; `report`, when given, is told why.
  */
-function collectMoves(step: Fields, report?: Report): number | null | 'unsound' {
+function readCollect(step: Fields, report?: Report): Collect | null {
   const say = (problem: string): void => report?.add(problem);
   const board = isFields(step.board) ? step.board : null;
   const fen = board && typeof board.fen === 'string' && isReadable(board.fen) ? board.fen : null;
   const { piece, targets } = step;
   let sound = fen !== null;
 
+  const mover = fen !== null && isSquare(piece) ? pieceAt(fen, piece) : null;
   if (!isSquare(piece)) {
     say(`"${String(piece)}" (piece) is not a square`);
     sound = false;
-  } else if (fen !== null && pieceAt(fen, piece) === null) {
+  } else if (fen !== null && mover === null) {
     say(`there is no piece on ${piece} (piece)`);
     sound = false;
   }
 
   if (!Array.isArray(targets) || targets.length === 0) {
     say('the step has no stars: targets lists their squares');
-    return 'unsound';
+    return null;
   }
   if (targets.length > MOST_SQUARES) {
     say(`the step has ${targets.length} stars; ${MOST_SQUARES} at most`);
     sound = false;
   }
-  const mover = fen !== null && isSquare(piece) ? pieceAt(fen, piece) : null;
+  const lastRank = mover?.color === 'w' ? 8 : 1;
   const stars = new Set<string>();
   for (const target of targets as unknown[]) {
     if (!isSquare(target)) {
@@ -518,15 +526,23 @@ function collectMoves(step: Fields, report?: Report): number | null | 'unsound' 
     if (fen !== null && pieceAt(fen, target) !== null) {
       say(`the star on ${target} stands on an occupied square`);
       sound = false;
-    } else if (mover?.type === 'p' && target[1] === (mover.color === 'w' ? '8' : '1')) {
+    } else if (mover?.type === 'p' && Number(target[1]) === lastRank) {
       say(
         `a pawn cannot collect the star on ${target}: on its last rank a pawn promotes, which is for a move step to show`,
       );
       sound = false;
     }
   }
-  if (!sound || fen === null || !isSquare(piece)) return 'unsound';
-  return minMovesToCollect(fen, piece, targets as Square[]);
+  if (!sound || fen === null || !isSquare(piece) || mover === null) return null;
+
+  // A pawn goes one rank with each move, and two with its first move from its start rank.
+  const rank = Number(piece[1]);
+  const ranksToGo = Math.abs(lastRank - rank);
+  const onStartRank = rank === (mover.color === 'w' ? 2 : 7);
+  return {
+    fewest: minMovesToCollect(fen, piece, targets as Square[]),
+    movesToLastRank: mover.type === 'p' ? ranksToGo - (onStartRank ? 1 : 0) : null,
+  };
 }
 
 function checkCollect(report: Report, context: TextContext, step: Fields): void {
@@ -535,18 +551,26 @@ function checkCollect(report: Report, context: TextContext, step: Fields): void 
   checkText(report, context, 'success text', step.success, { limit: TEXT_LIMITS.success });
 
   const { maxMoves } = step;
-  const fewest = collectMoves(step, report);
+  const collect = readCollect(step, report);
   if (typeof maxMoves !== 'number' || !Number.isInteger(maxMoves) || maxMoves < 1) {
     report.add('maxMoves must be a whole number of moves, 1 or more');
-  } else if (fewest === null) {
+  } else if (collect === null) {
+    // What is wrong with the step has been said.
+  } else if (collect.fewest === null) {
     report.add('the stars cannot be collected at all: the piece cannot reach every one of them');
-  } else if (fewest !== 'unsound' && maxMoves < fewest) {
+  } else if (maxMoves < collect.fewest) {
     report.add(
-      `the stars cannot be collected in ${count(maxMoves, 'move')}; the fewest possible is ${fewest}`,
+      `the stars cannot be collected in ${count(maxMoves, 'move')}; the fewest possible is ${collect.fewest}`,
     );
-  } else if (fewest !== 'unsound' && maxMoves > fewest + 1) {
+  } else if (maxMoves > collect.fewest + 1) {
     report.add(
-      `maxMoves is ${maxMoves}, but the stars take ${count(fewest, 'move')}: give ${fewest}, or ${fewest + 1} in a first lesson`,
+      `maxMoves is ${maxMoves}, but the stars take ${count(collect.fewest, 'move')}: give ${collect.fewest}, or ${collect.fewest + 1} in a first lesson`,
+    );
+  } else if (collect.movesToLastRank !== null && collect.movesToLastRank <= maxMoves) {
+    // A pawn that gets to its last rank has to become a piece, and a collect step has
+    // nothing to show that with.
+    report.add(
+      `the pawn is ${count(collect.movesToLastRank, 'move')} from its last rank and has ${count(maxMoves, 'move')}: there it would have to promote, so start it further back or give fewer moves`,
     );
   }
 }
@@ -760,8 +784,8 @@ export function lessonNotes(lesson: Lesson): string[] {
   }
   for (const [index, step] of steps.entries()) {
     if (!isFields(step) || step.type !== 'collect') continue;
-    const fewest = collectMoves(step);
-    if (typeof fewest === 'number' && fewest > 4) {
+    const fewest = readCollect(step)?.fewest ?? 0;
+    if (fewest > 4) {
       notes.push(
         `step ${index + 1}: the stars take ${count(fewest, 'move')}; the writing guide keeps a collect step to two to four moves`,
       );
