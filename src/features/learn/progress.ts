@@ -39,15 +39,18 @@ export function skipLesson(lessonId: string): Promise<void> {
 export type LessonStatus =
   { kind: 'new' } | { kind: 'started'; step: number } | { kind: 'done' } | { kind: 'skipped' };
 
-/** `isPassedOver`: the lesson is one of the rules, and those are skipped. */
+/**
+ * `isPassedOver`: the lesson is one of the rules, and those are skipped. What was done in it
+ * is still shown.
+ */
 export function statusOf(
   saved: LessonProgress | undefined,
   steps: number,
   isPassedOver = false,
 ): LessonStatus {
   if (saved?.completed) return { kind: 'done' };
-  if (isPassedOver || saved?.skipped) return { kind: 'skipped' };
-  if (!saved) return { kind: 'new' };
+  if (saved?.skipped) return { kind: 'skipped' };
+  if (!saved) return { kind: isPassedOver ? 'skipped' : 'new' };
   return { kind: 'started', step: Math.min(saved.stepIndex + 1, steps) };
 }
 

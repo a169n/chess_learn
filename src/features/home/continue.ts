@@ -55,6 +55,21 @@ export function stageOf(
   return nextLesson(course, lessons, rulesSkipped) ? 'begun' : 'done';
 }
 
+/**
+ * The lesson that "I can already play" leads to: the next one after the rules, or the first of
+ * them when they are all behind the learner. It is offered as long as the course goes on with
+ * a lesson on the rules, to who has begun them too; null when it is not.
+ */
+export function lessonPastRules(
+  course: HomeLesson[],
+  lessons: LessonProgress[],
+  rulesSkipped: boolean,
+): string | null {
+  if (nextLesson(course, lessons, rulesSkipped)?.lesson.level !== 0) return null;
+  const past = nextLesson(course, lessons, true)?.lesson ?? course.find(({ level }) => level > 0);
+  return past?.id ?? null;
+}
+
 export function countOf(items: ContinueItems): number {
   return Object.values(items).filter((item) => item !== null).length;
 }
@@ -91,14 +106,15 @@ export function rememberHome(memory: HomeMemory): void {
 
 /** The rules are skipped: the next visit begins with the first lesson after them. */
 export function rememberRulesSkipped(lesson: string): void {
-  let before = 0;
+  // The lesson to go on with is one of the things, and was not there for a new visitor.
+  let count = 1;
   try {
-    const { count } = JSON.parse(localStorage.getItem(HOME_KEY) ?? '{}') as Partial<HomeMemory>;
-    before = count ?? 0;
+    const note = JSON.parse(localStorage.getItem(HOME_KEY) ?? '{}') as Partial<HomeMemory>;
+    count = note.stage === 'begun' ? (note.count ?? 1) : Math.min((note.count ?? 0) + 1, 3);
   } catch {
     // Storage is blocked, or the note is damaged.
   }
-  rememberHome({ count: Math.min(before + 1, 3), stage: 'begun', lesson });
+  rememberHome({ count, stage: 'begun', lesson });
 }
 
 /** The link that leads a learner who has begun the course to the next lesson. */

@@ -4,6 +4,7 @@ import {
   continueFrom,
   countOf,
   HOME_KEY,
+  lessonPastRules,
   rememberRulesSkipped,
   scoreText,
   stageOf,
@@ -115,6 +116,32 @@ describe('how far the learner is in the course', () => {
   });
 });
 
+describe('where "I can already play" leads', () => {
+  const past = (saved: LessonProgress[], rulesSkipped = false) =>
+    lessonPastRules(COURSE, saved, rulesSkipped);
+  const COURSE = [...LESSONS, { id: 'the-queen', title: 'The queen', level: 1 as const }];
+
+  test('to the first lesson after the rules, as long as the course goes on with the rules', () => {
+    expect(past([])).toBe('the-bishop');
+    expect(past([lesson('the-board', false)])).toBe('the-bishop');
+    expect(past([lesson('the-board', true)])).toBe('the-bishop');
+  });
+
+  test('past what is done of the lessons after them', () => {
+    const begun = { ...lesson('the-board', false), updatedAt: 9 };
+    expect(past([lesson('the-bishop', true), begun])).toBe('the-queen');
+    expect(past([lesson('the-bishop', true), lesson('the-queen', true), begun])).toBe('the-bishop');
+  });
+
+  test('nowhere once the rules are skipped, or behind the learner', () => {
+    expect(past([], true)).toBeNull();
+    expect(past([lesson('the-board', false)], true)).toBeNull();
+    expect(past([lesson('the-rook', true)])).toBeNull();
+    expect(past([lesson('the-bishop', false)])).toBeNull();
+    expect(past(COURSE.map(({ id }) => lesson(id, true)))).toBeNull();
+  });
+});
+
 test.each([
   ['1-0', '1–0'],
   ['0-1', '0–1'],
@@ -133,6 +160,10 @@ test('skipping the rules is remembered for the next visit, beside what was there
   localStorage.setItem(HOME_KEY, '{"count":2,"stage":"new","lesson":null}');
   rememberRulesSkipped('the-bishop');
   expect(memory()).toEqual({ count: 3, stage: 'begun', lesson: 'the-bishop' });
+  // The lesson that was begun is one of the two already.
+  localStorage.setItem(HOME_KEY, '{"count":2,"stage":"begun","lesson":"the-board"}');
+  rememberRulesSkipped('the-bishop');
+  expect(memory()).toEqual({ count: 2, stage: 'begun', lesson: 'the-bishop' });
   localStorage.setItem(HOME_KEY, 'damaged');
   rememberRulesSkipped('the-bishop');
   expect(memory()).toEqual({ count: 1, stage: 'begun', lesson: 'the-bishop' });

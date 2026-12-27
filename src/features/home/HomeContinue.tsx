@@ -14,6 +14,7 @@ import { AppShell } from '@/ui';
 import {
   continueFrom,
   countOf,
+  lessonPastRules,
   NEXT_LINK_ID,
   rememberHome,
   scoreText,
@@ -141,7 +142,7 @@ function useContinueItems(lessons: HomeLesson[]): Shown | null {
       const next = items.lesson?.lesson.id ?? null;
       rememberHome({ count, stage, lesson: next });
 
-      // The rest of the page follows two attributes of <html> (see HomePage.astro). A place
+      // The rest of the page follows three attributes of <html> (see HomePage.astro). A place
       // kept free for the list now gets its right size. Where none was kept, none is made: it
       // would make the board smaller before the visitor's eyes.
       const page = document.documentElement.dataset;
@@ -155,6 +156,13 @@ function useContinueItems(lessons: HomeLesson[]): Shown | null {
       }
       if (stage === 'new') delete page.course;
       else page.course = stage;
+      const past = lessonPastRules(lessons, saved, rulesSkipped);
+      if (past) {
+        delete page.pastRules;
+        const link = document.querySelector<HTMLElement>('[data-skip-rules]');
+        link?.setAttribute('href', localePath(lang, `learn/${past}`));
+        link?.setAttribute('data-skip-rules', past);
+      } else page.pastRules = '';
 
       setShown({ items, isNew });
     };

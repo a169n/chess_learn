@@ -18,7 +18,9 @@ beforeEach(async () => {
 afterEach(() => {
   delete document.documentElement.dataset.continue;
   delete document.documentElement.dataset.course;
+  delete document.documentElement.dataset.pastRules;
   document.getElementById(NEXT_LINK_ID)?.remove();
+  document.querySelector('[data-skip-rules]')?.remove();
 });
 
 async function saveWork() {
@@ -114,6 +116,29 @@ describe('"Continue" on the home page', () => {
       '/en/learn/the-rook/',
     );
     expect(document.documentElement.dataset.course).toBe('begun');
+  });
+
+  test('who is in the rules can still say that they are known; who is past them is not asked', async () => {
+    const page = document.documentElement.dataset;
+    const link = document.createElement('a');
+    link.dataset.skipRules = 'the-rook';
+    document.body.append(link);
+    const lessons = [...LESSONS, { id: 'the-fork', title: 'The fork', level: 1 as const }];
+    const row = { stepIndex: 1, mistakes: 0 };
+    await db.lessons.put({ ...row, lessonId: 'the-rook', completed: true, updatedAt: 1 });
+    await db.lessons.put({ ...row, lessonId: 'the-board', completed: false, updatedAt: 2 });
+    page.pastRules = '';
+    render(<HomeContinue lang="en" lessons={lessons} />);
+    await screen.findByText('The board');
+    expect(page.course).toBe('begun');
+    expect(page.pastRules).toBeUndefined();
+    expect(link.getAttribute('href')).toBe('/en/learn/the-fork/');
+    expect(link.dataset.skipRules).toBe('the-fork');
+
+    updateSettings({ rulesSkipped: true });
+    act(() => void window.dispatchEvent(new Event('pageshow')));
+    await screen.findByText('The fork');
+    expect(page.pastRules).toBe('');
   });
 
   test('in Russian', async () => {

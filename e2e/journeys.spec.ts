@@ -410,6 +410,33 @@ test.describe('who can play already', () => {
     expect(problems).toEqual([]);
   });
 
+  test('finds it on the home page also after a look into the first lesson', async ({ page }) => {
+    await page.goto('./ru/learn/the-board/');
+    await boardReady(page);
+    await button(page, 'Продолжить').click();
+    await expect(page.getByText(/^Шаг 2 из/)).toBeVisible();
+
+    // The page kept no note yet; the second time the note is there before anything is drawn.
+    const known = main(page).getByRole('link', { name: 'Я уже умею играть' });
+    await page.goto('./ru/');
+    await expect(main(page).getByRole('link', { name: /Начатый урок.*Доска/ })).toBeVisible();
+    await expect(known).toBeVisible();
+    await page.goto('./ru/', { waitUntil: 'commit' });
+    await expect(main(page).getByRole('link').first()).toHaveText('Продолжить обучение');
+    await expect(known).toBeVisible();
+    await known.click();
+    await expect(page).toHaveURL(/\/ru\/learn\/two-rook-mate\/$/);
+
+    await page.goto('./ru/');
+    await expect(main(page).getByRole('link').first()).toHaveAttribute('href', /two-rook-mate/);
+    await expect(main(page).getByRole('link', { name: /Следующий урок/ })).toBeVisible();
+    await expect(known).toHaveCount(0);
+    // What was done in the lesson is not hidden.
+    await page.goto('./ru/learn/');
+    await expect(page.locator('[data-lesson="the-board"]')).toHaveText('Начат: шаг 2');
+    await expect(page.locator('[data-status="skipped"]')).toHaveCount(18);
+  });
+
   test('skips them on the course map; it is on the home page after Back too', async ({ page }) => {
     await page.goto('./ru/');
     await main(page).getByRole('link', { name: 'Все уроки' }).click();

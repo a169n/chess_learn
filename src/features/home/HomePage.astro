@@ -26,6 +26,7 @@ const [firstLesson] = lessons;
 const start = localePath(lang, firstLesson ? `learn/${firstLesson.id}` : 'learn');
 /** Where the course goes on for who can play already. */
 const pastRules = lessons.find(({ level }) => level > 0);
+const RULES = lessons.filter(({ level }) => level === 0).map(({ id }) => id);
 /** The address of a lesson, with a place for its id. */
 const LESSON_URL = localePath(lang, 'learn/LESSON');
 
@@ -82,14 +83,18 @@ const promises = [t.free.pay, t.free.ads, t.free.account];
       </div>
       <!-- What the page showed last time (see continue.ts), before anything is painted: the
            right button, and a place kept free for what the visitor can go on with. -->
-      <script is:inline define:vars={{ HOME_KEY, NEXT_LINK_ID, LESSON_URL }}>
+      <script is:inline define:vars={{ HOME_KEY, NEXT_LINK_ID, LESSON_URL, RULES }}>
         try {
           const { count, stage, lesson } = JSON.parse(localStorage.getItem(HOME_KEY) || '{}');
           const page = document.documentElement.dataset;
           if (count === 1 || count === 2 || count === 3) page.continue = count;
-          if (stage === 'done') page.course = stage;
+          if (stage === 'done') {
+            page.course = stage;
+            page.pastRules = '';
+          }
           if (stage === 'begun' && /^[a-z0-9-]+$/.test(lesson)) {
             page.course = stage;
+            if (!RULES.includes(lesson)) page.pastRules = '';
             document.getElementById(NEXT_LINK_ID).href = LESSON_URL.replace('LESSON', lesson);
           }
         } catch {
@@ -246,8 +251,8 @@ const promises = [t.free.pay, t.free.ads, t.free.account];
     visibility: visible;
   }
 
-  /* Only who has not begun the course is asked. */
-  :global(html[data-course]) .buttons > :global([data-skip-rules]) {
+  /* Asked is who still has the rules ahead or is in them. */
+  :global(html[data-past-rules]) .buttons > :global([data-skip-rules]) {
     display: none;
   }
 

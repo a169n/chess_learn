@@ -99,8 +99,12 @@ describe('statusOf', () => {
     const skipped = { ...row('one', 2), skipped: true as const };
     expect(statusOf(skipped, 5)).toEqual({ kind: 'skipped' });
     expect(statusOf(undefined, 5, true)).toEqual({ kind: 'skipped' });
-    expect(statusOf(row('one', 2), 5, true)).toEqual({ kind: 'skipped' });
+    expect(statusOf(skipped, 5, true)).toEqual({ kind: 'skipped' });
     expect(statusOf(row('one', 5, true), 5, true)).toEqual({ kind: 'done' });
+  });
+
+  test('work in a lesson of the rules is shown, also when those are skipped', () => {
+    expect(statusOf(row('one', 2), 5, true)).toEqual({ kind: 'started', step: 3 });
   });
 
   test('not started, in progress, done', () => {
