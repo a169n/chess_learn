@@ -26,7 +26,8 @@
   border-radius: 50%;
   color: #fff;
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.45);
-  animation: pop 240ms ease-out;
+  /* A piece that slides there is on its square by then. */
+  animation: pop 240ms ease-out 140ms backwards;
 }
 
 .mark > svg {

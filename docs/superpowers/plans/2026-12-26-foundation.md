@@ -277,6 +277,16 @@ Games from Chess.com, Lichess and PGN files, for the review and for the analysis
 
 - `recordedSites(page)` in `e2e/helpers.ts` answers for both sites from `src/games/fixtures/`, for a player called `learner`, and collects what was asked. No test asks the real ones. The review opens on another tab than before: `openPgnTab(page)` before a PGN is typed in.
 
+## As built: movement
+
+What moves answers or explains something, and then rests. The rules: 120 to 300 ms for an answer, 0.6 s for a finished puzzle, 1.5 s for a new rank; `transform` and `opacity` only (the rating is the exception: it counts); nothing waits for a movement, and the next move overtakes it.
+
+- **`play` (`src/ui/motion.ts`)** is the one way to move something by script. The page is drawn in its end state at once, and the animation shows only the way there (`fill` at the end is never needed, an interrupted one leaves nothing behind, a screen reader hears nothing of it). It plays nothing with "less motion" in the system, with `animation: 'off'` in the settings, or in a hidden tab. A component whose style sheet has an animation asks `useMoves()` and puts `data-still` on its root.
+- **Tai:** `taiActs.ts` says what moves, as plain frames by `data-part` of the drawing; `taiLife.ts` plays it and has one timer between two small things, none while Tai is out of view. A change of mood is drawn at once, and its frames begin with the pose of the mood before (`POSE`): a new drawing of a mood needs its angles there. In an Astro page without React use `LivingTai.astro`. A new small thing: a row in `ACTS` and a share in `nextAct`.
+- **The board:** `src/ui/onBoard.ts` works on the board from outside, by `[data-square]`, `[data-tone]`, `[data-piece] > *` and the `role="group"` round the board. `@/board` knows nothing of it, so whoever changes these names changes it here too. `flash`, `shakeHead`, `tipKing` and `shine` wait until the piece has arrived.
+- **Puzzles:** `moments.ts` says what has happened and where Tai looks, `useMoments.ts` answers on the board, `useBubble.ts` in the bubble (the new rank too), `useFigures.ts` in the figures; `WHEN` in `figures.ts` is their order. The rating stands in the page as the old number for the half second in which it counts: a browser test waits for it (`toHaveText`), a unit test switches the movement off.
+- Lessons: `useAnswers.ts`. The game against the computer: `answerMate` in `GameScreen.tsx`.
+
 ## Review Focus
 
 1. **Non-root base path.** Under `/chess_learn/`, the engine worker, its `.wasm`, piece images, fonts and data files must all load. Tests: Task 1 smoke test, Task 5 engine page test, Task 6 piece-image test, all run under the base path.

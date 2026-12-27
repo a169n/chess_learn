@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { getDict } from '../src/i18n';
 import { LOCALES } from '../src/i18n/config';
-import { boardReady, clickMove, drawnPieces, fenOf, square, watch } from './helpers';
+import { boardReady, clickMove, drawnPieces, fenOf, square, watch, withSettings } from './helpers';
 
 // The puzzles page. The puzzle files are replaced by a few known puzzles, except in the test
 // that opens a file the site ships.
@@ -576,4 +576,85 @@ test.describe('layout', () => {
       expect(height, name ?? '').toBeGreaterThanOrEqual(44);
     }
   }
+});
+
+test.describe('movement', () => {
+  /** Counts what the page animates by script. */
+  const countAnimations = (page: Page) =>
+    page.addInitScript(() => {
+      const own = window as unknown as { played: number };
+      own.played = 0;
+      const { animate } = Element.prototype;
+      Element.prototype.animate = function (...args) {
+        own.played += 1;
+        return animate.apply(this, args);
+      };
+    });
+  const played = (page: Page) =>
+    page.evaluate(() => (window as unknown as { played: number }).played);
+  /** Four solved puzzles: the next one brings level 2 and the rank of tai. */
+  const almostTai = (page: Page) =>
+    page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          const opening = indexedDB.open('chess-learn');
+          opening.onsuccess = () => {
+            const all = opening.result.transaction('puzzleProfile', 'readwrite');
+            const profile = { solved: 4, failed: 0, streak: 4, bestStreak: 4, rating: 860 };
+            all.objectStore('puzzleProfile').put(profile, 'profile');
+            all.oncomplete = () => {
+              opening.result.close();
+              resolve();
+            };
+          };
+        }),
+    );
+
+  for (const way of ['setting', 'system'] as const) {
+    test(`nothing moves where the ${way} says so, and all is told the same`, async ({ page }) => {
+      await countAnimations(page);
+      if (way === 'setting') await withSettings(page, { animation: 'off' });
+      else await page.emulateMedia({ reducedMotion: 'reduce' });
+      await open(page);
+      await almostTai(page);
+      await page.reload();
+      await expect(status(page)).toContainText(TASK);
+      await solveTwoMoves(page);
+      await expect(page.getByTestId('change')).toHaveText(/\+1[23]$/);
+      await expect(status(page).locator('img')).toHaveAttribute('src', /ranks\/tai\.svg$/);
+      expect(await figure(page, 'Rating').textContent()).toMatch(/^87[23]$/);
+      expect(await played(page)).toBe(0);
+    });
+  }
+
+  test('a new rank has its moment, which a press ends, and nothing is left of it', async ({
+    page,
+  }) => {
+    await open(page);
+    await almostTai(page);
+    await page.reload();
+    await expect(status(page)).toContainText(TASK);
+    await solveTwoMoves(page);
+    const picture = status(page).locator('img');
+    const width = () => picture.evaluate((image) => image.getBoundingClientRect().width);
+    await expect.poll(width).toBeGreaterThan(60);
+    await page.keyboard.press('Shift');
+    await expect.poll(width).toBe(28);
+    // The numbers arrive wherever they were on their way.
+    await expect(figure(page, 'Rating')).toHaveText(/^87[23]$/);
+    await expect(page.getByTestId('stats').locator('[aria-hidden="true"]:not(svg)')).toHaveCount(0);
+    expect(await fitsTheWindow(page)).toBe(true);
+  });
+
+  test('"Next puzzle" does not wait for the moment of a new rank', async ({ page }) => {
+    await open(page);
+    await almostTai(page);
+    await page.reload();
+    await expect(status(page)).toContainText(TASK);
+    await solveTwoMoves(page);
+    await expect(status(page).locator('img')).toBeVisible();
+    await button(page, 'Next puzzle').click();
+    await expect(status(page)).toContainText('Black to move', { timeout: 2000 });
+    await expect(status(page).locator('img')).toHaveCount(0);
+  });
 });
