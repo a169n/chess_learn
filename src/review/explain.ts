@@ -324,7 +324,8 @@ export function sentencesFor(
     }
     if (!hasState) return options;
     const rest = base + (done.length > 0 ? 7 : 2) + (mateIn === null ? 0 : 10);
-    options.push(option('state', t.state, s, { state: after }, { cost: rest }));
+    // So little is lost that the game stands as it did, even where the words would change.
+    options.push(option('state', t.state, s, { state: before }, { cost: rest }));
     return options;
   };
 
@@ -351,7 +352,7 @@ export function sentencesFor(
     const taught = deeds.filter(({ kind }) => TEACHES.includes(kind)).slice(0, 1);
     const room = ROOM - taken();
     if (missed) say(factOption(missed));
-    else if (best && move.loss >= 2.5 && taught.length > 0) {
+    else if (best && best.san !== later?.san && move.loss >= 2.5 && taught.length > 0) {
       add(option('touchBetter', t.touchBetter, s, { san: text(best.san), deeds: taught }), room);
     }
   };

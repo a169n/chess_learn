@@ -625,8 +625,8 @@ describe('moves that were fine say what they do', () => {
     [
       'nothing at all',
       { label: 'best' },
-      'A calm move: the game is level, as before.',
-      'Спокойный ход: игра равная, как и раньше.',
+      'A calm move: White is better, as before.',
+      'Спокойный ход: белые стоят лучше, как и раньше.',
     ],
     [
       'it leads to mate',
@@ -1262,7 +1262,11 @@ describe('in Kazakh', () => {
       { label: 'strong', san: 'Nf3', uci: 'g1f3', done: [{ kind: 'develops' }] },
       'Ақ ат f3 шаршысына шығады. Қалған жүрістердің бәрі бұдан әлдеқайда нашар.',
     ],
-    ['nothing to tell', { label: 'best' }, 'Сабырлы жүріс: бұрынғыдай, күш тең.'],
+    [
+      'nothing to tell',
+      { label: 'best' },
+      'Сабырлы жүріс: бұрынғыдай, ақтардың позициясы жақсырақ.',
+    ],
     [
       'mated anyway',
       { label: 'best', winBefore: 0, winAfter: 0, mateIn: -2 },

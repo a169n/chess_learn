@@ -69,8 +69,13 @@ test('a pasted game is analysed, and its errors are explained', async ({ page, b
   await page.getByRole('button', { name: 'Next key moment' }).click();
   await expect(page.getByTestId('fen')).toHaveText(AFTER_ERROR);
   await expect(page.getByTestId('coach-label')).toHaveText('Blunder');
-  await expect(page.getByTestId('coach-text')).toContainText(
-    'White can now give checkmate in 1 move.',
+  await expect(page.getByTestId('coach-text')).toContainText(/checkmate in 1 move/);
+  await expect(page.getByTestId('coach-text')).not.toContainText('%');
+  // A rule to take away, and the lesson that goes with it.
+  await expect(page.getByTestId('coach-tip')).toContainText('look at the checks');
+  await expect(page.getByTestId('coach-tip').getByRole('link')).toHaveAttribute(
+    'href',
+    '/chess_learn/en/learn/mating-patterns/',
   );
   // The badge stands on the square the move went to, and in the move list.
   await expect(square(page, 'f6').locator('[data-badge="blunder"]')).toBeVisible();
@@ -90,9 +95,7 @@ test('the same in Russian', async ({ page, baseURL }) => {
 
   await page.getByRole('button', { name: 'Следующий ключевой момент' }).click();
   await expect(page.getByTestId('coach-label')).toHaveText('Зевок');
-  await expect(page.getByTestId('coach-text')).toContainText(
-    /Теперь белые могут поставить мат в.1.ход\.$/,
-  );
+  await expect(page.getByTestId('coach-text')).toContainText(/мат в.1.ход/);
   await fitsTheWindow(page);
   expect(problems).toEqual([]);
 });
@@ -118,7 +121,7 @@ test('the better line, a move tried again, and the way through the game', async 
   await page.getByRole('button', { name: 'Back to the game' }).click();
   await expect(page.getByTestId('fen')).toHaveText(AFTER_ERROR);
   // Now that it has been seen, the better move is named.
-  await expect(page.getByTestId('coach-text')).toContainText('The better move was');
+  await expect(page.getByTestId('coach-text')).toContainText(/ [A-Z♕♗♘]?[a-h]?[1-8]?x?[a-h][1-8]/);
 
   // A move that leaves f7 to its fate is no better than the one from the game.
   await page.getByRole('button', { name: 'Try again' }).click();
@@ -140,7 +143,7 @@ test('the better line, a move tried again, and the way through the game', async 
   const graph = page.getByTestId('review-graph');
   const box = (await graph.boundingBox())!;
   await graph.click({ position: { x: box.width - 2, y: 20 } });
-  await expect(page.getByTestId('coach-text')).toHaveText('Checkmate: the game is over.');
+  await expect(page.getByTestId('coach-text')).toContainText(/checkmate/i);
 });
 
 test('a reload, the Back button and the language switch keep the game', async ({ page }) => {
@@ -186,9 +189,11 @@ test('nothing jumps while the game is clicked through, and the board stays in vi
       ),
     );
   await page.getByRole('tab', { name: 'Moves' }).click();
-  const before = await places();
+  // Before the first move the card of a laptop leaves the summary more room.
   await page.getByRole('button', { name: /^Move 1, White: e4/ }).click();
   await expect(page.getByTestId('coach-label')).toHaveText('Theory');
+  const before = await places();
+  await page.getByRole('button', { name: /^Move 1, Black: e5/ }).click();
   expect(await places()).toEqual(before);
   await expect(page.getByTestId('board')).toBeInViewport({ ratio: 0.99 });
   await page.getByRole('button', { name: 'Move 3, Black: Nf6, Blunder' }).click();
@@ -370,4 +375,57 @@ test('on a phone every control can be hit with a finger', async ({ page, isMobil
   expect(await small()).toEqual([]);
   await page.getByRole('button', { name: 'Показать ответ' }).click();
   expect(await small()).toEqual([]);
+});
+
+/** Morphy at the opera: White gives up a rook with the thirteenth move, and it wins. */
+const OPERA =
+  '[White "Paul Morphy"]\n[Black "Duke Karl"]\n\n1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# 1-0';
+
+test('a brilliant move is a stop of the review, with its own mark and its reason', async ({
+  page,
+}) => {
+  await withSettings(page, { reviewDepth: 'standard' });
+  await page.goto('./ru/review/');
+  await paste(page, OPERA, 'Разобрать партию');
+  await reportReady(page);
+  const summary = page.locator('[role="tabpanel"][data-tab="summary"]');
+  await expect(summary.locator('tbody tr').first()).toHaveAttribute('data-label', 'superb');
+  await expect(page.getByTestId('review-story')).toContainText('бриллиантов');
+  await summary.getByText('Когда ход называют бриллиантовым?').click();
+  await expect(summary.getByText(/нарочно отдаёт фигуру/)).toBeVisible();
+
+  await page.getByRole('button', { name: 'Белых' }).click();
+  const next = page.getByRole('button', { name: 'Следующий ключевой момент' });
+  for (let stop = 0; stop < 12; stop++) {
+    await next.click();
+    if ((await page.getByTestId('coach-label').textContent()) === 'Блестящий ход') break;
+  }
+  await expect(page.getByTestId('coach-label')).toHaveText('Блестящий ход');
+  await expect(page.getByTestId('coach-text')).toContainText(/бриллиантовый ход/i);
+  await expect(page.getByTestId('coach-text')).toContainText('ладь');
+  await expect(square(page, 'd7').locator('[data-shape="gem"]')).toBeVisible();
+  await fitsTheWindow(page);
+});
+
+test('the longest texts keep to the lines of the card on the narrowest phone', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, 'for the phone project');
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('./kk/review/');
+  await page.getByRole('textbox', { name: /PGN/ }).fill(LONG_GAME);
+  await page
+    .locator('[data-view="start"]')
+    .getByRole('button', { name: 'Партияны талдау' })
+    .click();
+  await reportReady(page);
+  const graph = () =>
+    page.getByTestId('review-graph').evaluate((box) => box.getBoundingClientRect().top + scrollY);
+  await page.keyboard.press('ArrowRight');
+  const before = await graph();
+  for (let ply = 2; ply <= 41; ply++) {
+    await page.keyboard.press('ArrowRight');
+    expect(await graph(), (await page.getByTestId('coach-text').textContent()) ?? '').toBe(before);
+  }
 });

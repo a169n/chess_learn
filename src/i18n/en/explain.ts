@@ -366,7 +366,7 @@ export const explain: Explain = {
         ? `${s.san} gives ${piece ? thePiece(piece) : 'material'} away: ${line[0]}.`
         : `It begins with ${line[0]}, and ${inMoves(n)} later ${OWN[s.me]} side is ${piece ? thePiece(piece) : 'some material'} short.`,
     (s, { piece, n, line }) =>
-      `${Name(s.foe)} now ${v(s.foe, 'have', 'has')} ${line[0]}, and it wins ${theGain(piece)}${n === 1 ? '' : ` by move ${n} of the line`}.`,
+      `${Name(s.foe)} now ${v(s.foe, 'have', 'has')} ${line[0]}, and it wins ${theGain(piece)}${n === 1 ? '' : ` in ${inMoves(n)}`}.`,
   ],
   letsThrough: [
     (s, { square }) =>
@@ -382,7 +382,7 @@ export const explain: Explain = {
     (s, { reply, piece, square }) =>
       `After ${s.san} ${does(s.foe, 'gain')} time with ${reply}, which attacks ${square ? the({ piece, square }) : `the ${PIECE[piece]}`}.`,
     (_s, { reply, piece, square }) =>
-      `${reply} attacks ${square ? the({ piece, square }) : `the ${PIECE[piece]}`}, and the next move goes on running away.`,
+      `${reply} attacks ${square ? the({ piece, square }) : `the ${PIECE[piece]}`}, and the next move is spent on running away.`,
     (s, { reply, piece, square }) =>
       `${square ? The({ piece, square }) : `The ${PIECE[piece]}`} can be chased: with ${reply} ${does(s.foe, 'win')} a move.`,
     (s, { reply, piece, square }) =>
@@ -501,8 +501,8 @@ export const explain: Explain = {
     },
     (_s, { piece, n, san }) =>
       n === 1
-        ? `There was ${piece ? thePiece(piece) : 'material'} to win${colon(san)}.`
-        : `There was ${piece ? thePiece(piece) : 'material'} to win in ${inMoves(n)}${san === null ? '' : `, and ${san} begins it`}.`,
+        ? `${cap(theGain(piece))} could be won${colon(san)}.`
+        : `${cap(theGain(piece))} could be won in ${inMoves(n)}${san === null ? '' : `, and ${san} begins it`}.`,
     (_s, { piece, n, san }) =>
       n === 1
         ? `${san ?? 'The right move'} wins ${theGain(piece)}.`
@@ -533,7 +533,7 @@ export const explain: Explain = {
       san === null
         ? `Something stronger was there: a move that ${doing(deeds)}.`
         : `${san} was stronger: it ${doing(deeds)}.`,
-    (s, { san, deeds }) => `${Name(s.me)} could ${toDo(deeds)} instead${colon(san)}.`,
+    (s, { san, deeds }) => `${Name(s.me)} could ${toDo(deeds)}${colon(san)}.`,
     (_s, { san, deeds }) =>
       san === null ? `Look for a move that ${doing(deeds)}.` : `Instead, ${san} ${doing(deeds)}.`,
     (_s, { san, deeds }) => `Why not ${toDo(deeds)}?${san === null ? '' : ` ${san} does it.`}`,
@@ -851,7 +851,8 @@ export const explain: Explain = {
       (s, f) => `${s.san} puts pressure on ${the(f)}.`,
       (s, f) => `${Name(s.foe)} ${v(s.foe, 'have', 'has')} to keep ${the(f)} defended from now on.`,
       (_s, f) => `${The(f)} is defended, but now it has to stay so.`,
-      (s, f) => `One more piece bears on ${the(f)}: the ${PIECE[s.piece]}.`,
+      (s, f) =>
+        s.piece === 'p' ? null : `One more piece bears on ${the(f)}: the ${PIECE[s.piece]}.`,
     ],
     'connects-rooks': [
       () => 'The rooks now see each other, and each defends the other.',
