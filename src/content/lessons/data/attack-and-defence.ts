@@ -199,7 +199,7 @@ A block works only against a bishop, a rook or a queen: a knight jumps over ever
           move: 'Qf3',
           text: {
             en: 'The bishop captures the queen here too, and a bishop in return is far too little for a queen.',
-            ru: 'Слон возьмёт ферзя и здесь, а слон в ответ — слишком мало за ферзя.',
+            ru: 'Слон возьмёт ферзя и здесь, а взамен вы получите всего лишь слона.',
           },
         },
       ],
@@ -208,7 +208,7 @@ A block works only against a bishop, a rook or a queen: a knight jumps over ever
         ru: 'Между слоном и ферзём два поля. Какая ваша пешка может встать на одно из них?',
       },
       success: {
-        en: "The pawn cut the bishop's diagonal, and it is safe there: if the bishop captures it, the pawn on g2 captures the bishop.",
+        en: "The pawn blocked the bishop's diagonal, and it is safe there: if the bishop captures it, the pawn on g2 captures the bishop.",
         ru: 'Пешка перекрыла слону диагональ, и ей самой ничто не грозит: если слон её возьмёт, его возьмёт пешка g2.',
       },
     },
@@ -262,7 +262,7 @@ A block works only against a bishop, a rook or a queen: a knight jumps over ever
         en: `A defended piece is not always safe. Here the black knight attacks the white queen, and the rook defends the queen. If the knight captures the queen, the rook captures the knight, but White has lost a queen for a knight.
 
 A queen is worth more than a rook, a bishop or a knight, and a pawn is worth least of all. When the attacker is worth less than your piece, defending is not enough: move away, capture the attacker or block.`,
-        ru: `Защищённая фигура не всегда в безопасности. Здесь чёрный конь напал на белого ферзя, а ладья ферзя защищает. Если конь возьмёт ферзя, ладья возьмёт коня. Но белые лишились ферзя, а взамен получили всего лишь коня.
+        ru: `Защищённая фигура не всегда в безопасности. Здесь чёрный конь напал на белого ферзя, а ладья ферзя защищает. Если конь возьмёт ферзя, ладья возьмёт коня. Но белые лишатся ферзя, а взамен получат всего лишь коня.
 
 Ценность у фигур разная: ферзь дороже ладьи, слона и коня, а пешка дешевле всех. Если тот, кто напал, дешевле вашей фигуры, одной защиты мало. Уходите, берите нападающего или закрывайтесь.`,
       },
@@ -312,7 +312,7 @@ A queen is worth more than a rook, a bishop or a knight, and a pawn is worth lea
           move: 'Rxa7',
           text: {
             en: 'The rook won a pawn, but now the pawn on g6 captures your queen, and a pawn in return is far too little for a queen.',
-            ru: 'Ладья выиграла пешку, но теперь пешка g6 возьмёт вашего ферзя, а пешка в ответ — слишком мало за ферзя.',
+            ru: 'Ладья выиграла пешку, но теперь пешка g6 возьмёт вашего ферзя, а взамен вы получите всего лишь пешку.',
           },
         },
         {
