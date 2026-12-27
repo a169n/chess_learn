@@ -24,7 +24,9 @@ export interface LabelBadgeProps {
 export function LabelBadge({ label, size }: LabelBadgeProps) {
   const { t } = useI18n();
   const { glyph, color } = LABELS[label];
-  const style: CSSProperties = { backgroundColor: color };
+  // Dark on every disc but the red one: white is lost on the yellow and the green ones.
+  const ink = label === 'blunder' ? '#fff' : '#1c1b19';
+  const style: CSSProperties = { backgroundColor: color, color: ink };
   if (size !== undefined) (style as Record<string, string>)['--badge-size'] = `${size}px`;
 
   return (

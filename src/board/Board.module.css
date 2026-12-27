@@ -171,23 +171,28 @@
   );
 }
 
-/* Coordinates: the rank at the top left, the file at the bottom right, in the colour of
-   the squares of the other kind. They are small and close to the corner, where the foot
-   of a piece on the square does not reach them. They grow and shrink with the board,
-   down to 8px: smaller letters cannot be read. */
+/* Coordinates: the rank at the top left, the file at the bottom right, in the colours of
+   the theme (themes.ts). They are small and close to the corner, where the foot of a piece
+   on the square does not reach them. They grow and shrink with the board; on the board of a
+   phone they are 10 to 11px, and never less than 8px: smaller letters cannot be read. */
 .coords {
   font-size: 11px;
-  font-size: max(8px, 2.3cqw);
-  font-weight: 600;
+  font-size: max(8px, min(11px, 2.9cqw), 2.3cqw);
+  font-weight: 650;
   line-height: 1;
 }
 
 .onLight {
-  color: var(--board-dark);
+  color: var(--coord-on-light);
 }
 
 .onDark {
-  color: var(--board-light);
+  color: var(--coord-on-dark);
+}
+
+/* On a square that is yellow, or coloured in another way, only a dark letter can be read. */
+.onMarked {
+  color: #2e1c0f;
 }
 
 .rank,
@@ -230,12 +235,12 @@
 .dot {
   inset: calc(100% / 3);
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.14);
+  background: var(--board-hint);
 }
 
 /* A piece it can take: a ring round the piece. */
 .ring {
-  border: 5px solid rgba(0, 0, 0, 0.14);
+  border: 5px solid var(--board-hint);
   border-width: 1.06cqw;
   border-radius: 50%;
 }
@@ -262,5 +267,8 @@
 }
 
 .badge > * {
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.45);
+  /* A rim: the disc of a label may have the colour of the square it lies on. */
+  box-shadow:
+    0 0 0 1px rgb(28 27 25 / 0.7),
+    0 1px 3px rgb(0 0 0 / 0.45);
 }

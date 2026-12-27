@@ -112,8 +112,8 @@ describe('before a game', () => {
 
     const levels = within(screen.getByRole('group', { name: 'Level' })).getAllByRole('radio');
     expect(levels).toHaveLength(8);
-    expect(screen.getByRole('radio', { name: 'First steps approx. 400' })).toBeChecked();
-    expect(screen.getByRole('radio', { name: 'Maximum approx. 3000+' })).not.toBeChecked();
+    expect(screen.getByRole('radio', { name: 'First steps rating ~400' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Maximum rating ~3000+' })).not.toBeChecked();
     expect(screen.getByRole('radio', { name: 'White' })).toBeChecked();
     expect(screen.getByRole('switch', { name: 'Evaluation bar' })).not.toBeChecked();
     expect(stub.engines).toHaveLength(0);

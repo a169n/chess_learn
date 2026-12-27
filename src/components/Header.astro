@@ -74,11 +74,19 @@ function current(target: string): 'page' | 'true' | undefined {
     align-items: center;
     justify-self: start;
     gap: var(--space-2);
+    max-width: 100%;
     color: var(--text);
     text-decoration: none;
   }
 
+  .brand :global(svg) {
+    flex: none;
+  }
+
+  /* With very large text the name gives up its room to the language and the settings. */
   .name {
+    overflow: hidden;
+    text-overflow: ellipsis;
     font-size: var(--fs-lg);
     font-weight: 700;
     letter-spacing: -0.01em;
@@ -213,7 +221,7 @@ function current(target: string): 'page' | 'true' | undefined {
       grid-template-areas:
         'brand tools'
         'sections sections';
-      grid-template-columns: 1fr auto;
+      grid-template-columns: minmax(0, 1fr) auto;
       grid-template-rows: var(--header-height) auto;
       height: auto;
       padding-inline: var(--space-4);

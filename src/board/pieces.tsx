@@ -2,6 +2,7 @@
 // Kaneo pieces with a softer outline and a king of our own. "Kaneo" is that set as its author
 // drew it, in public/pieces/kaneo/ (both credited in THIRD_PARTY_NOTICES.md). "Classic" is the
 // set react-chessboard draws by itself.
+import { useEffect, useState } from 'react';
 import { defaultPieces, type PieceRenderObject } from 'react-chessboard';
 import type { Square } from '@/chess';
 import { cx } from '@/lib/cx';
@@ -34,6 +35,15 @@ export function pieceImage(piece: PieceCode, set: Exclude<PieceSet, 'classic'>):
   return withBase(`pieces/${set}/${piece}.svg`);
 }
 
+/**
+ * Loads all the pictures of a set. A screen that will show a board later calls it as soon as
+ * it opens: the connection may be gone by then.
+ */
+export function loadPieces(set: PieceSet): void {
+  if (set === 'classic') return;
+  for (const piece of PIECE_CODES) new Image().src = pieceImage(piece, set);
+}
+
 export interface PieceIconProps {
   piece: PieceCode;
   set: PieceSet;
@@ -50,7 +60,17 @@ export interface PieceIconProps {
  */
 export function PieceIcon({ piece, set, label, className }: PieceIconProps) {
   const hidden = label ? undefined : true;
-  if (set === 'classic') {
+  // A picture that cannot be loaded is drawn by the set that needs none, until the
+  // connection is back.
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!failed) return;
+    const tryAgain = () => setFailed(false);
+    window.addEventListener('online', tryAgain);
+    return () => window.removeEventListener('online', tryAgain);
+  }, [failed]);
+
+  if (set === 'classic' || failed) {
     return (
       <span
         className={cx(styles.piece, className)}
@@ -69,6 +89,7 @@ export function PieceIcon({ piece, set, label, className }: PieceIconProps) {
       alt={label ?? ''}
       aria-hidden={hidden}
       draggable={false}
+      onError={() => setFailed(true)}
     />
   );
 }

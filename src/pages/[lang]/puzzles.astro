@@ -1,4 +1,5 @@
 ---
+import { BoardFallback } from '@/board';
 import { PuzzlesPage } from '@/features/puzzles/PuzzlesPage';
 import { getDict, langStaticPaths } from '@/i18n';
 import type { Lang } from '@/i18n/config';
@@ -11,9 +12,11 @@ interface Props {
 }
 
 const { lang } = Astro.props;
-const t = getDict(lang).puzzles;
+const { puzzles: t, common } = getDict(lang);
 ---
 
-<BaseLayout lang={lang} title={t.metaTitle} description={t.description} path="puzzles">
-  <PuzzlesPage lang={lang} client:only="react" />
+<BaseLayout lang={lang} title={t.metaTitle} description={t.description} path="puzzles" needsScripts>
+  <PuzzlesPage lang={lang} client:only="react">
+    <BoardFallback slot="fallback" title={t.title} text={common.loading} narrow="above" />
+  </PuzzlesPage>
 </BaseLayout>

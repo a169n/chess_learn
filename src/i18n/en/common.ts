@@ -22,6 +22,8 @@ export const common = {
     solution: 'Solution',
     continue: 'Continue',
   },
+  /** Above a page that does nothing in a browser without scripts. */
+  needsScripts: 'This page needs JavaScript. Switch it on in your browser and load the page again.',
   loading: 'Loading…',
   error: 'Something went wrong',
   header: {

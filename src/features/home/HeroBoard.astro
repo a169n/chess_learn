@@ -2,8 +2,16 @@
 // The position beside the headline: a picture of a board made of HTML, there at once and
 // without a script. "Show the answer" plays the three moves of the answer on it; that too is
 // CSS alone (`:has`, in every browser since the end of 2023). A browser without it shows the
-// answer in words.
-import { BOARD_THEMES, pieceImage, squareTexture } from '@/board';
+// answer in words. Before it is painted a small script gives it the colours, the pieces and
+// the coordinates the learner has chosen in the settings.
+import {
+  BOARD_THEMES,
+  PIECE_CODES,
+  PieceIcon,
+  pieceImage,
+  squareTexture,
+  themeColors,
+} from '@/board';
 import type { Square } from '@/chess';
 import { getDict } from '@/i18n';
 import type { Lang } from '@/i18n/config';
@@ -19,7 +27,13 @@ const t = getDict(lang);
 const words = t.home.hero;
 // The board a visitor finds in every section.
 const theme = BOARD_THEMES[DEFAULT_SETTINGS.boardTheme];
-const { light, dark } = theme;
+
+/** The themes of plain colours: the board is drawn as the wooden one. */
+const COLORS = Object.fromEntries(
+  Object.entries(BOARD_THEMES)
+    .filter(([, { texture }]) => !texture)
+    .map(([name, plain]) => [name, themeColors(plain)]),
+);
 
 const pieces = piecesOf(HERO_FEN);
 const FILES = [...'abcdefgh'];
@@ -58,7 +72,7 @@ const label = [
 ---
 
 <figure class="hero-board">
-  <div class="board" role="img" aria-label={label} style={`--light: ${light}; --dark: ${dark}`}>
+  <div class="board" role="img" aria-label={label} style={themeColors(theme)} data-hero>
     {RANKS.flatMap((rank) =>
       FILES.map((file) => {
         const square = `${file}${rank}`;
@@ -94,6 +108,7 @@ const label = [
           class:list={['piece', part?.role]}
           style={`${styleOf(square)}${part ? `; ${part.travel}` : ''}`}
           src={pieceImage(piece, 'standard')}
+          data-piece={piece}
           alt=""
           width="60"
           height="60"
@@ -102,6 +117,39 @@ const label = [
       );
     })}
   </div>
+  <template id="hero-classic">
+    {PIECE_CODES.filter((code) => pieces.some(({ piece }) => piece === code)).map((code) => (
+      <span data-piece={code}>
+        <PieceIcon piece={code} set="classic" />
+      </span>
+    ))}
+  </template>
+  <script is:inline define:vars={{ COLORS, KANEO: pieceImage('wK', 'kaneo') }}>
+    try {
+      const saved = JSON.parse(localStorage.getItem('cl.settings.v1') || '{}');
+      const board = document.querySelector('[data-hero]');
+      const colors = Object.hasOwn(COLORS, saved.boardTheme) && COLORS[saved.boardTheme];
+      if (colors) {
+        for (const name in colors) board.style.setProperty(name, colors[name]);
+        for (const square of board.querySelectorAll('.wood')) square.remove();
+      }
+      if (saved.showCoordinates === false) {
+        for (const letter of board.querySelectorAll('.rank, .file')) letter.remove();
+      }
+      for (const piece of board.querySelectorAll('.piece')) {
+        const code = piece.dataset.piece;
+        if (saved.pieceSet === 'kaneo') piece.src = KANEO.replace('wK', code);
+        if (saved.pieceSet !== 'classic') continue;
+        const drawing = document
+          .getElementById('hero-classic')
+          .content.querySelector(`[data-piece="${code}"] svg`);
+        const picture = new XMLSerializer().serializeToString(drawing);
+        piece.src = `data:image/svg+xml,${encodeURIComponent(picture)}`;
+      }
+    } catch {
+      // Storage is blocked or damaged: the board as it is.
+    }
+  </script>
   <figcaption>
     <p>
       <strong>{words.task}</strong> <span class="source">{words.source}</span>
@@ -123,7 +171,8 @@ const label = [
     aspect-ratio: 1;
     overflow: hidden;
     border-radius: var(--radius-sm);
-    background: repeating-conic-gradient(var(--dark) 0 25%, var(--light) 0 50%) 0 0 / 25% 25%;
+    background: repeating-conic-gradient(var(--board-dark) 0 25%, var(--board-light) 0 50%) 0 0 /
+      25% 25%;
     box-shadow: var(--shadow);
     container-type: inline-size;
     -webkit-user-select: none;
@@ -181,11 +230,11 @@ const label = [
   }
 
   .on-light {
-    color: var(--dark);
+    color: var(--coord-on-light);
   }
 
   .on-dark {
-    color: var(--light);
+    color: var(--coord-on-dark);
   }
 
   /* ---------- The answer, move by move ---------- */

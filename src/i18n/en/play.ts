@@ -8,8 +8,9 @@ export const play = {
   setup: {
     level: 'Level',
     newcomer: 'New to chess? Start with level 1.',
-    /** The rating of a level: 'approx. 400'. */
-    rating: (rating: string) => `approx. ${rating}`,
+    /** The rating of a level, 'rating ~400', and under the levels what a rating is. */
+    rating: (rating: string) => `rating ~${rating}`,
+    ratingNote: 'The higher the rating, the stronger the computer plays.',
     color: 'Your colour',
     white: 'White',
     black: 'Black',

@@ -1,4 +1,5 @@
 ---
+import { BoardFallback } from '@/board';
 import { AnalysisPage } from '@/features/analysis/AnalysisPage';
 import { getDict, langStaticPaths } from '@/i18n';
 import type { Lang } from '@/i18n/config';
@@ -11,9 +12,11 @@ interface Props {
 }
 
 const { lang } = Astro.props;
-const t = getDict(lang).analysis;
+const { analysis: t, common } = getDict(lang);
 ---
 
-<BaseLayout lang={lang} title={t.title} description={t.description} path="analysis">
-  <AnalysisPage lang={lang} client:only="react" />
+<BaseLayout lang={lang} title={t.title} description={t.description} path="analysis" needsScripts>
+  <AnalysisPage lang={lang} client:only="react">
+    <BoardFallback slot="fallback" title={t.heading} text={common.loading} narrow="under" bars />
+  </AnalysisPage>
 </BaseLayout>
