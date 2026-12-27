@@ -100,17 +100,24 @@ export function tellGame(
     }
     const { shown, hidden } = joined(said, lang);
     let teaser: string | null = null;
-    // «d4» is a square as well: only a move that was to be written counts. And where the answer
-    // has the name of the move itself nobody can tell.
+    // «d4» is a square as well: only a move that was to be written counts. Where the answer has
+    // the name of the move itself, an error names it as the answer.
+    const isSame = asked !== null && plainSan(asked) === plainSan(move.san);
     const isTold =
       asked !== null &&
       mentioned.has(plainSan(asked)) &&
-      plainSan(asked) !== plainSan(move.san) &&
+      (!isSame || isError(move)) &&
       names(shown, formatSan(asked, notation));
     if (isTold) {
       teasing.begin(['all']);
+      const about = { isError: isError(move) };
+      const speaker = speakerOf(move, notation, learner);
+      // The move cannot be named where it is called like the answer.
+      const frames = t.teaser.filter(
+        (frame) => !isSame || !names(frame(speaker, about) ?? '', speaker.san),
+      );
       const sentence = teasing.say([
-        option('teaser', t.teaser, speakerOf(move, notation, learner), { isError: isError(move) }),
+        option(`teaser${isSame ? '.same' : ''}`, frames, speaker, about),
       ]);
       teaser = sentence && typeset(sentence.shown, lang);
     }

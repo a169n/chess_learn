@@ -93,8 +93,9 @@ describe.each(everyGame)('the game %s in %s', (name, lang) => {
       if (teaser) teasers += 1;
       if (!next || !isError(next) || !next.best) return expect(teaser).toBeNull();
       const { san } = next.best;
-      // «d4» is a square, too, and a move may have the name of the one before it.
-      const isPlain = san.length > 2 && san.replace(/[+#]/g, '') !== move.san.replace(/[+#]/g, '');
+      // «d4» is a square, too, and a good move may have the name of the one behind it.
+      const isSame = san.replace(/[+#]/g, '') === move.san.replace(/[+#]/g, '');
+      const isPlain = san.length > 2 && (!isSame || isError(move));
       if (isPlain && names(text, san)) expect(teaser, text).not.toBeNull();
       if (teaser) expect(names(teaser, san), teaser).toBe(false);
     });

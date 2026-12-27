@@ -128,7 +128,11 @@ function captured(move: MoveResult, line: MoveResult[], previous?: MoveResult): 
     return [{ kind: 'trades', own: move.piece, piece: move.captured }];
   }
   const deed = { kind: 'takes', piece: move.captured, square: move.to } as const;
-  const isWon = PIECE_VALUE[move.captured] >= 3 && givenUp(untilQuiet(line, 2), move.color) <= -WON;
+  // What it was given for counts, too: a rook that has just taken a knight is not free.
+  const isAnswer = previous?.isCapture === true && previous.to === move.to;
+  const isWon =
+    (isAnswer ? lead : PIECE_VALUE[move.captured]) >= 3 &&
+    givenUp(untilQuiet(line, 2), move.color) <= -WON;
   return [isWon ? { ...deed, isWon } : deed];
 }
 

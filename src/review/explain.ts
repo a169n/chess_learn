@@ -485,6 +485,7 @@ export function sentencesFor(
         say(
           option('lostAndAllowsMate', t.lostAndAllowsMate, s, about, { clause }),
           option('allowsMate', t.allowsMate, s, about, { cost: 6 }),
+          ...doing(15, false),
         );
         if (best && !isSecret(best.san)) {
           add(naming('savesFromMate', t.savesFromMate, best.san, {}), ROOM - taken());
@@ -497,13 +498,15 @@ export function sentencesFor(
         say(
           naming('wonButMissedMate', t.wonButMissedMate, fact.san, about, 0, clause),
           naming('missedMate', t.missedMate, fact.san, about, 6),
+          ...doing(15, false),
         );
         return;
       }
     }
     const passing = move.mateIn === null ? facts.map(inPassing) : [];
     const [first] = passing.filter((options) => options.length > 0);
-    if (first) return say(...first);
+    // In a game where this happens again and again it is enough at some time.
+    if (first) return say(...first, ...doing(15, false));
     // What the move gives away has cost next to nothing: only what was missed is named, and
     // then it is not said that nothing has changed.
     const missed = facts.find(({ kind }) => kind === 'missed-capture' || kind === 'missed-win');

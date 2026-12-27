@@ -224,6 +224,23 @@ describe('what a learner takes away', () => {
   });
 });
 
+test('the opponent’s mistake does not give away the answer to the next question', async () => {
+  open();
+  await paste('1. e4 e5 2. Nf3 Qg5 3. Nc3 *');
+  await screen.findByTestId('coach');
+  await press('White');
+  for (let step = 0; step < 4; step++) await press('Next move');
+  expect(screen.getByTestId('coach-label')).toHaveTextContent('Blunder');
+  expect(said()).not.toContain('Nxg5');
+  // The learner missed it, sees the answer, and goes back.
+  await press('Next move');
+  await press('Show answer');
+  await press('Back to the game');
+  expect(said()).toContain('Nxg5');
+  await press('Previous move');
+  expect(said()).toContain('Nxg5');
+});
+
 describe('a brilliant move', () => {
   const FEN = '3rkb1r/p2nqppp/5n2/1B2p1B1/4P3/1Q6/PPP2PPP/2KR3R w k - 3 13';
   const sacrifice = `[White "Paul"]\n[Black "Karl"]\n[SetUp "1"]\n[FEN "${FEN}"]\n\n13. Rxd7 Rxd7 *`;

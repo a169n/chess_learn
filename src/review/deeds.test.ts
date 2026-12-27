@@ -218,6 +218,14 @@ describe('what comes first', () => {
     });
   });
 
+  test('a rook that was given for a knight is taken, but not won for nothing', () => {
+    const opera = '3rkb1r/p2nqppp/5n2/1B2p1B1/4P3/1Q6/PPP2PPP/2KR3R w k - 3 13';
+    const given = playLine(opera, ['Rxd7'], 1)[0];
+    const line = playLine(given.fen, ['Rxd7', 'Rd1', 'Qe6', 'Bxd7+'], 12);
+    const taken = { kind: 'takes', piece: 'r', square: 'd7' };
+    expect(playedDeeds(given.fen, line, given)).toContainEqual(taken);
+  });
+
   test('a queen that was put where a rook stood is won, and not only taken back', () => {
     const before = playLine('4k3/8/8/6q1/8/4R3/8/2Q1K3 b - - 0 1', ['Qxe3+'], 1)[0];
     const [first] = playedDeeds(before.fen, playLine(before.fen, ['Qxe3+', 'Kf7'], 12), before);

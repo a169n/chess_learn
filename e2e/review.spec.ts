@@ -72,7 +72,7 @@ test('a pasted game is analysed, and its errors are explained', async ({ page, b
   await expect(page.getByTestId('coach-text')).toContainText(/checkmate in 1 move/);
   await expect(page.getByTestId('coach-text')).not.toContainText('%');
   // A rule to take away, and the lesson that goes with it.
-  await expect(page.getByTestId('coach-tip')).toContainText('look at the checks');
+  await expect(page.getByTestId('coach-tip')).toContainText(/check/i);
   await expect(page.getByTestId('coach-tip').getByRole('link')).toHaveAttribute(
     'href',
     '/chess_learn/en/learn/mating-patterns/',
