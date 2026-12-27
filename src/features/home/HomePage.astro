@@ -1,0 +1,442 @@
+---
+// The home page: what the site is and a real position in the first screen, then what a
+// learner can go on with, the four sections and the promise. All of it is plain HTML but
+// for "Pick up where you left off", which reads what is saved in the browser.
+import { Check, ChevronRight } from 'lucide-react';
+import { BOARD_THEMES, pieceImage, squareTexture, type PieceCode } from '@/board';
+import type { Section } from '@/components/nav';
+import { getDict } from '@/i18n';
+import type { Lang } from '@/i18n/config';
+import { localePath } from '@/lib/paths';
+import { LinkButton } from '@/ui/Button';
+import { HOME_KEY, NEXT_LINK_ID, type HomeLesson } from './continue';
+import HeroBoard from './HeroBoard.astro';
+import { HomeContinue } from './HomeContinue';
+
+interface Props {
+  lang: Lang;
+  /** Every lesson of the site, in teaching order. */
+  lessons: HomeLesson[];
+}
+
+const { lang, lessons } = Astro.props;
+const { common, home: t } = getDict(lang);
+
+const [firstLesson] = lessons;
+const start = localePath(lang, firstLesson ? `learn/${firstLesson.id}` : 'learn');
+/** The address of a lesson, with a place for its id. */
+const LESSON_URL = localePath(lang, 'learn/LESSON');
+
+const CARDS: { section: Exclude<Section, 'analysis'>; piece: PieceCode }[] = [
+  { section: 'learn', piece: 'wP' },
+  { section: 'puzzles', piece: 'wN' },
+  { section: 'play', piece: 'bK' },
+  { section: 'review', piece: 'bQ' },
+];
+const promises = [t.free.pay, t.free.ads, t.free.account];
+---
+
+<div class="container home">
+  <div class="hero">
+    <div class="intro">
+      <h1>{t.title}</h1>
+      <p class="lead">{t.lead}</p>
+      <div class="buttons">
+        <!-- One of the three is shown: by how far the visitor is in the course. -->
+        <div class="main-action">
+          <LinkButton href={start} variant="primary" size="lg" data-stage="new">
+            {t.start}
+          </LinkButton>
+          <LinkButton
+            href={localePath(lang, 'learn')}
+            variant="primary"
+            size="lg"
+            data-stage="begun"
+            id={NEXT_LINK_ID}
+          >
+            {t.goOn}
+          </LinkButton>
+          <LinkButton
+            href={localePath(lang, 'puzzles')}
+            variant="primary"
+            size="lg"
+            data-stage="done"
+          >
+            {t.solve}
+          </LinkButton>
+        </div>
+        <LinkButton href={localePath(lang, 'learn')} size="lg">
+          {t.allLessons}
+        </LinkButton>
+      </div>
+      <!-- What the page showed last time (see continue.ts), before anything is painted: the
+           right button, and a place kept free for what the visitor can go on with. -->
+      <script is:inline define:vars={{ HOME_KEY, NEXT_LINK_ID, LESSON_URL }}>
+        try {
+          const { count, stage, lesson } = JSON.parse(localStorage.getItem(HOME_KEY) || '{}');
+          const page = document.documentElement.dataset;
+          if (count === 1 || count === 2 || count === 3) page.continue = count;
+          if (stage === 'done') page.course = stage;
+          if (stage === 'begun' && /^[a-z0-9-]+$/.test(lesson)) {
+            page.course = stage;
+            document.getElementById(NEXT_LINK_ID).href = LESSON_URL.replace('LESSON', lesson);
+          }
+        } catch {
+          // Storage is blocked, and nothing is saved either; or the note is damaged.
+        }
+      </script>
+      <ul class="promise" role="list">
+        {Object.values(t.promise).map((line) => (
+          <li>
+            <Check size={18} aria-hidden="true" />
+            {line}
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <div class="continue">
+      <HomeContinue lang={lang} lessons={lessons} client:only="react" />
+    </div>
+
+    <div class="board">
+      <HeroBoard lang={lang} />
+    </div>
+  </div>
+
+  <section>
+    <h2>{t.cards.title}</h2>
+    <ul class="cards" role="list">
+      {CARDS.map(({ section, piece }, index) => (
+        <li>
+          <a class="card" href={localePath(lang, section)}>
+            <span class="square" style={squareTexture(BOARD_THEMES.wood, index % 2 ? 'a1' : 'c2')}>
+              <img src={pieceImage(piece, 'standard')} alt="" width="52" height="52" />
+            </span>
+            <span class="card-text">
+              <h3>{common.nav[section]}</h3>
+              <p>{t.cards[section]}</p>
+            </span>
+          </a>
+        </li>
+      ))}
+    </ul>
+    <p class="analysis">
+      {t.analysis.text}{' '}
+      <a href={localePath(lang, 'analysis')}>
+        {t.analysis.link}
+        <ChevronRight size={16} aria-hidden="true" />
+      </a>
+    </p>
+  </section>
+
+  <section class="free">
+    <h2>{t.free.title}</h2>
+    <ul class="promises" role="list">
+      {promises.map(({ title, text }) => (
+        <li>
+          <h3>{title}</h3>
+          <p>{text}</p>
+        </li>
+      ))}
+    </ul>
+    <p class="about">
+      <a href={localePath(lang, 'about')}>
+        {t.free.about}
+        <ChevronRight size={16} aria-hidden="true" />
+      </a>
+    </p>
+  </section>
+</div>
+
+<style>
+  .home {
+    display: grid;
+    gap: clamp(40px, 6vw, 64px);
+    padding-bottom: clamp(40px, 6vw, 64px);
+  }
+
+  .home > * {
+    min-width: 0;
+  }
+
+  /* ---------- The first screen ---------- */
+
+  .hero {
+    display: grid;
+    grid-template-areas: 'intro' 'continue' 'board';
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .intro {
+    grid-area: intro;
+  }
+
+  .board {
+    grid-area: board;
+    width: 100%;
+    /* All of it fits the window, also on a small phone held sideways. */
+    max-width: clamp(260px, 100vh - 80px, 520px);
+    margin: var(--space-6) auto 0;
+  }
+
+  h1 {
+    font-size: clamp(2.125rem, 1.3rem + 3.6vw, 3.5rem);
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+  }
+
+  .lead {
+    max-width: 34em;
+    margin-top: var(--space-4);
+    color: var(--text-dim);
+    font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);
+  }
+
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-3);
+    margin-top: var(--space-5);
+  }
+
+  /* The three buttons lie in one place, as wide as the widest: nothing moves when another
+     one is shown. */
+  .main-action {
+    display: grid;
+  }
+
+  .main-action > :global(a) {
+    grid-area: 1 / 1;
+    visibility: hidden;
+  }
+
+  :global(html:not([data-course])) .main-action > :global([data-stage='new']),
+  :global(html[data-course='begun']) .main-action > :global([data-stage='begun']),
+  :global(html[data-course='done']) .main-action > :global([data-stage='done']) {
+    visibility: visible;
+  }
+
+  .promise {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    margin-top: var(--space-5);
+    padding: 0;
+    list-style: none;
+    font-size: 0.9375rem;
+    font-weight: 550;
+  }
+
+  .promise li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .promise :global(svg) {
+    flex: none;
+    color: var(--accent);
+  }
+
+  @media (min-width: 900px) {
+    .hero {
+      grid-template-areas: 'intro board' 'continue continue';
+      grid-template-columns: minmax(0, 1fr) var(--board);
+      column-gap: clamp(32px, 6vw, 80px);
+      /* What the first screen holds besides the board: the header, the words under it. */
+      --below-board: 230px;
+      /* In a low window the board stops getting smaller, and its words are scrolled to. */
+      --board: clamp(260px, 100vh - var(--below-board), min(500px, 44vw));
+      align-items: start;
+    }
+
+    /* In the middle of the board's height, not of the row's: the row grows when the answer
+       below the board is opened, and the headline has to stay where it is. */
+    .intro {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      align-content: center;
+      min-height: var(--board);
+    }
+
+    .board {
+      max-width: none;
+      margin-top: 0;
+    }
+
+    /* And, for a learner who comes back, the row with what to go on with. */
+    :global(html[data-continue]) .hero {
+      --below-board: 340px;
+    }
+  }
+
+  /* A window as low as a phone held sideways: the headline leaves room for the buttons. */
+  @media (min-width: 900px) and (max-height: 560px) {
+    h1 {
+      font-size: 2.25rem;
+    }
+
+    .lead {
+      margin-top: var(--space-3);
+      font-size: 1.0625rem;
+    }
+
+    .buttons,
+    .promise {
+      margin-top: var(--space-4);
+    }
+  }
+
+  /* ---------- Where the learner left off ---------- */
+
+  .continue {
+    --continue-top: var(--space-6);
+    --continue-title: 40px;
+    --continue-item: 72px;
+    --continue-gap: 8px;
+    grid-area: continue;
+    min-width: 0;
+  }
+
+  :global(html[data-continue]) .continue {
+    --count: 1;
+    min-height: calc(
+      var(--continue-top) + var(--continue-title) + var(--count) *
+        (var(--continue-item) + var(--continue-gap)) - var(--continue-gap)
+    );
+  }
+
+  @media (max-width: 899px) {
+    :global(html[data-continue='2']) .continue {
+      --count: 2;
+    }
+
+    :global(html[data-continue='3']) .continue {
+      --count: 3;
+    }
+  }
+
+  /* ---------- The four sections ---------- */
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    gap: var(--space-3);
+    margin-top: var(--space-4);
+    padding: 0;
+    list-style: none;
+  }
+
+  .cards > li {
+    display: grid;
+    min-width: 0;
+  }
+
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    text-decoration: none;
+    transition:
+      background-color var(--transition),
+      border-color var(--transition);
+  }
+
+  /* A square of the board, light and dark in turn, with a piece on it. */
+  .square {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    border-radius: var(--radius-sm);
+    background: #caa972;
+  }
+
+  .cards > li:nth-child(even) .square {
+    background: #82573a;
+  }
+
+  .square img {
+    transition: transform var(--transition);
+  }
+
+  .card-text {
+    display: block;
+    min-width: 0;
+  }
+
+  .card p {
+    margin-top: var(--space-1);
+    color: var(--text-dim);
+    font-size: 0.9375rem;
+  }
+
+  @media (hover: hover) {
+    .card:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    .card:hover img {
+      transform: translateY(-3px);
+    }
+  }
+
+  @media (max-width: 599px) {
+    .card {
+      flex-direction: row;
+    }
+  }
+
+  .analysis,
+  .about {
+    margin-top: var(--space-3);
+    color: var(--text-dim);
+  }
+
+  .analysis a,
+  .about a {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    min-height: var(--control-md);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  @media (hover: hover) {
+    .analysis a:hover,
+    .about a:hover {
+      text-decoration: underline;
+    }
+  }
+
+  /* ---------- The promise ---------- */
+
+  .free {
+    padding-top: clamp(32px, 5vw, 48px);
+    border-top: 1px solid var(--border);
+  }
+
+  .promises {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    gap: var(--space-5) var(--space-6);
+    margin-top: var(--space-5);
+    padding: 0;
+    list-style: none;
+  }
+
+  .promises p {
+    margin-top: var(--space-1);
+    color: var(--text-dim);
+  }
+</style>

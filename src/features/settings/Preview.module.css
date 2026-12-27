@@ -1,0 +1,55 @@
+/* Smaller in a low window, so that the switches under the board are in view with it. */
+.board {
+  width: 100%;
+  max-width: clamp(180px, 100vh - 230px, 300px);
+  margin-inline: auto;
+}
+
+.hint {
+  margin-top: var(--space-3);
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+  text-align: center;
+}
+
+/* Under the board: the hint, and at the right the button that puts the pieces back. */
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  max-width: 300px;
+  margin: var(--space-2) auto 0;
+}
+
+.foot > .hint {
+  margin-top: 0;
+  text-align: left;
+}
+
+.notation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.label {
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+}
+
+.moves {
+  font-weight: 550;
+  white-space: nowrap;
+}
+
+@media (min-width: 900px) {
+  /* The card stays in view while the page is scrolled, so all of it fits a low window: the
+     200px are what it holds besides the board, and a little room. */
+  .board {
+    max-width: clamp(180px, 100vh - 200px, 100%);
+  }
+}

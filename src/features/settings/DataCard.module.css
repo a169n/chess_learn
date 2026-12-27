@@ -1,0 +1,25 @@
+.text {
+  color: var(--text-dim);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.error {
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--danger) 60%, transparent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 599px) {
+  .buttons {
+    display: grid;
+  }
+}

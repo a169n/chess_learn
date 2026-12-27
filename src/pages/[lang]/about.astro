@@ -1,0 +1,264 @@
+---
+// The about page: plain HTML, no script. The credits repeat THIRD_PARTY_NOTICES.md in the
+// language of the page; public/licenses.txt is written by scripts/build-licenses.mjs.
+import { ExternalLink } from 'lucide-react';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { getDict, langStaticPaths } from '@/i18n';
+import type { Lang } from '@/i18n/config';
+import { localePath, withBase } from '@/lib/paths';
+import { SITE } from '@/site.config';
+import { LinkButton } from '@/ui/Button';
+
+export const getStaticPaths = langStaticPaths;
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = getDict(lang).about;
+const { promise, privacy, credits, source } = t;
+
+interface TextLink {
+  text: string;
+  href: string;
+}
+
+const PRIVACY: { text: string; link?: TextLink }[] = [
+  { text: privacy.points.nobody },
+  { text: privacy.points.browser },
+  { text: privacy.points.engine },
+  {
+    text: privacy.points.lose,
+    link: { text: privacy.settings, href: localePath(lang, 'settings') },
+  },
+  { text: privacy.points.imports },
+  {
+    text: privacy.points.host,
+    link: {
+      text: privacy.github,
+      href: 'https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement',
+    },
+  },
+];
+
+const CC0 = {
+  text: credits.license('CC0 1.0'),
+  href: 'https://creativecommons.org/publicdomain/zero/1.0/',
+};
+const CREDITS: { title: string; text: string; links: TextLink[] }[] = [
+  {
+    ...credits.engine,
+    links: [
+      { text: credits.license('GPL-3.0'), href: withBase('engine/Copying.txt') },
+      {
+        text: credits.exactSource,
+        href: 'https://github.com/nmrugg/stockfish.js/tree/v19.0.2',
+      },
+      { text: 'Stockfish', href: 'https://github.com/official-stockfish/Stockfish' },
+    ],
+  },
+  {
+    ...credits.pieces,
+    links: [
+      {
+        text: credits.license('CC BY 4.0'),
+        href: 'https://creativecommons.org/licenses/by/4.0/',
+      },
+      { text: credits.source, href: 'https://github.com/Kadagaden/chess-pieces' },
+    ],
+  },
+  {
+    ...credits.puzzles,
+    links: [CC0, { text: credits.source, href: 'https://database.lichess.org/#puzzles' }],
+  },
+  {
+    ...credits.openings,
+    links: [CC0, { text: credits.source, href: 'https://github.com/lichess-org/chess-openings' }],
+  },
+  {
+    ...credits.font,
+    links: [
+      { text: credits.license('SIL OFL 1.1'), href: withBase('fonts/inter/LICENSE.txt') },
+      { text: credits.source, href: 'https://rsms.me/inter/' },
+    ],
+  },
+  {
+    title: credits.libraries.title,
+    text: credits.libraries.text,
+    links: [{ text: credits.libraries.link, href: withBase('licenses.txt') }],
+  },
+];
+
+const isElsewhere = (href: string) => href.startsWith('https:');
+---
+
+<BaseLayout lang={lang} title={t.title} description={t.description} path="about">
+  <div class="container about">
+    <header>
+      <h1>{t.title}</h1>
+      <p class="lead">{t.lead}</p>
+    </header>
+
+    <section>
+      <h2>{promise.title}</h2>
+      <p class="large">{promise.text}</p>
+    </section>
+
+    <section>
+      <h2>{privacy.title}</h2>
+      <ul class="points">
+        {PRIVACY.map(({ text, link }) => (
+          <li>
+            {text}
+            {link && (
+              <>
+                {' '}
+                <a href={link.href} rel={isElsewhere(link.href) ? 'noopener' : undefined}>
+                  {link.text}
+                </a>
+              </>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section>
+      <h2>{credits.title}</h2>
+      <div>
+        <p>{credits.intro}</p>
+        <ul class="credits" role="list">
+          {CREDITS.map(({ title, text, links }) => (
+            <li>
+              <h3>{title}</h3>
+              <p>{text}</p>
+              <ul class="links" role="list">
+                {links.map((link) => (
+                  <li>
+                    <a href={link.href} rel={isElsewhere(link.href) ? 'noopener' : undefined}>
+                      {link.text}
+                      {isElsewhere(link.href) && <ExternalLink size={14} aria-hidden="true" />}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+
+    <section>
+      <h2>{source.title}</h2>
+      <div>
+        <p>{source.text}</p>
+        <div class="buttons">
+          <LinkButton href={SITE.repoUrl} rel="noopener">
+            {source.code}
+          </LinkButton>
+          <LinkButton href={`${SITE.repoUrl}/issues`} rel="noopener">
+            {source.report}
+          </LinkButton>
+        </div>
+      </div>
+    </section>
+  </div>
+</BaseLayout>
+
+<style>
+  .about {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+  }
+
+  .lead {
+    max-width: 42em;
+    margin-top: var(--space-3);
+    color: var(--text-dim);
+    font-size: var(--fs-lg);
+  }
+
+  section {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3) var(--space-6);
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--border);
+  }
+
+  section > :not(h2) {
+    max-width: 44em;
+  }
+
+  /* The headings stand at the left, the text beside them. */
+  @media (min-width: 900px) {
+    section {
+      grid-template-columns: 260px minmax(0, 1fr);
+      padding-top: var(--space-6);
+    }
+  }
+
+  .large {
+    font-size: var(--fs-lg);
+  }
+
+  .points li + li {
+    margin-top: var(--space-3);
+  }
+
+  .points li::marker {
+    color: var(--accent);
+  }
+
+  .credits {
+    display: grid;
+    gap: var(--space-5);
+    margin-top: var(--space-5);
+    padding: 0;
+    list-style: none;
+  }
+
+  .credits h3 {
+    font-size: var(--fs-md);
+  }
+
+  .credits p {
+    margin-top: var(--space-1);
+    color: var(--text-dim);
+  }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-5);
+    padding: 0;
+    list-style: none;
+  }
+
+  .links a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: 32px;
+    font-size: 0.9375rem;
+  }
+
+  @media (pointer: coarse), (max-width: 899px) {
+    .links a {
+      min-height: 44px;
+    }
+  }
+
+  .links :global(svg) {
+    flex: none;
+  }
+
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-4);
+  }
+</style>

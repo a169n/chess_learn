@@ -36,7 +36,7 @@ export type { PromotionPickerProps, PromotionPiece } from './PromotionPicker';
 export { playSound, soundFor } from './sounds';
 export type { SoundKind } from './sounds';
 
-export { ARROW_COLORS, BOARD_THEMES, TONE_COLORS } from './themes';
+export { ARROW_COLORS, BOARD_THEMES, TONE_COLORS, squareTexture } from './themes';
 export type { BoardTheme } from './themes';
 
 export { useGameTree } from './useGameTree';

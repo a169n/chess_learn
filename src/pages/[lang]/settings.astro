@@ -1,0 +1,35 @@
+---
+import { SettingsPage } from '@/features/settings/SettingsPage';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { getDict, langStaticPaths } from '@/i18n';
+import type { Lang } from '@/i18n/config';
+
+export const getStaticPaths = langStaticPaths;
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = getDict(lang).settings;
+---
+
+<BaseLayout lang={lang} title={t.title} description={t.description} path="settings">
+  <div class="container">
+    <h1>{t.title}</h1>
+    <p class="lead">{t.lead}</p>
+    <SettingsPage lang={lang} client:only="react" />
+  </div>
+</BaseLayout>
+
+<style>
+  /* As high as a window until the settings are there, so that the footer does not jump. */
+  .container {
+    min-height: 100vh;
+  }
+
+  .lead {
+    margin: var(--space-2) 0 var(--space-5);
+    color: var(--text-dim);
+  }
+</style>

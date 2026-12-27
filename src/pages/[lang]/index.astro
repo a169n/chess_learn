@@ -1,7 +1,9 @@
 ---
-// The home page. For now a placeholder with a heading and one sentence:
-// the site-pages work writes the real page.
-import Logo from '@/components/Logo.astro';
+// The home page. The titles of the lessons are read here, while the site is built: the
+// component that shows the next one gets them as a prop (see src/content/lessons/index.ts).
+import { LESSONS } from '@/content/lessons';
+import { plainText } from '@/content/lessons/text';
+import HomePage from '@/features/home/HomePage.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { getDict, langStaticPaths } from '@/i18n';
 import type { Lang } from '@/i18n/config';
@@ -14,32 +16,9 @@ interface Props {
 
 const { lang } = Astro.props;
 const t = getDict(lang).home;
+const lessons = LESSONS.map(({ id, title }) => ({ id, title: plainText(title[lang], lang) }));
 ---
 
 <BaseLayout lang={lang} title={t.metaTitle} description={t.description} path="">
-  <div class="container narrow hero">
-    <Logo size={72} />
-    <h1>{t.title}</h1>
-    <p class="lead">{t.lead}</p>
-  </div>
+  <HomePage lang={lang} lessons={lessons} />
 </BaseLayout>
-
-<style>
-  .hero {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding-block: clamp(var(--space-6), 12vh, 96px);
-    text-align: center;
-  }
-
-  .hero h1 {
-    margin-top: var(--space-5);
-  }
-
-  .lead {
-    margin-top: var(--space-4);
-    color: var(--text-dim);
-    font-size: var(--fs-lg);
-  }
-</style>
