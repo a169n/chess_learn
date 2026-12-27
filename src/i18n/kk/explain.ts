@@ -1415,7 +1415,7 @@ export const explain: Explain = {
           ? `${cap(theirs(s, got))} үшін ${mine(s, gives, 'accusative')} беру керек пе? Иә, ${s.san} — бриллиант жүріс!`
           : `${s.san} жүрісі ${mine(s, gives, 'accusative')} береді, бұл — бриллиант жүріс!`,
       (s, { gives, got }) =>
-        `${Who(s.me)} ${got ? `${theirs(s, got)} үшін ` : ''}${mine(s, gives, 'accusative')} әдейі ${v(s.me, 'бересіз', 'береді')}. Міне, бриллиант жүріс!`,
+        `${Who(s.me)} ${got ? `${theirs(s, got)} үшін ` : ''}${mine(s, gives, 'accusative')} әдейі ${v(s.me, 'бересіз', 'береді')}. Бриллиант жүріс!`,
     ],
     offers: [
       (s, { gives }) =>
