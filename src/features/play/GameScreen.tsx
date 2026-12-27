@@ -1,0 +1,336 @@
+// The game: the board, the players, and a panel with the state of the game, its moves and
+// what the learner can do. When the game is over a dialog says how it ended; the panel
+// then offers the same as the dialog, for whoever closes it to look at the board.
+import { ChartNoAxesColumn, Flag, Lightbulb, Plus, RotateCcw, Undo2 } from 'lucide-react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import {
+  Board,
+  BoardLayout,
+  EvalBar,
+  GameNav,
+  MoveList,
+  PlayerBar,
+  playSound,
+  soundFor,
+  type BoardArrow,
+} from '@/board';
+import { materialBalance, type GameTree } from '@/chess';
+import { BOT_LEVELS } from '@/engine/bot';
+import { useI18n } from '@/i18n/react';
+import { localePath } from '@/lib/paths';
+import { Button, LinkButton, Modal } from '@/ui';
+import type { Side } from './choices';
+import { clearCurrent } from './current';
+import type { EngineKeeper } from './engineKeeper';
+import { otherSide, playersOf, resultFor, type CurrentGame, type Outcome } from './game';
+import styles from './GameScreen.module.css';
+import { useComputerGame, type GameOrigin } from './useComputerGame';
+
+/** How long the last move is looked at before the dialog with the result covers it. */
+const RESULT_DELAY = 900;
+
+export interface GameScreenProps {
+  /** The game to begin or to go on with. Read once: another game is another component. */
+  initial: CurrentGame;
+  /** Where that game comes from. */
+  origin: GameOrigin;
+  keeper: EngineKeeper;
+  /** Another game at the same level. */
+  onRematch: () => void;
+  /** Back to the choice of level and colour. */
+  onNewGame: () => void;
+  /** Another tab has gone on with the game, or ended it (null). */
+  onChangedElsewhere: (game: CurrentGame | null) => void;
+}
+
+/** Why the game is over, in a sentence. */
+function useReason(outcome: Outcome | null, learner: Side): string {
+  const { t } = useI18n();
+  const { reasons } = t.play.result;
+  if (!outcome) return '';
+  if (outcome.reason !== 'checkmate') return reasons[outcome.reason];
+  return outcome.winner === learner ? reasons.mateWon : reasons.mateLost;
+}
+
+export function GameScreen({
+  initial,
+  origin,
+  keeper,
+  onRematch,
+  onNewGame,
+  onChangedElsewhere,
+}: GameScreenProps) {
+  const { lang, t } = useI18n();
+  const play = useComputerGame(initial, origin, keeper, onChangedElsewhere);
+  const { game, setup, outcome, hint } = play;
+  const { learner } = setup;
+
+  const [orientation, setOrientation] = useState<Side>(learner);
+  const [question, setQuestion] = useState<'resign' | 'new' | null>(null);
+  const [resultOpen, setResultOpen] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  // The button that began the game is gone: the heading takes the focus.
+  useEffect(() => {
+    if (origin === 'begun') heading.current?.focus({ preventScroll: true });
+  }, [origin]);
+
+  // The dialog comes a moment after the last move, so that the mate is seen on the board.
+  // Whoever has just resigned need not wait for the news.
+  const ended = outcome?.reason;
+  useEffect(() => {
+    if (!ended) return;
+    const delay = ended === 'resignation' ? 0 : RESULT_DELAY;
+    const timer = window.setTimeout(() => setResultOpen(true), delay);
+    return () => window.clearTimeout(timer);
+  }, [ended]);
+
+  const reason = useReason(outcome, learner);
+  const result = outcome && t.play.result[resultFor(outcome, learner).result];
+
+  const balance = materialBalance(game.fen);
+  const names = playersOf(setup, {
+    learner: t.play.players.you,
+    computer: t.play.players.computer,
+  });
+  const turn: Side | null = outcome ? null : play.learnersTurn ? learner : otherSide(learner);
+  const playerBar = (side: Side) => (
+    <PlayerBar
+      name={names[side]}
+      color={side}
+      advantage={side === 'white' ? balance : -balance}
+      active={turn === side}
+    />
+  );
+
+  const arrows: BoardArrow[] | undefined = hint
+    ? [{ from: hint.from, to: hint.to, tone: 'hint' }]
+    : undefined;
+
+  let status = play.inCheck ? t.play.status.check : t.play.status.yourMove;
+  if (outcome) status = `${result}. ${reason}`;
+  else if (play.failed) status = t.play.status.failed;
+  else if (!play.atLive) status = t.play.status.earlier;
+  else if (play.computersTurn) status = t.play.status.thinking;
+  else if (hint) status = t.play.status.hint(hint.from, hint.to, hint.piece);
+  else if (play.hintTakesLong) status = t.play.status.lookingForHint;
+
+  function stepForward(): void {
+    const [next] = game.node.children;
+    const move = next === undefined ? null : game.tree.get(next).move;
+    if (move) playSound(soundFor(move));
+    game.next();
+  }
+
+  /** Leaves a game that is not over. (A finished one is let go once it has been saved.) */
+  function leave(): void {
+    clearCurrent();
+    onNewGame();
+  }
+
+  /** A game that is left in the middle is not kept: that is asked about first. */
+  function newGame(): void {
+    if (play.canTakeBack) setQuestion('new');
+    else leave();
+  }
+
+  const reviewUrl = `${localePath(lang, 'review')}?game=${encodeURIComponent(setup.id)}`;
+  /** The review page reads the game from storage: it must be there before the page opens. */
+  function openReview(event: MouseEvent): void {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    void play.whenSaved().finally(() => window.location.assign(reviewUrl));
+  }
+
+  /** The dialog has no icons on them: with icons the three do not fit into one row in Russian. */
+  const afterGame = (icons: boolean) => (
+    <>
+      <Button icon={icons && <Plus />} onClick={onNewGame}>
+        {t.play.actions.newGame}
+      </Button>
+      <Button icon={icons && <RotateCcw />} onClick={onRematch}>
+        {t.play.actions.rematch}
+      </Button>
+      <LinkButton
+        variant="primary"
+        icon={icons && <ChartNoAxesColumn />}
+        href={reviewUrl}
+        onClick={openReview}
+      >
+        {t.play.actions.review}
+      </LinkButton>
+    </>
+  );
+
+  return (
+    <>
+      <BoardLayout
+        above={playerBar(otherSide(orientation))}
+        below={playerBar(orientation)}
+        evalBar={
+          setup.evalBar ? (
+            <EvalBar
+              score={play.score}
+              orientation={orientation}
+              result={outcome && play.atLive ? (outcome.winner ?? 'draw') : undefined}
+            />
+          ) : undefined
+        }
+        board={
+          <Board
+            fen={game.fen}
+            orientation={orientation}
+            movable={outcome || !play.atLive ? 'none' : learner}
+            onMove={play.move}
+            // The hint names a piece: then the learner must be able to choose it.
+            promotion={hint?.piece ? 'ask' : 'setting'}
+            lastMove={game.lastMove}
+            arrows={arrows}
+          />
+        }
+        side={
+          <div className={styles.panel}>
+            <h1 className={styles.title} ref={heading} tabIndex={-1}>
+              {t.play.levelTitle(setup.level, t.play.levels[setup.level - 1])}
+              <span className={styles.rating}>
+                {t.play.setup.rating(
+                  `${BOT_LEVELS[setup.level - 1].approxRating}${setup.level === BOT_LEVELS.length ? '+' : ''}`,
+                )}
+              </span>
+            </h1>
+
+            <div className={styles.status}>
+              <p role="status" data-testid="status">
+                {status}
+              </p>
+              {play.failed && (
+                <Button size="sm" onClick={play.retry}>
+                  {t.common.actions.retry}
+                </Button>
+              )}
+              {!outcome && !play.failed && !play.atLive && (
+                <Button size="sm" onClick={play.backToGame}>
+                  {t.play.status.backToGame}
+                </Button>
+              )}
+            </div>
+
+            <Moves tree={game.tree} currentId={game.currentId} onSelect={game.goTo} />
+
+            <div className={styles.nav}>
+              <GameNav
+                onFirst={game.first}
+                onPrev={game.prev}
+                onNext={stepForward}
+                onLast={game.last}
+                onFlip={() => setOrientation(otherSide(orientation))}
+                canPrev={game.node.parentId !== null}
+                canNext={game.node.children.length > 0}
+                keyboard
+              />
+            </div>
+
+            {outcome ? (
+              <div className={styles.after}>{afterGame(true)}</div>
+            ) : (
+              <div className={styles.buttons}>
+                <Button
+                  icon={<Lightbulb />}
+                  onClick={() => void play.askForHint()}
+                  disabled={!play.learnersTurn}
+                  aria-busy={play.lookingForHint}
+                >
+                  {t.common.actions.hint}
+                </Button>
+                <Button icon={<Undo2 />} onClick={play.takeBack} disabled={!play.canTakeBack}>
+                  {t.play.actions.takeBack}
+                </Button>
+                {/* Before the learner's first move there is no game to give up. */}
+                <Button
+                  icon={<Flag />}
+                  onClick={() => setQuestion('resign')}
+                  disabled={!play.canTakeBack}
+                >
+                  {t.play.actions.resign}
+                </Button>
+                <Button icon={<Plus />} onClick={newGame}>
+                  {t.play.actions.newGame}
+                </Button>
+              </div>
+            )}
+
+            {/* For the end-to-end tests: see e2e/helpers.ts. */}
+            <span className="visually-hidden" data-testid="fen" aria-hidden="true">
+              {game.fen}
+            </span>
+          </div>
+        }
+      />
+
+      {/* The computer may end the game while a question is open: the question goes then. */}
+      <Modal
+        open={question !== null && !outcome}
+        onClose={() => setQuestion(null)}
+        title={question === 'new' ? t.play.confirmNew.title : t.play.confirmResign.title}
+        actions={
+          <>
+            <Button onClick={() => setQuestion(null)}>{t.play.actions.keepPlaying}</Button>
+            {question === 'new' ? (
+              <Button variant="primary" onClick={leave}>
+                {t.play.actions.newGame}
+              </Button>
+            ) : (
+              <Button variant="danger" onClick={play.resign}>
+                {t.play.actions.resign}
+              </Button>
+            )}
+          </>
+        }
+      >
+        <p>{question === 'new' ? t.play.confirmNew.text : t.play.confirmResign.text}</p>
+      </Modal>
+
+      <Modal
+        open={resultOpen && outcome !== null}
+        onClose={() => setResultOpen(false)}
+        title={result}
+        actions={afterGame(false)}
+      >
+        <p>{reason}</p>
+        <p className={styles.facts}>
+          {names[otherSide(learner)]}. {t.play.result.hints(play.hints)}
+        </p>
+      </Modal>
+    </>
+  );
+}
+
+/** The moves of the game in a box that scrolls. */
+function Moves(props: { tree: GameTree; currentId: string; onSelect: (id: string) => void }) {
+  const { t } = useI18n();
+  const box = useRef<HTMLDivElement>(null);
+
+  // `MoveList` brings the current move into view when it changes. A long game that is
+  // opened again is drawn before the board has got its size, and the box shrinks with the
+  // board afterwards: then the last move has to be brought back into view.
+  useEffect(() => {
+    const element = box.current;
+    if (!element || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => {
+      const move = element.querySelector('[aria-current="true"]')?.getBoundingClientRect();
+      if (!move) return;
+      const hidden = move.bottom - element.getBoundingClientRect().bottom;
+      if (hidden > 0) element.scrollTop += hidden + 8;
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  const empty = props.tree.get(props.tree.rootId).children.length === 0;
+  return (
+    <div className={styles.moves} ref={box}>
+      {empty && <p className={styles.noMoves}>{t.play.noMoves}</p>}
+      <MoveList {...props} mode="mainline" />
+    </div>
+  );
+}

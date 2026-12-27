@@ -37,9 +37,9 @@ Levels:
 | 2 | Novice | Новичок | 600 | depth 5, 10 lines | temperature 20, random move 15%, mate blindness 25% |
 | 3 | Beginner | Начинающий | 800 | depth 6, 8 lines | temperature 12, random move 8% |
 | 4 | Casual | Любитель | 1000 | depth 7, 6 lines | temperature 8, random move 4% |
-| 5 | Club player | Клубный игрок | 1300 | depth 8, 5 lines | temperature 5, random move 2% |
-| 6 | Strong | Сильный | 1700 | `UCI_LimitStrength`, `UCI_Elo 1700`, 400 ms | engine's move |
-| 7 | Expert | Эксперт | 2100 | `UCI_Elo 2100`, 600 ms | engine's move |
+| 5 | Club player | Клубный игрок | 1300 | depth 6, 5 lines | temperature 7, random move 3% |
+| 6 | Strong | Сильный | 1700 | `UCI_LimitStrength`, `UCI_Elo 2000`, 400 ms | engine's move |
+| 7 | Expert | Эксперт | 2100 | `UCI_Elo 2400`, 600 ms | engine's move |
 | 8 | Maximum | Максимум | 3000+ | depth 18, capped at 2 s | engine's move |
 
 Choice for levels 1 to 5, in `src/engine/bot.ts`:
