@@ -13,12 +13,18 @@ export type Mood =
   | 'watching'
   /** One brow up, the head to one side: is that so? */
   | 'doubtful'
+  /** The head to the other side, one ear down: how can that be? */
+  | 'puzzled'
   /** Something bad may come of it. */
   | 'worried'
   /** It was so near. */
   | 'wistful'
   /** There is a chance, and Tai has seen it. */
   | 'sly'
+  /** Bright eyes, all for it. */
+  | 'eager'
+  /** Neither glad nor sad. */
+  | 'calm'
   | 'proud'
   | 'amazed';
 
@@ -37,7 +43,7 @@ export interface Pose {
   brows: readonly [near: number, nearY: number, far: number, farY: number];
   near: EyeAt;
   far: EyeAt;
-  /** How far the upper lids are down: 20 is shut. */
+  /** How far the upper lids are down: 25 is shut. */
   lids: number;
   /** The eyes are closed for gladness: two arcs. */
   isGlad?: boolean;
@@ -91,8 +97,17 @@ export const POSES: Record<Mood, Pose> = {
     head: [-7, -0.8, 0],
     ears: [4, 13],
     brows: [-10, -3.4, 9, 0.6],
-    lids: 9,
+    lids: 5,
     mouth: 'M33 54.9c2.6-1.5 5.9-2.1 9.5-1.6',
+  },
+  puzzled: {
+    ...REST,
+    head: [7, 1, 0.2],
+    ears: [24, -8],
+    brows: [-13, -1.6, -2, -4],
+    near: { ...NEAR, size: 5.1 },
+    far: { ...FAR, size: 4.8 },
+    mouth: 'M34.6 54.1c1.9-1.1 4.3-1 6 .5',
   },
   worried: {
     ...REST,
@@ -120,6 +135,23 @@ export const POSES: Record<Mood, Pose> = {
     brows: [16, 0.2, -10, -3],
     lids: 11.5,
     mouth: 'M32.2 53.4c4 3 9.6 1.4 12.2-4.2',
+  },
+  eager: {
+    ...REST,
+    head: [-4, -0.5, -1.4],
+    ears: [-13, -5],
+    brows: [-3, -3, 3, -3],
+    near: { x: 24.4, y: 30.4, size: 5.7 },
+    far: { x: 46, y: 30, size: 5.4 },
+    mouth: 'M31 51.9c3.8 4.4 9.8 4.2 13.2-1.1',
+  },
+  calm: {
+    ...REST,
+    head: [-3, -0.3, 0.4],
+    ears: [13, 9],
+    brows: [2, 0.2, -2, 0.2],
+    lids: 4,
+    mouth: 'M33 53.8c2.7.4 6 .3 8.8-.3',
   },
   proud: {
     ...REST,

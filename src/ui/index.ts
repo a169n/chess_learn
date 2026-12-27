@@ -24,4 +24,4 @@ export type { TaiLife } from './taiLife';
 export { type ToastKind, useToast } from './Toast';
 export { Toggle, type ToggleProps } from './Toggle';
 export { useMoves } from './useMoves';
-export { type Glance, type TaiMoment, useTaiMoment } from './useTaiMoment';
+export { along, type Glance, type TaiMoment, useAttention, useTaiMoment } from './useTaiMoment';

@@ -16,9 +16,11 @@ export type Part =
   | 'near-gem'
   | 'far-gem'
   | 'lids'
+  | 'lash'
   | 'mouth'
   | 'gasp'
-  | 'arm';
+  | 'arm'
+  | 'bent';
 
 export interface Take {
   part: Part;
@@ -43,4 +45,7 @@ export const lids = (y: number) => `translate(0, ${y}px)`;
 /** Turned round the hoof. */
 export const arm = (turn: number, x: number, y: number) =>
   `translate(${x}px, ${y}px) ${round(18, 41, turn)}`;
+/** Turned round the elbow. */
+export const bent = (turn: number, x: number, y: number) =>
+  `translate(${x}px, ${y}px) ${round(4, 52, turn)}`;
 export const body = (sx: number, sy: number) => `scale(${sx}, ${sy})`;

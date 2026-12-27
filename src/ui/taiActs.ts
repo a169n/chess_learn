@@ -36,34 +36,50 @@ export type Act =
   | 'clock';
 
 const LID = lids(0);
-const SHUT = lids(20);
+const DOWN = 25;
+const SHUT = lids(DOWN);
 
-export const ACTS: Record<Act, Take[]> = {
-  blink: [
+/** The lids go down and up again, with the lashes on them; `shut`: from when to when each time. */
+function blink(ms: number, shut: [from: number, to: number][]): Take[] {
+  const way = 0.2;
+  return [
     {
       part: 'lids',
-      ms: 190,
-      easing: 'linear',
-      frames: [at(0, LID), at(0.35, SHUT), at(0.5, SHUT), at(1, LID)],
-    },
-  ],
-  'blink-twice': [
-    {
-      part: 'lids',
-      ms: 430,
+      ms,
       easing: 'linear',
       frames: [
         at(0, LID),
-        at(0.16, SHUT),
-        at(0.24, SHUT),
-        at(0.44, LID),
-        at(0.56, LID),
-        at(0.7, SHUT),
-        at(0.78, SHUT),
+        ...shut.flatMap(([from, to], i) => [
+          ...(i > 0 ? [at(from - way * 0.7, LID)] : []),
+          at(from, SHUT),
+          at(to, SHUT),
+          ...(i < shut.length - 1 ? [at(to + way, LID)] : []),
+        ]),
         at(1, LID),
       ],
     },
-  ],
+    {
+      part: 'lash',
+      ms,
+      easing: 'step-end',
+      frames: [
+        { offset: 0, opacity: 0 },
+        ...shut.flatMap(([from, to]) => [
+          { offset: from - 0.06, opacity: 1 },
+          { offset: to + 0.06, opacity: 0 },
+        ]),
+        { offset: 1, opacity: 0 },
+      ],
+    },
+  ];
+}
+
+export const ACTS: Record<Act, Take[]> = {
+  blink: blink(190, [[0.35, 0.5]]),
+  'blink-twice': blink(430, [
+    [0.16, 0.24],
+    [0.7, 0.78],
+  ]),
   breathe: [
     {
       part: 'body',
@@ -176,7 +192,7 @@ export function actTakes(act: Act, mood: Mood): Take[] {
   return ACTS[act].map((take) => {
     if (take.part !== 'lids') return take;
     const frames = take.frames.map((frame) =>
-      frame.transform === SHUT ? { ...frame, transform: lids(20 - down) } : frame,
+      frame.transform === SHUT ? { ...frame, transform: lids(DOWN - down) } : frame,
     );
     return { ...take, frames };
   });

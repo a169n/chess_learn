@@ -52,11 +52,12 @@ describe('a reaction', () => {
           const { part } = take;
           const end = lastOf(take);
           // The hoof and the open mouth are gone in the end, wherever they are.
-          if (part === 'arm' || part === 'gasp') continue;
+          if (part === 'arm' || part === 'bent' || part === 'gasp') continue;
           if (end.transform !== undefined) {
             expect(isRest(end.transform), `${from} to ${to}, ${part}: ${end.transform}`).toBe(true);
           }
-          const isShown = { open: !POSES[to].isGlad, arcs: !!POSES[to].isGlad, squeeze: false };
+          const { isGlad = false } = POSES[to];
+          const isShown = { open: !isGlad, arcs: isGlad, squeeze: false, lash: false };
           if (part in isShown) {
             expect(end.opacity, `${to}, ${part}`).toBe(isShown[part as 'open'] ? 1 : 0);
           }
@@ -109,6 +110,46 @@ it('there is more than one way to feel anything, and four to be alarmed', () => 
   for (const [feeling, ways] of Object.entries(REACTIONS)) {
     const all = Object.values(ways).map((way) => JSON.stringify(way));
     expect(new Set(all).size, feeling).toBeGreaterThanOrEqual(feeling === 'alarm' ? 3 : 2);
+  }
+});
+
+it('a feeling has more than one look, so that none has to follow one like it', () => {
+  for (const [feeling, ways] of Object.entries(REACTIONS)) {
+    const looks = Object.entries(ways).map(([way, { like = way }]: [string, Reaction]) => like);
+    expect(new Set(looks).size, feeling).toBeGreaterThanOrEqual(2);
+  }
+});
+
+/** What a part is at, frame by frame: the numbers of it. */
+const track = (takes: Take[], part: string, what: 'transform' | 'opacity') => {
+  const take = takes.find((each) => each.part === part);
+  return take?.frames.map((frame) => ({ at: frame.offset! * take.ms, is: String(frame[what]) }));
+};
+
+it('eyes are shut with the lashes on the lids, and only then', () => {
+  let shut = 0;
+  for (const { name, reaction } of ALL) {
+    const takes = reactionTakes(reaction, 'thinking', 'worried');
+    const lash = track(takes, 'lash', 'opacity');
+    const lids = track(takes, 'lids', 'transform')?.filter(({ is }) => is.includes(', 25px')) ?? [];
+    expect(!!lash, name).toBe(lids.length > 0);
+    for (const { at } of lids) {
+      shut += 1;
+      expect(lash!.findLast((each) => each.at <= at)!.is, name).toBe('1');
+    }
+  }
+  expect(shut).toBeGreaterThan(10);
+});
+
+it('no strip of a lid lies over eyes that are arcs', () => {
+  for (const reaction of [REACTIONS.pride.chin, REACTIONS.pride.grow]) {
+    // Drawn 10 down: at -10 they are up.
+    const takes = reactionTakes(reaction as Reaction, 'thinking', 'proud');
+    const [, isArcs, isOpen] = track(takes, 'arcs', 'opacity')!;
+    const lids = track(takes, 'lids', 'transform')!;
+    const during = lids.filter(({ at }) => at >= isArcs.at && at <= isOpen.at);
+    const last = lids.findLast(({ at }) => at <= isArcs.at)!;
+    for (const { is } of [last, ...during]) expect(is).toBe('translate(0, -10px)');
   }
 });
 

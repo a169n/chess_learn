@@ -60,13 +60,13 @@ it('is not surprised by what is there from the start', () => {
 
 it('answers what has brought Tai to the screen', () => {
   render(<Screen moment={{ feeling: 'joy', isStep: false, isNews: true }} />);
-  expect(cues.react).toHaveBeenCalledExactlyOnceWith('joy', { isLate: false });
+  expect(cues.react).toHaveBeenCalledExactlyOnceWith('joy', { isNew: true });
 });
 
 it('answers a step at once, follows it with the eyes and then reads', () => {
   const { show } = stepper();
   show({ key: '1', feeling: 'alarm' });
-  expect(cues.react).toHaveBeenCalledExactlyOnceWith('alarm', { isLate: false });
+  expect(cues.react).toHaveBeenCalledExactlyOnceWith('alarm', {});
   vi.advanceTimersByTime(10);
   expect(cues.look).toHaveBeenLastCalledWith(board.firstElementChild);
   vi.advanceTimersByTime(800);
@@ -105,7 +105,7 @@ it('is alarmed once at an error, also when the learner comes back to it from a t
   // Another arrival is another alarm.
   show({ key: '2', feeling: null });
   show({ key: '1', feeling: 'alarm' });
-  expect(cues.react).toHaveBeenLastCalledWith('alarm', { isLate: false });
+  expect(cues.react).toHaveBeenLastCalledWith('alarm', {});
 });
 
 it('waits for nothing once it is gone', () => {

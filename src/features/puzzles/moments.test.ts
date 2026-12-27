@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { feelingAt, glancesFor, matedBy, momentOf, pieceOf } from './moments';
+import { feelingAt, glancesFor, momentOf } from './moments';
 import type { Puzzle } from './puzzleData';
 import { type SolverEvent, resumePuzzle, solve, startPuzzle } from './solver';
 
@@ -58,15 +58,6 @@ describe('momentOf', () => {
     expect(moment(step, wrong, retry).moment).toBeNull();
     expect(moment(step, first, step, last, retry).moment).toBeNull();
   });
-});
-
-test('the piece on the square of a move, and the king it has mated', () => {
-  const { after } = moment(step, first, step, last);
-  const mate = after.moves.at(-1)!;
-  expect(pieceOf(mate)).toBe('wR');
-  expect(pieceOf({ ...mate, piece: 'p', promotion: 'n' })).toBe('wN');
-  expect(matedBy(mate)).toBe('h8');
-  expect(matedBy(after.moves[1])).toBeNull();
 });
 
 describe('glancesFor', () => {

@@ -353,6 +353,16 @@ export function kingSquare(fen: string, color: Color): Square | null {
   return chess.findPiece({ type: 'k', color })[0] ?? null;
 }
 
+/** The piece that stands on the square of a move, as the board names it: 'wR'. */
+export function pieceOf({ color, piece, promotion }: MoveResult): string {
+  return color + (promotion ?? piece).toUpperCase();
+}
+
+/** The square of the king that a move has mated. */
+export function matedBy({ fen, color, isCheckmate }: MoveResult): Square | null {
+  return isCheckmate ? kingSquare(fen, color === 'w' ? 'b' : 'w') : null;
+}
+
 export interface PositionStatus {
   turn: Color;
   inCheck: boolean;

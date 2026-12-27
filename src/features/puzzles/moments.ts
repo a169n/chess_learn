@@ -1,10 +1,8 @@
 // What has just happened in a puzzle, so that the screen can answer it with a movement, and where
 // Tai looks meanwhile. Two states of the solver in, one word out: nothing here moves anything.
-import { type Color, type MoveResult, type Square, kingSquare } from '@/chess';
-import type { Feeling, Glance } from '@/ui';
+import type { MoveResult, Square } from '@/chess';
+import { along, type Feeling, type Glance } from '@/ui';
 import { type SolverState, movePlayed } from './solver';
-
-export type { Glance } from '@/ui';
 
 export type Moment =
   /** Another puzzle stands on the board, before the opponent's first move. */
@@ -42,17 +40,6 @@ function howOf({ phase, isPractice, result }: SolverState) {
     default:
       return 'page';
   }
-}
-
-/** The piece that stands on the square of a move, as the board names it: 'wR'. */
-export function pieceOf({ color, piece, promotion }: MoveResult): string {
-  return color + (promotion ?? piece).toUpperCase();
-}
-
-/** The square of the king that a move has mated. */
-export function matedBy({ fen, color, isCheckmate }: MoveResult): Square | null {
-  const other: Color = color === 'w' ? 'b' : 'w';
-  return isCheckmate ? kingSquare(fen, other) : null;
 }
 
 /** So many moves of the learner's make a long puzzle. */
@@ -94,15 +81,10 @@ export function glancesFor(moment: Moment | null, solver: SolverState | null): G
   const isAsked = solver?.phase === 'solving' || solver?.phase === 'intro';
   const board = (after: number): Glance[] => (isAsked ? [{ at: 'board', after }] : []);
   if (moment?.kind === 'move') {
-    const { from, to } = moment.move;
-    if (moment.how === 'wrong') return [{ at: { square: to }, after: 0 }, words(420)];
-    if (moment.how !== 'page') return [words(0)];
-    return [
-      { at: { square: from }, after: 0 },
-      { at: { square: to }, after: 130 },
-      words(800),
-      ...board(2000),
-    ];
+    const { move, how } = moment;
+    if (how === 'wrong') return [{ at: { square: move.to }, after: 0 }, words(420)];
+    if (how !== 'page') return [words(0)];
+    return [...along(move, 0), words(800), ...board(2000)];
   }
   if (moment?.kind === 'hint') {
     return [{ at: { square: moment.square }, after: 0 }, words(700), ...board(1800)];

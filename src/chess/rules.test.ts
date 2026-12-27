@@ -6,8 +6,10 @@ import {
   isPromotion,
   kingSquare,
   legalDests,
+  matedBy,
   normalizeFen,
   pieceAt,
+  pieceOf,
   positionStatus,
   turnOf,
   validateFen,
@@ -400,6 +402,15 @@ describe('through whole games', () => {
       }
     }
   });
+});
+
+test('the piece on the square of a move, and the king it has mated', () => {
+  const mate = applyMove(BEFORE_FOOLS_MATE, 'Qh4')!;
+  expect(pieceOf(mate)).toBe('bQ');
+  expect(matedBy(mate)).toBe('e1');
+  const promoted = applyMove(PROMOTION, 'a7a8n')!;
+  expect(pieceOf(promoted)).toBe('wN');
+  expect(matedBy(promoted)).toBeNull();
 });
 
 describe('applyMove', () => {

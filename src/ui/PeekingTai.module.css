@@ -10,11 +10,24 @@
   bottom: 0;
   width: calc(var(--tall) * 0.9);
   height: var(--seen);
-  clip-path: inset(-12px -12px 0);
   pointer-events: none;
 }
 
-.peeking > svg {
+/*
+ * What is below the edge is cut off by a box and not by a clip-path: it would still count as
+ * something to scroll to in a card or a dialog that scrolls.
+ */
+.window {
+  --over: 12px;
+
+  position: absolute;
+  inset: calc(-1 * var(--over)) calc(-1 * var(--over)) 0;
+  padding: var(--over) var(--over) 0;
+  overflow: hidden;
+  overflow: clip;
+}
+
+.window > svg {
   height: var(--tall);
   max-width: none;
 }

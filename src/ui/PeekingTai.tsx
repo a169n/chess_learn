@@ -25,7 +25,9 @@ export function PeekingTai({ className, ref, 'data-testid': testId, ...tai }: Pe
       data-testid={testId}
       aria-hidden="true"
     >
-      <Tai {...tai} />
+      <div className={styles.window}>
+        <Tai {...tai} />
+      </div>
     </div>
   );
 }

@@ -7,6 +7,9 @@
 //     return <Tai mood="worried" life={tai} />;
 //
 // The mood is drawn at once, whatever moves. Any press ends what is going on within 0.15 s.
+//
+// `useAttention` is the lower half of it, for a screen that finds out only afterwards what has
+// happened (the puzzles).
 import { type RefObject, useEffect, useLayoutEffect, useRef } from 'react';
 import { untilOvertaken } from './overtake';
 import type { TaiCues } from './Tai';
@@ -17,6 +20,18 @@ export interface Glance {
   at: 'words' | 'board' | { square: string };
   /** After how many ms. */
   after: number;
+}
+
+/** Along a move: from where it began to where it ends. */
+export function along(
+  { from, to }: { from: string; to: string },
+  after: number,
+  ms = 130,
+): Glance[] {
+  return [
+    { at: { square: from }, after },
+    { at: { square: to }, after: after + ms },
+  ];
 }
 
 export interface TaiMoment {
@@ -49,31 +64,35 @@ export const RUN = 220;
 /** How long the learner has to stay after a run, in ms. */
 export const STAY = RUN;
 
-/** Gives a function that makes Tai look at something the learner has just touched. */
-export function useTaiMoment(
-  tai: RefObject<TaiCues | null>,
-  moment: TaiMoment,
-  places: Places,
-): (at: Element | null) => void {
-  const now = useRef({ moment, places });
-  const state = useRef({
-    lastAt: -Infinity,
-    /** The step that was answered last. */
-    answered: null as string | null,
-    timers: [] as number[],
-    forget: null as (() => void) | null,
-  });
+export interface Attention {
+  /** Tai feels something and looks around; both end with the next press. */
+  answer: (
+    feeling: Feeling | null,
+    glances: TaiMoment['glances'],
+    options?: Parameters<TaiCues['react']>[1],
+  ) => void;
+  look: (at: Glance['at']) => void;
+  /** Tai looks at something the learner has just touched. */
+  watch: (at: Element | null) => void;
+  /** No more glances. */
+  stop: () => void;
+}
+
+/** What Tai is at, as long as nothing else happens. `places` is asked when Tai looks there. */
+export function useAttention(tai: RefObject<TaiCues | null>, places: Places): Attention {
+  const now = useRef(places);
+  const timers = useRef<number[]>([]);
+  const forget = useRef<(() => void) | null>(null);
 
   function stop(): void {
-    const { timers, forget } = state.current;
-    for (const timer of timers) window.clearTimeout(timer);
-    state.current.timers = [];
-    forget?.();
-    state.current.forget = null;
+    for (const timer of timers.current) window.clearTimeout(timer);
+    timers.current = [];
+    forget.current?.();
+    forget.current = null;
   }
 
   function look(at: Glance['at']): void {
-    const { words, board } = now.current.places;
+    const { words, board } = now.current;
     const target =
       at === 'words'
         ? words()
@@ -84,49 +103,78 @@ export function useTaiMoment(
   }
 
   useLayoutEffect(() => {
-    now.current = { moment, places };
+    now.current = places;
   });
+  useEffect(() => stop, []);
 
-  useLayoutEffect(() => {
-    const { moment } = now.current;
-    const own = state.current;
-    const isFirst = own.lastAt === -Infinity;
-    stop();
-    const time = performance.now();
-    const isRun = !!moment.isStep && time - own.lastAt < RUN;
-    own.lastAt = time;
-    tai.current?.notice();
-
-    const answer = (isLate: boolean) => {
-      const isNews = !moment.isStep || own.answered !== moment.key;
-      if (moment.isStep) own.answered = moment.key;
-      const feeling = isNews ? moment.feeling : null;
-      const ms = tai.current?.react(feeling, { isLate }) ?? 0;
-      own.timers = moment
-        .glances(ms)
-        .map(({ at, after }) => window.setTimeout(() => look(at), after));
-      own.forget = untilOvertaken(() => {
+  return {
+    answer: (feeling, glances, options = {}) => {
+      stop();
+      const ms = tai.current?.react(feeling, options) ?? 0;
+      timers.current = glances(ms).map(({ at, after }) => window.setTimeout(() => look(at), after));
+      forget.current = untilOvertaken(() => {
         stop();
         tai.current?.rest();
         look('words');
       });
+    },
+    look,
+    watch: (at) => {
+      stop();
+      tai.current?.notice();
+      tai.current?.look(at);
+    },
+    stop,
+  };
+}
+
+/** Gives a function that makes Tai look at something the learner has just touched. */
+export function useTaiMoment(
+  tai: RefObject<TaiCues | null>,
+  moment: TaiMoment,
+  places: Places,
+): (at: Element | null) => void {
+  const { answer, look, watch, stop } = useAttention(tai, places);
+  const now = useRef(moment);
+  const lastAt = useRef(-Infinity);
+  /** The step that was answered last. */
+  const answered = useRef<string | null>(null);
+  const waits = useRef<number>(undefined);
+
+  useLayoutEffect(() => {
+    now.current = moment;
+  });
+
+  useLayoutEffect(() => {
+    const { key, feeling, isStep = false, isNews = false, glances } = now.current;
+    const isFirst = lastAt.current === -Infinity;
+    stop();
+    window.clearTimeout(waits.current);
+    const time = performance.now();
+    const isRun = isStep && time - lastAt.current < RUN;
+    lastAt.current = time;
+    tai.current?.notice();
+
+    const feel = (options: Parameters<TaiCues['react']>[1]) => {
+      const isKnown = isStep && answered.current === key;
+      if (isStep) answered.current = key;
+      answer(isKnown ? null : feeling, glances, options);
     };
-    if (isFirst && !moment.isNews) {
+    if (isFirst && !isNews) {
       // As it was left: nothing has happened yet.
-      if (moment.isStep) own.answered = moment.key;
+      if (isStep) answered.current = key;
       look('words');
     } else if (isRun) {
       tai.current?.rest();
-      own.timers = [window.setTimeout(() => answer(true), STAY)];
-    } else answer(false);
+      waits.current = window.setTimeout(() => feel({ isLate: true }), STAY);
+    } else feel(isFirst ? { isNew: true } : {});
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a moment is what its key says
   }, [moment.key]);
 
-  useEffect(() => stop, []);
+  useEffect(() => () => window.clearTimeout(waits.current), []);
 
   return (at) => {
-    stop();
-    tai.current?.notice();
-    tai.current?.look(at);
+    window.clearTimeout(waits.current);
+    watch(at);
   };
 }

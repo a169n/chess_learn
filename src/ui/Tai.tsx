@@ -13,6 +13,7 @@
 import { type Ref, useId, useImperativeHandle, useLayoutEffect, useRef } from 'react';
 import { cx } from '@/lib/cx';
 import styles from './Tai.module.css';
+import * as feelings from './taiFeelings';
 import { bringToLife, type TaiLife } from './taiLife';
 import { GEMS, type Mood, POSES } from './taiMoods';
 
@@ -31,6 +32,9 @@ const LENS = '#fffaf0';
 
 /** The head is large for the shoulders: Tai is young. */
 const HEAD = 'translate(-3.3 -1.6) scale(1.1)';
+
+/** The sleeve of the arm that is bent. */
+const BENT = 'M14 134C15 104 13 86 9 72C5 60 2 52 6 43C9 36 14 31 20 28';
 
 /** The lenses: the far one is a little narrower. */
 const NEAR = { cx: 22.4, cy: 31, rx: 8.8, ry: 8.8 };
@@ -99,9 +103,30 @@ function Eyes({ mood }: { mood: Mood }) {
           <g data-part="lids" fill={COAT} stroke={LINE} strokeWidth="2">
             <path d="M11 -14H34V13.6q-11.6 5.4-23 0z" />
             <path d="M35 -14H54V13.2q-9.6 5.2-19 0z" />
+            {/* The lashes, which are seen while the eyes are shut. */}
+            <g data-part="lash" opacity="0" fill="none" strokeWidth="2.8" strokeLinecap="round">
+              <path d="M17.7 5.6c1.5 5.2 7.9 5.2 9.4 0" />
+              <path d="M40.5 5.3c1.3 5 6.9 5 8.2 0" />
+            </g>
           </g>
         </g>
       </g>
+    </>
+  );
+}
+
+/** The end of an arm: what looks out of the sleeve. */
+function Hoof() {
+  return (
+    <>
+      <path d="M14.6 48.6L17.4 44.4" stroke={COAT} strokeWidth="7.6" />
+      <path
+        d="M14.8 41.2L22.2 45.4L24.6 38.6Q21.6 35.4 17.6 36.6Z"
+        fill="#3a2720"
+        stroke="#3a2720"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
     </>
   );
 }
@@ -195,11 +220,11 @@ export type TaiCues = Pick<TaiLife, 'look' | 'notice' | 'react' | 'rest'>;
 export function Tai({ mood, className, clock, life, facesLeft = false }: TaiProps) {
   const svg = useRef<SVGSVGElement>(null);
   const alive = useRef<TaiLife>(null);
-  const clockOf = useRef(clock);
+  const first = useRef({ mood, clock });
 
   // The life begins before the first mood is drawn, and outlives every mood.
   useLayoutEffect(() => {
-    const own = bringToLife(svg.current!, { mood: 'thinking', clock: clockOf.current });
+    const own = bringToLife(svg.current!, { ...first.current, feelings });
     alive.current = own;
     return () => own.end();
   }, []);
@@ -351,14 +376,15 @@ export function Tai({ mood, className, clock, life, facesLeft = false }: TaiProp
           <g data-part="arm" opacity="0" strokeLinecap="round" fill="none">
             <path d="M9 132L5 92C2 76 5 62 13.5 50" stroke="#5a8431" strokeWidth="13.5" />
             <path d="M9 132L5 92C2 76 5 62 13.5 50" stroke="#90be58" strokeWidth="11" />
-            <path d="M14.6 48.6L17.4 44.4" stroke={COAT} strokeWidth="7.6" />
-            <path
-              d="M14.8 41.2L22.2 45.4L24.6 38.6Q21.6 35.4 17.6 36.6Z"
-              fill="#3a2720"
-              stroke="#3a2720"
-              strokeWidth="1.6"
-              strokeLinejoin="round"
-            />
+            <Hoof />
+          </g>
+          {/* The same arm bent, with the elbow at the side: the hoof goes to the forehead. */}
+          <g data-part="bent" opacity="0" strokeLinecap="round" strokeLinejoin="round" fill="none">
+            <path d={BENT} stroke="#5a8431" strokeWidth="13.5" />
+            <path d={BENT} stroke="#90be58" strokeWidth="11" />
+            <g transform="translate(11 -19.6) rotate(26 18 41)">
+              <Hoof />
+            </g>
           </g>
         </g>
       </g>
