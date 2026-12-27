@@ -359,7 +359,7 @@ export const explain: Explain = {
     (s, { n }) => `${Name(s.foe)} can now give ${mateIn(n)}.`,
     (s, { n }) => `${s.san} lets ${NAME[s.foe]} give ${mateIn(n)}.`,
     (s, { n }) => `${Own(s.me)} king is in real danger now: it is ${mateIn(n)}.`,
-    (s, { n }) => `What is the threat now? Nothing less than ${mateIn(n)}.`,
+    (_s, { n }) => `What is the threat now? Nothing less than ${mateIn(n)}.`,
     (s, { n }) => `Now there is ${mateIn(n)} on the board, and it is ${OWN[s.foe]} turn.`,
   ],
   missedMate: [
@@ -424,7 +424,7 @@ export const explain: Explain = {
       `Count what is taken after ${reply}: the ${PIECE[piece]} is worth more than what ${does(s.me, 'get')}.`,
     (_s, { piece, reply }) =>
       `Is it a fair trade after ${reply}? No, the ${PIECE[piece]} goes too cheaply.`,
-    (s, { piece, reply }) =>
+    (_s, { piece, reply }) =>
       `Defended is not always safe: ${reply} wins the ${PIECE[piece]} for something cheaper.`,
   ],
   walksInto: [
