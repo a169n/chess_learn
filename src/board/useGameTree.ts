@@ -43,15 +43,28 @@ export interface GameTreeState {
    */
   remove(id?: string): void;
   /**
-   * Shows another game from its beginning. Without one: a new game from the position
-   * this one started from.
+   * Shows another game: from its beginning, or where `at` says (see `useGameTree`).
+   * Without a game: a new one from the position this one started from.
    */
-  reset(tree?: GameTree): void;
+  reset(tree?: GameTree, at?: string): void;
 }
 
-function createGame(initial: GameTree) {
+/**
+ * The id of the move a game is opened at: the last move of its main line for 'end', the
+ * move with that id for an id the game has, and the starting position for anything else.
+ */
+function openingOf(tree: GameTree, at: string | undefined): string {
+  if (at === 'end') return tree.mainline().at(-1)?.id ?? tree.rootId;
+  try {
+    return at === undefined ? tree.rootId : tree.get(at).id;
+  } catch {
+    return tree.rootId;
+  }
+}
+
+function createGame(initial: GameTree, at: string | undefined) {
   let tree = initial;
-  let currentId = tree.rootId;
+  let currentId = openingOf(tree, at);
   let state: GameTreeState;
   const listeners = new Set<() => void>();
 
@@ -121,9 +134,9 @@ function createGame(initial: GameTree) {
       tree.remove(id);
       changed();
     },
-    reset(next) {
+    reset(next, at) {
       tree = next ?? GameTree.fromFen(tree.get(tree.rootId).fen);
-      currentId = tree.rootId;
+      currentId = openingOf(tree, next ? at : undefined);
       changed();
     },
   };
@@ -142,9 +155,12 @@ function createGame(initial: GameTree) {
 }
 
 /**
- * The state of one game for a component. `initial` is the game to start with, at its
- * beginning; without it a new game from the usual starting position. It is read once:
- * to show another game later, call `reset(tree)`.
+ * The state of one game for a component. `initial` is the game to start with; without it
+ * a new game from the usual starting position. `at` is where that game is opened: at its
+ * beginning when nothing is said, at the end of its main line for `'end'` (a game in
+ * progress that is shown again after the page was loaded anew stands where it stood, and
+ * no piece slides there from the starting position), or at the move with the id given.
+ * Both are read once: to show another game later, call `reset(tree, at)`.
  *
  *     const game = useGameTree();
  *     <Board fen={game.fen} lastMove={game.lastMove} movable="both"
@@ -153,7 +169,7 @@ function createGame(initial: GameTree) {
  *     <GameNav onFirst={game.first} onPrev={game.prev} onNext={game.next} onLast={game.last}
  *              canPrev={game.node.parentId !== null} canNext={game.node.children.length > 0} />
  */
-export function useGameTree(initial?: GameTree): GameTreeState {
-  const [game] = useState(() => createGame(initial ?? GameTree.fromFen()));
+export function useGameTree(initial?: GameTree, at?: string): GameTreeState {
+  const [game] = useState(() => createGame(initial ?? GameTree.fromFen(), at));
   return useSyncExternalStore(game.subscribe, game.getState, game.getState);
 }

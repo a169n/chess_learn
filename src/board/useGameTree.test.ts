@@ -11,8 +11,8 @@ const AFTER_E4_C5 = 'rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 
 /** A position of its own to start from: kings and one white pawn, White to move. */
 const PAWN_ENDING = '4k3/8/8/8/8/8/4P3/4K3 w - - 0 1';
 
-function setup(initial?: GameTree) {
-  const { result } = renderHook(() => useGameTree(initial));
+function setup(initial?: GameTree, at?: string) {
+  const { result } = renderHook(() => useGameTree(initial, at));
   const game = (): GameTreeState => result.current;
   /** Plays the moves one after the other and returns the ids of the nodes they lead to. */
   const play = (...moves: string[]): string[] => {
@@ -275,6 +275,55 @@ describe('useGameTree', () => {
     expect(game().fen).toBe(AFTER_E4_E5_NF3);
   });
 
+  test('opens a game at the end of its main line when asked to', () => {
+    // A game in progress that is shown again after the page was loaded anew.
+    const tree = GameTree.fromPgn('1. e4 e5 2. Nf3 *');
+    const shown: string[] = [];
+
+    const { result } = renderHook(() => {
+      const game = useGameTree(tree, 'end');
+      shown.push(game.fen);
+      return game;
+    });
+
+    expect(result.current.fen).toBe(AFTER_E4_E5_NF3);
+    expect(result.current.node.move?.san).toBe('Nf3');
+    expect(result.current.lastMove).toEqual({ from: 'g1', to: 'f3' });
+    // The board never saw the starting position: nothing slides across it on arrival.
+    expect(new Set(shown)).toEqual(new Set([AFTER_E4_E5_NF3]));
+    // From there the game goes on as ever.
+    act(() => result.current.prev());
+    expect(result.current.fen).toBe(AFTER_E4_E5);
+  });
+
+  test('the end is the end of the main line, whatever variations there are', () => {
+    const tree = GameTree.fromPgn('1. e4 e5 *');
+    tree.addMove(tree.mainline()[0].id, 'c5');
+
+    const { game } = setup(tree, 'end');
+
+    expect(game().fen).toBe(AFTER_E4_E5);
+  });
+
+  test('opens a game at one of its moves, given the id of that move', () => {
+    const tree = GameTree.fromPgn('1. e4 e5 2. Nf3 *');
+    const [, e5] = tree.mainline();
+
+    const { game } = setup(tree, e5.id);
+
+    expect(game().currentId).toBe(e5.id);
+    expect(game().fen).toBe(AFTER_E4_E5);
+  });
+
+  test('opens at the beginning for an id the game does not have, and for a game without moves', () => {
+    const tree = GameTree.fromPgn('1. e4 e5 *');
+
+    expect(setup(tree, 'n99').game().fen).toBe(START);
+    expect(setup(tree, '').game().fen).toBe(START);
+    expect(setup(GameTree.fromFen(PAWN_ENDING), 'end').game().fen).toBe(PAWN_ENDING);
+    expect(setup(undefined, 'end').game().fen).toBe(START);
+  });
+
   test('a game can start from a position of its own', () => {
     const { game, play } = setup(GameTree.fromFen(PAWN_ENDING));
 
@@ -310,6 +359,22 @@ describe('useGameTree', () => {
     expect(mainline(game())).toEqual(['e4', 'c5']);
     act(() => game().next());
     expect(game().fen).toBe(AFTER_E4);
+  });
+
+  test('reset(tree, at) shows another game where it is asked to: at its end, or at a move', () => {
+    const { game, play } = setup();
+    play('d4');
+    const other = GameTree.fromPgn('1. e4 e5 2. Nf3 *');
+
+    act(() => game().reset(other, 'end'));
+    expect(game().tree).toBe(other);
+    expect(game().fen).toBe(AFTER_E4_E5_NF3);
+
+    act(() => game().reset(other, other.mainline()[0].id));
+    expect(game().fen).toBe(AFTER_E4);
+
+    act(() => game().reset(other, 'n99'));
+    expect(game().fen).toBe(START);
   });
 
   test('on a board that is not a legal position nothing can be played', () => {
