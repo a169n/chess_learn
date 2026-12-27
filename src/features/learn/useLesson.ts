@@ -41,7 +41,8 @@ export function useLesson(lesson: Lesson, saved: SavedLesson | undefined): Lesso
     if (
       was.stepIndex !== is.stepIndex ||
       was.mistakes !== is.mistakes ||
-      was.completed !== is.completed
+      was.completed !== is.completed ||
+      was.skippedSteps?.length !== is.skippedSteps?.length
     ) {
       void saveLesson(after.lesson.id, is);
     }

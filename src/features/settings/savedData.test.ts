@@ -31,8 +31,8 @@ beforeEach(clean);
 afterEach(clean);
 
 test('the file is named after the day, by the clock of the learner', () => {
-  expect(backupFileName(new Date(2026, 0, 5, 23, 59))).toBe('chess-learn-2026-01-05.json');
-  expect(backupFileName(new Date(2026, 11, 27))).toBe('chess-learn-2026-12-27.json');
+  expect(backupFileName(new Date(2026, 0, 5, 23, 59))).toBe('tai-chess-2026-01-05.json');
+  expect(backupFileName(new Date(2026, 11, 27))).toBe('tai-chess-2026-12-27.json');
 });
 
 describe('reading a file', () => {

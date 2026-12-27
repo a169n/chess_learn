@@ -18,11 +18,12 @@ import type { ParsedGame } from '@/chess';
 import { EnginePool } from '@/engine';
 import type { Lang } from '@/i18n/config';
 import { useI18n } from '@/i18n/react';
+import { handOver } from '@/lib/handOver';
 import { localePath } from '@/lib/paths';
 import type { GameReview } from '@/review';
-import { REVIEW_DEPTH, db, getSettings } from '@/storage';
+import { REVIEW_DEPTH, db, getSettings, learnerOf, savedAgain } from '@/storage';
 import type { StoredGame } from '@/storage';
-import { AppShell, Spinner } from '@/ui';
+import { AppShell, Spinner, useToast } from '@/ui';
 import { Report } from './Report';
 import { Running } from './Running';
 import { StartTabs } from './StartTabs';
@@ -54,7 +55,8 @@ function reviewOf(stored: StoredGame): State {
 }
 
 function ReviewScreen() {
-  const { lang } = useI18n();
+  const { lang, t } = useI18n();
+  const { show } = useToast();
   const [state, setState] = useState<State>(() => ({ at: gameInAddress() ? 'opening' : 'start' }));
   // The engines are started when a review needs them and stopped when the page is left.
   const [pool] = useState(() => new EnginePool());
@@ -95,8 +97,7 @@ function ReviewScreen() {
   /** Reviews a game from the start tabs and gives it its own address. */
   async function begin(chosen: StoredGame) {
     const mine = ++asked.current;
-    // A game that is saved already keeps what is known about it.
-    const stored = (await db.games.get(chosen.id)) ?? chosen;
+    const stored = savedAgain(await db.games.get(chosen.id), chosen);
     if (asked.current !== mine) return;
     const next = reviewOf(stored);
     if (next.at === 'running') {
@@ -107,6 +108,16 @@ function ReviewScreen() {
       window.history.pushState({ ply: 0 }, '', address);
     }
     setState(next);
+  }
+
+  /** Takes a game from the start tabs to the analysis board, seen from the learner's side. */
+  function toBoard(game: StoredGame) {
+    const orientation = learnerOf(game) === 'b' ? 'black' : 'white';
+    if (handOver({ pgn: game.pgn, at: 0, orientation })) {
+      window.location.assign(localePath(lang, 'analysis'));
+    } else {
+      show(t.games.notOnBoard, 'error');
+    }
   }
 
   /** Back to the start tabs. A review that was cancelled leaves no address behind. */
@@ -138,7 +149,7 @@ function ReviewScreen() {
         <StartTabs
           visible={state.at === 'start'}
           notice={state.at === 'start' ? state.notice : undefined}
-          onChoose={(game) => void begin(game)}
+          choice={{ onReview: (game) => void begin(game), onBoard: toBoard }}
         />
       </div>
       {state.at === 'opening' && (

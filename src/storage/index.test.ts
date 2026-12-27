@@ -25,6 +25,7 @@ test('the module offers what the other parts of the site use', () => {
     'learnerOf',
     'outcomeFor',
     'saveAnalysis',
+    'savedAgain',
     'savedAnalysis',
     'subscribeSettings',
     'updateSettings',
@@ -60,6 +61,7 @@ test('settings work from memory', () => {
     autoQueen: false,
     reviewDepth: 'standard',
     analysisLines: 1,
+    rulesSkipped: false,
   });
   expect(seen).toEqual(['russian']);
 });

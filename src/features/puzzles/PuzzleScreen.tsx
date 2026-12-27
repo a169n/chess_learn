@@ -1,4 +1,4 @@
-// A puzzle, from top to bottom: the level, the heading and the theme; the coach with what he
+// A puzzle, from top to bottom: the level, the heading and the theme; Tai with what Tai
 // says; the board; the learner's results; the buttons. In a wide window the board stands at
 // the left and everything else beside it, in the same order.
 import { ChevronRight } from 'lucide-react';
@@ -14,11 +14,11 @@ import {
 } from '@/board';
 import type { Square } from '@/chess';
 import { useI18n } from '@/i18n/react';
+import { levelOf } from '@/lib/level';
 import { AboutPuzzle } from './AboutPuzzle';
 import { puzzlesUrl } from './address';
 import { Bar } from './Bar';
 import { LevelBadge } from './LevelBadge';
-import { levelOf } from './level';
 import type { PuzzleSource } from './puzzleData';
 import styles from './PuzzleScreen.module.css';
 import { Results } from './Results';
@@ -87,7 +87,7 @@ export function PuzzleScreen({ state, trainer, source, watch }: PuzzleScreenProp
   }, [status, solver, trainer]);
 
   // A button that was pressed may be gone the next moment, and the focus with it. It then
-  // goes to the button that leads on or, where there is none, to what the coach says.
+  // goes to the button that leads on or, where there is none, to what Tai says.
   // Before the learner has done anything the page leaves the focus alone.
   const moveFocus = useMoveFocus();
   const hasActed = useRef(false);
@@ -100,13 +100,13 @@ export function PuzzleScreen({ state, trainer, source, watch }: PuzzleScreenProp
     if (!hasActed.current) return;
     const active = document.activeElement;
     const isLost = !active || active === document.body || active.matches(':disabled');
-    // What the coach says has the focus only because it was given it here.
+    // What Tai says has the focus only because it was given it here.
     if (!isLost && active !== said.current) return;
     moveFocus(leading.current ?? said.current);
   }, [status, phase, puzzle, moveFocus]);
 
   // Another puzzle, or another try, begins with what there is to do. On a low phone the learner
-  // has scrolled down to the buttons under the board: the coach comes back into view.
+  // has scrolled down to the buttons under the board: Tai comes back into view.
   const begins = useRef(false);
   const beganBeside = useRef(false);
   const start = useRef<HTMLDivElement>(null);
@@ -115,7 +115,7 @@ export function PuzzleScreen({ state, trainer, source, watch }: PuzzleScreenProp
     begins.current = false;
     beganBeside.current = isSideBySide();
     const isCalm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    // "nearest" leaves the page alone where he can be seen.
+    // "nearest" leaves the page alone where Tai can be seen.
     start.current?.scrollIntoView({ block: 'nearest', behavior: isCalm ? 'auto' : 'smooth' });
   }, [status, phase, puzzle]);
 
@@ -181,7 +181,7 @@ export function PuzzleScreen({ state, trainer, source, watch }: PuzzleScreenProp
         </a>
       </header>
       <Talk
-        said={statusText(state, words.status, isBack && shown ? shown.fen : null)}
+        said={statusText(state, t, isBack && shown ? shown.fen : null)}
         change={earnedChange(state)}
         headingRef={said}
       />

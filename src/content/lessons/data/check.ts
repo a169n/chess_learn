@@ -62,7 +62,11 @@ Check is not like other attacks: you cannot ignore it. The player whose king is 
     },
     {
       type: 'explain',
-      title: { en: 'Three ways out of check', ru: 'Три способа уйти от шаха', kk: 'Шахтан құтылудың үш жолы' },
+      title: {
+        en: 'Three ways out of check',
+        ru: 'Три способа уйти от шаха',
+        kk: 'Шахтан құтылудың үш жолы',
+      },
       text: {
         en: `A check can be answered in three ways.
 
@@ -199,7 +203,11 @@ While the king is in check, no other move is allowed.`,
     },
     {
       type: 'explain',
-      title: { en: 'Moves that are not allowed', ru: 'Ходы, которые делать нельзя', kk: 'Жасауға болмайтын жүрістер' },
+      title: {
+        en: 'Moves that are not allowed',
+        ru: 'Ходы, которые делать нельзя',
+        kk: 'Жасауға болмайтын жүрістер',
+      },
       text: {
         en: `A move that leaves your own king in check is not allowed. That is why the king may not step onto an attacked square. It is also why a piece that shields the king may not step aside. Here the white knight cannot move at all: without it, the black rook would give check.
 

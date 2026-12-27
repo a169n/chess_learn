@@ -1,12 +1,14 @@
 import { describe, expect, test } from 'vitest';
-import { puzzles as t } from '@/i18n/en/puzzles';
-import { puzzles as kk } from '@/i18n/kk/puzzles';
-import { puzzles as ru } from '@/i18n/ru/puzzles';
+import { getDict } from '@/i18n';
 import { tieShortWords } from '@/lib/typography';
 import type { Puzzle } from './puzzleData';
 import { type SolverEvent, resumePuzzle, solve, startPuzzle } from './solver';
 import { earnedChange, moodOf, statusText } from './statusText';
 import type { TrainerState } from './trainer';
+
+const en = getDict('en');
+const { puzzles: t } = en;
+const { puzzles: ru } = getDict('ru');
 
 // Two moves for White: 1. … Kh8 2. Re8+ Rxe8 3. Rxe8#.
 const PUZZLE: Puzzle = {
@@ -33,7 +35,7 @@ const solution: SolverEvent = { type: 'solution' };
 const after = (...events: SolverEvent[]) =>
   statusText(
     { ...NOTHING, status: 'ready', solver: events.reduce(solve, startPuzzle(PUZZLE)) },
-    t.status,
+    en,
   );
 
 describe('statusText', () => {
@@ -64,7 +66,9 @@ describe('statusText', () => {
       'Сможете поставить мат в 11 ходов?',
       'Сможете поставить мат в 21 ход?',
     ]);
-    expect([1, 2, 12].map((n) => kk.status.goal.mate(n).replaceAll('\u00A0', ' '))).toEqual([
+    expect(
+      [1, 2, 12].map((n) => getDict('kk').puzzles.status.goal.mate(n).replaceAll('\u00A0', ' ')),
+    ).toEqual([
       'Бір жүрісте мат қоя аласыз ба?',
       'Екі жүрісте мат қоя аласыз ба?',
       '12 жүрісте мат қоя аласыз ба?',
@@ -79,18 +83,18 @@ describe('statusText', () => {
       moves: ['a8a7', 'd1d5'],
     };
     const solver = solve(startPuzzle(won), step);
-    const said = (words: typeof t) =>
-      statusText({ ...NOTHING, status: 'ready', solver }, words.status).text;
-    expect(said(t)).toBe('Can you find a way to win a rook?');
-    expect(said(ru)).toBe('Сможете выиграть ладью?');
-    expect(said(kk)).toBe('Қарсыластың турасын ұта аласыз ба?');
+    const said = (dict: typeof en) =>
+      statusText({ ...NOTHING, status: 'ready', solver }, dict).text;
+    expect(said(en)).toBe('Can you find a way to win a rook?');
+    expect(said(getDict('ru'))).toBe('Сможете выиграть ладью?');
+    expect(said(getDict('kk'))).toBe('Қарсыластың турасын ұта аласыз ба?');
   });
 
   test('an earlier position is called one while the learner is to move', () => {
     const at = (...events: SolverEvent[]) =>
       statusText(
         { ...NOTHING, status: 'ready', solver: events.reduce(solve, startPuzzle(PUZZLE)) },
-        t.status,
+        en,
         PUZZLE.fen,
       );
     // It is Black who is to move there: the bubble speaks of the board the learner sees.
@@ -105,10 +109,20 @@ describe('statusText', () => {
 
   test('a new level is told together with the end', () => {
     const solver = [step, first, step, last].reduce(solve, startPuzzle(PUZZLE));
-    const profile = { rating: 816, solved: 5, failed: 0, streak: 1, bestStreak: 1 };
-    expect(
-      statusText({ ...NOTHING, status: 'ready', solver, profile, change: 16 }, t.status),
-    ).toMatchObject({ title: 'Solved!', text: 'You have reached level 2!', tone: 'right' });
+    const after = (solved: number) => {
+      const profile = { rating: 816, solved, failed: 0, streak: 1, bestStreak: 1 };
+      return statusText({ ...NOTHING, status: 'ready', solver, profile, change: 16 }, en);
+    };
+    const end = { title: 'Solved!', sign: 'right', tone: 'right' };
+    expect(after(15)).toEqual({ ...end, text: 'You have reached level 3!' });
+    // Some levels bring a new rank with them.
+    expect(after(5)).toEqual({
+      ...end,
+      text: 'New rank: tai, the second year!',
+      rank: 'tai',
+    });
+    expect(after(50)).toMatchObject({ rank: 'qunan' });
+    expect(after(6)).toEqual({ ...end, text: t.status.solvedText });
   });
 
   test('names the square of a hint', () => {
@@ -160,7 +174,7 @@ describe('statusText', () => {
       isPractice: false,
     });
     const again = [retry, step].reduce(solve, solver);
-    expect(statusText({ ...NOTHING, status: 'ready', solver: again }, t.status).text).toBe(text);
+    expect(statusText({ ...NOTHING, status: 'ready', solver: again }, en).text).toBe(text);
   });
 
   test('a practice try that succeeds is not a solved puzzle once more', () => {
@@ -170,22 +184,22 @@ describe('statusText', () => {
   });
 
   test('what goes before the puzzle: loading, a failure, nothing left', () => {
-    expect(statusText(NOTHING, t.status)).toMatchObject({
+    expect(statusText(NOTHING, en)).toMatchObject({
       sign: 'loading',
       title: 'Choosing a puzzle…',
     });
-    expect(statusText({ ...NOTHING, status: 'failed' }, t.status)).toMatchObject({
+    expect(statusText({ ...NOTHING, status: 'failed' }, en)).toMatchObject({
       tone: 'wrong',
       title: 'The puzzles did not load',
     });
-    expect(statusText({ ...NOTHING, status: 'empty' }, t.status)).toMatchObject({
+    expect(statusText({ ...NOTHING, status: 'empty' }, en)).toMatchObject({
       title: 'No new puzzles here',
     });
   });
 
   test('while the next puzzle loads the panel still speaks of the last one', () => {
     const solver = [step, first, step, last].reduce(solve, startPuzzle(PUZZLE));
-    expect(statusText({ ...NOTHING, solver }, t.status).title).toBe('Solved!');
+    expect(statusText({ ...NOTHING, solver }, en).title).toBe('Solved!');
   });
 });
 
@@ -202,8 +216,8 @@ describe('moodOf', () => {
   });
 
   test('is sorry when the puzzles did not load', () => {
-    expect(moodOf(statusText({ ...NOTHING, status: 'failed' }, t.status))).toBe('sorry');
-    expect(moodOf(statusText(NOTHING, t.status))).toBe('thinking');
+    expect(moodOf(statusText({ ...NOTHING, status: 'failed' }, en))).toBe('sorry');
+    expect(moodOf(statusText(NOTHING, en))).toBe('thinking');
   });
 });
 

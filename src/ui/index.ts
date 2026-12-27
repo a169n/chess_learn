@@ -14,5 +14,6 @@ export { Select, type SelectProps } from './Select';
 export { Slider, type SliderProps } from './Slider';
 export { Spinner, type SpinnerProps } from './Spinner';
 export { Tabs, type TabsProps } from './Tabs';
+export { type Mood, Tai } from './Tai';
 export { type ToastKind, useToast } from './Toast';
 export { Toggle, type ToggleProps } from './Toggle';

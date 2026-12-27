@@ -113,14 +113,23 @@ function isGameSource(value: unknown): value is StoredGame['source'] {
 
 function lessonFrom(value: unknown): LessonProgress | null {
   if (!isObject(value)) return null;
-  const { lessonId, stepIndex, completed, mistakes, updatedAt } = value;
-  return isString(lessonId) &&
-    isCount(stepIndex) &&
-    isBoolean(completed) &&
-    isCount(mistakes) &&
-    isTimeOfSaving(updatedAt)
-    ? { lessonId, stepIndex, completed, mistakes, updatedAt }
-    : null;
+  const { lessonId, stepIndex, completed, mistakes, updatedAt, skippedSteps, skipped } = value;
+  if (
+    !isString(lessonId) ||
+    !isCount(stepIndex) ||
+    !isBoolean(completed) ||
+    !isCount(mistakes) ||
+    !isTimeOfSaving(updatedAt) ||
+    // Neither is there in an older file.
+    (skippedSteps !== undefined && !(Array.isArray(skippedSteps) && skippedSteps.every(isCount))) ||
+    (skipped !== undefined && skipped !== true)
+  ) {
+    return null;
+  }
+  const lesson: LessonProgress = { lessonId, stepIndex, completed, mistakes, updatedAt };
+  if (skippedSteps) lesson.skippedSteps = [...skippedSteps];
+  if (skipped) lesson.skipped = true;
+  return lesson;
 }
 
 function profileFrom(value: unknown): PuzzleProfile | null {

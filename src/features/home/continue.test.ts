@@ -1,11 +1,19 @@
 import { describe, expect, test } from 'vitest';
 import type { LessonProgress, PuzzleProfile, StoredGame } from '@/storage';
-import { continueFrom, countOf, scoreText, stageOf } from './continue';
+import {
+  continueFrom,
+  countOf,
+  HOME_KEY,
+  lessonPastRules,
+  rememberRulesSkipped,
+  scoreText,
+  stageOf,
+} from './continue';
 
 const LESSONS = [
-  { id: 'the-board', title: 'The board' },
-  { id: 'the-rook', title: 'The rook' },
-  { id: 'the-bishop', title: 'The bishop' },
+  { id: 'the-board', title: 'The board', level: 0 as const },
+  { id: 'the-rook', title: 'The rook', level: 0 as const },
+  { id: 'the-bishop', title: 'The bishop', level: 1 as const },
 ];
 
 const lesson = (lessonId: string, completed: boolean): LessonProgress => ({
@@ -32,12 +40,12 @@ const game = (id: string): StoredGame => ({
   source: 'play',
   createdAt: 1,
 });
-const nothing = { lessons: [], profile: profile(), games: [], inPlay: null };
+const nothing = { lessons: [], profile: profile(), games: [], inPlay: null, rulesSkipped: false };
 
 describe('what the learner can go on with', () => {
   test('nothing is saved: nothing is offered', () => {
     const items = continueFrom(LESSONS, nothing);
-    expect(items).toEqual({ lesson: null, rating: null, inPlay: null, game: null });
+    expect(items).toEqual({ lesson: null, puzzles: null, inPlay: null, game: null });
     expect(countOf(items)).toBe(0);
   });
 
@@ -56,11 +64,16 @@ describe('what the learner can go on with', () => {
     expect(continueFrom(LESSONS, { ...nothing, lessons: old }).lesson).toBeNull();
   });
 
-  test('the puzzle rating once a puzzle was tried, as a whole number', () => {
+  test('the puzzle rating once a puzzle was tried, as a whole number, and the rank', () => {
     const solved = profile({ rating: 815.6, solved: 1 });
-    expect(continueFrom(LESSONS, { ...nothing, profile: solved }).rating).toBe(816);
+    expect(continueFrom(LESSONS, { ...nothing, profile: solved }).puzzles).toEqual({
+      rating: 816,
+      rank: 'qulyn',
+    });
     const failed = profile({ rating: 784, failed: 1 });
-    expect(continueFrom(LESSONS, { ...nothing, profile: failed }).rating).toBe(784);
+    expect(continueFrom(LESSONS, { ...nothing, profile: failed }).puzzles?.rating).toBe(784);
+    const many = profile({ rating: 900, solved: 60 });
+    expect(continueFrom(LESSONS, { ...nothing, profile: many }).puzzles?.rank).toBe('qunan');
   });
 
   test('the newest game: the list comes newest first', () => {
@@ -78,22 +91,59 @@ describe('what the learner can go on with', () => {
 
 describe('how far the learner is in the course', () => {
   test('no lesson of the course is saved: the first lesson is still to come', () => {
-    expect(stageOf(LESSONS, [])).toBe('new');
-    expect(stageOf(LESSONS, [lesson('a-lesson-of-old', true)])).toBe('new');
+    expect(stageOf(LESSONS, [], false)).toBe('new');
+    expect(stageOf(LESSONS, [lesson('a-lesson-of-old', true)], false)).toBe('new');
   });
 
   test('some are done, or one was only opened: there is a lesson to go on with', () => {
-    expect(stageOf(LESSONS, [lesson('the-board', false)])).toBe('begun');
-    expect(stageOf(LESSONS, [lesson('the-board', true), lesson('the-rook', true)])).toBe('begun');
+    expect(stageOf(LESSONS, [lesson('the-board', false)], false)).toBe('begun');
+    expect(stageOf(LESSONS, [lesson('the-board', true), lesson('the-rook', true)], false)).toBe(
+      'begun',
+    );
   });
 
   test('all are done', () => {
     const all = LESSONS.map(({ id }) => lesson(id, true));
-    expect(stageOf(LESSONS, all)).toBe('done');
+    expect(stageOf(LESSONS, all, false)).toBe('done');
+  });
+
+  test('the rules are skipped: it goes on after them, also with nothing done', () => {
+    expect(stageOf(LESSONS, [], true)).toBe('begun');
+    expect(continueFrom(LESSONS, { ...nothing, rulesSkipped: true }).lesson).toEqual({
+      lesson: LESSONS[2],
+      isBegun: false,
+    });
+    expect(stageOf(LESSONS, [lesson('the-bishop', true)], true)).toBe('done');
   });
 
   test('a site without lessons has nothing that is done', () => {
-    expect(stageOf([], [])).toBe('new');
+    expect(stageOf([], [], false)).toBe('new');
+  });
+});
+
+describe('where "I can already play" leads', () => {
+  const past = (saved: LessonProgress[], rulesSkipped = false) =>
+    lessonPastRules(COURSE, saved, rulesSkipped);
+  const COURSE = [...LESSONS, { id: 'the-queen', title: 'The queen', level: 1 as const }];
+
+  test('to the first lesson after the rules, as long as the course goes on with the rules', () => {
+    expect(past([])).toBe('the-bishop');
+    expect(past([lesson('the-board', false)])).toBe('the-bishop');
+    expect(past([lesson('the-board', true)])).toBe('the-bishop');
+  });
+
+  test('past what is done of the lessons after them', () => {
+    const begun = { ...lesson('the-board', false), updatedAt: 9 };
+    expect(past([lesson('the-bishop', true), begun])).toBe('the-queen');
+    expect(past([lesson('the-bishop', true), lesson('the-queen', true), begun])).toBe('the-bishop');
+  });
+
+  test('nowhere once the rules are skipped, or behind the learner', () => {
+    expect(past([], true)).toBeNull();
+    expect(past([lesson('the-board', false)], true)).toBeNull();
+    expect(past([lesson('the-rook', true)])).toBeNull();
+    expect(past([lesson('the-bishop', false)])).toBeNull();
+    expect(past(COURSE.map(({ id }) => lesson(id, true)))).toBeNull();
   });
 });
 
@@ -105,4 +155,22 @@ test.each([
   ['', ''],
 ])('the result %s is written "%s"', (result, text) => {
   expect(scoreText(result)).toBe(text);
+});
+
+test('skipping the rules is remembered for the next visit, beside what was there', () => {
+  localStorage.removeItem(HOME_KEY);
+  const memory = () => JSON.parse(localStorage.getItem(HOME_KEY)!) as unknown;
+  rememberRulesSkipped('the-bishop');
+  expect(memory()).toEqual({ count: 1, stage: 'begun', lesson: 'the-bishop' });
+  localStorage.setItem(HOME_KEY, '{"count":2,"stage":"new","lesson":null}');
+  rememberRulesSkipped('the-bishop');
+  expect(memory()).toEqual({ count: 3, stage: 'begun', lesson: 'the-bishop' });
+  // The lesson that was begun is one of the two already.
+  localStorage.setItem(HOME_KEY, '{"count":2,"stage":"begun","lesson":"the-board"}');
+  rememberRulesSkipped('the-bishop');
+  expect(memory()).toEqual({ count: 2, stage: 'begun', lesson: 'the-bishop' });
+  localStorage.setItem(HOME_KEY, 'damaged');
+  rememberRulesSkipped('the-bishop');
+  expect(memory()).toEqual({ count: 1, stage: 'begun', lesson: 'the-bishop' });
+  localStorage.removeItem(HOME_KEY);
 });

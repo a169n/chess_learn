@@ -25,6 +25,7 @@ import { useSettings } from '@/storage';
 import { Button, Spinner } from '@/ui';
 import styles from './CoachCard.module.css';
 import { Glad } from './Glad';
+import type { ReviewSide } from './side';
 import { MoveWords } from './MoveWords';
 import { hasAnswer } from './view';
 import type { Mode } from './view';

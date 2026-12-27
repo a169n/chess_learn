@@ -1,7 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test, type Page } from '@playwright/test';
-import { clickMove, fenOf, square, switchLanguage, watch, withSettings } from './helpers';
+import { expect, test, type FileChooser, type Page } from '@playwright/test';
+import {
+  clickMove,
+  fenOf,
+  openPgnTab,
+  recordedSites,
+  square,
+  switchLanguage,
+  watch,
+  withSettings,
+} from './helpers';
 
 // The game review with the real engine. The evaluations of two runs differ a little, so the
 // tests use games whose errors are beyond doubt and never name a figure. Lichess and
@@ -22,8 +31,7 @@ const AFTER_ERROR = 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQ
 const LONG_GAME =
   '1. e4 c5 2. Bc4 d6 3. d3 Nc6 4. c3 Nf6 5. Nf3 Bg4 6. Nbd2 g6 7. h3 Bxf3 8. Nxf3 Bg7 9. Ng5 O-O 10. Qb3 Ne5 11. Bd5 Nxd5 12. Qxd5 e6 13. Qxb7 Nxd3+ 14. Ke2 Nxc1+ 15. Rhxc1 Rb8 16. Qxa7 Rxb2+ 17. Kf1 Qxg5 18. Rd1 Bxc3 19. Rac1 Bd4 20. a4 Rxf2+ 21. Ke1 Qe3# 0-1';
 
-const fixture = (name: string) =>
-  readFileSync(join(import.meta.dirname, '../src/features/review/imports/fixtures', name), 'utf8');
+const MONTH_FILE = join(import.meta.dirname, '../src/games/fixtures/chesscom-2025-11.pgn');
 
 test.beforeEach(async ({ page }) => {
   test.setTimeout(120_000);
@@ -31,6 +39,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function paste(page: Page, pgn: string, submit = 'Review the game'): Promise<void> {
+  await openPgnTab(page);
   await page.getByRole('textbox', { name: /PGN/ }).fill(pgn);
   await page.getByRole('button', { name: submit }).click();
 }
@@ -160,7 +169,7 @@ test('a reload, the Back button and the language switch keep the game', async ({
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'Game review', exact: true })).toBeVisible();
   await page.getByRole('tab', { name: 'My games' }).click();
-  await page.getByRole('button', { name: /Anna – Boris/ }).click();
+  await page.getByRole('button', { name: /^Review: Anna – Boris/ }).click();
   await reportReady(page);
 
   await expect(page.getByTestId('board-below')).toContainText('Anna');
@@ -261,6 +270,25 @@ for (const [width, height] of [
   });
 }
 
+for (const lang of ['en', 'ru', 'kk']) {
+  test(`without saved games, the button keeps to one line on the narrowest phone (${lang})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(`./${lang}/review/`);
+    await page.getByRole('tab').last().click();
+    const button = page.getByRole('tabpanel').getByRole('link');
+    await expect(button).toHaveAttribute('href', `/chess_learn/${lang}/play/`);
+    const lines = await button.evaluate((link) => {
+      const range = document.createRange();
+      range.selectNodeContents(link);
+      const words = Array.from(range.getClientRects()).filter((box) => box.height > 0);
+      return Math.max(...words.map((box) => box.bottom)) - Math.min(...words.map((box) => box.top));
+    });
+    expect(lines).toBeLessThan(30);
+  });
+}
+
 test('Cancel stops the analysis and leads back to the start', async ({ page }) => {
   await withSettings(page, { reviewDepth: 'deep' });
   await page.goto('./en/review/');
@@ -273,23 +301,16 @@ test('Cancel stops the analysis and leads back to the start', async ({ page }) =
 });
 
 test('a game from Lichess', async ({ page }) => {
-  const asked: string[] = [];
-  await page.route('https://lichess.org/**', async (route) => {
-    asked.push(route.request().url());
-    await route.fulfill({
-      contentType: 'application/x-ndjson',
-      headers: { 'access-control-allow-origin': '*' },
-      body: fixture('lichess-games.ndjson'),
-    });
-  });
+  const asked = await recordedSites(page);
   await page.goto('./en/review/');
   await page.getByRole('tab', { name: 'Lichess' }).click();
-  await page.getByRole('textbox', { name: 'Lichess username' }).fill('Learner');
+  const name = page.getByRole('textbox', { name: /^Lichess username/ });
+  await name.fill('Learner');
   expect(asked).toEqual([]);
-  await page.getByRole('button', { name: 'Find games' }).click();
+  await page.getByRole('button', { name: 'Show games' }).click();
 
   const game = page.getByRole('list', { name: 'Latest games of Learner' }).getByRole('button', {
-    name: /Player1 \(1737\).*as Black.*10\+0.*Won/,
+    name: /^Review: Player1 \(1737\).*as Black.*10\+0.*21 moves.*Won/,
   });
   await expect(game).toBeVisible();
   expect(asked).toHaveLength(1);
@@ -299,41 +320,149 @@ test('a game from Lichess', async ({ page }) => {
   // The learner had Black, and so has the bottom of the board.
   await expect(page.getByTestId('board-below')).toContainText('Learner');
 
-  // The name is there the next time.
+  // The name is there the next time, and one press brings the newest games.
   await page.getByRole('button', { name: 'Another game' }).click();
   await expect(game).toBeVisible();
-  await page.reload();
-  await page.getByRole('tab', { name: 'Lichess' }).click();
-  await expect(page.getByRole('textbox', { name: 'Lichess username' })).toHaveValue('Learner');
+  await page.goto('./en/review/');
+  await page.getByRole('button', { name: 'Lichess: new games of Learner' }).click();
+  await expect(game).toBeVisible();
+  await expect(name).toHaveValue('Learner');
+  expect(asked).toHaveLength(2);
 });
 
-test('Chess.com: a player who is not there, and a list of games', async ({ page }) => {
-  const answer = (body: string, status = 200) => ({
-    status,
-    contentType: 'application/json',
-    headers: { 'access-control-allow-origin': '*' },
-    body,
-  });
-  await page.route('https://api.chess.com/**', async (route) => {
-    const url = route.request().url();
-    const months = 'https://api.chess.com/pub/player/learner/games';
-    if (!url.includes('/learner/')) await route.fulfill(answer('{"code":0}', 404));
-    else if (url.endsWith('/archives')) {
-      const archives = [`${months}/2026/11`, `${months}/2026/12`];
-      await route.fulfill(answer(JSON.stringify({ archives })));
-    } else await route.fulfill(answer(fixture(`chesscom-2026-${url.slice(-2)}.json`)));
-  });
+test('Chess.com is what a new visitor sees first: a list, and a game on the board', async ({
+  page,
+  baseURL,
+}) => {
+  const problems = watch(page, baseURL);
+  const asked = await recordedSites(page);
   await page.goto('./en/review/');
-  await page.getByRole('tab', { name: 'Chess.com' }).click();
-  const name = page.getByRole('textbox', { name: 'Chess.com username' });
+  await expect(page.getByRole('tab').first()).toHaveText('Chess.com');
+  const name = page.getByRole('textbox', { name: /^Chess\.com username/ });
+  await expect(name).toBeInViewport();
+  expect(asked).toEqual([]);
+  expect(problems).toEqual([]);
+
   await name.fill('nobody');
   await name.press('Enter');
   await expect(page.getByRole('alert')).toContainText('Chess.com has no player with this name.');
-  await name.fill('learner');
+  await name.fill('https://www.chess.com/member/learner');
   await name.press('Enter');
   const list = page.getByRole('list', { name: 'Latest games of learner' });
-  await expect(list.getByRole('button').first()).toBeVisible();
+  await expect(list.getByRole('listitem')).toHaveCount(7);
   await expect(page.getByRole('alert')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Lost', exact: true }).click();
+  await expect(list.getByRole('listitem')).toHaveCount(3);
+  await fitsTheWindow(page);
+
+  await list
+    .getByRole('button', { name: /^Open on the board: .*as Black/ })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/en\/analysis\/$/);
+  await expect(page.getByTestId('board-below')).toContainText('Learner');
+});
+
+test('the link of a game: on Chess.com with one of its players, on Lichess alone', async ({
+  page,
+}) => {
+  await recordedSites(page);
+  await page.goto('./en/review/?from=chesscom');
+  const field = page.getByRole('textbox', { name: /^Chess\.com username/ });
+  await expect(field).toBeFocused();
+  await field.fill('Check this #chess game: https://www.chess.com/game/live/186857487618');
+  await page.getByRole('textbox', { name: /^Who played this game/ }).fill('learner');
+  await page.getByRole('button', { name: 'Find the game' }).click();
+  const found = page.getByRole('list', { name: 'Here is the game' });
+  await expect(found.getByRole('listitem')).toHaveCount(1);
+  await fitsTheWindow(page);
+
+  await field.fill('https://lichess.org/lkJHPrYa/black');
+  await page.getByRole('button', { name: 'Find the game' }).click();
+  await expect(found.getByRole('button', { name: /^Review: Player1.*as Black/ })).toBeVisible();
+});
+
+test('where Chess.com lets no page in, the file of a month leads to the same list', async ({
+  page,
+}) => {
+  // What its protection answers: a page of its own, without the header that lets us read it.
+  await page.route('https://api.chess.com/**', (route) =>
+    route.fulfill({
+      status: 403,
+      contentType: 'text/html',
+      body: '<!DOCTYPE html><title>Just a moment...</title>',
+    }),
+  );
+  await page.goto('./ru/review/');
+  const name = page.getByRole('textbox', { name: /^Имя на Chess\.com/ });
+  await name.fill('learner');
+  await name.press('Enter');
+  await expect(page.getByRole('alert')).toContainText('Chess.com не ответил');
+  await expect(page.getByRole('link', { name: /^Скачать/ })).toHaveCount(2);
+  await expect(page.getByRole('link', { name: /^Скачать/ }).first()).toHaveAttribute(
+    'href',
+    /^https:\/\/api\.chess\.com\/pub\/player\/learner\/games\/\d{4}\/\d\d\/pgn$/,
+  );
+  await fitsTheWindow(page);
+
+  // A phone may have dropped the page while the visitor was in the tab of the download.
+  await page.reload();
+  await expect(name).toHaveValue('learner');
+  await name.press('Enter');
+  const openFile = async (file: Parameters<FileChooser['setFiles']>[0]) => {
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: 'Открыть файл', exact: true }).click();
+    await (await chooser).setFiles(file);
+  };
+  // What Chess.com gives for a month without games.
+  await openFile({ name: 'ChessCom_learner_202612.pgn', mimeType: '', buffer: Buffer.alloc(0) });
+  await expect(page.getByRole('alert').last()).toContainText('В этом файле нет партий');
+  await openFile(MONTH_FILE);
+  const list = page.getByRole('list', { name: /^14.партий: Learner$/ });
+  await expect(list.getByRole('listitem')).toHaveCount(14);
+  await expect(list).toContainText('Поражение');
+  await expect(page.getByText(/^Ещё 1.партия в.другую разновидность/)).toBeVisible();
+  await fitsTheWindow(page);
+  await list
+    .getByRole('button', { name: /^Разобрать/ })
+    .first()
+    .click();
+  await reportReady(page);
+});
+
+test('a file of five megabytes is read while the page goes on', async ({ page }) => {
+  const month = readFileSync(MONTH_FILE, 'utf8');
+  // Every game with a link of its own, or it would be one game many times over.
+  const text = Array.from({ length: Math.floor((5 * 1024 * 1024) / month.length) }, (_, i) =>
+    month.replace(/000[bf]"\]$/gm, `${String(i).padStart(4, '0')}"]`),
+  ).join('\n\n');
+  await page.goto('./en/review/');
+  await openPgnTab(page);
+  await page.evaluate(() => {
+    // The longest time in which the page could not have answered a finger, once it has the file.
+    const pauses = ((window as unknown as { pauses: number[] }).pauses = [] as number[]);
+    const begin = () => {
+      let before = performance.now();
+      setInterval(() => {
+        pauses.push(performance.now() - before);
+        before = performance.now();
+      }, 10);
+    };
+    document.addEventListener('change', begin, { capture: true, once: true });
+  });
+  await page.getByLabel('Open a .pgn file').setInputFiles({
+    name: 'many.pgn',
+    mimeType: '',
+    buffer: Buffer.from(text),
+  });
+  await expect(page.getByRole('listitem').filter({ hasText: 'Player' })).toHaveCount(20, {
+    timeout: 60_000,
+  });
+  const longest = await page.evaluate(() =>
+    Math.max(...(window as unknown as { pauses: number[] }).pauses),
+  );
+  // A few hundredths of a second; far more is allowed for a machine that is busy.
+  expect(longest).toBeLessThan(400);
 });
 
 test('works where the browser stores nothing', async ({ page }) => {

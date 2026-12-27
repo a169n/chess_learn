@@ -1,12 +1,19 @@
-# Chess Learn
+<img src="public/icons/icon-192.png" alt="Тай, жеребёнок в круглых очках и зелёной толстовке" width="96" height="96">
 
-[English version](README.md)
+# Тай Шахмат
 
-Бесплатный сайт для обучения шахматам на русском и английском языках. Без оплаты, без рекламы и без
-регистрации.
+[Қазақша](README.kk.md) · [English](README.md)
+
+**Шахматы с нуля. Растём вместе**
+
+Бесплатный сайт для обучения шахматам на казахском, русском и английском языках. Без оплаты, без
+рекламы и без регистрации.
+
+_Тай_ — казахское слово: так называют лошадь старше года, которой ещё нет двух лет. Тай на этом сайте
+носит круглые очки, даёт задачи и учится вместе с вами. К тайским шахматам сайт отношения не имеет.
 
 - **Уроки:** интерактивные, от ходов фигур до первых тактических приёмов и матов.
-- **Задачи:** по темам и уровням, сколько угодно.
+- **Задачи:** по темам и уровням, сколько угодно; ступени названы по возрасту коня.
 - **Игра:** партии с компьютером на восьми уровнях.
 - **Разбор:** движок проходит партию ход за ходом, а сайт простыми словами объясняет ошибки.
 - **Анализ:** доска с движком для любой позиции.
@@ -14,7 +21,7 @@
 Сайт состоит из статических файлов. Шахматный движок работает в браузере посетителя, там же хранятся
 и его успехи. Нет ни сервера, ни базы данных, и за хостинг платить не нужно.
 
-После публикации сайт открывается по адресу <https://a169n.github.io/chess_learn/>.
+Адрес сайта: <https://a169n.github.io/chess_learn/>.
 
 ## Запуск на своём компьютере
 
@@ -73,13 +80,13 @@ npm run preview
 
 Результаты этих скриптов уже лежат в репозитории, и для обычной сборки они не нужны.
 
-| Команда                           | Что она записывает                                                                 |
-| --------------------------------- | ---------------------------------------------------------------------------------- |
-| `node scripts/build-puzzles.mjs`  | `public/data/puzzles/` из базы задач Lichess (скачивает около 300 МБ)              |
-| `node scripts/build-openings.mjs` | `public/data/openings.json` из набора дебютов Lichess                              |
-| `node scripts/vendor-engine.mjs`  | `public/engine/` из пакета `stockfish` в npm                                       |
-| `node scripts/build-licenses.mjs` | `public/licenses.txt`. Нужен, когда меняются зависимости; об этом напомнит тест    |
-| `node scripts/build-og-image.mjs` | `public/og.png`, картинку, которая видна рядом со ссылками на сайт. Нужен Chromium |
+| Команда                           | Что она записывает                                                              |
+| --------------------------------- | ------------------------------------------------------------------------------- |
+| `node scripts/build-puzzles.mjs`  | `public/data/puzzles/` из базы задач Lichess (скачивает около 300 МБ)           |
+| `node scripts/build-openings.mjs` | `public/data/openings.json` из набора дебютов Lichess                           |
+| `node scripts/vendor-engine.mjs`  | `public/engine/` из пакета `stockfish` в npm                                    |
+| `node scripts/build-licenses.mjs` | `public/licenses.txt`. Нужен, когда меняются зависимости; об этом напомнит тест |
+| `node scripts/build-brand.mjs`    | Значки и `public/og-*.png`, картинки рядом со ссылками на сайт. Нужен Chromium  |
 
 Если вы работаете через прокси, поставьте `NODE_USE_ENV_PROXY=1` перед командами, которые что-то
 скачивают.
@@ -87,6 +94,8 @@ npm run preview
 ## Что где лежит
 
 - `src/pages/` — страницы, `src/features/` — экраны, `src/i18n/` — все тексты на всех языках сайта.
+- `src/site.config.ts` — название сайта, `src/i18n/<язык>/brand.ts` — его девиз и всё, что сказано о Тае,
+  `src/brand/` — рисунки.
 - `src/content/lessons/data/` — уроки, по одному файлу на урок.
   [Как писать уроки](docs/lessons/writing-guide.md) (на английском).
 - [Описание проекта](docs/superpowers/specs/2026-12-26-chess-learn-design.md) (на английском): что
@@ -100,7 +109,8 @@ npm run preview
 - [шахматные фигуры Kaneo](https://github.com/Kadagaden/chess-pieces), автор Kadagaden, CC BY 4.0; стандартный набор сделан на их основе
 - [база задач Lichess](https://database.lichess.org/#puzzles), CC0
 - [набор дебютов chess-openings от Lichess](https://github.com/lichess-org/chess-openings), CC0
-- шрифт [Inter](https://rsms.me/inter/), SIL Open Font License 1.1
+- шрифт [Inter](https://rsms.me/inter/) и буквы названия из шрифта
+  [Geologica](https://github.com/googlefonts/geologica), SIL Open Font License 1.1
 - [Astro](https://astro.build/), [React](https://react.dev/),
   [react-chessboard](https://github.com/Clariity/react-chessboard),
   [chess.js](https://github.com/jhlywa/chess.js), [idb](https://github.com/jakearchibald/idb) и

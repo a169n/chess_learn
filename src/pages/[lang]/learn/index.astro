@@ -2,6 +2,7 @@
 // The course map: levels, units and lessons as plain HTML. `CourseProgress` adds what the
 // learner has done.
 import { LESSONS, lessonsByUnit } from '@/content/lessons';
+import { levelOf } from '@/content/lessons/curriculum';
 import { plainText, textIn } from '@/content/lessons/text';
 import { CourseProgress } from '@/features/learn/CourseProgress';
 import BaseLayout from '@/layouts/BaseLayout.astro';
@@ -26,6 +27,7 @@ const levels = ([0, 1] as const)
 const number = new Map(LESSONS.map((lesson, index) => [lesson.id, index + 1]));
 const course = LESSONS.map((lesson) => ({
   id: lesson.id,
+  level: levelOf(lesson.id),
   title: plainText(textIn(lesson.title, lang), lang),
   steps: lesson.steps.length,
 }));
@@ -80,8 +82,14 @@ const course = LESSONS.map((lesson) => ({
 
   /* As tall as the panel that comes here with its script. */
   .progress {
-    min-height: 148px;
+    min-height: 196px;
     margin-top: var(--space-5);
+  }
+
+  @media (pointer: coarse), (max-width: 899px) {
+    .progress {
+      min-height: 208px;
+    }
   }
 
   .level {
@@ -130,6 +138,12 @@ const course = LESSONS.map((lesson) => ({
     }
   }
 
+  /* Skipped: it stays open and steps back. */
+  .lesson:has(:global([data-status='skipped'])) {
+    background: none;
+    color: var(--text-dim);
+  }
+
   .number {
     grid-row: 1 / -1;
     display: flex;
@@ -170,7 +184,7 @@ const course = LESSONS.map((lesson) => ({
 
   @media (max-width: 519px) {
     .progress {
-      min-height: 200px;
+      min-height: 271px;
     }
   }
 </style>

@@ -1,23 +1,26 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { getDict } from '@/i18n';
-import { db } from '@/storage';
+import { db, DEFAULT_SETTINGS, updateSettings } from '@/storage';
 import { HOME_KEY, NEXT_LINK_ID } from './continue';
 import { HomeContinue } from './HomeContinue';
 
 const LESSONS = [
-  { id: 'the-board', title: 'The board' },
-  { id: 'the-rook', title: 'The rook' },
+  { id: 'the-board', title: 'The board', level: 0 as const },
+  { id: 'the-rook', title: 'The rook', level: 1 as const },
 ];
 
 beforeEach(async () => {
   await db.clear();
+  updateSettings(DEFAULT_SETTINGS);
   localStorage.clear();
 });
 afterEach(() => {
   delete document.documentElement.dataset.continue;
   delete document.documentElement.dataset.course;
+  delete document.documentElement.dataset.pastRules;
   document.getElementById(NEXT_LINK_ID)?.remove();
+  document.querySelector('[data-skip-rules]')?.remove();
 });
 
 async function saveWork() {
@@ -60,7 +63,7 @@ describe('"Continue" on the home page', () => {
     const link = async (name: RegExp) =>
       (await screen.findByRole('link', { name })).getAttribute('href');
     expect(await link(/Next lesson.*The rook/)).toBe('/en/learn/the-rook/');
-    expect(await link(/Puzzles.*Your rating: 845/)).toBe('/en/puzzles/');
+    expect(await link(/Puzzles · qulyn.*Your rating: 845/)).toBe('/en/puzzles/');
     expect(await link(/Last game.*You against the computer \(level 3\): won/)).toBe(
       '/en/review/?game=game%201',
     );
@@ -105,9 +108,42 @@ describe('"Continue" on the home page', () => {
     expect(document.documentElement.dataset.course).toBe('done');
   });
 
+  test('the rules are skipped: the page leads to the first lesson after them', async () => {
+    updateSettings({ rulesSkipped: true });
+    render(<HomeContinue lang="en" lessons={LESSONS} />);
+    expect(await screen.findByRole('link', { name: 'Next lesson The rook' })).toHaveAttribute(
+      'href',
+      '/en/learn/the-rook/',
+    );
+    expect(document.documentElement.dataset.course).toBe('begun');
+  });
+
+  test('who is in the rules can still say that they are known; who is past them is not asked', async () => {
+    const page = document.documentElement.dataset;
+    const link = document.createElement('a');
+    link.dataset.skipRules = 'the-rook';
+    document.body.append(link);
+    const lessons = [...LESSONS, { id: 'the-fork', title: 'The fork', level: 1 as const }];
+    const row = { stepIndex: 1, mistakes: 0 };
+    await db.lessons.put({ ...row, lessonId: 'the-rook', completed: true, updatedAt: 1 });
+    await db.lessons.put({ ...row, lessonId: 'the-board', completed: false, updatedAt: 2 });
+    page.pastRules = '';
+    render(<HomeContinue lang="en" lessons={lessons} />);
+    await screen.findByText('The board');
+    expect(page.course).toBe('begun');
+    expect(page.pastRules).toBeUndefined();
+    expect(link.getAttribute('href')).toBe('/en/learn/the-fork/');
+    expect(link.dataset.skipRules).toBe('the-fork');
+
+    updateSettings({ rulesSkipped: true });
+    act(() => void window.dispatchEvent(new Event('pageshow')));
+    await screen.findByText('The fork');
+    expect(page.pastRules).toBe('');
+  });
+
   test('in Russian', async () => {
     await saveWork();
-    render(<HomeContinue lang="ru" lessons={[{ id: 'the-rook', title: 'Ладья' }]} />);
+    render(<HomeContinue lang="ru" lessons={[{ id: 'the-rook', title: 'Ладья', level: 0 }]} />);
     const { continue: words } = getDict('ru').home;
     expect(await screen.findByText(words.rating(845))).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: words.title })).toBeInTheDocument();

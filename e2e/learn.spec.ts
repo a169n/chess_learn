@@ -455,3 +455,42 @@ for (const path of [
     }
   });
 }
+
+test('a step and a lesson can be skipped, and nothing moves', async ({ page }) => {
+  await openPage(page, ROOK);
+  const skipStep = page.getByRole('button', { name: 'Skip step' });
+  await expect(skipStep).toHaveCount(0);
+  await next(page).click();
+  await expect(skipStep).toBeVisible();
+  const places = async () => {
+    await page.waitForTimeout(500);
+    const board = (await page.getByTestId('board').boundingBox())!;
+    const main = (await page.getByRole('button', { name: /Continue|Check/ }).boundingBox())!;
+    const bar = (await page.getByRole('progressbar').boundingBox())!;
+    // (A phone scrolls the page once in a lesson, after the first answer: see scroll.ts.)
+    return [board.width, main.x, main.y, bar.y - board.y, bar.width].map(Math.round);
+  };
+  const start = await places();
+  await skipStep.click();
+  await expect(count(page)).toHaveText('Step 3 of 9');
+  // A question.
+  await page.getByRole('button', { name: 'Two moves' }).click();
+  await expect(skipStep).toHaveCount(0);
+  await next(page).click();
+  await expect(count(page)).toHaveText('Step 4 of 9');
+  expect(await places()).toEqual(start);
+
+  await page.getByRole('link', { name: 'Skip lesson' }).filter({ visible: true }).last().click();
+  await expect(page).toHaveURL(/\/en\/learn\/the-bishop\/$/);
+  await page.goto('./en/learn/');
+  await expect(page.locator('[data-lesson="the-rook"]')).toHaveText('Skipped');
+  await expect(page.getByRole('link', { name: 'Continue' })).toHaveAttribute('href', /the-bishop/);
+
+  // It is taken up where it was left.
+  await openPage(page, ROOK);
+  await expect(count(page)).toHaveText('Step 4 of 9');
+  await next(page).click();
+  await expect.poll(() => savedSteps(page)).toBe(4);
+  await page.goto('./en/learn/');
+  await expect(page.locator('[data-lesson="the-rook"]')).toHaveText('In progress: step 5');
+});

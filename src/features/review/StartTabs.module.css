@@ -18,7 +18,7 @@
 }
 
 /* Which tab comes first is known a moment later: nothing is seen that would then change. */
-.panels[data-pending] {
+.tabs[data-pending] {
   visibility: hidden;
 }
 
@@ -50,36 +50,82 @@
   gap: var(--space-2);
 }
 
-.search {
-  display: flex;
-  gap: var(--space-2);
-}
-
-.search > input {
-  flex: 1;
-  min-width: 0;
-}
-
 .note {
   color: var(--text-dim);
   font-size: var(--fs-sm);
 }
 
-/* What went wrong, in plain words, with a red edge. */
-.problem {
+/* Above the saved games: how to get more of them. */
+.more {
   display: grid;
-  gap: var(--space-3);
-  justify-items: start;
-  padding: var(--space-3);
-  border: 1px solid color-mix(in srgb, var(--danger) 50%, transparent);
-  border-radius: var(--radius);
-  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
 }
 
+.more > p {
+  color: var(--text-dim);
+}
+
+.more button {
+  max-width: 100%;
+}
+
+/* Tai stands on the lower edge of the card, beside what there is to do. */
 .empty {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-4);
+}
+
+.empty > div {
   display: grid;
   gap: var(--space-4);
   justify-items: start;
+  min-width: 0;
+}
+
+.tai {
+  height: 112px;
+  margin-bottom: calc(-1 * var(--space-4));
+}
+
+@media (max-width: 479px) {
+  .tai {
+    height: 88px;
+  }
+}
+
+@media (max-width: 359px) {
+  /* Too narrow for Tai beside the button: Tai stands on it, and it has the whole row. */
+  .empty {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 var(--space-3);
+  }
+
+  .empty > div {
+    display: contents;
+  }
+
+  .empty p {
+    align-self: center;
+    padding-bottom: var(--space-3);
+  }
+
+  .empty a,
+  .empty .more {
+    grid-column: 1 / -1;
+  }
+
+  .empty .more {
+    margin-top: var(--space-4);
+  }
+
+  .tai {
+    align-self: end;
+    height: 80px;
+    margin-bottom: 0;
+  }
 }
 
 .depth {

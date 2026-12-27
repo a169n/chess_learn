@@ -3,10 +3,10 @@
 import { Flame } from 'lucide-react';
 import { useI18n } from '@/i18n/react';
 import { cx } from '@/lib/cx';
+import { levelOf } from '@/lib/level';
 import type { PuzzleProfile } from '@/storage';
 import { Clock, type ClockProps } from './Clock';
 import { LevelBadge } from './LevelBadge';
-import { levelOf } from './level';
 import styles from './Results.module.css';
 
 export function Results({ profile, ...clock }: { profile: PuzzleProfile | null } & ClockProps) {

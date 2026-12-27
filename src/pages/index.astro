@@ -3,17 +3,31 @@
 // to the language saved by the language switch, else to the language of the browser when the
 // site has it, else to English. Without scripts the page offers every language as a link.
 import BareLayout from '@/layouts/BareLayout.astro';
+import Sharing from '@/components/Sharing.astro';
 import { getDict, LANGUAGE_NAMES } from '@/i18n';
 import { DEFAULT_LANG, OFFERED_LOCALES } from '@/i18n/config';
-import { localePath } from '@/lib/paths';
-import { SITE } from '@/site.config';
+import { BASE, localePath } from '@/lib/paths';
 import { LinkButton } from '@/ui/Button';
 
 /** The home page of each language: { en: '/en/', ru: '/ru/', … }, with the base path. */
 const homes = Object.fromEntries(OFFERED_LOCALES.map((lang) => [lang, localePath(lang)]));
+
+const title = [...new Set(OFFERED_LOCALES.map((lang) => getDict(lang).brand.fullName))].join(' · ');
+
+// The READMEs give this address, and people paste it into a chat. A messenger runs no script,
+// so it stays here and shows what this page says of itself.
+const description = OFFERED_LOCALES.map((lang) => getDict(lang).brand.share.intro).join(' ');
 ---
 
-<BareLayout title={SITE.name}>
+<BareLayout title={title}>
+  <Sharing
+    slot="head"
+    lang={DEFAULT_LANG}
+    title={title}
+    description={description}
+    url={new URL(BASE, Astro.site).href}
+    picture="og.png"
+  />
   <script is:inline slot="head" define:vars={{ homes, fallback: DEFAULT_LANG }}>
     (function () {
       let lang = null;

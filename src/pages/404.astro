@@ -7,23 +7,27 @@ import { getDict } from '@/i18n';
 import { OFFERED_LOCALES } from '@/i18n/config';
 import { localePath } from '@/lib/paths';
 import { LinkButton } from '@/ui/Button';
+import { Tai } from '@/ui/Tai';
 
 const title = OFFERED_LOCALES.map((lang) => getDict(lang).common.notFound.title).join(' · ');
 ---
 
-<BareLayout title={title} noindex>
-  <h1 class="code">
-    <span class="visually-hidden">404</span>
-    <span class="square" style={squareTexture(BOARD_THEMES.wood, 'c2')} aria-hidden="true">
-      4
-    </span>
-    <span class="square dark" style={squareTexture(BOARD_THEMES.wood, 'a1')} aria-hidden="true">
-      <img src={pieceImage('wN', 'standard')} alt="" width="68" height="68" />
-    </span>
-    <span class="square" style={squareTexture(BOARD_THEMES.wood, 'e2')} aria-hidden="true">
-      4
-    </span>
-  </h1>
+<BareLayout title={title} noindex hidesMark>
+  <div class="sign">
+    <Tai mood="sorry" className="tai" />
+    <h1 class="code">
+      <span class="visually-hidden">404</span>
+      <span class="square" style={squareTexture(BOARD_THEMES.wood, 'c2')} aria-hidden="true">
+        4
+      </span>
+      <span class="square dark" style={squareTexture(BOARD_THEMES.wood, 'a1')} aria-hidden="true">
+        <img src={pieceImage('wN', 'standard')} alt="" width="68" height="68" />
+      </span>
+      <span class="square" style={squareTexture(BOARD_THEMES.wood, 'e2')} aria-hidden="true">
+        4
+      </span>
+    </h1>
+  </div>
   <div class="messages">
     {OFFERED_LOCALES.map((lang) => {
       const t = getDict(lang).common.notFound;
@@ -41,6 +45,16 @@ const title = OFFERED_LOCALES.map((lang) => getDict(lang).common.notFound.title)
 </BareLayout>
 
 <style>
+  /* Tai looks over the upper edge of the board. */
+  .sign {
+    display: grid;
+    justify-items: center;
+  }
+
+  .sign :global(.tai) {
+    height: 120px;
+  }
+
   /* Three squares of a board, with a knight in the place of the zero. */
   .code {
     display: flex;

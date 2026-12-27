@@ -8,6 +8,16 @@ export function learnerOf(game: StoredGame): Color | null {
   return game.meta?.learner === 'black' ? 'b' : null;
 }
 
+/**
+ * A chosen game as it is to be saved: one that is saved already keeps what is known about it.
+ * It may have come before anyone knew whose it is, pasted say; then it learns that now.
+ */
+export function savedAgain(saved: StoredGame | undefined, chosen: StoredGame): StoredGame {
+  if (!saved) return chosen;
+  if (learnerOf(saved) || !learnerOf(chosen)) return saved;
+  return { ...saved, meta: { ...saved.meta, learner: chosen.meta?.learner } };
+}
+
 export type Outcome = 'won' | 'lost' | 'draw' | 'unfinished';
 
 /** How a game ended for one side. */

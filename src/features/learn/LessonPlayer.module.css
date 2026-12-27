@@ -43,6 +43,34 @@
   min-width: 0;
 }
 
+/* A word and no box: the line stays as low as it is, and the finger finds 44px. */
+.skip {
+  position: relative;
+  flex: none;
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+  font-weight: 550;
+}
+
+.skip::after {
+  position: absolute;
+  inset: 50% calc(-1 * var(--space-2)) auto;
+  height: 44px;
+  content: '';
+  transform: translateY(-50%);
+}
+
+.skip:active {
+  color: var(--text);
+}
+
+@media (hover: hover) {
+  .skip:hover {
+    color: var(--text);
+    text-decoration: underline;
+  }
+}
+
 .body {
   flex: 1;
   padding-block: var(--space-3) var(--space-4);
@@ -302,6 +330,25 @@
 
 .main {
   padding-inline: var(--space-2);
+}
+
+/* Two short lines where the place is narrow. */
+.skipLesson {
+  padding-inline: var(--space-1);
+  font-size: var(--fs-sm);
+}
+
+/* On a wide screen the same link is in view above the player; a low window scrolls it away. */
+@media (min-width: 900px), (min-width: 560px) and (max-height: 480px) {
+  .skipLesson {
+    display: none;
+  }
+}
+
+@media (min-width: 560px) and (max-height: 480px) {
+  .skipLesson {
+    display: inline-flex;
+  }
 }
 
 /* "Check" that waits for other squares: it looks as if it were disabled. */

@@ -9,7 +9,9 @@
   height: var(--talk);
 }
 
+/* Tai is as wide as the height says. */
 .glad > svg {
+  height: 100%;
   max-width: none;
 }
 

@@ -1,6 +1,6 @@
 # Third-party notices
 
-Chess Learn's own code is released under the MIT licence (see [LICENSE](LICENSE)). The site also
+The own code of Tai Chess (Тай Шахмат) is released under the MIT licence (see [LICENSE](LICENSE)). The site also
 ships the third-party works listed here, each under its own licence.
 
 ## Opening names: Lichess chess-openings
@@ -97,3 +97,20 @@ ships the third-party works listed here, each under its own licence.
 - **Licence:** SIL Open Font License, Version 1.1. The full text is in
   [`public/fonts/inter/LICENSE.txt`](public/fonts/inter/LICENSE.txt), which the site serves as
   `fonts/inter/LICENSE.txt`.
+
+## Letters of the name: Geologica
+
+- **What:** [Geologica](https://github.com/googlefonts/geologica), the typeface in whose letters the
+  name of the site is drawn.
+- **Files:** the outlines of the letters in `src/brand/short-en.svg`, `short-kk-ru.svg`, `long-en.svg`
+  and `long-kk-ru.svg`, and with them the name in the sharing pictures `public/og*.png`. The site ships
+  no font file of Geologica.
+- **Changes:** the letters are outlines, set closer together than the font sets them.
+- **Copyright:** Copyright 2020 The Geologica Project Authors
+  (<https://github.com/googlefonts/geologica>).
+- **Licence:** SIL Open Font License, Version 1.1. The full text is in
+  [`public/fonts/geologica/LICENSE.txt`](public/fonts/geologica/LICENSE.txt), which the site serves as
+  `fonts/geologica/LICENSE.txt`.
+
+Tai, the mark, the icons, the pictures of the ranks and the pawn of the sharing pictures are drawn for
+this project and are under its own licence.

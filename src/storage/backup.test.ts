@@ -14,6 +14,7 @@ const DEFAULT_SETTINGS = {
   autoQueen: false,
   reviewDepth: 'standard',
   analysisLines: 1,
+  rulesSkipped: false,
 } as const;
 
 const DEFAULT_PROFILE = { rating: 800, solved: 0, failed: 0, streak: 0, bestStreak: 0 };
@@ -35,6 +36,7 @@ const SETTINGS = {
   autoQueen: true,
   reviewDepth: 'deep',
   analysisLines: 2,
+  rulesSkipped: true,
 } as const;
 
 const LESSONS = [
@@ -497,6 +499,41 @@ describe('importBackup', () => {
       mistakes: 0,
       updatedAt: 1_766_750_000_000,
     });
+  });
+
+  test('what was skipped is a part of the backup and comes back with it', async () => {
+    const page = await loadPage();
+    const file = backupFile();
+    file.lessons[0].skipped = true;
+    file.lessons[1].skippedSteps = [2, 5];
+    expect(await page.importBackup(file)).toEqual({ ok: true });
+
+    const { lessons, settings } = await page.exportBackup();
+    expect(lessons).toEqual([
+      { ...LESSONS[0], skipped: true },
+      { ...LESSONS[1], skippedSteps: [2, 5] },
+    ]);
+    expect(settings.rulesSkipped).toBe(true);
+  });
+
+  test('a backup made before anything could be skipped is still read', async () => {
+    const page = await loadPage();
+    const file = backupFile();
+    delete file.settings.rulesSkipped;
+    expect(await page.importBackup(file)).toEqual({ ok: true });
+    expect(page.getSettings()).toEqual({ ...SETTINGS, rulesSkipped: false });
+    expect(await page.db.lessons.get('the-fork')).not.toHaveProperty('skipped');
+  });
+
+  test.each([
+    ['skipped', 'yes'],
+    ['skippedSteps', 3],
+    ['skippedSteps', [1.5]],
+  ])('a lesson with a damaged "%s" makes the file invalid', async (field, value) => {
+    const page = await loadPage();
+    const file = backupFile();
+    file.lessons[0][field] = value;
+    expect(await page.importBackup(file)).toEqual({ ok: false, error: 'invalid' });
   });
 
   test('a rating need not be a whole number', async () => {

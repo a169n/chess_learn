@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, type Locator, type Page } from '@playwright/test';
 
 // What every end-to-end test of a screen with a board needs.
@@ -13,6 +15,46 @@ export async function switchLanguage(page: Page, name: string): Promise<void> {
   const header = page.getByRole('banner');
   await header.locator('summary').click();
   await header.getByRole('link', { name, exact: true }).click();
+}
+
+/** The tab of the review page that takes a PGN, in every language. */
+export async function openPgnTab(page: Page): Promise<void> {
+  await page.getByRole('tab', { name: /PGN/ }).click();
+}
+
+const recorded = (name: string) =>
+  readFileSync(join(import.meta.dirname, '../src/games/fixtures', name), 'utf8');
+
+/**
+ * Lichess and Chess.com with their recorded answers, for a player called 'learner': no test
+ * asks the real ones. Returns the addresses that were asked, as they come.
+ */
+export async function recordedSites(page: Page): Promise<string[]> {
+  const asked: string[] = [];
+  const answer = (body: string, status = 200) => ({
+    status,
+    contentType: 'application/json',
+    headers: { 'access-control-allow-origin': '*' },
+    body,
+  });
+  await page.route('https://lichess.org/**', async (route) => {
+    asked.push(route.request().url());
+    const games = recorded('lichess-games.ndjson');
+    const isOne = route.request().url().includes('/game/export/lkJHPrYa');
+    await route.fulfill(answer(isOne ? games.split('\n')[0] : games));
+  });
+  await page.route('https://api.chess.com/**', async (route) => {
+    const url = route.request().url();
+    asked.push(url);
+    const months = 'https://api.chess.com/pub/player/learner/games';
+    if (!url.startsWith(months)) return route.fulfill(answer('{"code":0}', 404));
+    if (!url.endsWith('/archives')) {
+      return route.fulfill(answer(recorded(`chesscom-2026-${url.slice(-2)}.json`)));
+    }
+    const archives = [`${months}/2026/11`, `${months}/2026/12`];
+    return route.fulfill(answer(JSON.stringify({ archives })));
+  });
+  return asked;
 }
 
 export interface Point {
