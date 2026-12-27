@@ -201,8 +201,11 @@ const OVER_A_SQUARE = { '--over': 'block', zIndex: 5 };
 /** The same while the keyboard carries a piece: nothing, not even the library's own line. */
 const OVER_NOTHING = { boxShadow: 'none' };
 
-/** How far a finger may slip between going down and coming up for the touch to be a tap, in pixels. */
-const TAP_SLOP = 10;
+/**
+ * How far a finger may slip between going down and coming up for the touch to be a tap, in
+ * pixels. It is about as far as a phone's browser allows for the taps it makes itself.
+ */
+const TAP_SLOP = 15;
 
 /** How long the board waits for a piece to be drawn on its new square to give it the focus, in ms. */
 const REFOCUS_MS = 1000;
@@ -807,7 +810,9 @@ export function Board({
    * square, because the square moved with it, and a touch that the browser has taken for
    * itself cannot be cancelled, which the browser writes into the console as an error.
    * Such a touch ends here, before the library hears of it. (The library follows a
-   * dragged piece by pointer events, which go on as before.)
+   * dragged piece by pointer events, which go on as before.) Where it can be cancelled the
+   * board does that itself: a browser that still takes the touch for a tap would send the
+   * events of a mouse after it, which are a second press on the square.
    */
   function handleTouchEnd(event: TouchEvent<HTMLDivElement>): void {
     const began = touching.current;
@@ -822,7 +827,9 @@ export function Board({
       finger?.identifier === began.finger &&
       Math.hypot(finger.clientX - began.x, finger.clientY - began.y) <= TAP_SLOP &&
       stoodStill(event.currentTarget, began);
-    if (!isTap) event.stopPropagation();
+    if (isTap) return;
+    event.stopPropagation();
+    if (event.cancelable) event.preventDefault();
   }
 
   function handleMouseDown(square: Square, event: MouseEvent): void {

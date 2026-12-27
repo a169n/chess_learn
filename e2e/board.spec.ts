@@ -2452,6 +2452,40 @@ test.describe('on a phone', () => {
     expect(problems).toEqual([]);
   });
 
+  for (const slip of [12, 14, 18]) {
+    test(`a tap on a piece in which the finger slips ${slip} px leaves the piece in hand`, async ({
+      page,
+    }) => {
+      // More than the board takes for a tap, or nearly: the browser may still take it for
+      // one and send the events of a mouse after it, as a second press on the piece.
+      await openPage(page, boardPage());
+      const e2 = await centre(page, 'e2');
+
+      await swipe(page, e2, { x: e2.x + slip, y: e2.y });
+      await page.waitForTimeout(200);
+      await expect(square(page, 'e2').locator('[data-selected]')).toHaveCount(1);
+
+      const e4 = await centre(page, 'e4');
+      await swipe(page, e4, { x: e4.x - Math.min(slip, 14), y: e4.y });
+      await expect(page.getByTestId('fen')).toHaveText(AFTER_E4);
+    });
+  }
+
+  test('a second tap in which the finger slips puts the piece down again', async ({ page }) => {
+    await openPage(page, boardPage());
+    const e2 = await centre(page, 'e2');
+    const slippingTap = async () => {
+      await swipe(page, e2, { x: e2.x + 12, y: e2.y });
+      await page.waitForTimeout(200);
+    };
+
+    await slippingTap();
+    await expect(selected(page)).toHaveCount(1);
+    await slippingTap();
+    await expect(selected(page)).toHaveCount(0);
+    expect(await fenOf(page)).toBe(START);
+  });
+
   test('a thumb that rests on the page beside the board does not keep a finger from tapping it', async ({
     page,
     baseURL,

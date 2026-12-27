@@ -557,8 +557,9 @@ describe('Board: what counts as a tap', () => {
     renderBoard({ onSquareClick });
 
     touch('b5', { from: { x: 7, y: 6 } });
+    touch('e6', { from: { x: 11, y: 9 } });
 
-    expect(onSquareClick.mock.calls).toEqual([['b5']]);
+    expect(onSquareClick.mock.calls).toEqual([['b5'], ['e6']]);
   });
 
   test('a finger that travels before it is lifted taps nothing', () => {
@@ -566,9 +567,22 @@ describe('Board: what counts as a tap', () => {
     renderBoard({ onSquareClick });
 
     touch('b5', { from: { x: 0, y: 30 } });
-    touch('e6', { from: { x: 9, y: 9 } });
+    touch('e6', { from: { x: 12, y: 12 } });
 
     expect(onSquareClick).not.toHaveBeenCalled();
+  });
+
+  test('the browser makes no click of its own out of any touch it lets the board cancel', () => {
+    // A browser counts a finger that slips further than ours as tapping too, and sends the
+    // events of a mouse after it: a second press on the square, after the touch.
+    renderBoard({ onSquareClick: vi.fn() });
+    const finger = { identifier: 1, clientX: 0, clientY: 0 };
+    for (const slip of [0, 12, 40]) {
+      fireEvent.touchStart(square('b5'), { touches: [finger], changedTouches: [finger] });
+      const lifted = { ...finger, clientX: slip };
+      const allowed = fireEvent.touchEnd(square('b5'), { touches: [], changedTouches: [lifted] });
+      expect(allowed, `a slip of ${slip} px`).toBe(false);
+    }
   });
 
   test('a touch the browser took to scroll the page with taps nothing', () => {
