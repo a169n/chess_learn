@@ -118,8 +118,12 @@ const length: Rule = (text, lang, rules) => {
 // ---------------------------------------------------------------------------------------
 // Style, in both languages
 
+// Also after a move: notation is welcome from Level 1 on, but no lesson teaches the
+// marks "!" and "!!" for a good move, so the reader would not know what "Qxh7+!!" says.
 const exclamations: Rule = (text) =>
-  /!{2,}/.test(text) ? 'has exclamation marks in a row: one is enough' : null;
+  /!{2,}/.test(text)
+    ? 'has exclamation marks in a row: one is enough, and the course does not use the chess mark "!!" for a strong move'
+    : null;
 
 // Emoji and other pictures. The chess pawn counts as one in Unicode; the other chess
 // pieces, arrows and stars do not, and a text may show them.

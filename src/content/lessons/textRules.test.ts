@@ -200,6 +200,13 @@ describe('style', () => {
     expect(en('Well done! Now the bishop!')).toEqual([]);
   });
 
+  test('the chess mark "!!" after a move is such a row, and its author is told that the course has no such mark', () => {
+    // Notation is welcome from Level 1 on, but no lesson teaches the marks for good and
+    // bad moves, and the guide wants no exclamation marks in a row.
+    expect(en('The move Qxh7+!! wins.')).toEqual([expect.stringMatching(/exclamation.*"!!"/)]);
+    expect(ru('Ход Ф:h7+!! выигрывает.')).toEqual([expect.stringMatching(/exclamation.*"!!"/)]);
+  });
+
   test('an emoji is reported, a chess piece and an arrow are not', () => {
     expect(en('Well done 🎉')).toEqual([expect.stringMatching(/emoji/)]);
     expect(en('Correct ✅')).toEqual([expect.stringMatching(/emoji/)]);
