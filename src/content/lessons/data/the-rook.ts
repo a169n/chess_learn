@@ -12,7 +12,7 @@ export const lesson: Lesson = {
   title: { en: 'The rook', ru: 'Ладья' },
   summary: {
     en: 'The rook moves in straight lines, any distance. It cannot jump, and it captures the way it moves.',
-    ru: 'Ладья ходит по прямой на любое число полей, через фигуры и пешки не перепрыгивает, а берёт так же, как ходит.',
+    ru: 'Ладья ходит по прямой на любое число полей. Перепрыгивать она не умеет, а берёт так же, как ходит.',
   },
   steps: [
     {
