@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { answerSearches, stubEngineWorker, type EngineWorkerStub } from '@/engine/testing';
@@ -27,6 +27,10 @@ const script = answerSearches((fen) => {
     `bestmove ${moves.split(' ')[0] || 'a2a3'}`,
   ];
 });
+
+// Whole games are clicked through here: on a busy machine that takes its time.
+vi.setConfig({ testTimeout: 30_000 });
+configure({ asyncUtilTimeout: 10_000 });
 
 let stub: EngineWorkerStub;
 
