@@ -19,8 +19,48 @@
   user-select: none;
 }
 
-.badge > svg {
+.badge > svg:not(.gem) {
   width: 62%;
   height: 62%;
   stroke-width: 2.5;
+}
+
+/* A brilliant move: the stone fills the place of the disc and a little more, because its
+   corners are empty. */
+.badge > .gem {
+  flex: none;
+  width: 116%;
+  height: 116%;
+  overflow: visible;
+}
+
+/* On the board the stone may lie on a square of its own colour. */
+.rim {
+  fill: none;
+  stroke: rgb(28 27 25 / 0.55);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+/* A ray of light goes over the stone once. Its resting place is outside. */
+.gleam {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gleam {
+    animation: gleam 1100ms ease-in-out 350ms 1 both;
+  }
+}
+
+@keyframes gleam {
+  from {
+    opacity: 0.75;
+    transform: translateX(0);
+  }
+
+  to {
+    opacity: 0.75;
+    transform: translateX(44px);
+  }
 }
