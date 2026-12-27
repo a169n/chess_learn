@@ -1,0 +1,259 @@
+import type { Lesson } from '../schema';
+
+// What a pin is (steps 1 and 2) and the pin that wins the queen (3); a pin to the king
+// against a pin to another piece, and what a pinned piece may still do (4 and 5); the two
+// ways to use a pin: attack the pinned piece again (6) and take what it only seems to
+// defend (7 and 8). Then a pin together with the fork of the lesson before (9), and a last
+// exercise from Black's side in which the pinned defender is a pawn in front of the king (10).
+//
+// The positions are made up for this lesson. In each move and line step but the last,
+// which is mate, the learner is behind before the answer and about level after it.
+export const lesson: Lesson = {
+  id: 'the-pin',
+  title: { en: 'The pin', ru: 'Связка' },
+  summary: {
+    en: 'A pinned piece cannot leave its line without exposing something more valuable. Learn to pin, and to use a pin.',
+    ru: 'Связанная фигура не может уйти с линии, не открыв то, что дороже её. Учимся связывать и пользоваться связкой.',
+  },
+  puzzleTheme: 'pin',
+  steps: [
+    {
+      type: 'explain',
+      title: { en: 'A piece that cannot move', ru: 'Фигура, которая не может ходить' },
+      text: {
+        en: `The white bishop attacks the knight on d7. Behind the knight, on the same diagonal, stands the black king. If the knight moved, the king would be in check, so the rules do not let it move at all.
+
+This is a **pin**: the knight is pinned to its king. Bishops, rooks and queens can pin, because they attack along lines.`,
+        ru: `Белый слон напал на коня d7. За конём, на той же диагонали, стоит чёрный король. Если конь уйдёт, король окажется под шахом, поэтому по правилам ходить этим конём нельзя.
+
+Это **связка**: конь связан, он прикрывает своего короля. Связывать умеют слон, ладья и ферзь — фигуры, которые бьют по линиям.`,
+      },
+      board: {
+        fen: '4k3/pp1n1ppp/8/8/B7/8/PP3PPP/6K1',
+        arrows: [['a4', 'd7']],
+        squares: ['e8'],
+      },
+    },
+    {
+      type: 'select',
+      // Three lines lead to the king. On two of them one black piece stands in between; on
+      // the third there are two, the pawn on c6 and the bishop on d7, and neither is pinned.
+      board: { fen: '4k3/3b1p2/2p5/1B2n2Q/8/8/4R3/6K1' },
+      prompt: {
+        en: 'Select every black piece and pawn that is pinned to the black king.',
+        ru: 'Отметьте все чёрные фигуры и пешки, которые связаны: прикрывают своего короля и не могут уйти с линии.',
+      },
+      answer: ['e5', 'f7'],
+      hint: {
+        en: 'Follow the lines of the rook, the queen and the bishop to the king. On which of them does only one black piece or pawn stand in between?',
+        ru: 'Проведите линии от ладьи, ферзя и слона к королю. На каких из них путь к королю закрывает только одна чёрная фигура или пешка?',
+      },
+      success: {
+        en: 'The rook pins the knight and the queen pins the pawn on f7, but on the third line stand both the pawn on c6 and the bishop on d7: if one moves, the other still covers the king.',
+        ru: 'Ладья связала коня, ферзь — пешку f7, а на третьей линии стоят сразу пешка c6 и слон d7: если уйдёт пешка, короля прикроет слон, и наоборот.',
+      },
+    },
+    {
+      type: 'move',
+      title: { en: 'Pin the queen', ru: 'Свяжите ферзя' },
+      // Bc4 is guarded by the pawn on b3: the best Black has is queen for bishop, and then
+      // each side has a rook and five pawns. After Bf3 the queen just leaves.
+      board: { fen: '5rk1/pp4pp/5p2/3q4/8/1P6/P3BPPP/5RK1 w - - 0 1' },
+      prompt: {
+        en: 'You play White. Pin the black queen to her king.',
+        ru: 'Вы играете белыми. Свяжите чёрного ферзя.',
+      },
+      accept: ['Bc4'],
+      wrong: [
+        {
+          move: 'Bf3',
+          text: {
+            en: 'The bishop attacks the queen, but the king is not behind her on this diagonal, so she simply moves away.',
+            ru: 'Слон напал на ферзя, но короля за ним на этой диагонали нет, и ферзь просто уйдёт.',
+          },
+        },
+      ],
+      hint: {
+        en: 'The queen and the king stand on the same diagonal. On which of its squares would your bishop be defended?',
+        ru: 'Ферзь и король стоят на одной диагонали. На каком поле этой диагонали ваш слон будет защищён?',
+      },
+      success: {
+        en: 'The queen cannot leave the diagonal, because the king is behind her, and if she captures the bishop, the pawn on b3 captures her.',
+        ru: 'Ферзь не может уйти с диагонали, потому что за ним стоит король, а если ферзь возьмёт слона, пешка b3 возьмёт ферзя.',
+      },
+    },
+    {
+      type: 'explain',
+      title: { en: 'Two kinds of pin', ru: 'Два вида связки' },
+      text: {
+        en: `Here the rook pins the bishop on c6, but behind it stands the queen, not the king. The bishop may legally move away, but then the rook captures the queen.
+
+A piece pinned to its king is held by the rules: it may never expose the king. A knight is then stuck. A rook, a bishop or a queen can sometimes still move along the line of the pin, because it keeps covering the king.`,
+        ru: `Здесь ладья связала слона c6, но за ним стоит не король, а ферзь. По правилам слон уйти может, но тогда ладья возьмёт ферзя.
+
+Если же за связанной фигурой стоит король, уйти с линии ей запрещают сами правила. Конь тогда вообще не может ходить. А ладья, слон или ферзь иногда могут ходить по линии связки: короля они по-прежнему прикрывают.`,
+      },
+      board: {
+        fen: 'r5k1/ppq2ppp/2b5/8/8/8/PP3PPP/2R3K1',
+        arrows: [['c1', 'c6']],
+        squares: ['c7'],
+      },
+    },
+    {
+      type: 'select',
+      board: { fen: '1r6/2k2ppp/8/8/1R6/8/PKP5/8' },
+      prompt: {
+        en: 'Your rook on b4 is pinned to your king. Select every square it may still move to.',
+        ru: 'Ваша ладья b4 связана: за ней стоит ваш король. Отметьте все поля, на которые она всё же может пойти.',
+      },
+      answer: ['b3', 'b5', 'b6', 'b7', 'b8'],
+      hint: {
+        en: 'The rook has to stay between your king and the black rook, or capture the rook that pins it.',
+        ru: 'Ваша ладья должна остаться между вашим королём и чёрной ладьёй или взять ладью, которая её связала.',
+      },
+      success: {
+        en: 'On the b-file the rook still covers the king and can even capture the rook that pins it, but a move along the rank would expose the king.',
+        ru: 'На вертикали b ладья по-прежнему прикрывает короля и может даже взять ладью, которая её связала, а ход по горизонтали открыл бы короля.',
+      },
+    },
+    {
+      type: 'move',
+      title: { en: 'Attack it again', ru: 'Нападите ещё раз' },
+      // White is a knight down. The pawn on d6 defends the knight, so taking it with the
+      // rook loses a rook for a knight.
+      board: { fen: 'r3k3/pp3pp1/3p4/4n3/8/8/PPP2PPP/4R1K1 w - - 0 1' },
+      prompt: {
+        en: 'You play White. Your rook pins the knight on e5, and a pawn defends it. Attack the knight once more so that you win it.',
+        ru: 'Вы играете белыми. Ваша ладья связала коня e5, но его защищает пешка. Нападите на коня ещё раз так, чтобы выиграть его.',
+      },
+      accept: ['f4'],
+      wrong: [
+        {
+          move: 'Rxe5+',
+          text: {
+            en: 'The pawn on d6 captures back, and you have given a rook for a knight that could not move anyway.',
+            ru: 'Пешка d6 возьмёт в ответ, и вы отдадите ладью за коня, который и так не мог уйти.',
+          },
+        },
+      ],
+      hint: {
+        en: 'The knight cannot move. What is the cheapest thing you can attack it with?',
+        ru: 'Конь не может уйти. Нападите на него тем, что у вас дешевле всего.',
+      },
+      success: {
+        en: 'The knight is pinned and cannot run from the pawn, and if the king steps off the file, the pawn captures the knight at once.',
+        ru: 'Конь связан и не может уйти из-под боя пешки, а если король сойдёт с вертикали, пешка сразу возьмёт коня.',
+      },
+    },
+    {
+      type: 'explain',
+      title: { en: 'A poor defender', ru: 'Плохой защитник' },
+      text: {
+        en: `A pinned piece often only seems to defend.
+
+The black bishop on d4 is attacked by the white rook, and the knight on e6 looks like its defender. But the bishop on b3 pins that knight to the king on g8. If the rook captures on d4, the knight may not capture back, so the black bishop is lost for nothing.
+
+When something looks defended, ask whether its defender is free to move.`,
+        ru: `Связанная фигура часто защищает только с виду.
+
+Белая ладья напала на чёрного слона d4, и кажется, что его защищает конь e6. Но этого коня связал слон b3: за конём стоит король g8. Если ладья возьмёт на d4, конь не сможет взять её в ответ, и чёрный слон достанется белым даром.
+
+Если фигура выглядит защищённой, проверьте, может ли её защитник ходить.`,
+      },
+      board: {
+        fen: '4r1k1/pp4pp/4n3/8/3b4/1B6/PP3PPP/3R2K1',
+        arrows: [
+          ['b3', 'e6'],
+          ['d1', 'd4'],
+        ],
+        squares: ['g8'],
+      },
+    },
+    {
+      type: 'move',
+      // White is a knight down. The pawn on f7 looks after g6, and the bishop pins it.
+      board: { fen: '3r2k1/pp3pp1/1n4np/8/8/1B4RP/PP3PP1/6K1 w - - 0 1' },
+      prompt: {
+        en: 'You play White and are a knight down. One black piece is not really defended. Capture it.',
+        ru: 'Вы играете белыми, у вас на коня меньше. Одна чёрная фигура защищена только с виду. Возьмите её.',
+      },
+      accept: ['Rxg6'],
+      wrong: [
+        {
+          move: 'Bxf7+',
+          text: {
+            en: 'The king simply captures the bishop, and the pawn on f7 was more useful to you where it stood, pinned.',
+            ru: 'Король просто возьмёт слона, а связанная пешка f7 была вам полезнее на доске.',
+          },
+        },
+      ],
+      hint: {
+        en: 'Which black pawn stands between your bishop and the black king? What does it seem to defend?',
+        ru: 'Какая чёрная пешка стоит между вашим слоном и чёрным королём? Что она будто бы защищает?',
+      },
+      success: {
+        en: 'Your bishop pins the pawn on f7, so the pawn cannot capture the rook: it only seemed to defend the knight.',
+        ru: 'Пешку f7 связал ваш слон, и взять ладью она не может: конь был защищён только с виду.',
+      },
+    },
+    {
+      type: 'line',
+      title: { en: 'Pin, then fork', ru: 'Связка и вилка' },
+      // Nothing defends the bishop on b5, and that is the point: when the queen takes it,
+      // she stands where the knight forks her. Were she to stay, the bishop would take her.
+      board: { fen: 'r3k1n1/pp3ppp/2q5/5N2/8/8/PP2BPPP/R5K1 w - - 0 1' },
+      prompt: {
+        en: 'You play White. Pin the queen, even at the price of a bishop, and then win her with a fork.',
+        ru: 'Вы играете белыми. Свяжите ферзя, даже ценой слона, а потом выиграйте его вилкой.',
+      },
+      moves: ['Bb5', 'Qxb5', 'Nd6+', 'Ke7', 'Nxb5'],
+      hint: {
+        en: 'First put the bishop on the diagonal of the king and queen. Then look for a knight check.',
+        ru: 'Сначала поставьте слона на диагональ, где стоят король и ферзь. Затем ищите шах конём.',
+      },
+      success: {
+        en: 'The pinned queen could do nothing better than capture the bishop, and on b5 the knight reached her with a fork of king and queen.',
+        ru: 'У связанного ферзя не было ничего лучше, чем взять слона, а на b5 его настигла вилка: конь напал на короля и ферзя.',
+      },
+    },
+    {
+      type: 'move',
+      // Mate: the pawn on g2 is pinned by the bishop on b7, the bishop on c5 guards g1, and
+      // the queen herself guards h2.
+      board: {
+        fen: '5rk1/pb1q1ppp/1p6/2b5/5P2/P1N4P/1P4P1/R2QR2K b - - 0 1',
+        orientation: 'black',
+      },
+      prompt: {
+        en: 'You play Black. Find the best move.',
+        ru: 'Вы играете чёрными. Найдите лучший ход.',
+      },
+      accept: ['Qxh3#'],
+      anyMate: true,
+      wrong: [
+        {
+          move: 'Bxg2+',
+          text: {
+            en: 'The king captures the bishop, and the pin that helped you is gone.',
+            ru: 'Король возьмёт слона, и связки, которая вам помогала, больше нет.',
+          },
+        },
+        {
+          move: 'Qc6',
+          text: {
+            en: 'This threatens mate on g2, but White has time to defend, and you have something stronger.',
+            ru: 'Это угроза мата на g2, но белые успеют защититься, а у вас есть ход сильнее.',
+          },
+        },
+      ],
+      hint: {
+        en: 'Your bishop on b7 looks at the white king through one pawn. What can that pawn no longer defend?',
+        ru: 'Слон b7 смотрит на белого короля через одну пешку. Что эта пешка больше не защищает?',
+      },
+      success: {
+        en: 'It is mate: the bishop on b7 pins the pawn on g2, so the pawn cannot capture the queen, and the king has no square, because g1 and h2 are attacked.',
+        ru: 'Это мат: пешку g2 связал слон b7, и взять ферзя она не может, а уйти королю некуда, потому что поля g1 и h2 под боем.',
+      },
+    },
+  ],
+};
