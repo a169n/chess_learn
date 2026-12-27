@@ -549,6 +549,7 @@ test('the longest texts keep to the lines of the card on the narrowest phone', a
   test.skip(!isMobile, 'for the phone project');
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('./kk/review/');
+  await openPgnTab(page);
   await page.getByRole('textbox', { name: /PGN/ }).fill(LONG_GAME);
   await page
     .locator('[data-view="start"]')
