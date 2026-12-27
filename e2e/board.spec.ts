@@ -1350,7 +1350,9 @@ test.describe('pieces and colours', () => {
     await openPage(page, boardPage());
 
     await square(page, 'e2').click();
-    const highlight = square(page, 'e2').locator('[data-selected] > span:not([data-texture])').first();
+    const highlight = square(page, 'e2')
+      .locator('[data-selected] > span:not([data-texture])')
+      .first();
     await expect(highlight).toHaveCSS('background-color', 'rgba(255, 255, 0, 0.5)');
     await expect(square(page, 'e4').locator('[data-hint="move"]')).toHaveCSS(
       'background-color',
@@ -1359,10 +1361,9 @@ test.describe('pieces and colours', () => {
 
     await square(page, 'e4').click();
     for (const name of ['e2', 'e4']) {
-      await expect(square(page, name).locator('[data-last-move] > span:not([data-texture])').first()).toHaveCSS(
-        'background-color',
-        'rgba(255, 255, 0, 0.5)',
-      );
+      await expect(
+        square(page, name).locator('[data-last-move] > span:not([data-texture])').first(),
+      ).toHaveCSS('background-color', 'rgba(255, 255, 0, 0.5)');
     }
   });
 

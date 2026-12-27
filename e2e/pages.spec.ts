@@ -272,7 +272,7 @@ test.describe('settings', () => {
     const question = page.getByRole('dialog', { name: 'Reset everything?' });
     await question.getByRole('button', { name: 'Reset everything' }).click();
     await expect(page.getByText('Everything has been reset')).toBeVisible();
-    await expect(page.getByRole('radio', { name: 'Green' })).toBeChecked();
+    await expect(page.getByRole('radio', { name: 'Wood' })).toBeChecked();
     await expect(page.getByRole('combobox', { name: 'Review depth' })).toHaveValue('standard');
 
     const choosing = page.waitForEvent('filechooser');
@@ -329,7 +329,7 @@ test.describe('settings', () => {
     await expect.poll(() => colourOf(page, 'a1')).toContain(BROWN_DARK);
     await page.getByRole('button', { name: 'Reset everything' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Reset everything' }).click();
-    await expect(page.getByRole('radio', { name: 'Green' })).toBeChecked();
+    await expect(page.getByRole('radio', { name: 'Wood' })).toBeChecked();
   });
 
   test('the keyboard moves between the colours', async ({ page }) => {
