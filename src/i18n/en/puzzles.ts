@@ -28,7 +28,7 @@ export const puzzles = {
     solvedWithHint: 'With a hint you earn half the points.',
     /** Solved after a wrong move or a look at the solution: it counts as failed. */
     solvedLate: 'You found it',
-    solvedLateText: 'The first try decides, so the puzzle counts as failed.',
+    solvedLateText: 'Only the first try counts.',
     showing: 'The solution',
     showingText: 'Watch the moves on the board.',
     shown: 'That was the solution',
