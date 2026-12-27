@@ -27,7 +27,7 @@ export const lesson: Lesson = {
 The bishop has not moved for nothing: from g5 it attacks the rook on d8. Black has one move against two threats.`,
         ru: `Белый слон стоял на отмеченном поле e3, перед своей ладьёй. Теперь он ушёл на g5 и открыл вертикаль, и ладья e1 напала на чёрного ферзя. Это **вскрытое нападение**: одна фигура уходит, а нападает та, что стояла за ней.
 
-Слон тоже ушёл не просто так: с g5 он напал на ладью d8. Угрозы две, а ход у чёрных один.`,
+И сам слон ушёл не просто так: с g5 он напал на ладью d8. Угрозы две, а ход у чёрных один.`,
       },
       board: {
         fen: '3r2k1/pp3ppp/4q3/6B1/8/8/PP3PPP/R3R1K1',
@@ -92,8 +92,8 @@ The bishop has not moved for nothing: from g5 it attacks the rook on d8. Black h
         },
       ],
       hint: {
-        en: 'Black must answer one kind of move at once, whatever else is attacked.',
-        ru: 'На один вид хода чёрным придётся ответить сразу, что бы ещё ни было под боем.',
+        en: 'What kind of move must Black answer at once, whatever else is attacked?',
+        ru: 'На какой ход чёрные обязаны ответить сразу, что бы ещё ни было под боем?',
       },
       success: {
         en: 'Black has to answer the check, and then the rook captures the queen, which is worth far more than the bishop.',
@@ -123,7 +123,7 @@ The bishop has not moved for nothing: from g5 it attacks the rook on d8. Black h
           move: 'Nc3',
           text: {
             en: 'The bishop attacks the rook, but the knight attacks nothing, and the rook simply moves away.',
-            ru: 'Слон напал на ладью, но конь не напал ни на что, и ладья просто уйдёт.',
+            ru: 'Слон напал на ладью, но конь ни на что не нападает, и ладья просто уйдёт.',
           },
         },
         {
@@ -149,7 +149,7 @@ The bishop has not moved for nothing: from g5 it attacks the rook on d8. Black h
       text: {
         en: `When the piece behind attacks the king, it is a **discovered check**. It is very strong, because Black must answer the check and usually has no time for the piece that moved.
 
-Here the knight has jumped from d5 to b6, and the rook gives check. The pawn on a7 may not capture the knight, because that would not stop the check. The king moves, and the knight captures the rook.
+Here the knight has jumped from d5 to b6, and the rook gives check. The pawn on a7 may not capture the knight, because that would not stop the check. The king moves, and the knight captures the rook on a8.
 
 So the moving piece can go almost anywhere, as long as the king cannot capture it.`,
         ru: `Если открылось нападение на короля, это **вскрытый шах**. Он очень силён: чёрным нужно защищаться от шаха, и на ушедшую фигуру у них обычно нет времени.
@@ -182,7 +182,7 @@ So the moving piece can go almost anywhere, as long as the king cannot capture i
       },
       success: {
         en: 'The bishop on e6 attacks both squares, but it has no time to capture the knight: the check from a1 comes first.',
-        ru: 'Оба поля под боем слона e6, но взять коня он не успеет: сначала нужно защититься от шаха слона a1.',
+        ru: 'Оба поля под боем слона e6, но взять коня он не успеет: сначала чёрным нужно защититься от шаха с поля a1.',
       },
     },
     {
@@ -251,7 +251,7 @@ So the moving piece can go almost anywhere, as long as the king cannot capture i
         {
           move: 'Nc2+',
           text: {
-            en: 'A discovered check that attacks the rook on a1, but there is a bigger target on the board.',
+            en: 'This is a discovered check that attacks the rook on a1, but there is a bigger target on the board.',
             ru: 'Это вскрытый шах с нападением на ладью a1, но на доске есть цель покрупнее.',
           },
         },
