@@ -5,8 +5,8 @@ import type { Lesson } from '../schema';
 // the other way (8), a capture in a game position (9), and a last exercise that needs
 // the double step, two captures and a blocked file (10).
 //
-// En passant and promotion have lessons of their own: the last text says that two
-// special rules are still to come, and no pawn here can reach its last rank.
+// En passant and promotion have lessons of their own: the text on the capture says
+// that two special rules are still to come, and no pawn here can reach its last rank.
 export const lesson: Lesson = {
   id: 'the-pawn',
   title: { en: 'The pawn', ru: 'Пешка' },
@@ -22,7 +22,7 @@ export const lesson: Lesson = {
         en: `The **pawn** is the smallest piece, and each side has eight of them. At the start they stand in a row in front of the other pieces: White's pawns on the second rank, Black's on the seventh.
 
 A pawn moves one square straight forward. It never moves backwards or sideways. White's pawns go up the board and Black's go down, towards each other.`,
-        ru: `**Пешка** ниже любой фигуры, зато пешек много: по восемь у белых и у чёрных. В начале партии они стоят в ряд перед фигурами: белые на второй горизонтали, чёрные на седьмой.
+        ru: `**Пешка** ниже любой фигуры, зато пешек много: по восемь у белых и у чёрных. В начале партии они стоят в ряд перед фигурами: белые — на второй горизонтали, чёрные — на седьмой.
 
 Пешка ходит на одно поле прямо вперёд. Назад и вбок пешки не ходят. Белые пешки идут вверх по доске, чёрные — вниз, навстречу белым.`,
       },
@@ -67,12 +67,16 @@ A pawn that has left its starting square moves one square at a time for the rest
       type: 'explain',
       title: { en: 'How the pawn captures', ru: 'Как берёт пешка' },
       text: {
-        en: `The pawn is the only piece that does not capture the way it moves. It captures one square diagonally forward, to the left or to the right, and takes the place of the piece it captured. Here the pawn can take the bishop or the knight.
+        en: `The pawn is the only piece that does not capture the way it moves. It captures one square diagonally forward, to the left or to the right, and takes the place of the piece it captured. Here the pawn can capture the bishop or the knight.
 
-It captures in no other way: not straight ahead, not sideways and not backwards. And it moves diagonally only when it captures.`,
+It never captures straight ahead, sideways or backwards. And it moves diagonally only when it captures.
+
+The pawn also has two special rules, which come later in the course.`,
         ru: `Только пешка берёт не так, как ходит: на одно поле по диагонали вперёд, влево или вправо. При взятии она встаёт на место чужой фигуры или пешки. Здесь пешка может взять слона или коня.
 
-По-другому пешка не берёт: ни прямо перед собой, ни вбок, ни назад. А по диагонали она ходит только со взятием.`,
+По-другому пешка не берёт: ни прямо перед собой, ни вбок, ни назад. А по диагонали она ходит только со взятием.
+
+Для пешки есть ещё два особых правила: о них вы узнаете позже.`,
       },
       board: {
         fen: '8/8/8/2b1n3/3P4/8/8/8',
@@ -86,17 +90,17 @@ It captures in no other way: not straight ahead, not sideways and not backwards.
       type: 'select',
       board: { fen: '8/8/8/3nbr2/3pP3/5n2/8/8' },
       prompt: {
-        en: 'Select every black piece this pawn can capture.',
-        ru: 'Отметьте все чёрные фигуры и пешки, которые может взять эта пешка.',
+        en: 'Select every black piece the white pawn can capture.',
+        ru: 'Отметьте все чёрные фигуры и пешки, которые может взять белая пешка.',
       },
       answer: ['d5', 'f5'],
       hint: {
         en: 'A pawn captures only one square diagonally forward.',
-        ru: 'Пешка берёт только по диагонали вперёд, на соседнее поле.',
+        ru: 'Пешка берёт только на одно поле по диагонали вперёд.',
       },
       success: {
         en: 'Only the knight on d5 and the rook on f5 stand diagonally in front of the pawn; the others are straight ahead, to the side or behind.',
-        ru: 'По диагонали впереди пешки стоят только конь на d5 и ладья на f5, а остальные — прямо перед ней, сбоку или сзади.',
+        ru: 'По диагонали перед пешкой стоят только конь на d5 и ладья на f5, а остальные — прямо впереди, сбоку или сзади.',
       },
     },
     {
@@ -113,8 +117,8 @@ It captures in no other way: not straight ahead, not sideways and not backwards.
       ],
       answer: 2,
       explain: {
-        en: 'Nothing. A pawn moves only straight forward and captures only diagonally, so it can neither take the rook nor get past it. The pawn is **blocked** until the square in front of it is empty again. A piece of its own colour blocks it in the same way.',
-        ru: 'Ничего. Пешка ходит только прямо, а берёт только по диагонали, поэтому ни взять ладью, ни обойти её она не может. Такая пешка **заблокирована**: она стоит на месте, пока поле перед ней не освободится. Своя фигура или пешка мешает ей точно так же.',
+        en: 'Nothing. A pawn moves only straight forward and captures only diagonally, so it can neither capture the rook nor get past it. The pawn is **blocked**: it cannot go forward until the square in front of it is empty again. A piece of its own colour blocks it in the same way.',
+        ru: 'Ничего. Пешка ходит только прямо, а берёт только по диагонали, поэтому ни взять ладью, ни обойти её она не может. Такая пешка **заблокирована**: вперёд она не пойдёт, пока поле перед ней не освободится. Своя фигура или пешка мешает ей точно так же.',
       },
     },
     {
@@ -126,7 +130,7 @@ It captures in no other way: not straight ahead, not sideways and not backwards.
       },
       answer: ['a2', 'f5', 'h2'],
       hint: {
-        en: 'For each pawn look at the square in front of it, and then at the two squares diagonally in front.',
+        en: 'For each pawn, look at the square in front of it, and then at the two squares diagonally in front.',
         ru: 'У каждой пешки посмотрите на поле перед ней, а потом на два поля по диагонали впереди.',
       },
       success: {
@@ -139,7 +143,7 @@ It captures in no other way: not straight ahead, not sideways and not backwards.
       board: { fen: '6R1/5p2/4N3/8/8/8/8/8' },
       prompt: {
         en: 'This black pawn is on its starting square. Select every square it can move to, captures included.',
-        ru: 'Эта чёрная пешка стоит на начальном поле. Отметьте все поля, на которые она может пойти, считая и взятия.',
+        ru: 'Эта чёрная пешка стоит на начальном поле. Отметьте все поля, на которые она может пойти, в том числе со взятием.',
       },
       answer: ['e6', 'f6', 'f5'],
       hint: {
@@ -147,8 +151,8 @@ It captures in no other way: not straight ahead, not sideways and not backwards.
         ru: 'Чёрные пешки идут вниз по доске: для этой пешки «вперёд» — значит к первой горизонтали.',
       },
       success: {
-        en: 'For a black pawn forward is down the board, so it can go to f6 or f5 and take the knight on e6, but not the rook behind it.',
-        ru: 'Для чёрной пешки «вперёд» — это вниз по доске, поэтому она может пойти на f6 или f5 и взять коня на e6, а ладью позади себя взять не может.',
+        en: 'For a black pawn, forward is down the board, so it can go to f6 or f5 or capture the knight on e6, but it cannot capture the rook behind it.',
+        ru: 'Для чёрной пешки «вперёд» — это вниз по доске, поэтому она может пойти на f6 или f5 либо взять коня на e6, а ладью позади себя взять не может.',
       },
     },
     {
@@ -166,7 +170,7 @@ It captures in no other way: not straight ahead, not sideways and not backwards.
         {
           move: 'c5',
           text: {
-            en: 'The pawn walked past the knight, which it could have taken: a pawn captures diagonally.',
+            en: 'The pawn walked past the knight, which it could have captured: a pawn captures diagonally.',
             ru: 'Пешка прошла мимо коня, хотя могла его взять: берёт пешка по диагонали.',
           },
         },
@@ -176,8 +180,8 @@ It captures in no other way: not straight ahead, not sideways and not backwards.
         ru: 'У одной из ваших пешек чёрная фигура стоит по диагонали впереди.',
       },
       success: {
-        en: 'The pawn on c4 took the knight, which stood diagonally in front of it; the bishop on b4 stands straight in front of a pawn, so the pawns could not take it.',
-        ru: 'Пешка c4 взяла коня, потому что он стоял по диагонали впереди неё, а слон на b4 стоит прямо перед пешкой, и взять его пешки не могли.',
+        en: 'The pawn on c4 captured the knight, which stood diagonally in front of it; the bishop on b4 stands straight in front of a pawn, so the pawns could not capture it.',
+        ru: 'Пешка c4 взяла коня, потому что он стоял по диагонали перед ней, а слон на b4 стоит прямо перед пешкой, и взять его пешки не могли.',
       },
     },
     {
@@ -193,8 +197,8 @@ It captures in no other way: not straight ahead, not sideways and not backwards.
         ru: 'Соберите обе звезды за четыре хода.',
       },
       success: {
-        en: 'The pawn went two squares at once, captured twice because a black pawn blocked the way straight on, and stepped onto the last star. The pawn has two special rules as well: they come later in the course.',
-        ru: 'Пешка пошла сразу на два поля, дважды взяла, потому что путь прямо ей закрыла чёрная пешка, и шагнула на вторую звезду. У пешки есть ещё два особых правила: о них вы узнаете позже.',
+        en: 'The pawn went two squares at once and then captured twice, because the second star was two files away and a pawn changes file only by capturing.',
+        ru: 'Пешка пошла сразу на два поля, а потом дважды взяла: вторая звезда стояла двумя вертикалями правее, а перейти на соседнюю вертикаль пешка может только при взятии.',
       },
     },
   ],
