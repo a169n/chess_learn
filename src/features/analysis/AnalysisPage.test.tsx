@@ -1,0 +1,320 @@
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import {
+  answerSearches,
+  stubEngineWorker,
+  type EngineWorkerStub,
+  type FakeScript,
+} from '@/engine/testing';
+import type { Lang } from '@/i18n/config';
+import { getDict } from '@/i18n';
+import { DEFAULT_SETTINGS, getSettings, updateSettings } from '@/storage';
+import { AnalysisPage } from './AnalysisPage';
+
+const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+const AFTER_E4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
+const KINGS = '4k3/8/8/8/8/8/8/4K2R w K - 0 1';
+
+let stub: EngineWorkerStub | undefined;
+
+/** Replaces the browser's Worker with engines that follow `script`. */
+function engines(script?: FakeScript): EngineWorkerStub {
+  stub = stubEngineWorker(script);
+  return stub;
+}
+
+beforeEach(() => {
+  // What is drawn is asserted at once: no piece is on its way.
+  updateSettings({ animation: 'off', sound: false });
+  // The opening book.
+  vi.stubGlobal('fetch', () =>
+    Promise.resolve(
+      Response.json({
+        names: {
+          'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq -': ['B00', "King's Pawn Game"],
+          'rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -': ['B20', 'Sicilian Defense'],
+        },
+        book: [],
+      }),
+    ),
+  );
+});
+
+afterEach(() => {
+  stub?.restore();
+  stub = undefined;
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  window.history.replaceState(null, '', window.location.pathname);
+  updateSettings(DEFAULT_SETTINGS);
+  localStorage.clear();
+  sessionStorage.clear();
+});
+
+function open(query = '', lang: Lang = 'en') {
+  window.history.replaceState(null, '', query || window.location.pathname);
+  return render(<AnalysisPage lang={lang} />);
+}
+
+const squareOf = (name: string) =>
+  screen.getByTestId('board').querySelector<HTMLElement>(`[data-square="${name}"]`)!;
+
+async function move(from: string, to: string) {
+  for (const name of [from, to]) {
+    await userEvent.click(squareOf(name).querySelector('[data-piece]') ?? squareOf(name));
+  }
+}
+
+const fen = () => screen.getByTestId('fen').textContent;
+const button = (name: string) => screen.getByRole('button', { name });
+const written = () =>
+  (screen.getByRole('group', { name: 'Moves' }).textContent ?? '').replace(/\s+/g, ' ').trim();
+const engineSwitch = () => screen.getByRole('switch', { name: 'Engine' });
+const engineLines = () => screen.getByRole('group', { name: 'Engine lines' });
+
+/** Opens the Load dialog, puts a text into it and presses Load. */
+async function load(text: string) {
+  await userEvent.click(button('Load'));
+  const dialog = screen.getByRole('dialog');
+  fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: text } });
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Load' }));
+}
+
+describe('the board', () => {
+  test('starts from the start position with the engine off', () => {
+    open();
+    expect(fen()).toBe(START);
+    expect(screen.getByRole('heading', { level: 1, name: 'Analysis' })).toBeVisible();
+    expect(screen.getByTestId('position')).toHaveTextContent('White to move');
+    expect(engineSwitch()).not.toBeChecked();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(button('Delete from here')).toBeDisabled();
+    expect(button('Reset')).toBeDisabled();
+    expect(button('Restore')).toBeDisabled();
+  });
+
+  test('both sides move, another move is a variation, and the opening is named', async () => {
+    open();
+    await move('e2', 'e4');
+    await move('e7', 'e5');
+    await userEvent.click(button('Previous move'));
+    await move('c7', 'c5');
+
+    expect(written()).toBe('1. e4 e5 (1… c5)');
+    await waitFor(() =>
+      expect(screen.getByTestId('opening')).toHaveTextContent('Opening: B20 Sicilian Defence'),
+    );
+    // In the other line only the first position has a name.
+    await userEvent.click(button('Move 1, Black: e5'));
+    expect(screen.getByTestId('opening')).toHaveTextContent("B00 King's Pawn Game");
+  });
+
+  test('says how the game ended', async () => {
+    open();
+    await load('1. f3 e5 2. g4 Qh4# 0-1');
+    fireEvent.keyDown(document.body, { key: 'ArrowDown' });
+    expect(screen.getByTestId('position')).toHaveTextContent('Checkmate: Black wins');
+    expect(screen.getByRole('img', { name: 'Evaluation: 0-1' })).toBeInTheDocument();
+  });
+});
+
+describe('Reset, Delete from here and Restore', () => {
+  test('a move is deleted with what follows it, and comes back', async () => {
+    open();
+    await load('1. e4 e5 2. Nf3 Nc6 *');
+    await userEvent.click(button('Move 1, Black: e5'));
+    await userEvent.click(button('Delete from here'));
+    expect(written()).toBe('1. e4');
+    expect(fen()).toBe(AFTER_E4);
+
+    await userEvent.click(button('Restore'));
+    expect(written()).toBe('1. e4 e5 2. ♘f3 ♘c6');
+    expect(fen()).toContain(' w KQkq - 0 2');
+  });
+
+  test('Reset goes back to the start position, and Restore undoes it both ways', async () => {
+    open(`?fen=${encodeURIComponent(KINGS)}`);
+    expect(fen()).toBe(KINGS);
+    await userEvent.click(button('Reset'));
+    expect(fen()).toBe(START);
+    // The address no longer promises another position.
+    expect(window.location.search).toBe('');
+
+    await userEvent.click(button('Restore'));
+    expect(fen()).toBe(KINGS);
+    await userEvent.click(button('Restore'));
+    expect(fen()).toBe(START);
+  });
+});
+
+describe('Load', () => {
+  test('a PGN shows its moves and its players', async () => {
+    open();
+    await load('[White "Anna"]\n[Black "?"]\n\n1. d4 d5 2. c4 *');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(fen()).toBe(START);
+    expect(written()).toBe('1. d4 d5 2. c4');
+    expect(screen.getByTestId('board-below')).toHaveTextContent('Anna');
+    expect(screen.getByTestId('board-above')).toHaveTextContent('Black');
+  });
+
+  test('a text that is neither is refused in plain words, and the board stays', async () => {
+    open();
+    await move('e2', 'e4');
+    await load('hello');
+    expect(screen.getByRole('alert')).toHaveTextContent('This is neither a FEN nor a PGN.');
+    expect(fen()).toBe(AFTER_E4);
+
+    // The message goes as soon as the text changes.
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: KINGS } });
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter', ctrlKey: true });
+    expect(fen()).toBe(KINGS);
+  });
+
+  test('says that only the first of several games was taken', async () => {
+    open();
+    await load('1. e4 e5 1-0\n\n1. d4 d5 0-1');
+    expect(written()).toBe('1. e4 e5');
+    expect(screen.getByText('The text has 2 games. The first one is on the board.')).toBeVisible();
+  });
+});
+
+describe('opening the page', () => {
+  test('a position in the address that is not legal is told, and the start is shown', async () => {
+    open('?fen=8/8/8/8/8/8/8/8+w+-+-+0+1');
+    expect(fen()).toBe(START);
+    expect(screen.getByRole('alert')).toHaveTextContent('not a legal one');
+    await userEvent.click(button('Close'));
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  test('a PGN from another page is loaded once', async () => {
+    sessionStorage.setItem('cl.analysis.pgn', '1. c4 e5 *');
+    open();
+    expect(written()).toBe('1. c4 e5');
+    expect(sessionStorage.getItem('cl.analysis.pgn')).toBeNull();
+  });
+
+  test('the game, its place and the side at the bottom are there again', async () => {
+    const first = open();
+    await move('e2', 'e4');
+    await move('e7', 'e5');
+    await userEvent.click(button('Previous move'));
+    await userEvent.click(button('Flip board'));
+    first.unmount();
+
+    open();
+    expect(written()).toBe('1. e4 e5');
+    expect(fen()).toBe(AFTER_E4);
+    expect(screen.getByTestId('board-below')).toHaveTextContent('Black');
+  });
+});
+
+describe('copying', () => {
+  test('the position and the main line go to the clipboard', async () => {
+    const user = userEvent.setup();
+    open();
+    await move('e2', 'e4');
+    await user.click(button('Copy FEN'));
+    expect(await navigator.clipboard.readText()).toBe(AFTER_E4);
+    expect(await screen.findByText('FEN copied')).toBeVisible();
+    await user.click(button('Copy PGN'));
+    expect(await navigator.clipboard.readText()).toBe('1. e4 *');
+    expect(await screen.findByText('PGN copied')).toBeVisible();
+
+    // PGN is written without variations: that is said, not left to be found out.
+    await user.click(button('To the start'));
+    await move('d2', 'd4');
+    await user.click(button('Copy PGN'));
+    expect(await screen.findByText(/variations are not in it/)).toBeVisible();
+  });
+
+  test('where the browser refuses, the text is shown to be copied by hand', async () => {
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('denied'));
+    open();
+    fireEvent.click(button('Copy FEN'));
+    const dialog = await screen.findByRole('dialog', { name: 'Copy the text' });
+    expect(within(dialog).getByRole('textbox')).toHaveValue(START);
+  });
+});
+
+describe('the engine', () => {
+  const ANSWERS: Record<string, string[]> = {
+    [START]: ['info depth 22 multipv 1 score cp 30 pv e2e4 e7e5 g1f3', 'bestmove e2e4'],
+    [AFTER_E4]: ['info depth 22 multipv 1 score cp 80 pv e7e5 g1f3', 'bestmove e7e5'],
+  };
+  const answers = answerSearches((position) => ANSWERS[position] ?? ['bestmove (none)']);
+
+  test('shows its line, the score and an arrow, and is remembered', async () => {
+    engines(answers);
+    const first = open();
+    await userEvent.click(engineSwitch());
+    await waitFor(() => expect(engineLines()).toHaveTextContent('Depth 22'));
+    expect(engineLines()).toHaveTextContent('+0.3');
+    expect(screen.getByRole('img', { name: 'Evaluation: +0.3' })).toBeInTheDocument();
+    expect(screen.getByTestId('board').querySelector('svg path[marker-end]')).not.toBeNull();
+    expect(stub!.engines[0].sent).toContain('go depth 22');
+    first.unmount();
+
+    open();
+    expect(engineSwitch()).toBeChecked();
+    await waitFor(() => expect(engineLines()).toHaveTextContent('Depth 22'));
+  });
+
+  test('a click on a move of its line plays the line up to that move', async () => {
+    engines(answers);
+    open();
+    await userEvent.click(engineSwitch());
+    await waitFor(() => expect(engineLines()).toHaveTextContent('Depth 22'));
+    await userEvent.click(within(engineLines()).getByRole('button', { name: 'Move 1, Black: e5' }));
+    expect(written()).toBe('1. e4 e5');
+  });
+
+  test('after a move the last lines and score stay until the engine has new ones', async () => {
+    // The engine says nothing about the second position until it is told to.
+    engines(answerSearches((position) => (position === START ? ANSWERS[START] : [])));
+    open();
+    await userEvent.click(engineSwitch());
+    await waitFor(() => expect(engineLines()).toHaveTextContent('Depth 22'));
+    await move('e2', 'e4');
+
+    const bar = () => screen.getByTestId('board-eval').querySelector('[role="img"]');
+    expect(bar()).toHaveAccessibleName('Evaluation: +0.3');
+    expect(engineLines()).toHaveTextContent('+0.3');
+    // The arrow belonged to the last position, and so do the moves of the line.
+    expect(screen.getByTestId('board').querySelector('svg path[marker-end]')).toBeNull();
+    await userEvent.click(within(engineLines()).getByRole('button', { name: 'Move 1, Black: e5' }));
+    expect(fen()).toBe(AFTER_E4);
+
+    // Something shallow changes nothing yet.
+    act(() => stub!.engines[0].emit('info depth 2 multipv 1 score cp -400 pv a7a6'));
+    expect(bar()).toHaveAccessibleName('Evaluation: +0.3');
+    act(() => ANSWERS[AFTER_E4].forEach((line) => stub!.engines[0].emit(line)));
+    await waitFor(() => expect(bar()).toHaveAccessibleName('Evaluation: -0.8'));
+  });
+
+  test('the number of lines is the setting', async () => {
+    engines(answers);
+    open();
+    await userEvent.selectOptions(screen.getByRole('combobox'), '3 lines');
+    expect(getSettings().analysisLines).toBe(3);
+    await userEvent.click(engineSwitch());
+    await waitFor(() => expect(stub!.engines[0].sent).toContain('setoption name MultiPV value 3'));
+  });
+});
+
+test('speaks Russian', async () => {
+  const t = getDict('ru').analysis;
+  open('', 'ru');
+  expect(screen.getByRole('heading', { level: 1, name: 'Анализ' })).toBeVisible();
+  expect(screen.getByTestId('position')).toHaveTextContent('Ход белых');
+  await move('e2', 'e4');
+  await waitFor(() =>
+    expect(screen.getByTestId('opening')).toHaveTextContent('Дебют королевской пешки'),
+  );
+  for (const name of Object.values(t.actions).slice(0, 6)) {
+    expect(screen.getByRole('button', { name })).toBeVisible();
+  }
+});
