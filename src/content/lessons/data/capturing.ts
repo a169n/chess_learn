@@ -14,7 +14,7 @@ export const lesson: Lesson = {
   title: { en: 'Capturing', ru: 'Взятие' },
   summary: {
     en: 'A capture takes an enemy piece off the board for good. You never have to capture, and the best capture is one that costs you nothing.',
-    ru: 'Взятая фигура покидает доску навсегда. Брать не обязательно, а лучшее взятие — то, за которое не приходится платить.',
+    ru: 'Взятая фигура или пешка покидает доску навсегда. Брать не обязательно, а лучшее взятие — то, за которое не приходится платить.',
   },
   steps: [
     {
@@ -74,8 +74,8 @@ Here the knight can capture the bishop, and the pawn can capture the rook.`,
         {
           move: 'Kh1',
           text: {
-            en: 'The king stepped away, but it can capture too, and the rook stands right next to it.',
-            ru: 'Король отошёл, а ведь он тоже умеет брать, и ладья стоит с ним рядом.',
+            en: 'The king stepped away, but it can capture too, and the rook stood right next to it.',
+            ru: 'Король отошёл, а ведь он тоже умеет брать, и ладья стояла с ним рядом.',
           },
         },
       ],
@@ -85,7 +85,7 @@ Here the knight can capture the bishop, and the pawn can capture the rook.`,
       },
       success: {
         en: "The king captures the way it moves, one square in any direction, and it could step onto the rook's square because no other black piece attacked it.",
-        ru: 'Король берёт так же, как ходит, — на одно поле в любую сторону, а встать на поле ладьи он мог потому, что больше никто из чёрных на это поле не нападал.',
+        ru: 'Король берёт так же, как ходит, — на одно поле в любую сторону, а встать на поле ладьи он мог потому, что другие чёрные фигуры не держали это поле под боем.',
       },
     },
     {
@@ -170,7 +170,7 @@ In beginners' games such gifts turn up all the time. So before every move, look 
       },
       success: {
         en: 'Black cannot capture in return after the rook captures the bishop or the pawn captures the knight, while a capture on a6 is answered by the pawn on b7 and a capture on g5 by the pawn on h6.',
-        ru: 'Слона берёт ладья, коня — пешка, и взять в ответ чёрным нечем, а если взять пешку a6, в ответ возьмёт пешка b7, если пешку g5 — пешка h6.',
+        ru: 'Если ладья возьмёт слона или пешка возьмёт коня, взять в ответ чёрным нечем, а на a6 в ответ возьмёт пешка b7, на g5 — пешка h6.',
       },
     },
     {
