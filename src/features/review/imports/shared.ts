@@ -49,7 +49,8 @@ const PATIENCE = 30_000;
 
 /** The value of a tag of a PGN, without reading its moves. */
 export function pgnTag(pgn: string, name: string): string | undefined {
-  return new RegExp(`^\\[${name} "(.*)"\\]\\s*$`, 'm').exec(pgn)?.[1];
+  const value = new RegExp(`^\\[${name} "(.*)"\\]\\s*$`, 'm').exec(pgn)?.[1];
+  return value?.replace(/\\(.)/g, '$1'); // A quote inside a value is written \".
 }
 
 export function newestFirst(games: ImportedGame[]): ImportedGame[] {
