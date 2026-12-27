@@ -130,7 +130,7 @@ describe('the report', () => {
     await press('Next key moment');
     expect(screen.getByTestId('coach-label')).toHaveTextContent('Blunder');
     expect(said()).toContain('Nxg5');
-    expect(said()).toContain('the queen on g5');
+    expect(said()).toMatch(/the queen on g5/i);
     expect(fen()).toContain('4p1q1');
     // There is only this one.
     expect(button('Next key moment')).toBeDisabled();

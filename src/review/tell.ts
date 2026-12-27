@@ -120,7 +120,9 @@ export function sumUp(
       const isMore = !most || each[1] > most[1] || (each[1] === most[1] && each[0] === first);
       return isMore ? each : most;
     }, null);
-    if (dearest.loss >= COSTLY) sentences.push(sum.cost[first](written(dearest)));
+    // Where the next sentence is about the same kind, this one only names the move.
+    const reason = often?.[0] === first ? 'other' : first;
+    if (dearest.loss >= COSTLY) sentences.push(sum.cost[reason](written(dearest)));
     else if (errors.every(({ label }) => label === 'inaccuracy')) {
       sentences.push(sum.onlySmall(errors.length));
     }

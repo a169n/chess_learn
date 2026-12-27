@@ -121,7 +121,7 @@ describe('the end of the review', () => {
 
   test('says what cost most, what came most often and what to do next', () => {
     const { sentences, next } = sumUp(GAMES.beginners, 'b', 'en', 'latin', { learner: 'b' });
-    expect(sentences[0]).toMatch(/^What cost most was \d+…\u00A0\S+: /);
+    expect(sentences[0]).toMatch(/^What cost most was \d+…\u00A0\S+[.:]/);
     expect(sentences[1]).toMatch(/^Most often, \d+ times, /);
     expect(sentences.length).toBeLessThanOrEqual(3);
     expect(next).toEqual({ lesson: 'capturing', theme: 'hangingPiece' });
