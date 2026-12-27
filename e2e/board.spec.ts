@@ -695,7 +695,7 @@ test.describe('with the keyboard', () => {
       const over = async (name: string) => {
         await expect(carriedOver(page)).toHaveCount(1);
         await expect(square(page, name).locator('[data-carried-over]')).toHaveCount(1);
-        // The picture of the piece hangs over that square, and the square shows the ring.
+        // The piece is drawn on that square, and the square shows the ring.
         const picture = await carriedPicture(page);
         const middle = await centre(page, name);
         expect(Math.abs(picture.x - middle.x)).toBeLessThan(1.5);
@@ -2448,6 +2448,36 @@ test.describe('on a phone', () => {
     await expect(page.getByTestId('fen')).toHaveText(
       'rnbqkbnr/ppp1pppp/8/3P4/8/8/PPPP1PPP/RNBQKBNR b KQkq - 0 2',
     );
+    expect(await scrollY(page)).toBe(0);
+    expect(problems).toEqual([]);
+  });
+
+  test('a thumb that rests on the page beside the board does not keep a finger from tapping it', async ({
+    page,
+    baseURL,
+  }) => {
+    const problems = watch(page, baseURL);
+    await openPage(page, boardPage());
+    const client = await page.context().newCDPSession(page);
+    // Fingers through the DevTools protocol: a start names every finger that is down, an
+    // end the fingers that are lifted.
+    type Finger = { x: number; y: number; id: number };
+    const touch = (type: 'touchStart' | 'touchEnd', touchPoints: Finger[]) =>
+      client.send('Input.dispatchTouchEvent', { type, touchPoints });
+    // The thumb of the hand that holds the phone, on the bar under the board.
+    const bar = (await page.getByTestId('board-below').boundingBox())!;
+    const thumb = { x: bar.x + bar.width - 12, y: bar.y + bar.height / 2, id: 1 };
+    await touch('touchStart', [thumb]);
+
+    for (const name of ['e2', 'e4']) {
+      const finger = { ...(await centre(page, name)), id: 2 };
+      await touch('touchStart', [thumb, finger]);
+      await touch('touchEnd', [finger]);
+    }
+
+    await expect(page.getByTestId('fen')).toHaveText(AFTER_E4);
+    await touch('touchEnd', [thumb]);
+    await client.detach();
     expect(await scrollY(page)).toBe(0);
     expect(problems).toEqual([]);
   });

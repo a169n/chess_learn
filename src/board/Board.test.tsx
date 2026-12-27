@@ -616,6 +616,41 @@ describe('Board: what counts as a tap', () => {
     expect(onSquareClick.mock.calls).toEqual([['d4']]);
   });
 
+  test('a finger that rests on the page beside the board does not keep the board from being tapped', () => {
+    // A thumb on the edge of the screen that holds a phone or a tablet.
+    const onSquareClick = vi.fn();
+    renderBoard({ onSquareClick });
+    const thumb = { identifier: 1, clientX: 300, clientY: 500, target: document.body };
+    const finger = (name: Square) => ({
+      identifier: 2,
+      clientX: 0,
+      clientY: 0,
+      target: square(name),
+    });
+
+    for (const name of ['b5', 'e6'] as const) {
+      const tapping = finger(name);
+      fireEvent.touchStart(square(name), { touches: [thumb, tapping], changedTouches: [tapping] });
+      fireEvent.touchEnd(square(name), { touches: [thumb], changedTouches: [tapping] });
+    }
+
+    expect(onSquareClick.mock.calls).toEqual([['b5'], ['e6']]);
+  });
+
+  test('a second finger on the board still makes the first one no tap', () => {
+    const onSquareClick = vi.fn();
+    renderBoard({ onSquareClick });
+    const first = { identifier: 1, clientX: 0, clientY: 0, target: square('b5') };
+    const second = { identifier: 2, clientX: 0, clientY: 0, target: square('e6') };
+
+    fireEvent.touchStart(square('b5'), { touches: [first], changedTouches: [first] });
+    fireEvent.touchStart(square('e6'), { touches: [first, second], changedTouches: [second] });
+    fireEvent.touchEnd(square('b5'), { touches: [second], changedTouches: [first] });
+    fireEvent.touchEnd(square('e6'), { touches: [], changedTouches: [second] });
+
+    expect(onSquareClick).not.toHaveBeenCalled();
+  });
+
   test('a swipe on a board that can be played on selects nothing and moves nothing', () => {
     const onMove = vi.fn();
     renderBoard({ movable: 'both', onMove });

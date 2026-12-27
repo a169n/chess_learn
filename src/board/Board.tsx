@@ -256,6 +256,19 @@ function isPiece(element: unknown): element is HTMLElement {
   return element instanceof HTMLElement && element.matches('[data-square] [role="button"]');
 }
 
+/**
+ * How many of the fingers on the screen are on the board. A thumb that rests beside the
+ * board, on the edge of a phone or a tablet that it holds, is none of the board's.
+ */
+function fingersOn(board: HTMLElement, touches: TouchEvent['touches']): number {
+  let count = 0;
+  for (let index = 0; index < touches.length; index++) {
+    const { target } = touches[index];
+    if (!(target instanceof Node) || board.contains(target)) count += 1;
+  }
+  return count;
+}
+
 /** Whether the board is where it was on the screen when the finger went down: nothing was scrolled. */
 function stoodStill(board: HTMLElement, began: Touching): boolean {
   const { left, top } = board.getBoundingClientRect();
@@ -342,7 +355,7 @@ export function Board({
   // has got it so far: see `focusPieceOn`.
   const refocus = useRef<{ square: Square; until: number; given: HTMLElement | null } | null>(null);
   // The finger that is on the board, or 'several' from the moment a second one comes down
-  // until all of them are up again.
+  // on it until all of them are up again.
   const touching = useRef<Touching | 'several' | null>(null);
   // True while the browser deals with a press of the mouse on the board: see `handlePress`.
   const pressing = useRef(false);
@@ -726,7 +739,7 @@ export function Board({
 
   function handleTouchStart(event: TouchEvent<HTMLDivElement>): void {
     const finger = event.changedTouches[0];
-    if (event.touches.length !== 1 || !finger) {
+    if (fingersOn(event.currentTarget, event.touches) !== 1 || !finger) {
       touching.current = 'several';
       return;
     }
@@ -751,7 +764,7 @@ export function Board({
    */
   function handleTouchEnd(event: TouchEvent<HTMLDivElement>): void {
     const began = touching.current;
-    if (event.touches.length === 0) touching.current = null;
+    if (fingersOn(event.currentTarget, event.touches) === 0) touching.current = null;
     // A touch whose beginning the board did not see is left to the library.
     if (event.cancelable && began === null) return;
     const finger = event.changedTouches[0];
