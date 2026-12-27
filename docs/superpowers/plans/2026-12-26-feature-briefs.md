@@ -1,16 +1,16 @@
 # Feature briefs
 
-Date: 2026-12-26. These briefs extend the design (`docs/superpowers/specs/2026-12-26-chess-learn-design.md`) with the detail each feature's plan needs. Each feature gets its own plan in this folder, written against the foundation code as it actually is. The Global Constraints of `2026-12-26-foundation.md` apply to every feature.
+Date: 2026-12-26. These briefs extend the design (`docs/superpowers/specs/2026-12-26-chess-learn-design.md`) with the detail each feature needs. A feature is built from its brief, against the foundation code as it actually is. The Global Constraints of `2026-12-26-foundation.md` apply to every feature.
 
 Rules for all features:
 
-- A feature owns only the files listed under "Owns". It may read everything else and must not edit it. If shared code needs a change, report it instead of editing.
+- A feature owns only the files listed under "Owns" and does not touch another feature's. Where shared code lacks something, the change is as small as possible, has a test, and is named in the report.
 - Every screen is an Astro page at `src/pages/[lang]/…` that renders `BaseLayout` and mounts one React component wrapped in `AppShell` with `client:only="react"`.
 - All text comes from the feature's own dictionary namespace, in English and Russian.
 - Logic lives in plain modules with unit tests; components stay thin. End-to-end tests cover the main path on desktop and phone sizes, and never depend on a third-party host (mock network calls with `page.route`).
 - Every screen with a board uses `BoardLayout` from the board kit, so that all of them share one layout, and the end-to-end helpers in `e2e/helpers.ts`.
 - No new dependencies.
-- Read the "As built" sections of `2026-12-26-foundation.md` before planning. Three of its rules decide whether a feature works at all:
+- Read the "As built" sections of `2026-12-26-foundation.md` before you start. Three of its rules decide whether a feature works at all:
   - The engine gets only legal positions that the chess core wrote (`normalizeFen` after `validateFen`, `MoveResult.fen`, `TreeNode.fen`, `ParsedGame.startFen`). A position it refuses ends its program. Text from a user or from an address goes through `validateFen` first and is refused in plain words when it fails.
   - `AnalysisResult.bestmove` is the move to play; `lines` are for the evaluation. They can differ.
   - A Russian dictionary string has a no-break space after the one-letter words в, к, с, о, у, и, а (a test enforces it); text built by a function goes through `tieShortWords` from `@/lib/typography`.
@@ -55,7 +55,7 @@ export function botMove(engine: Engine, fen: string, legalMoves: string[], level
 
 Hint: analyse the position for the learner (depth 12) and draw the best move as an arrow in the `hint` tone; count hints used. Take back: undo the learner's last move and the reply (or cancel the computer's thinking). Resign: ends the game as a loss after a confirmation.
 
-Game end: checkmate, stalemate, insufficient material, threefold repetition, fifty-move rule, resignation. A modal states the result and reason and offers "Review this game", "Rematch" and "New game". Every finished game is saved with `db.games.put` (`source: 'play'`, PGN headers White, Black, Result, Date; the learner is "You" / «Вы», the computer "Computer (level N)" / «Компьютер (уровень N)»). "Review this game" goes to `/{lang}/review/?game=<id>`.
+Game end: checkmate, stalemate, insufficient material, threefold repetition, fifty-move rule, resignation. A modal states the result and reason and offers "Review this game", "Rematch" and "New game". A game that is reopened after a reload is opened with `useGameTree(tree, 'end')`. Every finished game is saved with `db.games.put` (`source: 'play'`, PGN headers White, Black, Result, Date; the learner is "You" / «Вы», the computer "Computer (level N)" / «Компьютер (уровень N)»). "Review this game" goes to `/{lang}/review/?game=<id>`.
 
 **Tests:** `pickMove` with a seeded generator (random-move branch, mate blindness, temperature 0, single line, weights favour better moves over 1,000 samples); game flow logic (take back, end detection, PGN headers). End-to-end: start as White against level 1, make a move, the computer replies within 15 s; take back restores the position; resign shows the result modal; "Review this game" opens the review page with that game.
 
@@ -149,7 +149,7 @@ Themes (the list lives in `src/chess/puzzleThemes.ts`, from foundation Task 7): 
 
 **Screen** `/{lang}/puzzles/` (`?theme=<key>` for theme mode).
 
-- Board with the learner's side at the bottom; the opponent's first move animates after half a second.
+- Board with the learner's side at the bottom, `promotion="ask"` (the answer may be a knight whatever the settings say); the opponent's first move animates after half a second.
 - Panel: whose move it is, the learner's rating and streak, buttons Hint (highlights the piece to move; a solved puzzle with a hint earns half the rating gain), Solution, and after the end Next, Retry, "Analyse" (opens the analysis board with the puzzle's position), the rating change, the themes, and the puzzle's id as a link to `https://lichess.org/training/<id>`.
 - Theme picker: a grid of themes with names and descriptions, plus "All themes".
 - Stats and attempts are saved with `db.puzzles`.
@@ -164,7 +164,7 @@ Themes (the list lives in `src/chess/puzzleThemes.ts`, from foundation Task 7): 
 
 Lesson data, schema, validator and curriculum come from foundation Task 7 (`src/content/lessons/`); `docs/lessons/writing-guide.md` says how lessons are written. Lesson texts may contain `**bold**` and blank-line paragraph breaks, nothing else. Every lesson text, titles and options included, is shown through `parseText(text, lang)` from `src/content/lessons/text.ts` (paragraphs of plain and bold runs, with Russian short words tied), never with `dangerouslySetInnerHTML`.
 
-Read "As built: Task 7" in `2026-12-26-foundation.md` first. Its rules for this feature: no browser code imports `@/content/lessons` (the page passes the lesson to the player as a prop; types come from `@/content/lessons/schema` with `import type`); a `collect` step ends with its last star; where the learner's pawn can promote, the learner chooses the piece whatever the auto-queen setting says. An end-to-end or build test proves the first rule: no script that a lesson page loads contains a sentence of a lesson.
+Read "As built: Task 7" in `2026-12-26-foundation.md` first. Its rules for this feature: no browser code imports `@/content/lessons` (the page passes the lesson to the player as a prop; types come from `@/content/lessons/schema` with `import type`); a `collect` step ends with its last star; where the learner's pawn can promote, the learner chooses the piece whatever the auto-queen setting says (`promotion="ask"` in `move` and `line` steps, `promotion="never"` in `collect` steps). An end-to-end or build test proves the first rule: no script that a lesson page loads contains a sentence of a lesson.
 
 **Course map** `/{lang}/learn/`: levels, units and lesson cards (title, summary) rendered as static HTML, with a component that overlays saved progress (not started, in progress, done) and a "Continue" button to the first unfinished lesson. Units without lessons are not shown.
 

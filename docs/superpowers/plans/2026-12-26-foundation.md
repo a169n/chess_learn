@@ -94,6 +94,39 @@ Tasks 1 to 5 are merged. Where this plan and the code differ, the code wins: rea
 - Astro: React components without hooks or context (icons, `Card`, `Badge`, `Button`, `LinkButton`, `ProgressBar`) render as static HTML in `.astro` files with no client directive. `astro preview` answers unknown paths with `404.html` and status 404.
 - Playwright: the phone project reports `(hover: none)` and `(pointer: coarse)`; hover styles belong inside `@media (hover: hover)`. `page.clock.install()` and `fastForward()` test long timeouts without waiting.
 
+## As built: Task 6, the board kit (read before any feature with a board)
+
+Everything comes from `@/board` (`src/board/index.ts`); the comment on each prop says how to use it. `src/features/dev/BoardDemo.tsx` is the pattern of a screen that uses all of it, at `/en/dev/board/`.
+
+**Board**
+
+- `<Board fen movable dests onMove lastMove arrows squareTones badges markers onSquareClick userDrawing promotion orientation />`. `fen` may be any board; one that is not a legal position can only be moved through `dests`.
+- `onMove(move)` is called once a move is chosen. Its owner plays the move and passes the new `fen` in the same update, or returns `false` to refuse it. An owner that accepts a move and changes nothing leaves the next change without its slide.
+- `promotion`: `'setting'` (default: asks, or takes a queen where the auto-queen setting says so), `'ask'` (always asks: lesson steps and puzzles), `'never'` (a drill in which the pawn stays a pawn: `collect` steps).
+- The board plays only the `illegal` sound, for a piece dropped where it cannot go. Every other sound is its owner's: `playSound(soundFor(moveResult))`, `playSound('end')`.
+- A board with `movable="none"` lets a phone scroll the page from it; `onSquareClick` fires for taps, not for swipes.
+- `markers` draws anything on a square, under the piece (the stars of a lesson).
+
+**Layout**
+
+- `<BoardLayout board side evalBar above below />`. It measures what stands above it on the page (a lesson's title, say) and fits the board into the rest of the window; nothing has to be told to it. What stands below it may be scrolled to.
+- From 900 px wide the panel is as tall as the board and scrolls inside: give the part that scrolls (the move list) `flex: 1; min-height: 0; overflow: auto`. Narrower, the panel follows under the board.
+- A screen whose evaluation bar comes and goes keeps its place with `<EvalBar score={null} />`; otherwise the board jumps.
+
+**A game**
+
+- `useGameTree(tree?, at?)`: `at` is `'end'` or a node id, so a game in progress is opened where it stood, with no slide. The same for `reset(tree?, at?)`. It redraws only for changes made through its own functions, never for `tree.addMove` behind its back. `remove(id?)` removes a move and what follows.
+- `MoveList` keeps the current move in view inside its own box and never scrolls the page. `mode="mainline"` is two columns, `mode="tree"` shows variations. `labels` is a `Map` from node id to `Label`.
+- One `GameNav` per page has `keyboard` on. It ignores keys typed into text fields and open dialogs.
+- `EngineLines` and `useAnalysis` get the same `multipv`. `EvalBar` gets `analysis.lines[0]?.score`: keep the last score while a new search has no line yet, or the bar jumps to the middle on every move (the demo shows how). Where the game is over pass `result`.
+- `PlayerBar`'s `advantage` is `materialBalance(fen)` for White and its negative for Black.
+
+**Tests**
+
+- `e2e/helpers.ts`: `square`, `clickMove`, `drag`, `swipe`, `openPage`, `boardReady`, `fenOf`, `drawnPieces`, `withSettings`, `watch` (collects console errors and requests to other hosts). A screen whose tests ask for the position writes its FEN into `[data-testid="fen"]` (class `visually-hidden` will do).
+- The drag library swallows clicks for 50 ms after a drop, and hears the arrow keys one turn after Space picks a piece up: wait a moment there.
+- A unit test that asserts what is drawn switches the slide off first: `updateSettings({ animation: 'off' })`. Several boards may stand on one page (the settings page has a preview).
+
 ## As built: Task 7 (read before the Learn feature and before writing lessons)
 
 **What exists**
@@ -113,7 +146,7 @@ Tasks 1 to 5 are merged. Where this plan and the code differ, the code wins: rea
 - Level names are not in the curriculum: they belong in the `learn` dictionary. Unit titles are in `UNITS`.
 - A `collect` step is over when the last star is collected, also when moves are left. The validator relies on it.
 - `move` step: a move in `accept` is right; with `anyMate`, so is any move that gives checkmate; a move in `wrong` gets its own text. Compare by `applyMove(fen, input)?.san`.
-- Promotion: where a pawn of the learner's can promote in a `move` or `line` step, the learner chooses the piece whatever the auto-queen setting says. Lesson 16 has a step whose answer is a knight.
+- Promotion: where a pawn of the learner's can promote in a `move` or `line` step, the learner chooses the piece whatever the auto-queen setting says: `<Board promotion="ask">`. Lesson 16 has a step whose answer is a knight. A `collect` step takes `promotion="never"`.
 
 **Tests and tools**
 
