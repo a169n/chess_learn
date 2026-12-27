@@ -616,6 +616,75 @@ test.describe('with the keyboard', () => {
     await expect(page.getByTestId('fen')).toContainText('4P3');
   });
 
+  test('a piece that was carried has the focus on its new square, with its ring', async ({
+    page,
+  }) => {
+    await openPage(page, boardPage());
+    const board = (await page.getByTestId('board').boundingBox())!;
+
+    await pickUp(page, 'e2');
+    for (let i = 0; i < Math.round(board.width / 4 / 25); i++) await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('Space');
+
+    await expect(page.getByTestId('fen')).toHaveText(AFTER_E4);
+    await expect(square(page, 'e4').getByRole('button')).toBeFocused();
+    await expect(focusRings(page)).toHaveCount(1);
+    // The Tab key goes on from there, not from the top of the page: back to Black's
+    // pieces, which can be moved now.
+    await page.keyboard.press('Shift+Tab');
+    await expect(square(page, 'h7').getByRole('button')).toBeFocused();
+  });
+
+  test('after a promotion chosen with the keyboard the new piece has the focus', async ({
+    page,
+  }) => {
+    await openPage(page, withFen(WHITE_PROMOTES));
+    const board = (await page.getByTestId('board').boundingBox())!;
+
+    await pickUp(page, 'a7');
+    for (let i = 0; i < Math.round(board.width / 8 / 25); i++) await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('Space');
+    await expect(page.getByRole('dialog')).toBeFocused();
+    await page.keyboard.press('Enter');
+
+    await expect(page.getByTestId('fen')).toHaveText(/^Q7\//);
+    await expect(square(page, 'a8').getByRole('button')).toBeFocused();
+    await expect(pieceOn(page, 'a8')).toHaveAttribute('data-piece', 'wQ');
+  });
+
+  test('after a promotion given up with Escape the pawn has the focus, back on its square', async ({
+    page,
+  }) => {
+    await openPage(page, withFen(WHITE_PROMOTES));
+    const board = (await page.getByTestId('board').boundingBox())!;
+
+    await pickUp(page, 'a7');
+    for (let i = 0; i < Math.round(board.width / 8 / 25); i++) await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('Space');
+    await expect(page.getByRole('dialog')).toBeFocused();
+    await page.keyboard.press('Escape');
+
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(square(page, 'a7').getByRole('button')).toBeFocused();
+    expect(await fenOf(page)).toBe(WHITE_PROMOTES);
+    // It can be carried again at once.
+    await page.keyboard.press('Space');
+    await expect(page.getByTestId('board').locator('[data-piece]')).toHaveCount(4);
+  });
+
+  test('a promotion made with the mouse gives no piece the focus', async ({ page }) => {
+    await openPage(page, withFen(WHITE_PROMOTES));
+
+    await clickMove(page, 'a7', 'a8');
+    await page.getByRole('dialog').getByRole('button', { name: 'Queen' }).click();
+
+    await expect(page.getByTestId('fen')).toHaveText(/^Q7\//);
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('BODY');
+    await page.keyboard.press('ArrowLeft');
+    await expect(focusRings(page)).toHaveCount(0);
+  });
+
   test('a king carried two squares castles, and a step back at once leaves the board as the game has it', async ({
     page,
   }) => {
@@ -982,6 +1051,73 @@ test.describe('pieces and colours', () => {
 });
 
 test.describe('in Russian', () => {
+  test('what a screen reader hears about carrying a piece is Russian too', async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'a keyboard is needed');
+    await openPage(page, './ru/dev/board/');
+    const board = page.getByTestId('board');
+    const pawn = square(page, 'e2').getByRole('button');
+
+    // How a piece is moved: the description of every piece that can be moved, and of no other.
+    const help = await pawn.getAttribute('aria-describedby');
+    await expect(page.locator(`[id="${help}"]`)).toHaveText(
+      'Нажмите пробел, чтобы взять фигуру. Переносите её стрелками, поставьте пробелом или верните на место клавишей Escape.',
+    );
+    await expect(square(page, 'e7').getByRole('button')).not.toHaveAttribute('aria-describedby');
+    // No piece is called "draggable": the screen reader says what it is in its own language.
+    await expect(board.locator('[aria-roledescription]')).toHaveCount(0);
+
+    // What is said while a piece is carried. The drag library's own announcements, which
+    // are English, are hidden from screen readers.
+    const said = board.getByRole('status');
+    await expect(said).toHaveCount(1);
+    await expect(page.locator('[id^="DndLiveRegion"]')).toHaveAttribute('aria-hidden', 'true');
+    await expect(page.locator('[id^="DndLiveRegion"]')).toHaveAttribute('aria-live', 'off');
+    await pawn.focus();
+    await page.keyboard.press('Space');
+    await expect(said).toHaveText('Взята фигура: Белая пешка, e2.');
+    await page.waitForTimeout(100);
+    const width = (await board.boundingBox())!.width;
+    const heard: string[] = [];
+    for (let i = 0; i < Math.round(width / 4 / 25); i++) {
+      await page.keyboard.press('ArrowUp');
+      await page.waitForTimeout(50);
+      heard.push((await said.textContent()) ?? '');
+    }
+    expect(heard).toContain('e3');
+    expect(heard.at(-1)).toBe('e4');
+    await page.keyboard.press('Space');
+    await expect(page.getByTestId('fen')).toContainText('4P3');
+    // The move itself is heard from the piece, which has the focus on its new square.
+    await expect(said).toHaveText('');
+    await expect(square(page, 'e4').getByRole('button')).toBeFocused();
+    await expect(square(page, 'e4').getByRole('img', { name: 'Белая пешка, e4' })).toBeVisible();
+
+    // A piece that is put down where it cannot go, and one that is put back with Escape.
+    await square(page, 'b8').getByRole('button').focus();
+    await page.keyboard.press('Space');
+    await expect(said).toHaveText('Взята фигура: Чёрный конь, b8.');
+    await page.waitForTimeout(100);
+    for (let i = 0; i < Math.round(width / 8 / 25); i++) await page.keyboard.press('ArrowDown');
+    await expect(said).toHaveText('Чёрная пешка, b7');
+    await page.keyboard.press('Space');
+    await expect(said).toHaveText('Так пойти нельзя. Фигура возвращена на b8.');
+    await page.keyboard.press('Space');
+    await page.waitForTimeout(100);
+    await page.keyboard.press('Escape');
+    await expect(said).toHaveText('Фигура возвращена на b8.');
+    // Nothing of the library's English is left where a screen reader reads.
+    const readable = await board.evaluate((element) => {
+      const copy = element.cloneNode(true) as HTMLElement;
+      for (const hidden of copy.querySelectorAll('[aria-hidden="true"]')) hidden.remove();
+      return copy.textContent ?? '';
+    });
+    expect(readable).toContain('Фигура возвращена на b8.');
+    expect(readable).not.toMatch(/draggable|droppable|press the space bar/i);
+  });
+
   test('the parts round the board speak Russian on the Russian page', async ({ page }) => {
     test.setTimeout(90_000);
     await withSettings(page, { notation: 'russian' });

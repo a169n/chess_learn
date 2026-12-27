@@ -1333,6 +1333,77 @@ describe('Board: the focus', () => {
   });
 });
 
+describe('Board: what a screen reader is told about moving a piece', () => {
+  // The library that carries the pieces describes each of them in English ("draggable",
+  // "To pick up a draggable item, press the space bar…") and announces every step of a
+  // carry in English. The board says it all in the language of the page instead.
+  const button = (name: Square) => square(name).querySelector<HTMLElement>('[role="button"]')!;
+  /** The text a piece points a screen reader to as its description, if it has one. */
+  const described = (name: Square): string | null => {
+    const id = button(name).getAttribute('aria-describedby');
+    return id ? (document.getElementById(id)?.textContent ?? null) : null;
+  };
+
+  test('how a piece is moved with the keyboard, in the words of the dictionary', async () => {
+    renderBoard({ movable: 'both' });
+    const text = getDict('en').board.carry.instructions;
+
+    await waitFor(() => expect(described('e2')).toBe(text));
+    expect(text).toMatch(/Space/);
+    expect(text).toMatch(/arrow keys/);
+    expect(text).toMatch(/Escape/);
+  });
+
+  test('in Russian on a Russian page, with nothing of the library’s English left', async () => {
+    renderBoard({ movable: 'both' }, 'ru');
+    const text = getDict('ru').board.carry.instructions;
+
+    await waitFor(() => expect(described('e2')).toBe(text));
+    expect(text).toMatch(/[а-яё]/i);
+    expect(text).not.toMatch(/draggable|press|drop/i);
+    expect(document.body.textContent).not.toMatch(/draggable|droppable/i);
+  });
+
+  test('a piece is not called "draggable": a screen reader names what it is in its own language', async () => {
+    renderBoard({ movable: 'both' });
+
+    await waitFor(() => expect(button('e2')).not.toHaveAttribute('aria-roledescription'));
+    expect(document.querySelectorAll('[aria-roledescription]')).toHaveLength(0);
+  });
+
+  test('only a piece that can be moved is described as one that can', async () => {
+    const { update } = renderBoard({ movable: 'both' });
+    await waitFor(() => expect(described('e2')).not.toBeNull());
+    expect(described('e7')).toBeNull();
+
+    // After 1. e4 it is Black's turn.
+    update({ fen: AFTER_E4 });
+    await waitFor(() => expect(described('e7')).not.toBeNull());
+    expect(described('d2')).toBeNull();
+  });
+
+  test('no piece of a board that is only shown is described as one that can be moved', async () => {
+    renderBoard();
+
+    await waitFor(() => expect(button('e2')).not.toHaveAttribute('aria-roledescription'));
+    expect(document.querySelectorAll('[data-square] [aria-describedby]')).toHaveLength(0);
+  });
+
+  test('the announcements of the library are not read out; the board has its own', async () => {
+    renderBoard({ movable: 'both' });
+
+    await waitFor(() => expect(document.querySelector('[id^="DndLiveRegion"]')).not.toBeNull());
+    const theirs = document.querySelector('[id^="DndLiveRegion"]')!;
+    await waitFor(() => expect(theirs).toHaveAttribute('aria-live', 'off'));
+    expect(theirs).toHaveAttribute('aria-hidden', 'true');
+    expect(theirs).not.toHaveAttribute('role');
+    const ours = screen.getByRole('status');
+    expect(ours).not.toBe(theirs);
+    expect(ours).toHaveAttribute('aria-live', 'assertive');
+    expect(ours).toHaveTextContent('');
+  });
+});
+
 describe('Board: several on one page', () => {
   test('two boards keep their squares and their pieces apart', async () => {
     const onMoveFirst = vi.fn();

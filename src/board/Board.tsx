@@ -190,6 +190,9 @@ const ARROW_OPTIONS: NonNullable<ChessboardOptions['arrowOptions']> = {
 /** How far a finger may slip between going down and coming up for the touch to be a tap, in pixels. */
 const TAP_SLOP = 10;
 
+/** How long the board waits for a piece to be drawn on its new square to give it the focus, in ms. */
+const REFOCUS_MS = 1000;
+
 /** One finger on the board: which, where it went down, and where the board was on the screen then. */
 interface Touching {
   finger: number;
@@ -286,28 +289,77 @@ export function Board({
   // The press that is going on: on which square, and whether it picked the piece up.
   const pressed = useRef<{ square: Square; fresh: boolean } | null>(null);
   const rightPressed = useRef<Square | null>(null);
-  // Whether a piece is being carried: from the start of a drag to its end.
-  const carrying = useRef(false);
+  // The piece that is being carried, from the start of a drag to its end: the square it
+  // came from, and the square it was last over.
+  const carried = useRef<{ from: Square; over: Square } | null>(null);
+  // Whether the learner last used the keyboard on the board, and not a mouse or a finger.
+  const byKeyboard = useRef(false);
+  // The square whose piece is to get the focus once it is drawn there: see `focusPieceOn`.
+  const refocus = useRef<{ square: Square; until: number } | null>(null);
   // The finger that is on the board, or 'several' from the moment a second one comes down
   // until all of them are up again.
   const touching = useRef<Touching | 'several' | null>(null);
   // True while the browser deals with a press of the mouse on the board: see `handlePress`.
   const pressing = useRef(false);
 
-  // The library makes every piece a stop of the Tab key, also the pieces that cannot be
-  // moved: 32 stops between the header and whatever follows the board. Only the pieces it
-  // marks as draggable stay stops here. It draws its pieces again whenever it likes, so
-  // this watches the board instead of following the renders of this component.
+  // What the library draws is put right here for the keyboard and for screen readers. It
+  // draws its pieces again whenever it likes, so this watches the board instead of
+  // following the renders of this component.
+  //
+  // - The library makes every piece a stop of the Tab key, also the pieces that cannot be
+  //   moved: 32 stops between the header and whatever follows the board. Only the pieces
+  //   it marks as draggable stay stops.
+  // - It calls every piece "draggable" and describes it with English instructions. Here a
+  //   piece has no such name, so that a screen reader says what it is in its own language,
+  //   and the instructions are the dictionary's, on the pieces that can be moved only.
+  // - It announces every step of a carry in English. That is switched off: the board says
+  //   it in the language of the page (`say`).
+  // - A piece that is to get the focus gets it when it is there (`focusPieceOn`).
   const root = useRef<HTMLDivElement>(null);
+  const live = useRef<HTMLDivElement>(null);
+  const tidy = useRef(() => {});
+  const instructions = t.board.carry.instructions;
   useEffect(() => {
     const element = root.current;
     if (!element) return;
+    // The id of the library's instructions: every piece comes with it.
+    let helpId: string | null = null;
     const sync = () => {
       for (const piece of element.querySelectorAll<HTMLElement>('[data-square] [role="button"]')) {
-        const tabIndex = piece.getAttribute('aria-disabled') === 'true' ? -1 : 0;
+        const fixed = piece.getAttribute('aria-disabled') === 'true';
+        const tabIndex = fixed ? -1 : 0;
         if (piece.tabIndex !== tabIndex) piece.tabIndex = tabIndex;
+        if (piece.hasAttribute('aria-roledescription'))
+          piece.removeAttribute('aria-roledescription');
+        helpId ??= piece.getAttribute('aria-describedby');
+        if (fixed) piece.removeAttribute('aria-describedby');
+        else if (helpId && !piece.hasAttribute('aria-describedby')) {
+          piece.setAttribute('aria-describedby', helpId);
+        }
+      }
+      // The text is changed where it stands, in the node React has made for it.
+      const help = helpId ? document.getElementById(helpId)?.firstChild : null;
+      if (help && help.nodeValue !== instructions) help.nodeValue = instructions;
+      const theirs = element.querySelector('[id^="DndLiveRegion"]');
+      if (theirs && theirs.getAttribute('aria-live') !== 'off') {
+        theirs.setAttribute('aria-live', 'off');
+        theirs.setAttribute('aria-hidden', 'true');
+        theirs.removeAttribute('role');
+      }
+
+      const wanted = refocus.current;
+      if (!wanted) return;
+      // The focus is given only while it is nowhere: the learner may have gone on.
+      const focused = document.activeElement;
+      const free = !focused || focused === document.body || !focused.isConnected;
+      if (performance.now() > wanted.until) refocus.current = null;
+      else if (free) {
+        element
+          .querySelector<HTMLElement>(`[data-square="${wanted.square}"] [role="button"]`)
+          ?.focus({ preventScroll: true });
       }
     };
+    tidy.current = sync;
     sync();
     const observer = new MutationObserver(sync);
     observer.observe(element, {
@@ -317,7 +369,7 @@ export function Board({
       attributeFilter: ['aria-disabled'],
     });
     return () => observer.disconnect();
-  }, []);
+  }, [instructions]);
 
   const colorOn = (square: Square): Color | null => {
     const piece = pieces[square];
@@ -387,6 +439,28 @@ export function Board({
     return list;
   }, [arrows]);
 
+  /** Says something to a screen reader, at once. */
+  function say(text: string): void {
+    if (live.current) live.current.textContent = text;
+  }
+
+  /** A square as a screen reader hears it: the piece on it with the square, or the square alone. */
+  function named(square: Square): string {
+    const piece = pieces[square];
+    return piece ? t.board.pieceOn(t.board.pieces[piece.pieceType as PieceCode], square) : square;
+  }
+
+  /**
+   * Gives the focus to the piece on a square, as soon as that piece is drawn there and
+   * the focus is nowhere. A piece that was moved with the keyboard is drawn anew on its
+   * new square, and what had the focus goes with the old one; left alone, the focus
+   * would fall to the page, and the next Tab would begin at the top of it.
+   */
+  function focusPieceOn(square: Square): void {
+    refocus.current = { square, until: performance.now() + REFOCUS_MS };
+    tidy.current();
+  }
+
   /** Tells the owner. True when the owner takes the move. */
   function report(move: BoardMove): boolean {
     setSelection(null);
@@ -394,12 +468,15 @@ export function Board({
   }
 
   /** Plays a move the piece may make, or first asks what the pawn becomes. */
-  function tryMove(from: Square, to: Square): boolean {
-    if (promotions === 'never' || !isPromotion(fen, from, to)) return report({ from, to });
-    if (settings.autoQueen) return report({ from, to, promotion: 'q' });
-    setSelection(null);
-    setPromotion({ from, to });
-    return true;
+  function tryMove(from: Square, to: Square): 'played' | 'asked' | 'refused' {
+    const promotes = promotions !== 'never' && isPromotion(fen, from, to);
+    if (promotes && !settings.autoQueen) {
+      setSelection(null);
+      setPromotion({ from, to });
+      return 'asked';
+    }
+    const taken = report(promotes ? { from, to, promotion: 'q' } : { from, to });
+    return taken ? 'played' : 'refused';
   }
 
   /**
@@ -422,7 +499,14 @@ export function Board({
     setPromotion(null);
     // The pawn already stands on its square, so the new piece appears there at once.
     place(pending.from, pending.to);
-    report({ from: pending.from, to: pending.to, promotion: piece });
+    const taken = report({ from: pending.from, to: pending.to, promotion: piece });
+    if (byKeyboard.current) focusPieceOn(taken ? pending.to : pending.from);
+  }
+
+  /** The picker was closed without a choice: the pawn goes back. */
+  function cancelPromotion(): void {
+    setPromotion(null);
+    if (pending && byKeyboard.current) focusPieceOn(pending.from);
   }
 
   /**
@@ -464,16 +548,29 @@ export function Board({
   function handleDrop(from: Square, to: Square | null): void {
     const began = pressed.current;
     pressed.current = null;
-    // Let go outside the board: the piece goes back and stays in hand.
-    if (to === null) return;
-    if (to === from) {
+    if (to === null) {
+      // Let go outside the board: the piece goes back and stays in hand.
+      say(t.board.carry.putBack(from));
+    } else if (to === from) {
       // A press that slipped a little is a drag for the library and a click for the
       // learner: it puts down a piece that was already held.
       if (!(began?.square === from && began.fresh)) setSelection(null);
+      say(t.board.carry.putBack(from));
     } else if (!canGo(from, to)) {
       playSound('illegal');
-    } else if (tryMove(from, to)) {
+      say(t.board.carry.notAllowed(from));
+    } else {
+      const outcome = tryMove(from, to);
+      if (outcome === 'refused') {
+        say(t.board.carry.notAllowed(from));
+        return;
+      }
       place(from, to);
+      // What the piece was carried over is no news any more. A screen reader hears of
+      // the move from the piece itself, which gets the focus on its new square, or
+      // from the picker that asks what the pawn becomes.
+      say('');
+      if (outcome === 'played' && byKeyboard.current) focusPieceOn(to);
     }
   }
 
@@ -484,7 +581,7 @@ export function Board({
    * listens for them (`GameNav` steps through the game with them) sees that they are taken.
    */
   function handleKeyDown(event: KeyboardEvent): void {
-    if (carrying.current && event.key.startsWith('Arrow')) event.preventDefault();
+    if (carried.current && event.key.startsWith('Arrow')) event.preventDefault();
   }
 
   /**
@@ -694,12 +791,23 @@ export function Board({
     onSquareMouseDown: ({ square }, event) => handleMouseDown(square, event),
     onSquareMouseUp: ({ square }, event) => handleMouseUp(square, event),
     onPieceDrag: ({ square }) => {
-      carrying.current = true;
+      // (The library has pieces that come from beside the board, with no square. Not here.)
+      if (square === null) return;
+      carried.current = { from: square, over: square };
+      say(t.board.carry.pickedUp(named(square)));
       // A drag by mouse starts with a press that is already known; a drag by touch does not.
-      if (square !== null && pressed.current?.square !== square) press(square);
+      if (pressed.current?.square !== square) press(square);
+    },
+    // The library reports the square a carried piece is over, and every square the mouse
+    // passes over. Only the first is news, and only when the square is another one.
+    onMouseOverSquare: ({ square }) => {
+      const carry = carried.current;
+      if (!carry || carry.over === square) return;
+      carry.over = square;
+      say(square === carry.from ? square : named(square));
     },
     onPieceDrop: ({ sourceSquare, targetSquare }) => {
-      carrying.current = false;
+      carried.current = null;
       handleDrop(sourceSquare, targetSquare);
       // For the library every piece goes back to where it was: where it stands now is
       // for the board to say, with the position it passes (see `place`).
@@ -708,7 +816,8 @@ export function Board({
     // Given up with Escape: the piece is back on its square, still in hand, and nothing
     // is reported.
     onPieceDragCancel: () => {
-      carrying.current = false;
+      if (carried.current) say(t.board.carry.putBack(carried.current.from));
+      carried.current = null;
       pressed.current = null;
     },
     squareRenderer: ({ square, children }) => renderSquare(square, children),
@@ -728,6 +837,13 @@ export function Board({
       role="group"
       aria-label={t.board.name}
       onKeyDown={handleKeyDown}
+      onKeyDownCapture={() => {
+        byKeyboard.current = true;
+      }}
+      onPointerDownCapture={() => {
+        byKeyboard.current = false;
+        refocus.current = null;
+      }}
       onMouseDownCapture={handlePress}
       onFocus={handleFocus}
       onTouchStartCapture={handleTouchStart}
@@ -743,9 +859,17 @@ export function Board({
           square={pending.to}
           orientation={orientation}
           onPick={choose}
-          onCancel={() => setPromotion(null)}
+          onCancel={cancelPromotion}
         />
       )}
+      {/* What the board says to a screen reader while a piece is carried. */}
+      <div
+        ref={live}
+        className="visually-hidden"
+        role="status"
+        aria-live="assertive"
+        aria-atomic="true"
+      />
     </div>
   );
 }

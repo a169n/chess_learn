@@ -25,6 +25,21 @@ export const board = {
   },
   /** A piece with the square it stands on, for screen readers: 'White knight, g1'. */
   pieceOn: (piece: string, square: string) => `${piece}, ${square}`,
+  /**
+   * What a screen reader says about moving a piece with the keyboard. `piece` is a piece
+   * with its square, as `pieceOn` writes it; while a piece is carried the board also says
+   * the square it is over ('e4'), or the piece that stands there ('Black pawn, d5').
+   */
+  carry: {
+    /** How it is done: read out after the name of a piece that can be moved. */
+    instructions:
+      'Press Space to pick the piece up. Carry it with the arrow keys, put it down with Space, or press Escape to put it back.',
+    pickedUp: (piece: string) => `Picked up: ${piece}.`,
+    /** The piece is on the square it came from again, and nothing was played. */
+    putBack: (square: string) => `Put back on ${square}.`,
+    /** It was put down where it cannot go. */
+    notAllowed: (square: string) => `It cannot go there. Put back on ${square}.`,
+  },
   /** The picker that asks what a pawn becomes on the last rank. */
   promotion: {
     title: 'Promote to',

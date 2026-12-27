@@ -8,6 +8,7 @@
 // was dropped. The board always answers false and says itself where the piece stands,
 // with the position it passes and by switching the sliding off for that one redraw.
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import type { ChessboardOptions } from 'react-chessboard';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -39,7 +40,13 @@ vi.mock('react-chessboard', async (importOriginal) => ({
     };
     const last = redraws.at(-1);
     if (last?.pieces !== redraw.pieces || last.slides !== redraw.slides) redraws.push(redraw);
-    return null;
+    // What the library draws, as far as the board looks for it: a square for each piece,
+    // and in it the part of the piece that takes the focus.
+    return Object.keys(options.position as object).map((square) => (
+      <div data-square={square} key={square}>
+        <div role="button" tabIndex={0} />
+      </div>
+    ));
   },
 }));
 
@@ -426,6 +433,211 @@ describe('Board: where a dropped piece stands', () => {
     act(() => void vi.advanceTimersByTime(1000));
 
     expect(redraws.at(-1)).toEqual({ pieces: start, slides: true });
+  });
+});
+
+describe('Board: what it says to a screen reader while a piece is carried', () => {
+  // The words are the dictionary's. (The library's own announcements, in English, are
+  // switched off: see Board.test.tsx.)
+  const said = () => screen.getByRole('status').textContent;
+  /** The carried piece comes to hang over a square, or the mouse passes over one. */
+  function over(square: Square): void {
+    act(() => options.onMouseOverSquare!({ piece: pieceOn(square) ?? null, square }));
+  }
+
+  test('says which piece was picked up', () => {
+    renderBoard();
+    expect(said()).toBe('');
+
+    startDrag('g1');
+
+    expect(said()).toBe('Picked up: White knight, g1.');
+  });
+
+  test('says each square the piece comes over, and what stands on it', () => {
+    // After 1. e4 d5: the pawn on e4 can go on, or take.
+    renderBoard({ fen: 'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2' });
+    startDrag('e4');
+
+    // It hangs over its own square at first: that is no news.
+    over('e4');
+    expect(said()).toBe('Picked up: White pawn, e4.');
+    over('e5');
+    expect(said()).toBe('e5');
+    over('d5');
+    expect(said()).toBe('Black pawn, d5');
+    // Back over the square it came from.
+    over('e4');
+    expect(said()).toBe('e4');
+  });
+
+  test('says nothing of the squares the mouse merely passes over', () => {
+    renderBoard();
+
+    over('e4');
+    over('e2');
+
+    expect(said()).toBe('');
+  });
+
+  test('says so when the piece cannot go where it was put down', () => {
+    renderBoard({ onMove: vi.fn() });
+
+    drag('e2', 'e5');
+
+    expect(said()).toBe('It cannot go there. Put back on e2.');
+  });
+
+  test('says so when its owner does not take the move', () => {
+    renderBoard({ onMove: () => false });
+
+    drag('e2', 'e4');
+
+    expect(said()).toBe('It cannot go there. Put back on e2.');
+  });
+
+  test('says that the piece is back when it was let go outside the board or on its own square', () => {
+    renderBoard();
+
+    drag('e2', null);
+    expect(said()).toBe('Put back on e2.');
+
+    drag('g1', 'g1');
+    expect(said()).toBe('Put back on g1.');
+  });
+
+  test('says that the piece is back when the carrying was given up with Escape', () => {
+    renderBoard();
+    startDrag('g1');
+
+    act(() => options.onPieceDragCancel!());
+
+    expect(said()).toBe('Put back on g1.');
+  });
+
+  test('after a move that was played it says no more: the squares it named are no news', () => {
+    render(<Game fen={START_FEN} />);
+    startDrag('g1');
+    over('f3');
+    expect(said()).toBe('f3');
+
+    drop('g1', 'f3');
+
+    expect(said()).toBe('');
+    // Nor does a square the mouse passes over afterwards count as carried over.
+    over('e4');
+    expect(said()).toBe('');
+  });
+
+  test('speaks Russian on a Russian page', () => {
+    render(
+      <AppShell lang="ru">
+        <Board fen={START_FEN} movable="both" />
+      </AppShell>,
+    );
+
+    startDrag('g1');
+    expect(said()).toBe('Взята фигура: Белый конь, g1.');
+    over('h3');
+    expect(said()).toBe('h3');
+    drop('g1', 'g5');
+    expect(said()).toBe('Так пойти нельзя. Фигура возвращена на g1.');
+  });
+});
+
+describe('Board: where the focus goes after a move made with the keyboard', () => {
+  // The piece that was carried is drawn anew on the square it went to, and what had the
+  // focus is gone with the old one. Left alone, the focus falls to the page, and the
+  // next Tab begins at the top of it.
+  const board = () => screen.getByRole('group', { name: 'Chessboard' });
+  const button = (square: Square) =>
+    document.querySelector<HTMLElement>(`[data-square="${square}"] [role="button"]`);
+  /** A carry with the keyboard: Space on the piece that has the focus, and Space to put it down. */
+  function carry(from: Square, to: Square | null): void {
+    act(() => button(from)!.focus());
+    fireEvent.keyDown(button(from)!, { key: ' ' });
+    startDrag(from);
+    fireEvent.keyDown(board(), { key: ' ' });
+    drop(from, to);
+  }
+
+  test('the piece that was moved has the focus on its new square', async () => {
+    render(<Game fen={START_FEN} />);
+
+    carry('g1', 'f3');
+
+    await vi.waitFor(() => expect(button('f3')).toHaveFocus());
+  });
+
+  test('also when it took a piece there', async () => {
+    render(<Game fen="rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2" />);
+
+    carry('e4', 'd5');
+
+    await vi.waitFor(() => expect(button('d5')).toHaveFocus());
+  });
+
+  test('a piece that was dragged with the mouse does not get the focus', async () => {
+    render(<Game fen={START_FEN} />);
+
+    fireEvent.pointerDown(board());
+    drag('g1', 'f3');
+
+    await vi.waitFor(() => expect(button('f3')).not.toBeNull());
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(document.body).toHaveFocus();
+  });
+
+  test('after a promotion chosen with the keyboard the new piece has the focus', async () => {
+    render(<Game fen={WHITE_PROMOTES} />);
+    carry('a7', 'a8');
+    const picker = screen.getByRole('dialog', { name: 'Promote to' });
+    await vi.waitFor(() => expect(picker).toHaveFocus());
+
+    fireEvent.keyDown(picker, { key: 'Enter' });
+
+    await vi.waitFor(() => expect(button('a8')).toHaveFocus());
+    expect(pieceOn('a8')).toEqual({ pieceType: 'wQ' });
+  });
+
+  test('after a promotion given up with Escape the pawn has the focus, back on its square', async () => {
+    render(<Game fen={WHITE_PROMOTES} />);
+    carry('a7', 'a8');
+    const picker = screen.getByRole('dialog', { name: 'Promote to' });
+    await vi.waitFor(() => expect(picker).toHaveFocus());
+
+    fireEvent.keyDown(picker, { key: 'Escape' });
+
+    await vi.waitFor(() => expect(button('a7')).toHaveFocus());
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  test('a promotion chosen with the mouse leaves the focus alone', async () => {
+    render(<Game fen={WHITE_PROMOTES} />);
+    carry('a7', 'a8');
+    await vi.waitFor(() => expect(screen.getByRole('dialog')).toHaveFocus());
+
+    await userEvent.click(screen.getByRole('button', { name: 'Rook' }));
+
+    await vi.waitFor(() => expect(pieceOn('a8')).toEqual({ pieceType: 'wR' }));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(button('a8')).not.toHaveFocus();
+  });
+
+  test('the focus is not taken from where the learner has gone meanwhile', async () => {
+    render(
+      <>
+        <Game fen={START_FEN} />
+        <input aria-label="A field beside the board" />
+      </>,
+    );
+    carry('g1', 'f3');
+    // The Tab key, pressed at once: the focus is in the field before the piece is drawn.
+    const field = screen.getByRole('textbox');
+    act(() => field.focus());
+
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(field).toHaveFocus();
   });
 });
 

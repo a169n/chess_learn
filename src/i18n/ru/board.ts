@@ -17,6 +17,13 @@ export const board: typeof en = {
     bP: 'Чёрная пешка',
   },
   pieceOn: (piece, square) => `${piece}, ${square}`,
+  carry: {
+    instructions:
+      'Нажмите пробел, чтобы взять фигуру. Переносите её стрелками, поставьте пробелом или верните на место клавишей Escape.',
+    pickedUp: (piece) => `Взята фигура: ${piece}.`,
+    putBack: (square) => `Фигура возвращена на ${square}.`,
+    notAllowed: (square) => `Так пойти нельзя. Фигура возвращена на ${square}.`,
+  },
   promotion: {
     title: 'Превращение пешки',
     q: 'Ферзь',
