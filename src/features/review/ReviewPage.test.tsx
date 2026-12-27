@@ -92,6 +92,14 @@ describe('what was pasted', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Vera – Gleb');
   });
 
+  test('a game without moves is not kept', async () => {
+    open();
+    await paste(`[White "Anna"]\n[Black "Boris"]\n\n*\n\n${PGN}`);
+    await userEvent.click(screen.getAllByRole('button', { name: /Anna – Boris/ })[0]);
+    expect(await screen.findByText(/no moves/)).toBeVisible();
+    expect(await db.games.list()).toEqual([]);
+  });
+
   test('a file is read as well', async () => {
     open();
     await userEvent.upload(
@@ -158,6 +166,74 @@ describe('the report', () => {
     expect(sessionStorage.getItem('cl.analysis.pgn')).toBe(PGN);
     expect(assign).toHaveBeenCalledWith('/en/analysis/');
     assign.mockRestore();
+  });
+});
+
+describe('the address', () => {
+  /** The skip link of the site and any other link inside the page change only the hash. */
+  function followHashLink() {
+    window.history.pushState(null, '', '#main');
+    fireEvent.popState(window);
+  }
+
+  test('a link inside the page leaves the report where it is', async () => {
+    await review();
+    await press('Next key moment');
+    await press('Try again');
+    followHashLink();
+    // What the page would do, it would do only once the game is read from storage.
+    await new Promise((done) => setTimeout(done, 50));
+    expect(fen()).toBe(BEFORE_BLUNDER);
+    expect(button('Show answer')).toBeVisible();
+    window.history.back();
+    await new Promise((done) => setTimeout(done, 50));
+    expect(button('Show answer')).toBeVisible();
+  });
+
+  test('a link inside the page does not start a running analysis again', async () => {
+    stub.restore();
+    stub = stubEngineWorker(); // These engines start and never answer a search.
+    open();
+    await paste(PGN);
+    await waitFor(() => expect(stub.engines[0]?.sent.some((s) => s.startsWith('go'))).toBe(true));
+    const sent = stub.engines[0].sent.length;
+    followHashLink();
+    await new Promise((done) => setTimeout(done, 50));
+    expect(stub.engines[0].sent.slice(sent)).toEqual([]);
+    expect(screen.getByText('Analysing position 1 of 6')).toBeVisible();
+  });
+
+  test('another game in the address is still opened, and none leads to the start', async () => {
+    await review();
+    const first = window.location.href;
+    window.history.pushState(null, '', '/en/review/');
+    fireEvent.popState(window);
+    expect(await screen.findByRole('heading', { name: 'Game review' })).toBeVisible();
+    window.history.pushState(null, '', first);
+    fireEvent.popState(window);
+    await screen.findByTestId('coach');
+  });
+
+  test('the report opens again at the move it was left at', async () => {
+    vi.spyOn(window.location, 'assign').mockImplementation(() => undefined);
+    const { unmount } = await review();
+    await press('Next key moment');
+    await press('Open in analysis');
+    unmount(); // The page is loaded anew when the learner comes back to it.
+    open();
+    await screen.findByTestId('coach');
+    expect(fen()).toContain('4p1q1');
+    expect(screen.getByTestId('coach-label')).toHaveTextContent('Blunder');
+
+    // So does a reload, a moment after the last step.
+    await userEvent.click(button('Next move'));
+    await waitFor(() => expect(window.history.state).toEqual({ ply: 5 }));
+    // A game that is chosen anew begins at its start.
+    await press('Another game');
+    await paste(PGN);
+    await screen.findByTestId('coach');
+    expect(fen()).toContain('PPPPPPPP/RNBQKBNR w');
+    vi.restoreAllMocks();
   });
 });
 

@@ -31,6 +31,7 @@ import type { OpenGame } from './ReviewPage';
 import { Summary } from './Summary';
 import { sideOfReview } from './games';
 import type { ReviewSide } from './games';
+import { savePlace, savedPlace } from './place';
 import { usePlayers } from './usePlayers';
 import { betterLine, boardView } from './view';
 import type { Mode } from './view';
@@ -40,6 +41,9 @@ const ANALYSIS_PGN = 'cl.analysis.pgn';
 
 /** How long each position of the better line stands before the next move, in milliseconds. */
 const LINE_STEP = 1000;
+
+/** How long the reader stands at a move before it is remembered, in milliseconds. */
+const PLACE_DELAY = 350;
 
 const GAME: Mode = { kind: 'game' };
 
@@ -58,12 +62,13 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
   const { stored } = game;
 
   const [firstTree] = useState(() => GameTree.fromPgn(stored.pgn));
-  const tree = useGameTree(firstTree);
   /** The ids of the positions: the first one, then the one after each move. */
   const ids = useMemo(
     () => [firstTree.rootId, ...firstTree.mainline().map((node) => node.id)],
     [firstTree],
   );
+  const [firstPlace] = useState(() => savedPlace(review.moves.length));
+  const tree = useGameTree(firstTree, ids[firstPlace]);
   const labels = useMemo(
     () => new Map(review.moves.map((move, i) => [ids[i + 1], move.label])),
     [review, ids],
@@ -71,6 +76,11 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
   /** How many moves have been played at the position the game stands on. */
   const at = ids.indexOf(tree.currentId);
   const move = review.moves[at - 1];
+  // Not at every step: whoever holds an arrow key down takes dozens in a second.
+  useEffect(() => {
+    const timer = window.setTimeout(() => savePlace(at), PLACE_DELAY);
+    return () => window.clearTimeout(timer);
+  }, [at]);
 
   const [mode, setMode] = useState<Mode>(GAME);
   const [side, setSide] = useState<ReviewSide>(() => sideOfReview(stored));
@@ -180,6 +190,7 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
   }
 
   function openInAnalysis() {
+    savePlace(at);
     let address = localePath(lang, 'analysis');
     try {
       sessionStorage.setItem(ANALYSIS_PGN, stored.pgn);

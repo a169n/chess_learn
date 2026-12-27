@@ -62,10 +62,14 @@ function ReviewScreen() {
   /** Counts what the address was asked to open: only the last one may still change the page. */
   const asked = useRef(0);
 
+  /** The game the page shows, reads or runs, by its id in the address. */
+  const showing = useRef<string | null>(null);
+
   /** Shows what the address says. */
   const follow = useCallback(async () => {
     const mine = ++asked.current;
     const id = gameInAddress();
+    showing.current = id;
     let next: State = { at: 'start' };
     if (id) {
       const stored = await db.games.get(id);
@@ -77,6 +81,9 @@ function ReviewScreen() {
   useEffect(() => {
     if (gameInAddress()) void follow();
     const onPopState = () => {
+      // A link inside the page (the skip link) and the way back over it come here too: the
+      // address still has the same game then, and whatever is done with it goes on.
+      if (gameInAddress() === showing.current) return;
       if (gameInAddress()) setState({ at: 'opening' });
       void follow();
     };
@@ -90,9 +97,11 @@ function ReviewScreen() {
     // A game that is saved already keeps what is known about it.
     const stored = (await db.games.get(chosen.id)) ?? chosen;
     if (asked.current !== mine) return;
-    void db.games.put(stored);
     const next = reviewOf(stored);
     if (next.at === 'running') {
+      // A game that cannot be reviewed is not kept: nothing could ever be done with it.
+      void db.games.put(stored);
+      showing.current = stored.id;
       const address = `${localePath(lang, 'review')}?game=${encodeURIComponent(stored.id)}`;
       window.history.pushState(null, '', address);
     }
@@ -102,6 +111,7 @@ function ReviewScreen() {
   /** Back to the start tabs. A review that was cancelled leaves no address behind. */
   function toStart(how: 'push' | 'replace') {
     asked.current += 1;
+    showing.current = null;
     const address = localePath(lang, 'review');
     if (how === 'push') window.history.pushState(null, '', address);
     else window.history.replaceState(null, '', address);
