@@ -3,7 +3,7 @@ import type { Lesson } from '../schema';
 // En passant: the capture itself, for White and for Black (steps 1 to 4), when it is
 // allowed (5 and 6), and two positions in which everything hangs on it: a check that
 // only this capture answers (7) and a mate in two in which the learner sees the pawn make
-// its double step and has to take it at once (8).
+// its double step and has to capture it at once (8).
 //
 // A position cannot show that a pawn has just moved, so every prompt of a move step says
 // which pawn did. In the last step the learner watches it happen.
@@ -49,15 +49,15 @@ Here the black pawn has just gone from d7 to d5. The white pawn captures it by m
         {
           move: 'b6',
           text: {
-            en: 'The pawn went straight on and took nothing. To capture en passant it moves diagonally, to c6.',
-            ru: 'Пешка пошла прямо и ничего не взяла. Чтобы взять на проходе, она идёт по диагонали — на c6.',
+            en: 'The pawn went straight on and captured nothing: to capture en passant it moves diagonally, to c6.',
+            ru: 'Пешка пошла прямо и ничего не взяла: чтобы взять на проходе, она идёт по диагонали — на c6.',
           },
         },
         {
           move: 'Rxc5',
           text: {
-            en: 'The rook takes the pawn, but then the pawn on d6 takes the rook. Your own pawn can make the capture without any risk.',
-            ru: 'Ладья взяла пешку, но её саму возьмёт пешка d6. Взять чёрную пешку может ваша пешка — и ничем не рискует.',
+            en: 'The rook captures the pawn, but then the pawn on d6 captures the rook, while your own pawn can capture without any risk.',
+            ru: 'Ладья взяла пешку, но её саму возьмёт пешка d6, а ваша пешка может взять без всякого риска.',
           },
         },
       ],
@@ -66,8 +66,8 @@ Here the black pawn has just gone from d7 to d5. The white pawn captures it by m
         ru: 'Через какое поле перескочила чёрная пешка? Ваша пешка держит это поле под боем.',
       },
       success: {
-        en: 'Your pawn landed on c6, and the black pawn was taken off c5. In every other capture in chess a piece lands on the square of the piece it takes; only here it does not.',
-        ru: 'Ваша пешка встала на c6, а чёрную пешку сняли с c5. При любом другом взятии фигура или пешка встаёт на то поле, где стояла взятая, и только здесь — на другое.',
+        en: 'Your pawn landed on c6, and the black pawn was taken off c5: this is the only capture in chess that does not land on the square of the captured piece.',
+        ru: 'Ваша пешка встала на c6, а чёрную пешку сняли с c5: только при этом взятии встают не на то поле, где стояла взятая фигура или пешка.',
       },
     },
     {
@@ -83,8 +83,8 @@ Here the black pawn has just gone from d7 to d5. The white pawn captures it by m
         ru: 'Это может сделать только пешка, которая стоит вплотную к чёрной, на той же горизонтали.',
       },
       success: {
-        en: 'The pawns on d5 and f5 stand right beside the black pawn, so either of them may capture it by moving to e6; the other two are too far away. A white pawn can capture en passant only from the fifth rank.',
-        ru: 'Пешки d5 и f5 стоят вплотную к чёрной, поэтому любая из них может взять её, встав на e6, а две другие стоят слишком далеко. Белая пешка берёт на проходе только с пятой горизонтали.',
+        en: 'The pawns on d5 and f5 stand right beside the black pawn, so either of them may capture it by moving to e6, while the other two are too far away.',
+        ru: 'Пешки d5 и f5 стоят вплотную к чёрной, поэтому любая из них может взять её, встав на e6, а две другие стоят слишком далеко.',
       },
     },
     {
@@ -104,14 +104,14 @@ Here the black pawn has just gone from d7 to d5. The white pawn captures it by m
         {
           move: 'g3',
           text: {
-            en: 'The pawn went straight past and took nothing. To capture en passant it moves diagonally, to f3.',
-            ru: 'Пешка прошла мимо и ничего не взяла. Чтобы взять на проходе, она идёт по диагонали — на f3.',
+            en: 'The pawn went straight past and captured nothing: to capture en passant it moves diagonally, to f3.',
+            ru: 'Пешка прошла мимо и ничего не взяла: чтобы взять на проходе, она идёт по диагонали — на f3.',
           },
         },
         {
           move: 'Rxf4',
           text: {
-            en: 'The rook takes the pawn, but then the pawn on e3 takes the rook.',
+            en: 'The rook captures the pawn, but then the pawn on e3 captures the rook.',
             ru: 'Ладья взяла пешку, но её саму возьмёт пешка e3.',
           },
         },
@@ -121,20 +121,20 @@ Here the black pawn has just gone from d7 to d5. The white pawn captures it by m
         ru: 'Через какое поле перескочила белая пешка? Туда и встанет ваша.',
       },
       success: {
-        en: 'For Black everything is a mirror image: the black pawn captures from the fourth rank and lands on the third. The white pawn was taken off f4.',
-        ru: 'У чёрных всё зеркально: чёрная пешка берёт на проходе с четвёртой горизонтали и встаёт на третью. Белую пешку сняли с f4.',
+        en: 'For Black everything is a mirror image: a white pawn captures en passant from the fifth rank and lands on the sixth, a black pawn captures from the fourth and lands on the third.',
+        ru: 'У чёрных всё зеркально: белая пешка берёт на проходе с пятой горизонтали и встаёт на шестую, а чёрная берёт с четвёртой и встаёт на третью.',
       },
     },
     {
       type: 'explain',
       title: { en: 'Now or never', ru: 'Сейчас или никогда' },
       text: {
-        en: `You may capture en passant only on your very next move after the pawn's double step. If you play something else, the chance is gone: that pawn can never be taken en passant later.
+        en: `You may capture en passant only on your very next move after the pawn's double step. If you play something else, the chance is gone: that pawn can never be captured en passant later.
 
-Two more things. The rule works only against a pawn that has just gone two squares in one move, not against one that came one square at a time. And only a pawn can capture this way. As with any capture, you do not have to take.`,
+The rule works only against a pawn that has just gone two squares in one move, not one square at a time, and only a pawn can capture this way. As with any capture, you do not have to do it as long as you have another move.`,
         ru: `Взять на проходе можно только сразу — ответным ходом на двойной ход пешки. Если вы сыграете что-то другое, право пропадает: позже эту пешку на проходе уже не взять.
 
-И ещё два условия. Правило действует только против пешки, которая только что пошла на два поля одним ходом, а не пришла на это поле за два хода. И взять на проходе может только пешка. Как и любое взятие, это ваше право, а не обязанность.`,
+Правило действует только против пешки, которая пошла на два поля одним ходом, а не пришла туда за два хода. И взять на проходе может только пешка. Как и при любом взятии, брать не обязательно, если у вас есть другой ход.`,
       },
     },
     {
@@ -169,19 +169,19 @@ Two more things. The rule works only against a pawn that has just gone two squar
       },
       accept: ['hxg6'],
       hint: {
-        en: 'The king has no safe square, and it cannot take the pawn, because the black king defends it. But that pawn has just gone two squares.',
+        en: 'The king has no safe square, and it cannot capture the pawn, because the black king defends it. But that pawn has just gone two squares.',
         ru: 'У короля нет свободных полей, а взять пешку он не может: её защищает чёрный король. Но эта пешка только что пошла на два поля.',
       },
       success: {
-        en: 'Without en passant this would be checkmate. The king had no square to go to, but your pawn on h5 could take the checking pawn in passing.',
-        ru: 'Без взятия на проходе это был бы мат. Королю некуда было уйти, но ваша пешка h5 взяла на проходе ту пешку, что объявила шах.',
+        en: 'Without en passant this would be checkmate: the king had no square to go to, but your pawn on h5 could capture the pawn that gave check.',
+        ru: 'Без взятия на проходе это был бы мат: королю некуда было уйти, но ваша пешка h5 смогла взять ту пешку, что объявила шах.',
       },
     },
     {
       type: 'line',
       // After the check Black has one legal move, the double step of the f-pawn, and the
       // capture en passant opens the bishop's line again. Taking on f5 with the bishop is
-      // no mate: the pawn on e6 takes back.
+      // no mate: the pawn on e6 captures back.
       board: { fen: '4R3/pp3pbk/4p2p/4P3/8/8/2r1BPPP/6K1 w - - 0 1' },
       prompt: {
         en: 'You play White. Give checkmate in two moves: you move, Black answers, and your second move is checkmate.',
@@ -193,8 +193,8 @@ Two more things. The rule works only against a pawn that has just gone two squar
         ru: 'Начните с шаха. У чёрных есть только одна защита: посмотрите, какая пешка пойдёт и на сколько полей.',
       },
       success: {
-        en: "Black could block the check only with a two-square pawn move. You took that pawn en passant: it left f5, the bishop's line opened again, and the king had no way out.",
-        ru: 'Чёрные могли закрыться от шаха только двойным ходом пешки. Вы взяли её на проходе: пешка исчезла с f5, линия слона снова открылась, и королю некуда деться.',
+        en: "Black could block the check only with a two-square pawn move, and when you captured that pawn en passant, the bishop's line opened again and the king had no way out.",
+        ru: 'Чёрные могли закрыться от шаха только двойным ходом пешки, а когда вы взяли её на проходе, линия слона снова открылась, и уйти королю некуда.',
       },
     },
   ],
