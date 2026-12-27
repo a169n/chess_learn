@@ -26,10 +26,10 @@ export const lesson: Lesson = {
       text: {
         en: `At the start of a game your pieces stand behind the pawns and do nothing. To **develop** a piece is to move it from its starting square to a square where it can work.
 
-Begin with the knights and bishops. Once the centre pawns have moved, each of them needs only one move to come out. The arrows show good squares for them. The side that is ready first is usually the first to attack.`,
+Begin with the knights and bishops. Once the centre pawns have moved, each of these pieces needs only one move to come out. The arrows show good squares for them. The side that is ready first is usually the first to attack.`,
         ru: `В начале партии фигуры стоят за пешками и ничего не делают. **Развить** фигуру — значит вывести её с начального поля туда, где она приносит пользу.
 
-Начинайте с коней и слонов. Когда центральные пешки продвинулись, каждому из них хватает одного хода, чтобы вступить в игру. Стрелки показывают хорошие поля для них. Кто раньше развился, тот обычно первым и атакует.`,
+Начинайте с коней и слонов. Когда центральные пешки продвинулись, каждой из этих фигур хватает одного хода, чтобы вступить в игру. Стрелки показывают хорошие поля для них. Кто раньше развился, тот обычно первым и атакует.`,
       },
       board: {
         fen: 'rnbqkbnr/ppp2ppp/3p4/4p3/3PP3/8/PPP2PPP/RNBQKBNR',
@@ -56,7 +56,7 @@ Begin with the knights and bishops. Once the centre pawns have moved, each of th
         ru: 'Кони начинают партию на b1, g1, b8 и g8, слоны — на c1, f1, c8 и f8.',
       },
       success: {
-        en: "Of White's knights and bishops only the bishop on c1 is still at home, while Black has made nothing but pawn moves and has not brought out a single piece.",
+        en: "Of White's knights and bishops only the bishop on c1 is still at home, while Black has made only pawn moves and has not brought out a single piece.",
         ru: 'Из белых коней и слонов дома остался только слон c1, а чёрные ходили одними пешками и не вывели ни одной фигуры.',
       },
     },
@@ -115,7 +115,7 @@ Begin with the knights and bishops. Once the centre pawns have moved, each of th
       answer: 1,
       explain: {
         en: 'Nc3 brings out a new piece. The other two moves spend time on a piece that is already out and gain nothing: Black captures the knight on g5 with the bishop, and answers Bd5 with Nf6. Move a developed piece again only for a reason: to save it, or to win something.',
-        ru: 'Кc3 вводит в игру новую фигуру. Два других хода тратят время на уже развитую и ничего не дают: коня на g5 чёрные возьмут слоном, а на Сd5 ответят Кf6. Ходить развитой фигурой второй раз стоит только с причиной: чтобы спасти её или что-то выиграть.',
+        ru: 'Кc3 вводит в игру новую фигуру. Два других хода тратят время на уже развитую и ничего не дают: коня на g5 чёрные возьмут слоном, а на Сd5 ответят Кf6. Ходить развитой фигурой второй раз стоит, только если есть причина: спасти её или что-то выиграть.',
       },
     },
     {
@@ -127,7 +127,7 @@ Begin with the knights and bishops. Once the centre pawns have moved, each of th
 Here the black queen has captured a pawn on d5. A white knight comes out and attacks it, and the queen has to move again.`,
         ru: `Ферзь — самая сильная фигура, и его хочется вывести сразу. Но чужие кони и слоны выходят с нападением на него, и ферзю приходится убегать: он дороже любого из них. Соперник развивается, а вы ходите одним ферзём.
 
-Здесь чёрный ферзь взял пешку на d5. Белый конь вступил в игру с нападением на ферзя, и тому снова надо уходить.`,
+Здесь чёрный ферзь взял пешку на d5. Белый конь вступил в игру с нападением на ферзя, и тому приходится ходить ещё раз.`,
       },
       board: {
         fen: 'rnb1kbnr/ppp1pppp/8/3q4/8/2N5/PPPP1PPP/R1BQKBNR',
@@ -140,7 +140,7 @@ Here the black queen has captured a pawn on d5. A white knight comes out and att
       board: { fen: 'rnb1kbnr/pppp1ppp/8/4p3/4P2q/2N5/PPPP1PPP/R1BQKBNR w KQkq - 2 3' },
       prompt: {
         en: 'Black has brought the queen out on the second move. Develop a piece so that it attacks the queen.',
-        ru: 'Чёрные вывели ферзя уже вторым ходом. Развейте фигуру с нападением на ферзя.',
+        ru: 'Чёрные вывели ферзя уже вторым ходом. Выведите фигуру так, чтобы она напала на ферзя.',
       },
       accept: ['Nf3'],
       wrong: [
@@ -184,7 +184,7 @@ Here the black queen has captured a pawn on d5. A white knight comes out and att
           move: 'Rf1',
           text: {
             en: 'The rook has moved, but the king is still in the centre, and now it cannot castle on this side.',
-            ru: 'Ладья пошла, но король остался в центре, а рокироваться в эту сторону он теперь не сможет.',
+            ru: 'Ладья сделала ход, но король остался в центре, а рокироваться в эту сторону он теперь не сможет.',
           },
         },
         {
@@ -219,14 +219,14 @@ Here the black queen has captured a pawn on d5. A white knight comes out and att
           move: 'Qe1',
           text: {
             en: 'The queen has moved, but it still stands on the first rank between the rooks.',
-            ru: 'Ферзь пошёл, но по-прежнему стоит на первой горизонтали между ладьями.',
+            ru: 'Ферзь сделал ход, но по-прежнему стоит на первой горизонтали между ладьями.',
           },
         },
         {
           move: 'Qc1',
           text: {
             en: 'The queen has moved, but it still stands on the first rank between the rooks.',
-            ru: 'Ферзь пошёл, но по-прежнему стоит на первой горизонтали между ладьями.',
+            ru: 'Ферзь сделал ход, но по-прежнему стоит на первой горизонтали между ладьями.',
           },
         },
       ],
@@ -236,7 +236,7 @@ Here the black queen has captured a pawn on d5. A white knight comes out and att
       },
       success: {
         en: 'The queen has left the first rank and the rooks defend each other: development is complete, and a rook is ready to take any file that opens.',
-        ru: 'Ферзь ушёл с первой горизонтали, и ладьи защищают друг друга: развитие закончено, теперь можно занимать вертикали, которые откроются.',
+        ru: 'Ферзь ушёл с первой горизонтали, и ладьи защищают друг друга: развитие закончено, и ладья готова занять любую вертикаль, которая откроется.',
       },
     },
     {
@@ -254,14 +254,14 @@ Here the black queen has captured a pawn on d5. A white knight comes out and att
         {
           move: 'Bd3',
           text: {
-            en: 'The bishop attacks the queen, but the queen moves away, for example to d5, and Black keeps everything.',
+            en: 'The bishop attacks the queen, but the queen moves away, for example to d5, and Black keeps what it has won.',
             ru: 'Слон напал на ферзя, но тот уйдёт, например на d5, и чёрные сохранят всю добычу.',
           },
         },
         {
           move: 'Ng5',
           text: {
-            en: 'The knight attacks the queen, but the queen moves away and Black keeps everything.',
+            en: 'The knight attacks the queen, but the queen moves away and Black keeps what it has won.',
             ru: 'Конь напал на ферзя, но тот уйдёт, и чёрные сохранят всю добычу.',
           },
         },
@@ -271,8 +271,8 @@ Here the black queen has captured a pawn on d5. A white knight comes out and att
         ru: 'Чёрный король не рокировался. На какой линии он стоит вместе с ферзём?',
       },
       success: {
-        en: 'The rook pins the queen to the king, so Black can only give it up for the rook: White has developed and castled, while the black king is still in the centre.',
-        ru: 'Ладья связала ферзя с королём, и чёрным остаётся только отдать его за ладью: белые развились и рокировались, а чёрный король застрял в центре.',
+        en: 'The rook pins the queen to the king, so Black can only give the queen up for the rook: White has developed and castled, while the black king is still in the centre.',
+        ru: 'Ладья связала ферзя, за которым стоит король, и чёрным остаётся только отдать ферзя за ладью: белые развились и рокировались, а чёрный король застрял в центре.',
       },
     },
   ],
