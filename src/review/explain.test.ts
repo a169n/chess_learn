@@ -330,7 +330,9 @@ describe('what went wrong, and what the better move does', () => {
     ],
   ];
   const both = (changes: Partial<MoveReview>, options = {}) =>
-    LOCALES.map((lang) => explain(move(changes), lang, 'latin', options).replaceAll('\u00A0', ' '));
+    (['en', 'ru'] as const).map((lang) =>
+      explain(move(changes), lang, 'latin', options).replaceAll('\u00A0', ' '),
+    );
 
   test.each(facts)('%s', (_name, given, en, ru) => {
     expect(both({ facts: given, best: null })).toEqual([en, ru]);

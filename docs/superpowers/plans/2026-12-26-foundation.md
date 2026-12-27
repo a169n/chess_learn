@@ -143,6 +143,7 @@ Everything comes from `@/board` (`src/board/index.ts`); the comment on each prop
 - `validate.ts` and `textRules.ts` are for tests and the check, never for the browser.
 - No regular-expression lookbehind (`(?<=…)`, `(?<!…)`) in code the site ships: Safari before 16.4 cannot parse a script that holds one, and the whole component then fails to load. `typography.ts` has a test for itself; test files and the check may use them.
 - Every lesson text goes through `parseText(text, lang)`. Titles, summaries and choice options are one plain line, so `plainText` of them is safe for a page title.
+- The number of lessons is written nowhere: pages and tests count `LESSON_ORDER` or `LESSONS`. Since Task 7 two lessons came to the course, `the-sacrifice` (the last of `tactics`) and `at-the-board` (Level 0, in a unit of its own, `real-game`); the lists of 36 lessons in the tasks below are those of that day.
 - Level names are not in the curriculum: they belong in the `learn` dictionary. Unit titles are in `UNITS`.
 - A `collect` step is over when the last star is collected, also when moves are left. The validator relies on it.
 - `move` step: a move in `accept` is right; with `anyMate`, so is any move that gives checkmate; a move in `wrong` gets its own text. Compare by `applyMove(fen, input)?.san`.
