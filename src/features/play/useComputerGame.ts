@@ -29,8 +29,20 @@ import { useEvaluation } from './useEvaluation';
 /** The computer takes at least this long over a move, in milliseconds. */
 const MIN_THINKING = 500;
 
+/**
+ * How much longer a tab waits before it asks for the reply to a move made in another tab.
+ * That tab asks at once, and two engines asked at the same time may answer differently.
+ */
+const OTHER_TAB_FIRST = 1000;
+
 /** A hint that takes longer than this is said to be looked for, in milliseconds. */
 const HINT_WAIT = 200;
+
+/**
+ * Where the game on the screen comes from: begun with a button of this page, found when the
+ * page was opened, or taken over from another tab that has changed it.
+ */
+export type GameOrigin = 'begun' | 'found' | 'followed';
 
 /** The pieces other than a queen that a pawn can become. */
 type Underpromotion = 'r' | 'b' | 'n';
@@ -63,6 +75,7 @@ const pause = (ms: number) => new Promise<void>((resolve) => window.setTimeout(r
  */
 export function useComputerGame(
   initial: CurrentGame,
+  origin: GameOrigin,
   keeper: EngineKeeper,
   onChangedElsewhere: (game: CurrentGame | null) => void,
 ) {
@@ -91,6 +104,9 @@ export function useComputerGame(
   useEffect(() => keeper.prepare(), [keeper]);
   const score = useEvaluation(keeper, game.fen, setup.evalBar);
 
+  // Whether the game is still as it was when this screen opened.
+  const untouched = useRef(true);
+
   /** The sound of a move; the sound of the end when the game is over with it. */
   function sound(node: TreeNode): void {
     if (node.move) playSound(outcomeOf(tree, setup) ? 'end' : soundFor(node.move));
@@ -102,10 +118,14 @@ export function useComputerGame(
     const { signal } = controller;
     const { fen, id } = live;
     const level = BOT_LEVELS[setup.level - 1];
-    const answer = keeper.ask(
-      (engine) => botMove(engine, fen, legalUciMoves(fen), level, Math.random, signal),
-      signal,
-    );
+    const ask = () =>
+      keeper.ask(
+        (engine) => botMove(engine, fen, legalUciMoves(fen), level, Math.random, signal),
+        signal,
+      );
+    // The reply of the other tab, when it comes, opens this screen anew and ends the wait.
+    const waits = origin === 'followed' && untouched.current;
+    const answer = waits ? pause(OTHER_TAB_FIRST).then(ask) : ask();
     Promise.all([answer, pause(MIN_THINKING)]).then(
       ([move]) => {
         if (signal.aborted) return;
@@ -125,11 +145,16 @@ export function useComputerGame(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [keeper, thinking, live.id]);
 
-  // The game is kept after every change. A finished game is saved for the review page, and
+  // The game is kept after every change. One that was read from the storage is not written
+  // back as it is: another tab may have removed it since, and it would be there again. This
+  // effect stands after the one above, which has to know whether anything has changed.
+  //
+  // A finished game is saved for the review page, and
   // only then let go, so that a page closed in between saves it when it is opened again.
   const saved = useRef<Promise<void>>(Promise.resolve());
   useEffect(() => {
-    saveCurrent({ setup, tree, hints });
+    if (origin === 'begun' || !untouched.current) saveCurrent({ setup, tree, hints });
+    untouched.current = false;
     if (!outcome) return;
     const names = { learner: t.play.players.you, computer: t.play.players.computer };
     saved.current = db.games

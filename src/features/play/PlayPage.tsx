@@ -10,6 +10,7 @@ import { EngineKeeper } from './engineKeeper';
 import { outcomeOf, type CurrentGame } from './game';
 import { GameScreen } from './GameScreen';
 import { StartScreen } from './StartScreen';
+import type { GameOrigin } from './useComputerGame';
 
 /** An id that no other game of this learner has. (`crypto.randomUUID` needs https.) */
 function newId(now: number): string {
@@ -29,8 +30,8 @@ function PlayScreen() {
   const [keeper] = useState(() => new EngineKeeper());
   const [choices, setChoices] = useState(loadChoices);
   const [current, setCurrent] = useState(loadCurrent);
-  // Whether a button of this page led to the screen that is shown.
-  const [entered, setEntered] = useState(false);
+  // How the page came to the screen that is shown: with a button ('begun') or without.
+  const [origin, setOrigin] = useState<GameOrigin>('found');
   // How often another tab has changed what is shown here.
   const [changes, setChanges] = useState(0);
 
@@ -38,7 +39,7 @@ function PlayScreen() {
 
   function show(game: CurrentGame | null): void {
     setCurrent(game);
-    setEntered(true);
+    setOrigin('begun');
     // The next screen begins at its top, wherever this one was scrolled to.
     window.scrollTo(0, 0);
   }
@@ -46,7 +47,7 @@ function PlayScreen() {
   /** Shows what another tab has made of the game. The page stays as it was scrolled. */
   function follow(game: CurrentGame | null): void {
     setCurrent(game);
-    setEntered(false);
+    setOrigin('followed');
     setChanges((count) => count + 1);
   }
 
@@ -72,17 +73,24 @@ function PlayScreen() {
   }
 
   if (!current) {
-    return <StartScreen choices={choices} onChange={setChoices} onStart={start} focus={entered} />;
+    return (
+      <StartScreen
+        choices={choices}
+        onChange={setChoices}
+        onStart={start}
+        focus={origin === 'begun'}
+      />
+    );
   }
   return (
     <GameScreen
       key={`${current.setup.id} ${changes}`}
       initial={current}
+      origin={origin}
       keeper={keeper}
       onRematch={() => rematch(current)}
       onNewGame={() => show(null)}
       onChangedElsewhere={follow}
-      focus={entered}
     />
   );
 }

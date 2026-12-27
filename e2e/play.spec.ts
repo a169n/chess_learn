@@ -301,12 +301,13 @@ test('a second tab follows the game, and does not bring back one that is over', 
   await expect(page.getByTestId('fen')).toHaveText(START);
 
   await playE4(other);
-  await expect(page.getByTestId('fen')).toHaveText(await fenOf(other));
+  await expect.poll(async () => (await fenOf(page)) === (await fenOf(other))).toBe(true);
   await resign(other);
   await expect.poll(async () => (await savedGames(other)).length).toBe(1);
   expect((await savedGames(other))[0].pgn).toContain('[Result "0-1"]');
   // The first tab has let go of the game as well: it can only be looked at there.
   await expect(button(page, 'Resign')).toBeHidden();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('cl.play.current'))).toBeNull();
   await page.bringToFront();
   await page.reload();
   await expect(button(page, 'Start')).toBeVisible();

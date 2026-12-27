@@ -486,6 +486,43 @@ describe('the same game in two tabs', () => {
     expect(fen()).toBe(START);
   });
 
+  test.each([
+    ['goes on', {}],
+    ['is over', { resigned: true }],
+  ])('a game from the other tab that %s is not written back', async (_, more) => {
+    open(['e2e4', 'e7e5']);
+    const text = stored(['e2e4', 'e7e5', 'g1f3', 'b8c6'], more);
+    const written = vi.spyOn(localStorage, 'setItem');
+    otherTab(text);
+    expect(fen()).toContain('r1bqkbnr/pppp1ppp/2n5/');
+    // The other tab may have removed it by now: written back, it would be there for good.
+    expect(written.mock.calls).toEqual([['cl.play.current', text]]);
+    if (!('resigned' in more)) return;
+    await waitFor(() => expect(localStorage.getItem('cl.play.current')).toBeNull());
+    expect((await db.games.list()).map((game) => game.id)).toEqual(['g7']);
+  });
+
+  test('the tab that was played in answers first, and this one only when it does not', async () => {
+    open([]);
+    const before = Date.now();
+    otherTab(stored(['e2e4']));
+    expect(fen()).toBe(AFTER_E4);
+    expect(status()).toBe('Computer is thinking…');
+    await waitFor(() => expect(fen()).toBe(AFTER_E4_E5));
+    expect(Date.now() - before).toBeGreaterThanOrEqual(950);
+  });
+
+  test('a move made here after one from the other tab is answered without the wait', async () => {
+    open([]);
+    otherTab(stored(['e2e4', 'e7e5']));
+    const waits = vi.spyOn(window, 'setTimeout');
+    await play('g1', 'f3');
+    await waitFor(() => expect(fen()).toMatch(/ w /));
+    const delays = waits.mock.calls.map(([, delay]) => delay);
+    expect(delays).toContain(500);
+    expect(delays).not.toContain(1000);
+  });
+
   test('a game that was ended in the other tab cannot be played on here', async () => {
     open(['e2e4', 'e7e5']);
     otherTab(null);

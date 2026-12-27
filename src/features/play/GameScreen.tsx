@@ -24,7 +24,7 @@ import { clearCurrent } from './current';
 import type { EngineKeeper } from './engineKeeper';
 import { otherSide, playersOf, resultFor, type CurrentGame, type Outcome } from './game';
 import styles from './GameScreen.module.css';
-import { useComputerGame } from './useComputerGame';
+import { useComputerGame, type GameOrigin } from './useComputerGame';
 
 /** How long the last move is looked at before the dialog with the result covers it. */
 const RESULT_DELAY = 900;
@@ -32,6 +32,8 @@ const RESULT_DELAY = 900;
 export interface GameScreenProps {
   /** The game to begin or to go on with. Read once: another game is another component. */
   initial: CurrentGame;
+  /** Where that game comes from. */
+  origin: GameOrigin;
   keeper: EngineKeeper;
   /** Another game at the same level. */
   onRematch: () => void;
@@ -39,8 +41,6 @@ export interface GameScreenProps {
   onNewGame: () => void;
   /** Another tab has gone on with the game, or ended it (null). */
   onChangedElsewhere: (game: CurrentGame | null) => void;
-  /** Whether the heading takes the focus: after a button that is gone. */
-  focus: boolean;
 }
 
 /** Why the game is over, in a sentence. */
@@ -54,14 +54,14 @@ function useReason(outcome: Outcome | null, learner: Side): string {
 
 export function GameScreen({
   initial,
+  origin,
   keeper,
   onRematch,
   onNewGame,
   onChangedElsewhere,
-  focus,
 }: GameScreenProps) {
   const { lang, t } = useI18n();
-  const play = useComputerGame(initial, keeper, onChangedElsewhere);
+  const play = useComputerGame(initial, origin, keeper, onChangedElsewhere);
   const { game, setup, outcome, hint } = play;
   const { learner } = setup;
 
@@ -70,9 +70,10 @@ export function GameScreen({
   const [resultOpen, setResultOpen] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
 
+  // The button that began the game is gone: the heading takes the focus.
   useEffect(() => {
-    if (focus) heading.current?.focus({ preventScroll: true });
-  }, [focus]);
+    if (origin === 'begun') heading.current?.focus({ preventScroll: true });
+  }, [origin]);
 
   // The dialog comes a moment after the last move, so that the mate is seen on the board.
   // Whoever has just resigned need not wait for the news.
