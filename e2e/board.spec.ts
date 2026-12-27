@@ -292,6 +292,23 @@ test.describe('dragging with the mouse', () => {
     await expect(page.getByTestId('board').locator('[data-piece]')).toHaveCount(32);
   });
 
+  test('while a piece is dragged the arrow keys do not step through the game', async ({ page }) => {
+    await openPage(page, boardPage());
+    await clickMove(page, 'e2', 'e4');
+    await clickMove(page, 'e7', 'e5');
+
+    await dragTo(page, 'g1', 'f3');
+    await press(page, 'ArrowLeft', 2);
+    await page.waitForTimeout(100);
+    expect(await fenOf(page)).toBe(AFTER_E4_E5);
+    await page.mouse.up();
+    await expect(listedMoves(page)).toHaveText(['e4', 'e5', '♘f3']);
+
+    // With the piece put down, the keys belong to the game again.
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.getByTestId('fen')).toHaveText(AFTER_E4_E5);
+  });
+
   test('a press that slips a little is still a click', async ({ page }) => {
     await openPage(page, boardPage());
     const e2 = await centre(page, 'e2');

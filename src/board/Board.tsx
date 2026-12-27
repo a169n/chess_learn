@@ -22,7 +22,6 @@ import {
   useSyncExternalStore,
   type CSSProperties,
   type FocusEvent,
-  type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
   type TouchEvent,
@@ -751,9 +750,11 @@ export function Board({
    *
    * While a piece is in the air, however it got there, the arrow keys are the piece's:
    * they do not scroll the page, and whoever else listens for them (`GameNav` steps
-   * through the game with them) sees that they are taken.
+   * through the game with them) sees that they are taken. They are heard on the document,
+   * before anyone else hears them: while the mouse drags a piece, nothing on the board has
+   * the focus (see `handlePress`), and a key goes to the page.
    */
-  function handleKeyDown(event: KeyboardEvent): void {
+  const handleKeyDown = useNewest((event: KeyboardEvent): void => {
     const carry = carried.current;
     if (!carry || !event.key.startsWith('Arrow')) return;
     event.preventDefault();
@@ -764,7 +765,11 @@ export function Board({
     carry.over = over;
     setKeyCarry({ from: carry.from, over });
     say(over === carry.from ? over : named(over));
-  }
+  });
+  useEffect(() => {
+    document.addEventListener('keydown', handleKeyDown, true);
+    return () => document.removeEventListener('keydown', handleKeyDown, true);
+  }, [handleKeyDown]);
 
   /**
    * A browser gives the focus to what is pressed with the mouse, and draws the ring of
@@ -1036,7 +1041,6 @@ export function Board({
       data-carried-by={keyCarry ? 'keys' : undefined}
       role="group"
       aria-label={t.board.name}
-      onKeyDown={handleKeyDown}
       onKeyDownCapture={() => {
         byKeyboard.current = true;
       }}

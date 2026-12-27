@@ -1326,6 +1326,26 @@ describe('Board: the arrow keys while a piece is dragged with the mouse', () => 
     expect(ARROWS.map(press)).toEqual([false, false, false, false]);
   });
 
+  test('belong to it wherever on the page they are pressed', () => {
+    // A press of the mouse leaves the focus on no piece: a key then goes to the page.
+    const pressed = vi.fn((event: KeyboardEvent) => event.defaultPrevented);
+    window.addEventListener('keydown', pressed);
+    const pressOnPage = () => ARROWS.forEach((key) => fireEvent.keyDown(document.body, { key }));
+    renderBoard();
+
+    startDrag('g1');
+    pressOnPage();
+    drop('g1', null);
+    pressOnPage();
+    window.removeEventListener('keydown', pressed);
+
+    // Whoever listens for them hears of them, and sees whether they are taken.
+    expect(pressed.mock.results.map(({ value }) => value as boolean)).toEqual([
+      ...[true, true, true, true],
+      ...[false, false, false, false],
+    ]);
+  });
+
   test("are nobody's on the board while nothing is carried", () => {
     renderBoard();
 
