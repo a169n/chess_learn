@@ -324,6 +324,50 @@ test('a sign says that the text goes on under the buttons', async ({ page }) => 
   await expect(sign).toHaveCSS('opacity', '0');
 });
 
+for (const [name, width, height] of [
+  ['a phone held sideways', 844, 390],
+  ['a small phone held sideways', 667, 375],
+  ['a small phone', 360, 640],
+  ['a phone with the bars of its browser', 390, 664],
+] as const) {
+  test(`the sign for more text covers no board and hardly any text: ${name}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await openRookAt(page, 6);
+    // As a learner comes to the step: from the one before it.
+    await page.getByRole('button', { name: 'Back' }).click();
+    await next(page).click();
+    await expect(count(page)).toHaveText('Step 7 of 9');
+
+    const sign = page.getByTestId('more-below');
+    const expectItSmall = async () => {
+      // Where the page has come to rest.
+      await page.waitForTimeout(500);
+      const board = (await page.getByTestId('board').boundingBox())!;
+      const box = (await sign.boundingBox())!;
+      const isShown = (await sign.evaluate((element) => getComputedStyle(element).opacity)) > '0';
+      if (isShown) expect(box.y).toBeGreaterThanOrEqual(board.y + board.height);
+      expect(box.height).toBeLessThanOrEqual(16);
+      expect(box.width).toBeLessThanOrEqual(40);
+      return isShown;
+    };
+    const shownAtStart = await expectItSmall();
+    // Sideways the board fills the window, and all of the text is below it.
+    if (width > height) expect(shownAtStart).toBe(true);
+
+    await page.getByRole('button', { name: 'Hint' }).click();
+    await expect(feedback(page)).toContainText('The knight stands on the same file');
+    await expectItSmall();
+    await clickMove(page, 'e1', 'e4');
+    await expect(feedback(page)).toContainText('The rook stopped one square short');
+    await expectItSmall();
+
+    // The step is solved: what is left to read is what was just said.
+    await clickMove(page, 'e1', 'e5');
+    await expect(feedback(page)).toContainText('Correct!');
+    await expect(sign).toHaveCSS('opacity', '0');
+  });
+}
+
 test('the line above the board and the text under it stand where the board stands', async ({
   page,
 }) => {

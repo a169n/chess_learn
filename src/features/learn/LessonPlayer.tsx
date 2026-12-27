@@ -111,7 +111,8 @@ function StepScreen({ state, step, isOpening, act }: StepScreenProps) {
     showAnswers(parts, right ?? answers[0], right ?? answers[answers.length - 1]);
   }, [step.said]);
 
-  const isMoreBelow = useMoreBelow(content, dock, index);
+  // Once a step is solved, what is left to read is what was just said to the answer.
+  const isMoreBelow = useMoreBelow(content, dock, index) && step.phase !== 'solved';
 
   // "Check" and "Continue" are one button: there is only ever one next thing to do, and the
   // focus of the keyboard stays on it.

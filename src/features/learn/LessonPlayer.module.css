@@ -188,23 +188,34 @@
   background: var(--surface);
 }
 
-/* Text goes on under the dock: it fades out there, and an arrow points down. */
+/*
+ * Text goes on under the dock: a small tab with an arrow stands on its edge. On a phone held
+ * sideways the dock begins right under the board, so the tab is no taller than the space
+ * between the two (--space-4). It stands at the right, where few lines of a text end, so that
+ * it hides next to nothing of the line behind it.
+ */
 .more {
-  --behind: var(--bg);
-
   position: absolute;
-  right: 0;
-  bottom: calc(100% + 1px);
-  left: 0;
+  right: var(--space-1);
+  bottom: 100%;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
-  height: 48px;
-  background: linear-gradient(to bottom, transparent, var(--behind) 55%);
+  width: 32px;
+  height: 15px;
+  border: 1px solid var(--border-strong);
+  border-bottom: 0;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--surface);
   color: var(--text);
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--transition);
+}
+
+.more > svg {
+  width: 16px;
+  height: 16px;
 }
 
 .isMore {
@@ -339,9 +350,5 @@
   .dock {
     position: relative;
     margin-inline: 0;
-  }
-
-  .more {
-    --behind: var(--surface);
   }
 }
