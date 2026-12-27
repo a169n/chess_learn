@@ -1,6 +1,7 @@
 ---
 // The page for an address that does not exist. The address does not say which language
 // the visitor reads, so the message is there in both, each with a link to its home page.
+import { pieceImage } from '@/board';
 import BareLayout from '@/layouts/BareLayout.astro';
 import { getDict } from '@/i18n';
 import { LOCALES } from '@/i18n/config';
@@ -11,7 +12,18 @@ const title = LOCALES.map((lang) => getDict(lang).common.notFound.title).join(' 
 ---
 
 <BareLayout title={title} noindex>
-  <h1 class="code">404</h1>
+  <h1 class="code">
+    <span class="visually-hidden">404</span>
+    <span class="square" aria-hidden="true">
+      4
+    </span>
+    <span class="square dark" aria-hidden="true">
+      <img src={pieceImage('wN')} alt="" width="68" height="68" />
+    </span>
+    <span class="square" aria-hidden="true">
+      4
+    </span>
+  </h1>
   <div class="messages">
     {LOCALES.map((lang) => {
       const t = getDict(lang).common.notFound;
@@ -29,13 +41,27 @@ const title = LOCALES.map((lang) => getDict(lang).common.notFound.title).join(' 
 </BareLayout>
 
 <style>
+  /* Three squares of a board, with a knight in the place of the zero. */
   .code {
-    color: var(--text-faint);
-    font-size: 4rem;
-    font-weight: 700;
+    display: flex;
+    overflow: hidden;
+    border-radius: var(--radius);
+    font-size: 3.5rem;
     line-height: 1;
-    letter-spacing: -0.02em;
-    font-variant-numeric: tabular-nums;
+    letter-spacing: 0;
+  }
+
+  .square {
+    display: grid;
+    place-items: center;
+    width: 88px;
+    height: 88px;
+    background: #ebecd0;
+    color: #779556;
+  }
+
+  .dark {
+    background: #779556;
   }
 
   .messages {
