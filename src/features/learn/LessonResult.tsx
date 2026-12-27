@@ -1,0 +1,89 @@
+// The end of a lesson: its stars and where to go from here.
+import { ChevronRight, LayoutGrid, Puzzle, RotateCcw, Star } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import { plainText } from '@/content/lessons/text';
+import { useI18n } from '@/i18n/react';
+import { cx } from '@/lib/cx';
+import { localePath } from '@/lib/paths';
+import { Button, LinkButton } from '@/ui';
+import type { NextLesson } from './LessonPlayer';
+import styles from './LessonResult.module.css';
+import { starsFor, type LessonAction, type LessonState } from './player';
+
+export interface LessonResultProps {
+  state: LessonState;
+  next: NextLesson | null;
+  /** The page was opened with the result: the lesson was done on an earlier visit. */
+  isOpening: boolean;
+  act: (action: LessonAction) => boolean;
+}
+
+export function LessonResult({ state, next, isOpening, act }: LessonResultProps) {
+  const { lang, t } = useI18n();
+  const words = t.learn.result;
+  const { puzzleTheme } = state.lesson;
+  const stars = starsFor(state.mistakes);
+  const course = localePath(lang, 'learn');
+
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (isOpening) return;
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    heading.current?.focus({ preventScroll: true });
+  }, [isOpening]);
+
+  return (
+    <div className={styles.screen}>
+      <section className={styles.card} data-testid="lesson-result">
+        <div
+          className={cx(styles.stars, !isOpening && styles.news)}
+          role="img"
+          aria-label={words.stars(stars)}
+          data-stars={stars}
+        >
+          {[1, 2, 3].map((place) => (
+            <Star key={place} className={cx(place <= stars && styles.won)} aria-hidden="true" />
+          ))}
+        </div>
+        <h2 ref={heading} tabIndex={-1} className={styles.title}>
+          {words.title}
+        </h2>
+        <p className={styles.mistakes}>{words.mistakes(state.mistakes)}</p>
+
+        <div className={styles.actions}>
+          {next ? (
+            <a className={styles.next} href={localePath(lang, `learn/${next.id}`)}>
+              <span className={styles.nextText}>
+                <span className={styles.nextLabel}>{words.next}</span>
+                <span className={styles.nextTitle}>{plainText(next.title[lang], lang)}</span>
+              </span>
+              <ChevronRight aria-hidden="true" />
+            </a>
+          ) : (
+            <p className={styles.last}>{words.last}</p>
+          )}
+          {puzzleTheme && (
+            <LinkButton
+              href={`${localePath(lang, 'puzzles')}?theme=${encodeURIComponent(puzzleTheme)}`}
+              icon={<Puzzle />}
+              fullWidth
+            >
+              {words.puzzles}
+            </LinkButton>
+          )}
+          <LinkButton href={course} icon={<LayoutGrid />} fullWidth>
+            {t.learn.player.toCourse}
+          </LinkButton>
+          <Button
+            variant="ghost"
+            icon={<RotateCcw />}
+            fullWidth
+            onClick={() => act({ type: 'restart' })}
+          >
+            {words.again}
+          </Button>
+        </div>
+      </section>
+    </div>
+  );
+}

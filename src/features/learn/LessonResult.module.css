@@ -1,0 +1,117 @@
+.screen {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-4);
+}
+
+.card {
+  width: 100%;
+  max-width: 440px;
+  padding: var(--space-6) var(--space-5) var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  text-align: center;
+}
+
+.stars {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+/* A star that was not won is an outline: the shape says it, not the colour alone. */
+.stars > svg {
+  width: 56px;
+  height: 56px;
+  stroke: var(--text-faint);
+  stroke-width: 1.5;
+}
+
+.stars > svg:nth-child(2) {
+  width: 72px;
+  height: 72px;
+}
+
+.stars > .won {
+  fill: #ffc93c;
+  stroke: #ffc93c;
+}
+
+.news > .won {
+  animation: win 320ms ease-out backwards;
+}
+
+.news > .won:nth-child(2) {
+  animation-delay: 140ms;
+}
+
+.news > .won:nth-child(3) {
+  animation-delay: 280ms;
+}
+
+@keyframes win {
+  from {
+    transform: scale(0.2) rotate(-40deg);
+    opacity: 0;
+  }
+}
+
+.title {
+  margin-top: var(--space-4);
+  font-size: 1.5rem;
+  outline: none;
+}
+
+.mistakes {
+  margin-top: var(--space-1);
+  color: var(--text-dim);
+}
+
+.actions {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+}
+
+.next {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-1);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--accent-text);
+  text-align: left;
+  text-decoration: none;
+  transition: background-color var(--transition);
+}
+
+@media (hover: hover) {
+  .next:hover {
+    background: var(--accent-hover);
+  }
+}
+
+.nextText {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.nextLabel {
+  font-size: var(--fs-sm);
+  font-weight: 550;
+}
+
+.nextTitle {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.last {
+  margin-bottom: var(--space-2);
+}

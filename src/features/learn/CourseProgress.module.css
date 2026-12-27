@@ -1,0 +1,61 @@
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.label {
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+}
+
+.title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.button > svg {
+  width: 20px;
+  height: 20px;
+  margin-right: calc(-1 * var(--space-2));
+}
+
+.progress {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 519px) {
+  .panel {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--space-4);
+  }
+}
+
+/* The state of a lesson on its card: a sign and a word, not a colour alone. */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-dim);
+}
+
+.status > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.status[data-status='started'] {
+  color: color-mix(in srgb, var(--warn) 60%, var(--text));
+}
+
+.status[data-status='done'] {
+  color: var(--accent-hover);
+  font-weight: 600;
+}

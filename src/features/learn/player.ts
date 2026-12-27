@@ -53,6 +53,8 @@ export interface StepState extends Standing {
   /** The square of the learner's last move, and whether the move was right. */
   mark: { square: Square; tone: 'correct' | 'wrong' } | null;
   feedback: Feedback | null;
+  /** How often something was said in this step: the same words twice are news both times. */
+  said: number;
   /** `line`: how many of its moves are on the board, replies included. */
   played: number;
   /** What `return` goes back to. */
@@ -128,6 +130,7 @@ function freshStep(step: Step | undefined): StepState | null {
     phase: 'ready',
     mark: null,
     feedback: null,
+    said: 0,
     played: 0,
     before: null,
     picked: [],
@@ -189,7 +192,13 @@ function solve(
 ): LessonState {
   return withStepDone({
     ...state,
-    step: { ...step, ...change, phase: 'solved', feedback: { tone: 'right', text } },
+    step: {
+      ...step,
+      ...change,
+      phase: 'solved',
+      feedback: { tone: 'right', text },
+      said: step.said + 1,
+    },
     cue,
   });
 }
@@ -202,7 +211,7 @@ function fail(
 ): LessonState {
   return {
     ...state,
-    step: { ...step, ...change, feedback: { tone: 'wrong', ...feedback } },
+    step: { ...step, ...change, feedback: { tone: 'wrong', ...feedback }, said: step.said + 1 },
     mistakes: state.index < state.reached ? state.mistakes : state.mistakes + 1,
     cue: 'illegal',
   };
@@ -260,6 +269,7 @@ function play(state: LessonState, step: StepState, move: BoardMove): LessonState
       played,
       phase: 'replying',
       feedback: { tone: 'right', say: 'goOn' },
+      said: step.said + 1,
     },
     cue: soundFor(made),
   };
@@ -400,7 +410,11 @@ export function lessonReducer(state: LessonState, action: LessonAction): LessonS
     case 'hint': {
       const text = hintOf(state.lesson.steps[state.index]);
       if (!text || step.phase === 'solved') return state;
-      return { ...state, step: { ...step, feedback: { tone: 'hint', text } }, cue: null };
+      return {
+        ...state,
+        step: { ...step, feedback: { tone: 'hint', text }, said: step.said + 1 },
+        cue: null,
+      };
     }
     case 'continue':
       return canContinue(state) ? goTo(withStepDone(state), state.index + 1) : state;
