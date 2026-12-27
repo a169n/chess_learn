@@ -1,21 +1,39 @@
 import { expect, test } from 'vitest';
+import type { ChoiceStep, Lesson } from '@/content/lessons/schema';
 import { feltAtAnswer, feltAtEnd } from './feels';
+import { lessonReducer, openLesson } from './player';
 
-test('the same answer is never felt the same way twice in a row', () => {
-  for (const tone of ['right', 'wrong'] as const) {
-    for (let index = 0; index < 4; index++) {
-      for (let said = 1; said < 4; said++) {
-        const { feeling } = feltAtAnswer(tone, index, said);
-        // The next try at the same step, and the first one at the next step.
-        expect(feltAtAnswer(tone, index, said + 1).feeling).not.toBe(feeling);
-        if (said === 1) expect(feltAtAnswer(tone, index + 1, 1).feeling).not.toBe(feeling);
-      }
+test('the same kind of answer is never felt the same way twice in a row, nor leaves the same face', () => {
+  const task: ChoiceStep = {
+    type: 'choice',
+    prompt: { en: '', ru: '' },
+    options: ['a', 'b', 'c'].map((text) => ({ en: text, ru: text })),
+    answer: 2,
+    explain: { en: '', ru: '' },
+  };
+  const lesson = { id: 'x', steps: Array(6).fill(task) } as unknown as Lesson;
+  let state = openLesson(lesson);
+  const last: { [tone: string]: ReturnType<typeof feltAtAnswer> } = {};
+  // One mistake here, two there, none in the next: every order of answers comes up.
+  for (const options of [[0, 2], [2], [0, 1, 2], [2], [1, 2], [0, 2]]) {
+    for (const option of options) {
+      state = lessonReducer(state, { type: 'choose', option });
+      const { tone } = state.step!.feedback!;
+      const felt = feltAtAnswer(tone, state.answers);
+      expect(felt.feeling).not.toBe(last[tone]?.feeling);
+      expect(felt.mood).not.toBe(last[tone]?.mood);
+      last[tone] = felt;
     }
+    state = lessonReducer(state, { type: 'continue' });
   }
+  expect(state.answers).toEqual({ right: 6, wrong: 5 });
 });
 
 test('a hint is thought over, and three stars make proud', () => {
-  expect(feltAtAnswer('hint', 2, 1)).toEqual({ feeling: 'ponder', mood: 'thinking' });
+  expect(feltAtAnswer('hint', { right: 1, wrong: 2 })).toEqual({
+    feeling: 'ponder',
+    mood: 'thinking',
+  });
   expect(feltAtEnd(3).mood).toBe('proud');
   expect(feltAtEnd(1).mood).toBe('pleased');
   expect(feltAtEnd(0).mood).toBe('thinking');

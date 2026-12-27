@@ -298,6 +298,24 @@ test('Tai stands behind the buttons at every size and covers no word and no cont
   }
 });
 
+test('a phone that is turned while a card is read has Tai where there is room', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, 'phones only');
+  const tai = page.getByTestId('drill-tai');
+  await page.setViewportSize({ width: 667, height: 375 });
+  // Its first card fills the smallest window.
+  await openPage(page, 'kk/openings/against-the-london/#learn/main');
+  for (let turn = 0; turn < 3; turn += 1) {
+    await expect(tai).toBeVisible();
+    await page.setViewportSize({ width: 375, height: 553 });
+    await expect.poll(() => underTai(tai), `upright ${turn}`).toEqual([]);
+    await page.setViewportSize({ width: 667, height: 375 });
+    await expect.poll(() => underTai(tai), `sideways ${turn}`).toEqual([]);
+  }
+});
+
 test('Tai feels a wrong move, is still with the next press, and the board answers', async ({
   page,
 }) => {

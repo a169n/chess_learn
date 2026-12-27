@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { LABELS, type Label } from '@/chess';
 import type { MoveReview, TryResult } from '@/review';
 import type { Glance } from '@/ui';
-import { feltAt, glancesAt, nodsIn, type Scene, type Whose } from './feels';
+import { facesIn, feltAt, glancesAt, nodsIn, type Scene, type Whose } from './feels';
 import type { Mode } from './view';
 
 const GAME: Mode = { kind: 'game' };
@@ -50,11 +50,19 @@ describe('what Tai feels', () => {
     expect(new Set(errors.map(({ mood }) => mood)).size).toBe(4);
   });
 
+  it('is another thing at every kind of error, too, where Tai only looks on', () => {
+    const errors = (['blunder', 'mistake', 'missed', 'inaccuracy'] as const).map((label) =>
+      feltAt(scene({ move: move(label), whose: 'any' })),
+    );
+    expect(new Set(errors.map(({ feeling }) => feeling)).size).toBe(4);
+    expect(new Set(errors.map(({ mood }) => mood)).size).toBe(4);
+  });
+
   it('is no sorrow at an error of the opponent, but a chance', () => {
     for (const label of ['blunder', 'mistake', 'missed', 'inaccuracy'] as const) {
       const felt = feltAt(scene({ move: move(label), whose: 'foe' }));
       expect(felt.feeling).toBe('chance');
-      expect(['sly', 'watching']).toContain(felt.mood);
+      expect(['sly', 'eager', 'watching']).toContain(felt.mood);
     }
   });
 
@@ -80,7 +88,7 @@ describe('what Tai feels', () => {
     expect(feltAt(scene({ mode: judged({ accepted: true }) })).mood).toBe('pleased');
     expect(feltAt(scene({ mode: judged({}) }))).toEqual({
       feeling: 'not-quite',
-      mood: 'doubtful',
+      mood: 'puzzled',
     });
   });
 
@@ -133,6 +141,28 @@ describe('where Tai looks', () => {
       }
     }
   });
+});
+
+it('never leaves the same face twice in a row, however alike the errors are', () => {
+  const labels = (['inaccuracy', 'mistake', 'blunder', 'missed', 'strong', 'good'] as const)
+    // Each kind twice in a row, and each after each.
+    .flatMap((label, _, all) => all.flatMap((other) => [label, label, other]));
+  const moves = labels.map((label, i) =>
+    move(label, { ply: i + 1, color: i % 2 ? ('b' as const) : ('w' as const) }),
+  );
+  const review = { moves } as unknown as Parameters<typeof facesIn>[0];
+  const views: ((color: string) => Whose)[] = [
+    () => 'any',
+    (color) => (color === 'w' ? 'own' : 'foe'),
+  ];
+  for (const whose of views) {
+    const faces = [...facesIn(review, whose)];
+    expect(faces).toHaveLength(labels.filter((label) => label !== 'good').length);
+    faces.slice(1).forEach(([ply, face], i) => expect(face, `ply ${ply}`).not.toBe(faces[i][1]));
+    const [ply, face] = faces[1];
+    const again = scene({ move: moves[ply - 1], whose: whose(moves[ply - 1].color), face });
+    expect(feltAt(again).mood).toBe(face);
+  }
 });
 
 it('nods now and then: at some of the good moves, never at two in a row, nor at a foe', () => {

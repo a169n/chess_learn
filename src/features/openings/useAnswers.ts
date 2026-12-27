@@ -2,12 +2,9 @@
 // light, a wrong piece shakes its head before it goes back, a hint glows, a mated king tips, and
 // a line that was played from memory ends with a ring of light.
 import { type RefObject, useLayoutEffect, useRef } from 'react';
-import { kingSquare, type MoveResult } from '@/chess';
+import { matedBy, pieceOf } from '@/chess';
 import { flash, glow, shakeHead, shine, type Stop, tipKing } from '@/ui';
 import { lastPly, nextPly, type Drill } from './drill';
-
-const pieceOf = ({ color, piece, promotion }: MoveResult) =>
-  color + (promotion ?? piece).toUpperCase();
 
 function answer(board: Element, before: Drill, after: Drill): Stop[] {
   const { said, astray, news } = after;
@@ -28,7 +25,7 @@ function answer(board: Element, before: Drill, after: Drill): Stop[] {
   const stops = [flash(board, by.square, by.piece)];
   const isWrong = said.kind !== 'right' && !said.isGood;
   if (isWrong) stops.push(shakeHead(board, by.square, by.piece));
-  const king = move.isCheckmate && kingSquare(move.fen, move.color === 'w' ? 'b' : 'w');
+  const king = matedBy(move);
   if (king) stops.push(tipKing(board, king, by));
   return stops;
 }

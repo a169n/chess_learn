@@ -15,7 +15,7 @@ import {
   spokenMove,
   type BoardArrow,
 } from '@/board';
-import { kingSquare, materialBalance, type GameTree, type MoveResult } from '@/chess';
+import { matedBy, materialBalance, pieceOf, type GameTree, type MoveResult } from '@/chess';
 import { engineRuns } from '@/engine';
 import { BOT_LEVELS } from '@/engine/bot';
 import { useI18n } from '@/i18n/react';
@@ -57,8 +57,8 @@ export interface GameScreenProps {
 
 /** A mate on the board: the king tips, and a ring of light comes from the move that won for you. */
 function answerMate(board: HTMLElement, move: MoveResult, isWon: boolean): () => void {
-  const by = { square: move.to, piece: move.color + (move.promotion ?? move.piece).toUpperCase() };
-  const king = kingSquare(move.fen, move.color === 'w' ? 'b' : 'w');
+  const by = { square: move.to, piece: pieceOf(move) };
+  const king = matedBy(move);
   const stops = [king && tipKing(board, king, by), isWon && shine(board, { ...by, isWon: true })];
   return () => {
     for (const stop of stops) if (stop) stop();
@@ -356,7 +356,7 @@ export function GameScreen({
           </p>
           {outcome && (
             <ComingTai
-              {...feltAtResult(outcome, learner)}
+              {...feltAtResult(outcome, learner, learner === 'white' ? balance : -balance)}
               facesLeft
               words={() => told.current}
               data-testid="result-tai"

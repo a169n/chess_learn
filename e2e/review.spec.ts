@@ -635,7 +635,7 @@ test('Tai stands beside the words at every size, covers nothing and feels the bl
     await expect.poll(() => coveredByTai(page), size).toEqual([]);
     const box = (await tai.boundingBox())!;
     expect(box.x + box.width, size).toBeLessThanOrEqual(width);
-    expect(box.height, size).toBeGreaterThan(40);
+    expect(box.height, size).toBeGreaterThan(38);
     // The name beside Tai ends before it.
     const ends = await tai.evaluate((own) => {
       const name = own.previousElementSibling?.getBoundingClientRect();

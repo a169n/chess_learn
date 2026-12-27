@@ -1,4 +1,4 @@
-/* One line: the chip, the name and the lead in material. A name too long for the bar is
+/* One line: the chip, the name, the rating and the lead in material. A name too long for the bar is
    cut short, so that the bar never gets taller or wider than the board. */
 .bar {
   display: flex;
@@ -38,6 +38,12 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   transition: color var(--transition);
+}
+
+/* As far from the name as a word. */
+.rating {
+  flex: none;
+  margin-left: calc(-1 * var(--space-1));
 }
 
 /* The player to move: the name is as bright as text gets, and the chip has a ring in the

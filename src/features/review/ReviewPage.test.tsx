@@ -378,7 +378,7 @@ describe('Tai', () => {
     await click('f7');
     await click('f6');
     await screen.findByText('Not quite');
-    expect(mood()).toBe('doubtful');
+    expect(mood()).toBe('puzzled');
     await press('Try again');
     await click('b8');
     await click('c6');

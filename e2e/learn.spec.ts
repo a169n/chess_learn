@@ -7,6 +7,7 @@ import {
   openPage,
   square,
   switchLanguage,
+  scrollsRoundTai,
   underTai,
   watch,
 } from './helpers';
@@ -338,10 +339,15 @@ test('Tai comes with an answer and covers no word of it', async ({ page }) => {
   const tai = page.getByTestId('answer-tai');
   await expect(tai).toHaveCount(0);
   await page.getByRole('button', { name: 'One move' }).click();
-  await expect(tai.getByTestId('tai')).toHaveAttribute('data-mood', /doubtful|sorry/);
+  await expect(tai.getByTestId('tai')).toHaveAttribute('data-mood', /doubtful|sorry|puzzled/);
   await expect.poll(() => underTai(tai)).toEqual([]);
+  // A phone held sideways, where a long answer scrolls: a short one does not.
+  const { width, height } = page.viewportSize()!;
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect.poll(() => scrollsRoundTai(tai)).toBe(0);
+  await page.setViewportSize({ width, height });
   await page.getByRole('button', { name: 'Two moves' }).click();
-  await expect(tai.getByTestId('tai')).toHaveAttribute('data-mood', /pleased|proud/);
+  await expect(tai.getByTestId('tai')).toHaveAttribute('data-mood', /pleased|proud|eager/);
   for (const [width, height] of [
     [320, 568],
     [390, 664],

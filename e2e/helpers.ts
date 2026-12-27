@@ -269,6 +269,22 @@ export function underTai(tai: Locator): Promise<string[]> {
   });
 }
 
+/**
+ * What of Tai is behind an edge must not count as something to scroll to: how much there is to
+ * scroll, in px, in the boxes around Tai that would.
+ */
+export function scrollsRoundTai(tai: Locator): Promise<number> {
+  return tai.evaluate((element) => {
+    let most = 0;
+    for (let around = element.parentElement; around; around = around.parentElement) {
+      if (getComputedStyle(around).overflowY !== 'auto') continue;
+      const { scrollHeight, clientHeight, scrollWidth, clientWidth } = around;
+      most = Math.max(most, scrollHeight - clientHeight, scrollWidth - clientWidth);
+    }
+    return most;
+  });
+}
+
 /** How many movements of Tai are under way. A blink or a breath may come at any time. */
 export function movesOfTai(tai: Locator): Promise<number> {
   return tai.evaluate(

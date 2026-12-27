@@ -4,10 +4,10 @@
 // Two rules. Whose move it was decides: the learner's error is felt with them, one of the other
 // side is a chance, and at a game of others Tai looks on. And Tai gives nothing away: where the
 // answer is kept back, or the next move is a question, the eyes stay off the better move.
-import type { Color, Square } from '@/chess';
+import type { Color } from '@/chess';
 import type { GameReview, MoveReview } from '@/review';
-import type { Feeling, Glance, Mood } from '@/ui';
-import { hasAnswer } from './view';
+import { along, type Feeling, type Glance, type Mood } from '@/ui';
+import { hasAnswer, squares } from './view';
 import type { Mode } from './view';
 
 /** Whose move it was: the learner's, their opponent's, or that of someone Tai looks on at. */
@@ -20,6 +20,8 @@ export interface Scene {
   mode: Mode;
   /** Tai nods at this one (`nodsIn`). */
   nods: boolean;
+  /** How Tai looks at rest after it, where there is more than one way (`facesIn`). */
+  face?: Mood;
   /** The better move is not shown: the learner may look for it. */
   hidesBetter: boolean;
   /** The next move is a question that is still open. */
@@ -36,33 +38,39 @@ export interface Feels {
 const feels = (feeling: Feeling | null, mood: Mood): Feels => ({ feeling, mood });
 
 type Told = 'blunder' | 'mistake' | 'missed' | 'inaccuracy' | 'strong' | 'superb';
-const AT: Record<Whose, Record<Told, Feels>> = {
+/** The faces in the order in which they fit best: the next one is for two in a row (`facesIn`). */
+type Answer = readonly [feeling: Feeling, face: Mood, other?: Mood];
+const AT: Record<Whose, Record<Told, Answer>> = {
   own: {
-    blunder: feels('alarm', 'worried'),
-    mistake: feels('wince', 'sorry'),
-    missed: feels('regret', 'wistful'),
-    inaccuracy: feels('doubt', 'doubtful'),
-    strong: feels('pride', 'proud'),
-    superb: feels('amazement', 'amazed'),
+    blunder: ['alarm', 'worried', 'sorry'],
+    mistake: ['wince', 'sorry', 'worried'],
+    missed: ['regret', 'wistful', 'puzzled'],
+    inaccuracy: ['doubt', 'doubtful', 'puzzled'],
+    strong: ['pride', 'proud', 'eager'],
+    superb: ['amazement', 'amazed'],
   },
   foe: {
-    blunder: feels('chance', 'sly'),
-    mistake: feels('chance', 'sly'),
-    missed: feels('chance', 'sly'),
+    blunder: ['chance', 'sly', 'eager'],
+    mistake: ['chance', 'eager', 'sly'],
+    missed: ['chance', 'sly', 'eager'],
     // Not much of a chance yet: Tai pricks up the ears.
-    inaccuracy: feels('chance', 'watching'),
-    strong: feels('respect', 'watching'),
-    superb: feels('respect', 'watching'),
+    inaccuracy: ['chance', 'watching', 'eager'],
+    strong: ['respect', 'watching', 'calm'],
+    superb: ['respect', 'watching', 'calm'],
   },
   any: {
-    blunder: feels('alarm', 'worried'),
-    mistake: feels('wince', 'doubtful'),
-    missed: feels('doubt', 'doubtful'),
-    inaccuracy: feels('doubt', 'doubtful'),
-    strong: feels('respect', 'proud'),
-    superb: feels('amazement', 'amazed'),
+    blunder: ['alarm', 'worried', 'sorry'],
+    mistake: ['wince', 'sorry', 'worried'],
+    missed: ['regret', 'wistful', 'puzzled'],
+    inaccuracy: ['doubt', 'doubtful', 'puzzled'],
+    strong: ['respect', 'proud', 'eager'],
+    superb: ['amazement', 'amazed'],
   },
 };
+const toldAt = ({ label }: MoveReview, whose: Whose): Answer | null =>
+  label in AT[whose] ? AT[whose][label as Told] : null;
+/** The end of the game; a brilliant mate is brilliant first. */
+const isEnd = ({ san, label }: MoveReview) => san.endsWith('#') && label !== 'superb';
 const CHECKMATE: Record<Whose, Feels> = {
   own: feels('joy', 'pleased'),
   foe: feels('comfort', 'sorry'),
@@ -70,7 +78,7 @@ const CHECKMATE: Record<Whose, Feels> = {
 };
 
 /** What Tai feels when the learner comes to this place, and the pose Tai comes to rest in. */
-export function feltAt({ move, whose, mode, nods }: Scene): Feels {
+export function feltAt({ move, whose, mode, nods, face }: Scene): Feels {
   if (!move) return feels(null, 'thinking');
   if (mode.kind === 'line') {
     const isOver = mode.at > 0 && mode.at === mode.line.length;
@@ -83,25 +91,12 @@ export function feltAt({ move, whose, mode, nods }: Scene): Feels {
     }
     const { isBest, accepted } = mode.result;
     if (isBest) return feels('joy', 'pleased');
-    return accepted ? feels('pride', 'pleased') : feels('not-quite', 'doubtful');
+    return accepted ? feels('pride', 'pleased') : feels('not-quite', 'puzzled');
   }
-  const { label } = move;
-  if (move.san.endsWith('#') && label !== 'superb') return CHECKMATE[whose];
-  if (label in AT[whose]) return AT[whose][label as Told];
+  if (isEnd(move)) return CHECKMATE[whose];
+  const told = toldAt(move, whose);
+  if (told) return feels(told[0], face ?? told[1]);
   return feels(nods ? 'nod' : null, 'thinking');
-}
-
-const squares = (uci: string) => ({
-  from: uci.slice(0, 2) as Square,
-  to: uci.slice(2, 4) as Square,
-});
-
-/** Along a move: from where it began to where it ends. */
-function along({ from, to }: { from: Square; to: Square }, after: number, ms = 130): Glance[] {
-  return [
-    { at: { square: from }, after },
-    { at: { square: to }, after: after + ms },
-  ];
 }
 
 /**
@@ -144,6 +139,26 @@ export function glancesAt(scene: Scene, ms: number): Glance[] {
     return [...followed, ...along(squares(reply), 380, 160), words(read + 200)];
   }
   return [...followed, words(read)];
+}
+
+/**
+ * How Tai looks after each move that is felt, by its ply: never as after the one before it, for
+ * that is the face the learner has just seen. The same move has the same face when they come back.
+ */
+export function facesIn(
+  { moves }: GameReview,
+  whose: (color: Color) => Whose,
+): ReadonlyMap<number, Mood> {
+  const faces = new Map<number, Mood>();
+  let last: Mood | null = null;
+  for (const move of moves) {
+    const told = isEnd(move) ? null : toldAt(move, whose(move.color));
+    if (!told) continue;
+    const [, face, other = face]: Answer = told;
+    last = face === last ? other : face;
+    faces.set(move.ply, last);
+  }
+  return faces;
 }
 
 /**

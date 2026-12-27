@@ -7,7 +7,15 @@ import { feltAtEnd, momentOf } from './feels';
 
 const main = playLine(opening, opening.lines[0], 'white');
 const answers = {
-  [epdOf(main.plies[2].before)]: { Ke2: 'b Bc5', Ba6: 'b Nxa6 m', Qg4: 'b d5 q', d4: 'g', a3: 'p' },
+  [epdOf(main.plies[2].before)]: {
+    Ke2: 'b Bc5',
+    Ba6: 'b Nxa6 m',
+    Qg4: 'b d5 q',
+    d4: 'g',
+    a3: 'p',
+    Bb5: 'b a6 p bad-trade:pa6,bb5',
+    b3: 'b d5 p',
+  },
 };
 const run = (drill: Drill, ...actions: DrillAction[]) => actions.reduce(drillAfter, drill);
 const move = (from: string, to: string): DrillAction => ({ type: 'move', move: { from, to } });
@@ -41,11 +49,28 @@ describe('a move that is not of the line', () => {
     expect(felt('d1', 'g4')).toEqual(['alarm', 'worried']);
     expect(felt('f1', 'a6')).toEqual(['wince', 'sorry']);
     expect(felt('e1', 'e2')).toEqual(['doubt', 'worried']);
-    expect(felt('a2', 'a3')).toEqual(['not-quite', 'doubtful']);
+    // A piece for a pawn: the words speak of the piece.
+    expect(felt('f1', 'b5')).toEqual(['wince', 'sorry']);
+    expect(felt('b2', 'b3')).toEqual(['doubt', 'doubtful']);
+    expect(felt('a2', 'a3')).toEqual(['not-quite', 'puzzled']);
     // Nothing is known of it.
-    expect(felt('h2', 'h4')).toEqual(['not-quite', 'doubtful']);
+    expect(felt('h2', 'h4')).toEqual(['not-quite', 'puzzled']);
     // Another good move is no error.
     expect(felt('d2', 'd4')).toEqual(['respect', 'watching']);
+  });
+
+  test('is not felt with the same face twice in a row in one position', () => {
+    const tries = ['a2 a3', 'h2 h4', 'f1 a6', 'f1 b5', 'b2 b3', 'b2 b3', 'd1 g4', 'e1 e2'];
+    let drill = second;
+    let last = null;
+    for (const [from, to] of tries.map((each) => each.split(' '))) {
+      drill = run(drill, move(from, to));
+      const { mood } = momentOf(drill);
+      expect(mood, `${from}${to}`).not.toBe(last);
+      drill = run(drill, { type: 'return' });
+      expect(momentOf(drill).mood).toBe(mood);
+      last = mood;
+    }
   });
 
   test('stays felt as long as its words stand there, and is felt once', () => {

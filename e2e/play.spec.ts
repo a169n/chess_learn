@@ -1,5 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
-import { boardReady, clickMove, drawnPieces, fenOf, square, underTai, watch } from './helpers';
+import {
+  boardReady,
+  clickMove,
+  drawnPieces,
+  fenOf,
+  scrollsRoundTai,
+  square,
+  underTai,
+  watch,
+} from './helpers';
 
 // A game against the computer, played on the real engine. Its first move waits for the
 // engine to load, and several test runs may share the machine: the waits are generous.
@@ -332,7 +341,8 @@ test('Tai is not there during a game, and is with the learner at its end', async
       moves:
         'e2e3 a7a5 d1h5 a8a6 h5a5 h7h5 h2h4 a6h6 a5c7 f7f6 c7d7 e8f7 d7b7 d8d3 b7b8 d3h7 b8c8 f7g6',
       last: ['c8', 'e6'],
-      mood: 'thinking',
+      // The learner was far ahead.
+      mood: 'wistful',
     },
   ];
   await page.goto('./kk/play/');
@@ -360,6 +370,7 @@ test('Tai is not there during a game, and is with the learner at its end', async
       : [[1280, 800]]) {
       await page.setViewportSize({ width, height });
       await expect.poll(() => underTai(tai), `${mood}, ${width}x${height}`).toEqual([]);
+      expect(await scrollsRoundTai(tai), `${mood}, ${width}x${height}`).toBe(0);
       expect(await fitsTheWindow(page)).toBe(true);
     }
   }

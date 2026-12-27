@@ -40,7 +40,7 @@ import { db, learnerOf, useSettings } from '@/storage';
 import { Button, Tabs } from '@/ui';
 import { CoachCard } from './CoachCard';
 import { CoachTai } from './CoachTai';
-import { nodsIn } from './feels';
+import { facesIn, nodsIn } from './feels';
 import type { Whose } from './feels';
 import { Graph } from './Graph';
 import styles from './Report.module.css';
@@ -278,6 +278,7 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
   const whoseIs = (color: Color): Whose =>
     side === 'both' || learner === null ? 'any' : color === learner ? 'own' : 'foe';
   const nods = nodsIn(review, whoseIs);
+  const faces = facesIn(review, whoseIs);
   const tai = (
     <CoachTai
       scene={{
@@ -285,6 +286,7 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
         whose: move ? whoseIs(move.color) : 'any',
         mode,
         nods: move !== undefined && nods.has(move.ply),
+        face: move && faces.get(move.ply),
         hidesBetter,
         isBeforeQuestion: isOpen(at + 1),
         reply: review.moves[at]?.best?.uci ?? null,
@@ -322,7 +324,8 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
     const rating = game.parsed.headers[color === 'white' ? 'WhiteElo' : 'BlackElo'];
     return (
       <PlayerBar
-        name={/^\d+$/.test(rating ?? '') ? `${names[color]} (${rating})` : names[color]}
+        name={names[color]}
+        rating={/^\d+$/.test(rating ?? '') ? rating : undefined}
         color={color}
         advantage={color === 'white' ? balance : -balance}
         active={view.movable !== 'none' && turnOf(view.fen) === color[0]}

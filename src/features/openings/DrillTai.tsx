@@ -1,7 +1,7 @@
 // Tai beside a line at work: looks out from behind the buttons, next to what is to be done now and
 // under what was just said. That place is the same all the time, and it takes no room from the
 // words: the line over the buttons is there anyway. What Tai feels is in feels.ts.
-import { type Ref, useImperativeHandle, useLayoutEffect, useRef } from 'react';
+import { type Ref, useEffect, useImperativeHandle, useLayoutEffect, useRef } from 'react';
 import { PeekingTai, type TaiCues, useTaiMoment } from '@/ui';
 import type { Drill } from './drill';
 import { momentOf } from './feels';
@@ -43,9 +43,30 @@ export function DrillTai({ drill, board, watcher }: DrillTaiProps) {
   useImperativeHandle(watcher, () => look);
 
   const place = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
+  const makeRoom = () =>
     place.current?.toggleAttribute('data-away', isCrowded(place.current, board()));
+  useLayoutEffect(() => {
+    makeRoom();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the board is always the same
   }, [drill]);
+  // A phone that is turned lays the card out anew while the learner reads it. Every position has a
+  // card of its own.
+  useEffect(() => {
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(makeRoom);
+    const around = [
+      document.documentElement,
+      document.querySelector('[data-testid="card"]'),
+      place.current?.closest('[data-dock]'),
+      board(),
+    ];
+    for (const each of around) if (each) observer.observe(each);
+    window.addEventListener('resize', makeRoom);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', makeRoom);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the board is always the same
+  }, [drill.at]);
   return <PeekingTai ref={place} mood={mood} facesLeft life={tai} data-testid="drill-tai" />;
 }

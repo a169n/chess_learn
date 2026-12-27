@@ -4,8 +4,7 @@
 // Two rules. Tai gives nothing away: from memory the eyes go to the board, never to the move that
 // is asked for, until it was found or shown. And Tai is not glad at every right move: a line has
 // ten of them, and most are answered by the next one.
-import type { Square } from '@/chess';
-import type { Feeling, Glance, Mood, TaiMoment } from '@/ui';
+import { along, type Feeling, type Glance, type Mood, type TaiMoment } from '@/ui';
 import { lastPly, nextPly, type Drill, type Said } from './drill';
 
 export interface DrillMoment extends TaiMoment {
@@ -19,12 +18,24 @@ function feltAstray(said: Extract<Said, { kind: 'remark' | 'answer' }>): Felt {
   if (said.isGood) return ['respect', 'watching'];
   if (said.kind === 'remark') return ['wince', 'sorry'];
   const { answer } = said;
-  if (!answer) return ['not-quite', 'doubtful'];
-  const { lost, verdict } = answer;
+  if (!answer) return ['not-quite', 'puzzled'];
+  const { lost, verdict, why } = answer;
   if (lost === '#' || lost === 'q' || lost === 'r') return ['alarm', 'worried'];
+  // A piece given for a pawn or two: the words speak of the piece, whatever it comes to in the end.
+  if (why?.kind === 'bad-trade' || why?.kind === 'for-less') return ['wince', 'sorry'];
   if (lost === 'p') return ['doubt', 'doubtful'];
   if (lost) return ['wince', 'sorry'];
-  return verdict === 'bad' ? ['doubt', 'worried'] : ['not-quite', 'doubtful'];
+  return verdict === 'bad' ? ['doubt', 'worried'] : ['not-quite', 'puzzled'];
+}
+
+/**
+ * At every second wrong move in one position the face is another one, whatever the first was: the
+ * learner has just seen that. It is a patient one.
+ */
+function feltAgain(felt: Felt, misses: number): Felt {
+  const [feeling] = felt;
+  if (misses === 0 || misses % 2 === 1 || feeling === 'respect') return felt;
+  return [feeling, feeling === 'alarm' || feeling === 'wince' ? 'wistful' : 'calm'];
 }
 
 /** A right move: Tai is glad when it took some looking for, and otherwise at two in five. */
@@ -53,20 +64,14 @@ function feltAt(drill: Drill): Felt {
   return [null, 'thinking'];
 }
 
-/** Along a move: from where it began to where it ends. */
-const along = ({ from, to }: { from: Square; to: Square }, after: number, ms = 130): Glance[] => [
-  { at: { square: from }, after },
-  { at: { square: to }, after: after + ms },
-];
-
 function glancesIn(drill: Drill, ms: number): Glance[] {
   const { astray, said, way, hint } = drill;
   const next = nextPly(drill);
   const read = Math.max(600, ms);
   const words = (after: number): Glance => ({ at: 'words', after });
   if (said?.kind === 'hint' && next) {
-    const { from, to } = next.played;
-    const at = hint === 2 ? along({ from, to }, 0, 260) : [{ at: { square: from }, after: 0 }];
+    const at =
+      hint === 2 ? along(next.played, 0, 260) : [{ at: { square: next.played.from }, after: 0 }];
     return [...at, words(read + 200)];
   }
   if (astray) {
@@ -92,7 +97,7 @@ export function momentOf(drill: Drill): DrillMoment {
     ? feltAt(drill)
     : said.kind === 'hint'
       ? (['ponder', 'thinking'] as const)
-      : feltAstray(said);
+      : feltAgain(feltAstray(said), drill.misses);
   return {
     key: isAnswer ? `said ${news}` : `at ${at}`,
     feeling,

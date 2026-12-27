@@ -225,7 +225,7 @@ function StepScreen({ state, step, next, isOpening, act }: StepScreenProps) {
               >
                 <ChevronDown />
               </div>
-              <FeedbackLine step={step} index={index} />
+              <FeedbackLine step={step} answers={state.answers} />
               <div className={styles.buttons}>
                 <IconButton
                   label={t.common.actions.back}
@@ -293,7 +293,7 @@ function keepSinglePress(event: KeyboardEvent): void {
 const FEEDBACK_ICONS = { right: Check, wrong: X, hint: Lightbulb };
 
 /** The feedback line. It is there from the start, so that a screen reader hears what comes into it. */
-function FeedbackLine({ step, index }: { step: StepState; index: number }) {
+function FeedbackLine({ step, answers }: { step: StepState; answers: LessonState['answers'] }) {
   const { t } = useI18n();
   const words = t.learn.player;
   const { feedback } = step;
@@ -310,7 +310,7 @@ function FeedbackLine({ step, index }: { step: StepState; index: number }) {
           {/* Tai comes with the answer and stands behind the edge of its box. */}
           <div className={styles.coach}>
             <ComingTai
-              {...feltAtAnswer(feedback.tone, index, step.said)}
+              {...feltAtAnswer(feedback.tone, answers)}
               words={() => line.current}
               square={step.mark?.square}
               data-testid="answer-tai"
