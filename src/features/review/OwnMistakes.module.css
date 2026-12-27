@@ -12,10 +12,20 @@
   font-size: var(--fs-sm);
 }
 
-.sides {
+.own:focus {
+  outline: none;
+}
+
+.sides,
+.found {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2);
+}
+
+.found:empty {
+  display: none;
 }
 
 @media (pointer: coarse), (max-width: 899px) {

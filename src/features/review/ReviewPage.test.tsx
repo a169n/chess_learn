@@ -150,6 +150,38 @@ describe('the learner’s own mistakes', () => {
     expect(await screen.findByText(/1 mistake waits/)).toBeVisible();
   });
 
+  test('who looks at the errors of the other side is not taken for its player', async () => {
+    await review();
+    await press('Black');
+    // The question is still open, and nothing was looked for.
+    expect(own()).toHaveTextContent('Which side was yours?');
+    expect(mistakeBook().looked).toEqual([]);
+    await press('I had Black');
+    await screen.findByRole('link', { name: 'Solve your mistakes: 1' });
+    await press('White');
+    expect(own()).toHaveTextContent('Solve your mistakes: 1');
+    expect(mistakeBook()).toMatchObject({
+      rows: [{ ask: 'punish' }],
+      looked: [expect.stringMatching(/^b /)],
+    });
+    await waitFor(async () =>
+      expect((await db.games.list())[0].meta).toMatchObject({ learner: 'black', reviewSide: 'w' }),
+    );
+  });
+
+  test('the wrong answer can be taken back, and the keyboard stays at the place', async () => {
+    await review();
+    // The report begins at its heading; only then the learner goes on from there.
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus());
+    screen.getByRole('button', { name: 'I had White' }).focus();
+    await userEvent.keyboard('{Enter}');
+    expect(own()).toHaveFocus();
+    await waitFor(() => expect(own()).toHaveTextContent('No mistake of this game'));
+    await press('No, I had Black');
+    await screen.findByRole('link', { name: 'Solve your mistakes: 1' });
+    expect(own()).toHaveFocus();
+  });
+
   test('the side that made none gets no puzzle, and that is said', async () => {
     await review();
     await press('I had White');

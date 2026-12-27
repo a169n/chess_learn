@@ -35,6 +35,7 @@ import { localePath } from '@/lib/paths';
 import { isError, keyMoments, nextKeyMoment, scoreAt, tellGame, tryMove } from '@/review';
 import type { GameReview } from '@/review';
 import { db, learnerOf, useSettings } from '@/storage';
+import type { StoredGame } from '@/storage';
 import { Button, Tabs } from '@/ui';
 import { CoachCard } from './CoachCard';
 import { Graph } from './Graph';
@@ -69,7 +70,7 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
   const { lang, t } = useI18n();
   const words = t.review.report;
   const names = usePlayers(game.stored);
-  const { stored } = game;
+  const [stored, setStored] = useState(game.stored);
 
   const [firstTree] = useState(() => {
     const read = GameTree.fromPgn(stored.pgn);
@@ -97,7 +98,10 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
   const [side, setSide] = useState<ReviewSide>(() => sideOfReview(stored));
   // Who has chosen a side is taken for its player, unless the game says who was who.
   const learner = learnerOf(stored) ?? (side === 'both' ? null : side);
-  const hasNoMistakes = useLookForMistakes(game, review, learner, pool);
+  // For the puzzles from their mistakes it has to be known: a look at the errors of the other side
+  // makes nobody its player.
+  const whose = learnerOf(stored);
+  const hasNoMistakes = useLookForMistakes(stored, game.parsed, review, whose, pool);
   const [{ notation, hideBetter }] = useSettings();
   /** What is said of every move. It is told for the whole game, so that it does not repeat. */
   const told = useMemo(
@@ -272,7 +276,20 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
   function chooseSide(next: ReviewSide) {
     setSide(next);
     seeFrom(next === 'b' ? 'b' : 'w');
-    void db.games.put({ ...stored, meta: { ...stored.meta, reviewSide: next } });
+    save({ reviewSide: next });
+  }
+
+  function save(meta: StoredGame['meta']) {
+    const next = { ...stored, meta: { ...stored.meta, ...meta } };
+    setStored(next);
+    void db.games.put(next);
+  }
+
+  /** The learner says which side was theirs. The report is about that side from then on. */
+  function sayWhose(color: Color) {
+    setSide(color);
+    seeFrom(color);
+    save({ learner: color === 'w' ? 'white' : 'black', reviewSide: color });
   }
 
   function openInAnalysis() {
@@ -400,11 +417,12 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
               >
                 {tab === 'summary' ? (
                   <Summary
-                    game={game}
+                    game={{ ...game, stored }}
                     review={review}
                     side={side}
                     learner={learner}
                     onSide={chooseSide}
+                    onWhose={sayWhose}
                     hasNoMistakes={hasNoMistakes}
                   />
                 ) : (
