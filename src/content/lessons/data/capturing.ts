@@ -42,9 +42,9 @@ Here the knight can capture the bishop, and the pawn can capture the rook.`,
     },
     {
       type: 'select',
-      // Four captures, one for each kind of white piece on the board but the king, and
-      // three black pieces that only look as if they could be taken: the rook and the
-      // bishop behind another piece, and the pawn straight ahead of a pawn.
+      // Four black pieces can be captured (the pawn on e5 in two ways), and three only
+      // look as if they could be: the rook and the bishop behind another piece, and the
+      // pawn straight ahead of a pawn.
       board: { fen: '3r2k1/6bp/8/pp1bp1n1/P7/5N2/1B4PP/3R2K1 w - - 0 1' },
       prompt: {
         en: "It is White's move. Select every black piece that White can capture.",
@@ -56,15 +56,14 @@ Here the knight can capture the bishop, and the pawn can capture the rook.`,
         ru: 'Проверьте по очереди, что могут взять белые: ладья берёт по прямой, слон — по диагонали, конь — прыжком, пешка — на одно поле вперёд по диагонали.',
       },
       success: {
-        en: 'The rook on d8, the bishop on g7 and the pawn on a5 cannot be taken: the first two are shielded by their own pieces, and the pawn stands straight ahead of a white pawn, which captures only diagonally.',
+        en: 'The rook on d8, the bishop on g7 and the pawn on a5 cannot be captured: the first two are shielded by their own pieces, and the pawn stands straight ahead of a white pawn, which captures only diagonally.',
         ru: 'Ладью d8, слона g7 и пешку a5 взять нельзя: ладью и слона заслоняют свои же слон и пешка, а пешка a5 стоит прямо перед белой пешкой, которая берёт только по диагонали.',
       },
     },
     {
       type: 'move',
-      // The king captures as well: the outline of the lesson on the king does not ask
-      // for that, so it is practised here. Black is a rook up before the capture and the
-      // game is level after it.
+      // The king captures as well, as the lesson on the king showed: here is a
+      // reminder. Black is a rook up before the capture and the game is level after it.
       board: { fen: '6k1/p4ppp/1p2b3/1B6/2P5/1P6/P4rPP/6K1 w - - 0 1' },
       prompt: {
         en: 'You play White. A black rook has come right up to your king. Capture it.',
@@ -93,12 +92,12 @@ Here the knight can capture the bishop, and the pawn can capture the rook.`,
       type: 'explain',
       title: { en: 'You do not have to capture', ru: 'Брать не обязательно' },
       text: {
-        en: `In draughts you must capture whenever you can. In chess it is different: capturing is never compulsory. You may always choose another move.
+        en: `In draughts you must capture whenever you can. In chess no rule makes you capture: if another move is better, play that.
 
 And not every capture is a good move. Here the white queen can capture the pawn on d5. But then the pawn on e6 captures the queen, and White has given up the strongest piece for a pawn.
 
 So before you capture, ask yourself: what will my opponent capture in return?`,
-        ru: `В шашках взятие обязательно. В шахматах — нет: вместо взятия всегда можно сделать другой ход.
+        ru: `В шашках взятие обязательно. В шахматах такого правила нет: если другой ход лучше, выбирайте его.
 
 К тому же не всякое взятие выгодно. Здесь белый ферзь может взять пешку d5. Но тогда пешка e6 возьмёт ферзя, и белые отдадут сильнейшую фигуру за пешку.
 
@@ -138,7 +137,7 @@ So before you capture, ask yourself: what will my opponent capture in return?`,
       // Counted from 0: the third option.
       answer: 2,
       explain: {
-        en: 'The rook on d8 stands on the same file as the knight with nothing between them, so it takes the queen. The pawn on c7 cannot: a pawn captures only one square diagonally forward. This capture would cost White the queen for a knight.',
+        en: 'The rook on d8 stands on the same file as the knight with nothing between them, so it captures the queen. The pawn on c7 cannot: a pawn captures only one square diagonally forward. This capture would cost White the queen for a knight.',
         ru: 'Ладья d8 стоит на одной вертикали с конём, и между ними пусто — она и возьмёт ферзя. Пешка c7 этого не может: она берёт только на одно поле вперёд по диагонали. Такое взятие стоило бы белым ферзя за коня.',
       },
     },
@@ -148,7 +147,7 @@ So before you capture, ask yourself: what will my opponent capture in return?`,
       text: {
         en: `The best capture is one that costs you nothing. Here the white rook can capture the knight, and no black piece can capture the rook in return. White wins a knight **for nothing**.
 
-In beginners' games such gifts turn up all the time. So before every move, look over the whole board: is there an enemy piece I can take for nothing?`,
+In beginners' games such gifts turn up all the time. So before every move, look over the whole board: is there an enemy piece I can capture for nothing?`,
         ru: `Лучшее взятие — то, за которое не приходится платить. Здесь белая ладья может взять коня, а взять её в ответ чёрным нечем. Белые выигрывают коня **даром**.
 
 В партиях начинающих такие подарки встречаются на каждом шагу. Поэтому перед каждым ходом осмотрите всю доску: нельзя ли взять что-нибудь даром?`,
@@ -161,7 +160,7 @@ In beginners' games such gifts turn up all the time. So before every move, look 
       // by the pawn on b7, on g5 by the pawn on h6 (or the bishop).
       board: { fen: '2r3k1/1p2bp2/p6p/6p1/6n1/3B1N1P/P4PP1/4R1K1 w - - 0 1' },
       prompt: {
-        en: "It is White's move. Select every black piece that White can take for nothing.",
+        en: "It is White's move. Select every black piece that White can capture for nothing.",
         ru: 'Ход белых. Отметьте все чёрные фигуры и пешки, которые белые могут взять даром.',
       },
       answer: ['e7', 'g4'],
@@ -170,7 +169,7 @@ In beginners' games such gifts turn up all the time. So before every move, look 
         ru: 'У белых четыре взятия. После каждого проверьте, могут ли чёрные взять в ответ.',
       },
       success: {
-        en: 'Black cannot capture in return after the rook takes the bishop or the pawn takes the knight, while a capture on a6 is answered by the pawn on b7 and a capture on g5 by the pawn on h6.',
+        en: 'Black cannot capture in return after the rook captures the bishop or the pawn captures the knight, while a capture on a6 is answered by the pawn on b7 and a capture on g5 by the pawn on h6.',
         ru: 'Слона берёт ладья, коня — пешка, и взять в ответ чёрным нечем, а если взять пешку a6, в ответ возьмёт пешка b7, если пешку g5 — пешка h6.',
       },
     },
@@ -180,7 +179,7 @@ In beginners' games such gifts turn up all the time. So before every move, look 
       // that nothing guards. White is a rook down before the capture and level after it.
       board: { fen: 'r1b3k1/p3qppp/3p4/1p6/8/6P1/PPP2PBP/3Q2K1 w - - 0 1' },
       prompt: {
-        en: 'You play White. Take a black piece for nothing.',
+        en: 'You play White. Capture a black piece for nothing.',
         ru: 'Вы играете белыми. Возьмите чёрную фигуру даром.',
       },
       accept: ['Bxa8'],
@@ -188,7 +187,7 @@ In beginners' games such gifts turn up all the time. So before every move, look 
         {
           move: 'Qxd6',
           text: {
-            en: 'The queen took a pawn, but the black queen on e7 captures your queen in return.',
+            en: 'The queen captured a pawn, but the black queen on e7 captures your queen in return.',
             ru: 'Ферзь взял пешку, но в ответ чёрный ферзь с e7 возьмёт вашего ферзя.',
           },
         },
@@ -198,7 +197,7 @@ In beginners' games such gifts turn up all the time. So before every move, look 
         ru: 'Проследите линии ферзя и слона до самого конца. До чего они достают и могут ли чёрные взять в ответ?',
       },
       success: {
-        en: 'The bishop crossed the whole board to take the rook in the corner, and no black piece can capture the bishop there.',
+        en: 'The bishop crossed the whole board to capture the rook in the corner, and no black piece can capture the bishop there.',
         ru: 'Слон прошёл через всю доску и взял ладью в углу, а взять слона чёрным нечем.',
       },
     },
@@ -220,14 +219,14 @@ In beginners' games such gifts turn up all the time. So before every move, look 
         {
           move: 'Rxd4',
           text: {
-            en: 'The rook took a pawn, but the white knight takes the rook and at the same time gets away from your pawn.',
+            en: 'The rook captured a pawn, but the white knight captures the rook and at the same time gets away from your pawn.',
             ru: 'Ладья взяла пешку, но белый конь возьмёт ладью, а заодно уйдёт от вашей пешки.',
           },
         },
         {
           move: 'Qxe4',
           text: {
-            en: 'The queen took a pawn, but the white queen on c2 captures your queen in return.',
+            en: 'The queen captured a pawn, but the white queen on c2 captures your queen in return.',
             ru: 'Ферзь взял пешку, но в ответ белый ферзь с c2 возьмёт вашего ферзя.',
           },
         },
@@ -237,7 +236,7 @@ In beginners' games such gifts turn up all the time. So before every move, look 
         ru: 'У вас три взятия. За какое из них не придётся платить?',
       },
       success: {
-        en: 'The pawn took the knight for nothing, while the other two captures would have lost the rook or the queen for a pawn.',
+        en: 'The pawn captured the knight for nothing, while the other two captures would have lost the rook or the queen for a pawn.',
         ru: 'Пешка взяла коня даром, а два других взятия стоили бы вам ладьи или ферзя за пешку.',
       },
     },
