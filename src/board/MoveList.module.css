@@ -74,15 +74,21 @@
   white-space: nowrap;
 }
 
-/* A number stands closer to its own move than to the move before it, so that the eye
-   takes "2. ♘f3 ♘c6" as one group. Not at the start of the list or of a variation. */
-.item > .number {
-  margin-left: 6px;
+/* The lines of the list begin under each other, wherever they are broken. The letters of
+   a move begin 5px inside its button (the box round the current move is that much wider
+   than the letters), so a number and an opening parenthesis keep 5px from the edge too. */
+.item > .number,
+.open {
+  padding-left: 5px;
 }
 
-.item:first-child > .number,
-.open + .item > .number {
-  margin-left: 0;
+/* A number stands closer to its own move than to what stands before it, so that the eye
+   takes "2. ♘f3 ♘c6" as one group. The space that does it belongs to what stands before
+   the number: at the end of a line it takes no room, and the next line begins where
+   every line does. */
+.item:has(+ .item > .number),
+.variation:has(+ .item > .number) {
+  margin-right: 1px;
 }
 
 /* A variation is quieter than the main line; its parentheses are quieter still, and
@@ -92,12 +98,26 @@
   font-size: 0.875rem;
 }
 
-.open {
-  margin-left: 4px;
+.open + .item > .number {
+  padding-left: 0;
 }
 
-.close {
+/* The parenthesis that closes a variation stands in the room the last move keeps at its
+   right. Behind the current move that room is the box round the move: there the
+   parenthesis stands clear of it. */
+.item + .close {
   margin-left: -4px;
+}
+
+.item:has(.move[aria-current]) + .close {
+  margin-left: 1px;
+}
+
+/* Where a short move is wider than its letters (44px for a finger), the room it has to
+   spare is behind the letters. Before a closing parenthesis that would be a hole: there
+   the letters stand in the middle of it. */
+.item:has(+ .close) > .move {
+  justify-content: center;
 }
 
 .variation .move {

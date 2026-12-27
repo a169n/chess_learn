@@ -1055,6 +1055,116 @@ test.describe('the game', () => {
     await expect(page.getByTestId('fen')).toHaveText(AFTER_E4_E5);
   });
 
+  test('the parenthesis that closes a variation keeps clear of the box round the current move', async ({
+    page,
+    isMobile,
+  }) => {
+    await openPage(page, boardPage());
+    await clickMove(page, 'e2', 'e4');
+    await clickMove(page, 'e7', 'e5');
+    await page.keyboard.press('ArrowLeft');
+    // The last move of a variation is the current one.
+    await clickMove(page, 'c7', 'c5');
+    await expect(currentMove(page)).toHaveText('c5');
+    /** The right edge of the box round the current move, and the left edge of the ")" behind it. */
+    const edges = () =>
+      currentMove(page).evaluate((move) => {
+        const closing = move.parentElement!.nextElementSibling!;
+        const text = document.createRange();
+        text.selectNodeContents(closing);
+        return {
+          closing: closing.textContent,
+          box: move.querySelector('span')!.getBoundingClientRect().right,
+          parenthesis: text.getBoundingClientRect().left,
+        };
+      });
+
+    const current = await edges();
+    expect(current.closing).toBe(')');
+    expect(current.parenthesis).toBeGreaterThanOrEqual(current.box);
+    // Not far off either: it belongs to the move. (Where a move is 44 px wide for a
+    // finger, its letters stand in the middle of those 44 px.)
+    expect(current.parenthesis - current.box).toBeLessThan(isMobile ? 12 : 4);
+  });
+
+  test('the lines of the running list begin under each other, wherever they are broken', async ({
+    page,
+    isMobile,
+  }) => {
+    // Letters for the pieces: every part of the list is then plain text that can be measured.
+    await withSettings(page, { notation: 'latin' });
+    // A panel narrow enough for several lines.
+    if (!isMobile) await page.setViewportSize({ width: 1000, height: 900 });
+    await openPage(page, boardPage());
+    const game = [
+      ['e2', 'e4'],
+      ['e7', 'e5'],
+      ['g1', 'f3'],
+      ['b8', 'c6'],
+      ['f1', 'b5'],
+      ['a7', 'a6'],
+      ['b5', 'a4'],
+      ['g8', 'f6'],
+      ['e1', 'g1'],
+      ['f8', 'e7'],
+      ['f1', 'e1'],
+      ['b7', 'b5'],
+      ['a4', 'b3'],
+      ['d7', 'd6'],
+      ['c2', 'c3'],
+      ['e8', 'g8'],
+      ['h2', 'h3'],
+      ['c6', 'a5'],
+      ['b3', 'c2'],
+      ['c7', 'c5'],
+      ['d2', 'd4'],
+      ['d8', 'c7'],
+    ];
+    for (const [from, to] of game) await clickMove(page, from, to);
+    // Variations here and there, so that lines begin with a parenthesis and with a move as well.
+    for (const [after, from, to] of [
+      ['Move 2, White: Nf3', 'g8', 'f6'],
+      ['Move 4, Black: Nf6', 'd2', 'd3'],
+      ['Move 7, White: Bb3', 'c8', 'b7'],
+      ['Move 9, Black: Na5', 'd2', 'd4'],
+    ]) {
+      await moveList(page).getByRole('button', { name: after, exact: true }).click();
+      await clickMove(page, from, to);
+    }
+    await expect(listedMoves(page)).toHaveCount(game.length + 4);
+
+    // Where each line of the list begins: the left edge of the first thing written in it.
+    const starts = await moveList(page).evaluate((list) => {
+      const written: { left: number; middle: number; text: string }[] = [];
+      const texts = document.createTreeWalker(list, NodeFilter.SHOW_TEXT);
+      for (let node = texts.nextNode(); node; node = texts.nextNode()) {
+        if (!node.textContent?.trim()) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const { left, top, bottom } = range.getBoundingClientRect();
+        written.push({ left, middle: (top + bottom) / 2, text: node.textContent });
+      }
+      // What is written on one line has its middle at one height, give or take the
+      // difference between the sizes of the letters.
+      written.sort((a, b) => a.middle - b.middle);
+      const lines: (typeof written)[] = [];
+      for (const part of written) {
+        const line = lines.at(-1);
+        if (line && part.middle - line[0].middle < 10) line.push(part);
+        else lines.push([part]);
+      }
+      return lines.map((line) =>
+        line.reduce((first, part) => (part.left < first.left ? part : first)),
+      );
+    });
+    expect(starts.length).toBeGreaterThanOrEqual(4);
+    // Lines begin with a number, with a move and with a parenthesis: all three are there.
+    const kinds = new Set(starts.map(({ text }) => (/^\d/.test(text) ? 'number' : text[0])));
+    expect(kinds.size).toBeGreaterThanOrEqual(2);
+    const lefts = starts.map(({ left }) => left);
+    expect(Math.max(...lefts) - Math.min(...lefts), JSON.stringify(starts)).toBeLessThanOrEqual(1);
+  });
+
   test('delete from here', async ({ page }) => {
     await openPage(page, boardPage());
     const remove = page.getByRole('button', { name: 'Delete from here' });
