@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type FileChooser, type Page } from '@playwright/test';
 import {
   clickMove,
   fenOf,
@@ -381,12 +381,23 @@ test('where Chess.com lets no page in, the file of a month leads to the same lis
   );
   await fitsTheWindow(page);
 
-  const chooser = page.waitForEvent('filechooser');
-  await page.getByRole('button', { name: 'Открыть файл', exact: true }).click();
-  await (await chooser).setFiles(MONTH_FILE);
+  // A phone may have dropped the page while the visitor was in the tab of the download.
+  await page.reload();
+  await expect(name).toHaveValue('learner');
+  await name.press('Enter');
+  const openFile = async (file: Parameters<FileChooser['setFiles']>[0]) => {
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: 'Открыть файл', exact: true }).click();
+    await (await chooser).setFiles(file);
+  };
+  // What Chess.com gives for a month without games.
+  await openFile({ name: 'ChessCom_learner_202612.pgn', mimeType: '', buffer: Buffer.alloc(0) });
+  await expect(page.getByRole('alert').last()).toContainText('В этом файле нет партий');
+  await openFile(MONTH_FILE);
   const list = page.getByRole('list', { name: /^14.партий: Learner$/ });
   await expect(list.getByRole('listitem')).toHaveCount(14);
   await expect(list).toContainText('Поражение');
+  await expect(page.getByText(/^Ещё 1.партия в.другую разновидность/)).toBeVisible();
   await fitsTheWindow(page);
   await list
     .getByRole('button', { name: /^Разобрать/ })

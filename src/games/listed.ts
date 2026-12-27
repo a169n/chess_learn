@@ -49,9 +49,13 @@ function momentOf(day: string | undefined, time: string | undefined): number | n
 
 const rating = (text: string | undefined) => (/^\d+$/.test(text ?? '') ? Number(text) : undefined);
 
-function readGame(pgn: string, index: number): ListedGame | null {
+interface ReadGame extends ListedGame {
+  /** One of standard chess, the only kind that can be opened here. */
+  isChess: boolean;
+}
+
+function readGame(pgn: string, index: number): ReadGame {
   const tags = tagsAtHead(pgn);
-  if (tags.Variant && !/^(?:standard|chess|from position)$/i.test(tags.Variant)) return null;
   // Chess.com gives the link in a tag of its own, Lichess as the place of the game.
   const chesscom = /chess\.com\/.*\/([\w-]+)$/.exec(tags.Link ?? '')?.[1];
   const lichess = /lichess\.org\/(?:game\/)?(\w{8})/.exec(tags.Site ?? '')?.[1];
@@ -60,6 +64,7 @@ function readGame(pgn: string, index: number): ListedGame | null {
     (lichess && { id: `lichess:${lichess}`, source: 'lichess' as const });
   return {
     ...(site || { id: String(index), source: 'pgn' as const }),
+    isChess: !tags.Variant || /^(?:standard|chess|from position)$/i.test(tags.Variant),
     pgn,
     white: known(tags.White),
     black: known(tags.Black),
@@ -100,18 +105,20 @@ function ownerOf(games: ListedGame[], names: string[]): string | null {
 
 /**
  * The games of PGN texts, as a list shows them. `names` are those the learner may have: what
- * the list says of a result is then said for them. Games of other variants are left out. Where
- * all of them say when they were played, the newest comes first.
+ * the list says of a result is then said for them. Games of other variants are left out;
+ * `others` says how many. Where all say when they were played, the newest comes first.
  */
 export function listGames(
   pgns: string[],
   names: string[] = [],
-): { games: ListedGame[]; learner: string | null } {
+): { games: ListedGame[]; learner: string | null; others: number } {
   // Files that were put together may have a game twice.
   const byId = new Map<string, ListedGame>();
+  const others = new Set<string>();
   for (const [index, pgn] of pgns.entries()) {
-    const game = readGame(pgn, index);
-    if (game && !byId.has(game.id)) byId.set(game.id, game);
+    const { isChess, ...game } = readGame(pgn, index);
+    if (!isChess) others.add(game.id);
+    else if (!byId.has(game.id)) byId.set(game.id, game);
   }
   let games = [...byId.values()];
   const learner = games.length > 0 ? ownerOf(games, names) : null;
@@ -121,12 +128,12 @@ export function listGames(
   if (games.every((game) => game.playedAt !== null)) {
     games = newestFirst(games as (ListedGame & { playedAt: number })[]);
   }
-  return { games, learner };
+  return { games, learner, others: others.size };
 }
 
 /** When a saved game was played, where it is one of the two sites that says so. */
 export function playedAt(pgn: string): number | null {
-  return readGame(pgn, 0)?.playedAt ?? null;
+  return readGame(pgn, 0).playedAt;
 }
 
 /** The player in the name of a file from Chess.com ('ChessCom_erik_202511.pgn'), or ''. */

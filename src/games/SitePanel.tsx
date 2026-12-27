@@ -12,6 +12,7 @@ import { readAddress, type Address } from './address';
 import { MonthByHand, OneByHand } from './ByHand';
 import { fetchChesscomGames, findChesscomGame, type GameSearch } from './chesscom';
 import type { GameActions } from './GameList';
+import { LeftOut } from './LeftOut';
 import { fetchLichessGame, fetchLichessGames } from './lichess';
 import type { ListedGame } from './listed';
 import { ListedGames } from './ListedGames';
@@ -33,14 +34,15 @@ type Search =
       name: string;
       games: ImportedGame[];
       older: GamePage['older'];
+      others: number;
       olderIs: 'idle' | 'busy' | 'failed';
     }
   /** The game of a link. */
   | { is: 'one'; game: ImportedGame }
   | { is: 'not-there'; name: string; looked: number; older: GameSearch['older'] };
 
-/** Why Chess.com gave nothing though it may well have the games. */
-const NO_ANSWER: (ImportFailure | 'unknown')[] = ['unreachable', 'offline', 'too-many-requests'];
+/** Why a site gave nothing though it may well have the games, for a visitor who is online. */
+const NO_ANSWER: (ImportFailure | 'unknown')[] = ['unreachable', 'too-many-requests'];
 
 const reasonOf = (error: unknown) =>
   error instanceof ImportError ? error.reason : ('unreachable' as const);
@@ -97,13 +99,15 @@ export function SitePanel({
     setSearch({ is: 'busy' });
     try {
       if (wanted.kind === 'player') {
-        const { games, older } = await FETCH[wanted.site](name, { signal });
+        const { games, older, others } = await FETCH[wanted.site](name, {
+          signal,
+        });
         if (signal.aborted) return;
         rememberUsername(wanted.site, name);
         // The next press brings the newest games, also after a link.
         if (wanted.site === site) setText(name);
         if (wanted.site === 'chesscom') setWho(name);
-        setSearch({ is: 'found', name, games, older, olderIs: 'idle' });
+        setSearch({ is: 'found', name, games, older, others, olderIs: 'idle' });
       } else if (isLichess) {
         const game = await fetchLichessGame(wanted.id, lastUsername('lichess'), { signal });
         if (signal.aborted) return;
@@ -114,7 +118,14 @@ export function SitePanel({
       }
     } catch (error) {
       if (signal.aborted || isAbortError(error)) return;
-      setSearch({ is: 'failed', reason: reasonOf(error), site: wanted.site, name });
+      const reason = reasonOf(error);
+      // The name may well be right, and is there again when the page is loaded anew on the way
+      // back from a download. One that is known to be right is not given up for it.
+      const mayBeRight = reason === 'offline' || NO_ANSWER.includes(reason);
+      if (wanted.kind === 'player' && mayBeRight && !lastUsername(wanted.site)) {
+        rememberUsername(wanted.site, name);
+      }
+      setSearch({ is: 'failed', reason, site: wanted.site, name });
     }
   }
 
@@ -142,11 +153,12 @@ export function SitePanel({
     const signal = begin();
     setSearch({ ...found, olderIs: 'busy' });
     try {
-      const { games, older } = await found.older({ signal });
+      const { games, older, others } = await found.older({ signal });
       if (signal.aborted) return;
       const known = new Set(found.games.map((game) => game.id));
       const all = [...found.games, ...games.filter((game) => !known.has(game.id))];
-      setSearch({ ...found, games: all, older, olderIs: 'idle' });
+      const left = found.others + others;
+      setSearch({ ...found, games: all, older, others: left, olderIs: 'idle' });
     } catch (error) {
       if (signal.aborted || isAbortError(error)) return;
       setSearch({ ...found, olderIs: 'failed' });
@@ -234,7 +246,14 @@ export function SitePanel({
 
       {search.is === 'failed' && (
         <>
-          <Problem>{words.errors[search.reason](SITE_NAMES[search.site])}</Problem>
+          <Problem>
+            <p>{words.errors[search.reason](SITE_NAMES[search.site])}</p>
+            {search.reason === 'offline' && (
+              <Button size="sm" onClick={() => void find(address)}>
+                {t.common.actions.retry}
+              </Button>
+            )}
+          </Problem>
           {NO_ANSWER.includes(search.reason) && (
             <>
               {search.site === 'chesscom' && search.name !== '' && (
@@ -284,6 +303,7 @@ export function SitePanel({
             actions={actions}
             older={<Older search={search} onOlder={() => void showOlder(search)} />}
           />
+          <LeftOut others={search.others} />
         </>
       )}
     </div>

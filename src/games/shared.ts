@@ -34,6 +34,8 @@ export interface GamePage {
   games: ImportedGame[];
   /** Asks for the games before these; null when there are none. */
   older: ((options?: AskOptions) => Promise<GamePage>) | null;
+  /** How many games of other variants of chess there were beside these; they are left out. */
+  others: number;
 }
 
 export interface AskOptions {

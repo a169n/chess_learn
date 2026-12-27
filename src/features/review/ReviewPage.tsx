@@ -21,7 +21,7 @@ import { useI18n } from '@/i18n/react';
 import { handOver } from '@/lib/handOver';
 import { localePath } from '@/lib/paths';
 import type { GameReview } from '@/review';
-import { REVIEW_DEPTH, db, getSettings, learnerOf } from '@/storage';
+import { REVIEW_DEPTH, db, getSettings, learnerOf, savedAgain } from '@/storage';
 import type { StoredGame } from '@/storage';
 import { AppShell, Spinner, useToast } from '@/ui';
 import { Report } from './Report';
@@ -97,8 +97,7 @@ function ReviewScreen() {
   /** Reviews a game from the start tabs and gives it its own address. */
   async function begin(chosen: StoredGame) {
     const mine = ++asked.current;
-    // A game that is saved already keeps what is known about it.
-    const stored = (await db.games.get(chosen.id)) ?? chosen;
+    const stored = savedAgain(await db.games.get(chosen.id), chosen);
     if (asked.current !== mine) return;
     const next = reviewOf(stored);
     if (next.at === 'running') {

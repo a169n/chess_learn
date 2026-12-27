@@ -98,9 +98,11 @@ async function askGames(
   const answer = await ask(url, 'application/x-ndjson', signal);
   // Counted with the games that are left out of the list: a full page has more behind it.
   const begun = [...answer.matchAll(/^\{.*?"createdAt":(\d+)/gm)].map((match) => Number(match[1]));
+  const variants = [...answer.matchAll(/^\{.*?"variant":"(\w+)"/gm)].map((match) => match[1]);
   return {
     games: parseLichessGames(answer, name),
     older: begun.length < PAGE ? null : (options) => askGames(name, Math.min(...begun), options),
+    others: variants.filter((variant) => !CHESS.includes(variant)).length,
   };
 }
 

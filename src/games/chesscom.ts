@@ -95,6 +95,15 @@ export function parseChesscomMonth(data: unknown, player: string): ImportedGame[
   );
 }
 
+/** How many games of other variants the answer for a month has. */
+function countOthers(data: unknown): number {
+  const games = (data as { games?: unknown } | null)?.games;
+  if (!Array.isArray(games)) return 0;
+  return (games as (Partial<ChesscomGame> | null)[]).filter(
+    (game) => typeof game?.rules === 'string' && game.rules !== 'chess',
+  ).length;
+}
+
 async function askJson(url: string, signal?: AbortSignal): Promise<unknown> {
   const text = await ask(url, 'application/json', signal);
   try {
@@ -119,12 +128,15 @@ async function askGames(
 ): Promise<GamePage> {
   let games: ImportedGame[] = [];
   let looked = 0;
+  let others = 0;
   const isEnough = () =>
     looked === months.length ||
     (games.length === 0 ? looked >= EMPTY_MONTHS : looked >= 2 || games.length >= ENOUGH);
   while (!isEnough()) {
     try {
-      games = [...games, ...parseChesscomMonth(await askJson(months[looked], signal), name)];
+      const month = await askJson(months[looked], signal);
+      games = [...games, ...parseChesscomMonth(month, name)];
+      others += countOthers(month);
     } catch (error) {
       // What is there is worth showing; the month that failed is the next one to ask for.
       if (isAbortError(error) || games.length === 0) throw error;
@@ -136,6 +148,7 @@ async function askGames(
   return {
     games: newestFirst(games),
     older: before.length > 0 ? (options) => askGames(before, name, options) : null,
+    others,
   };
 }
 

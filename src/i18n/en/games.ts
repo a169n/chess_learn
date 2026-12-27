@@ -69,7 +69,7 @@ export const games = {
   byHand: {
     title: 'You can still get the games as a file',
     download:
-      'Download a month of games. A Chess.com tab opens; if it asks whether you are human, confirm it.',
+      'Download a month of games. A Chess.com tab opens; if it asks whether you are human, confirm it. If Chess.com does not open in your browser at all, the file cannot be downloaded either.',
     /** A button: 'December 2026'. */
     month: (month: string) => `Download: ${month}`,
     open: 'Come back here and open the file. An iPhone keeps it in the Files app, under Downloads.',
@@ -88,6 +88,20 @@ export const games = {
   /** Above the games of a file or a long text. The name is empty when nobody can say. */
   inFile: (name: string, count: number) =>
     `${count} ${plural('en', count, { one: 'game', other: 'games' })}${name && ` of ${name}`}`,
+
+  /** Under a list: the games of other variants are not in it. */
+  leftOut: (count: number) =>
+    plural('en', count, {
+      one: '1 more game is of another chess variant and cannot be opened here.',
+      other: `${count} more games are of other chess variants and cannot be opened here.`,
+    }),
+  /** A file or a text without a game that can be opened. More of these: `review.paste.errors`. */
+  noGames: {
+    'empty-file':
+      'There are no games in this file. Chess.com gives an empty file for a month in which you did not play: download another month.',
+    /** One game or several. */
+    variants: 'Only standard chess can be opened here, and this is another variant.',
+  },
 
   /** Above the saved games. */
   more: {

@@ -25,6 +25,7 @@ test('the module offers what the other parts of the site use', () => {
     'learnerOf',
     'outcomeFor',
     'saveAnalysis',
+    'savedAgain',
     'savedAnalysis',
     'subscribeSettings',
     'updateSettings',

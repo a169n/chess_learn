@@ -13,7 +13,7 @@ import {
 } from '@/games';
 import { useI18n } from '@/i18n/react';
 import { localePath } from '@/lib/paths';
-import { db } from '@/storage';
+import { db, savedAgain } from '@/storage';
 import { Button, Modal, Tabs } from '@/ui';
 import { readLoadText, type LoadedText, type LoadProblem } from './load';
 import styles from './LoadDialog.module.css';
@@ -73,8 +73,7 @@ export function LoadDialog({
   async function openInReview(game: ListedGame): Promise<void> {
     const stored = storedFrom(game, Date.now());
     if (!stored) return setProblem('pgn');
-    // A game that is saved already keeps what is known about it.
-    if (!(await db.games.get(stored.id))) await db.games.put(stored);
+    await db.games.put(savedAgain(await db.games.get(stored.id), stored));
     const address = `${localePath(lang, 'review')}?game=${encodeURIComponent(stored.id)}`;
     window.location.assign(address);
   }

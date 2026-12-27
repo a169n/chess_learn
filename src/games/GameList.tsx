@@ -144,6 +144,13 @@ export function GameList<Game extends GameItem>({
   const words = t.games.filter;
   const [shown, setShown] = useState(PAGE);
   const [filter, setFilter] = useState<Filter>('all');
+  // Older games have come to the end of the list. They were asked for, so they are seen at once.
+  const last = games.at(-1)?.id;
+  const [end, setEnd] = useState(last);
+  if (end !== last) {
+    setEnd(last);
+    setShown(shown + PAGE);
+  }
   const canFilter = games.length >= FILTER_FROM && games.some((game) => game.learner);
   const listed =
     canFilter && filter !== 'all' ? games.filter((game) => outcomeOf(game) === filter) : games;

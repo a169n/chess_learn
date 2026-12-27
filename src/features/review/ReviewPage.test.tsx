@@ -445,6 +445,7 @@ describe('games from elsewhere', () => {
     expect(field()).toHaveValue('learner');
     expect(within(list).getAllByRole('listitem')).toHaveLength(7);
     expect(within(list).getAllByText('Lost')).toHaveLength(3);
+    expect(screen.getByText(/^1 more game is of another chess variant/)).toBeVisible();
     await press('Lost');
     expect(within(list).getAllByRole('listitem')).toHaveLength(3);
     expect(fetch).toHaveBeenCalledTimes(3);
@@ -520,9 +521,99 @@ describe('games from elsewhere', () => {
     );
     const list = await screen.findByRole('list', { name: '14 games of Learner' });
     expect(within(list).getAllByText('Won').length).toBeGreaterThan(0);
+    expect(screen.getByText(/^1 more game is of another chess variant/)).toBeVisible();
     vi.useRealTimers();
 
     await press('Paste PGN');
     expect(screen.getByRole('textbox', { name: /PGN/ })).toBeVisible();
+  });
+
+  const names = () => localStorage.getItem('cl.review.usernames.v1');
+  const openByHand = (text: string, name: string) =>
+    userEvent.upload(
+      screen.getByLabelText('Open the file', { selector: 'input' }),
+      new File([text], name),
+    );
+
+  test('a month without games is an empty file, and that is said', async () => {
+    open();
+    await ask('learner');
+    await screen.findAllByRole('link', { name: /^Download/ });
+    await openByHand('', 'ChessCom_learner_202612.pgn');
+    const said = await screen.findByText(/no games in this file/);
+    expect(said).toHaveTextContent('download another month');
+    // An empty box is still told what to do with it.
+    await paste('');
+    expect(await screen.findByText(/^Paste the moves of a game first/)).toBeVisible();
+  });
+
+  test('a file with other variants only is told apart from one that is no PGN', async () => {
+    open();
+    await ask('learner');
+    await screen.findAllByRole('link', { name: /^Download/ });
+    const game = '[Variant "Chess960"]\n[White "Learner"]\n[Black "Anna"]\n\n1. e4 e5 *';
+    await openByHand(`${game}\n\n${game}`, 'ChessCom_learner_202612.pgn');
+    expect(await screen.findByText(/^Only standard chess can be opened here/)).toBeVisible();
+  });
+
+  test('the name is remembered though Chess.com does not answer', async () => {
+    open();
+    await ask('learnr'); // Nobody can say yet that there is no such player.
+    await screen.findAllByRole('link', { name: /^Download/ });
+    expect(names()).toBe('{"chesscom":"learnr"}');
+    await ask('learner');
+    await screen.findAllByRole('link', { name: /^Download/ });
+    // A name that may be right does not take the place of another; the games prove it.
+    expect(names()).toBe('{"chesscom":"learnr"}');
+    await openByHand(recorded('chesscom-2025-11.pgn'), 'games.pgn');
+    await screen.findByRole('list', { name: '14 games of Learner' });
+    expect(names()).toBe('{"chesscom":"learner"}');
+  });
+
+  test('a player who does not exist is not remembered', async () => {
+    vi.mocked(fetch).mockImplementation(async () => new Response('{}', { status: 404 }));
+    open();
+    await ask('nobody');
+    expect(await screen.findByRole('alert')).toHaveTextContent('no player with this name');
+    expect(names()).toBeNull();
+  });
+
+  test('without internet nothing is offered but to try again', async () => {
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    open();
+    await ask('learner');
+    expect(await screen.findByRole('alert')).toHaveTextContent('no internet connection');
+    expect(screen.queryByRole('link', { name: /^Download/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Paste PGN' })).toBeNull();
+    online.mockRestore();
+    answer();
+    await press('Retry');
+    expect(await screen.findByRole('list', { name: 'Latest games of learner' })).toBeVisible();
+  });
+
+  test('a game saved before anyone knew whose it is learns it from the list', async () => {
+    answer();
+    const { games } = JSON.parse(recorded('chesscom-2026-11.json')) as {
+      games: { url: string; pgn: string }[];
+    };
+    const { pgn } = games.find((game) => game.url.endsWith('/186857487618'))!;
+    open();
+    await paste(pgn);
+    await screen.findByTestId('coach');
+    expect((await db.games.list())[0].meta?.learner).toBeUndefined();
+    await press('Another game');
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Chess.com' }));
+    await ask('https://www.chess.com/game/live/186857487618');
+    await userEvent.type(
+      screen.getByRole('textbox', { name: /^Who played this game/ }),
+      'learner{Enter}',
+    );
+    await userEvent.click(await screen.findByRole('button', { name: /^Review: .*as Black/ }));
+    await screen.findByTestId('coach');
+    expect(screen.getByTestId('board-below')).toHaveTextContent('Learner');
+    const saved = await db.games.list();
+    expect(saved).toHaveLength(1);
+    expect(saved[0].meta?.learner).toBe('black');
   });
 });

@@ -396,6 +396,15 @@ test('every control of the page can be hit with a finger', async ({ page, isMobi
   expect(small).toEqual([]);
 });
 
+test('a game that was loaded is in view, wherever the button was', async ({ page }) => {
+  await openPage(page, analysisPage());
+  // On a phone the button is below the first screen, and it gets the focus back.
+  await button(page, 'Load').scrollIntoViewIfNeeded();
+  await load(page, PGN);
+  await expect(button(page, 'Load')).toBeFocused();
+  await expect(page.getByTestId('board')).toBeInViewport({ ratio: 1 });
+});
+
 test('a game from Chess.com is loaded from the side of the learner', async ({ page }) => {
   const asked = await recordedSites(page);
   await openPage(page, analysisPage());
@@ -412,6 +421,7 @@ test('a game from Chess.com is loaded from the side of the learner', async ({ pa
     .click();
   await expect(dialog).toHaveCount(0);
   await expect(page.getByTestId('board-below')).toContainText('Learner');
+  await expect(page.getByTestId('board')).toBeInViewport({ ratio: 1 });
 
   // The next one is a tap away, and can be reviewed as well.
   await button(page, 'Load').click();

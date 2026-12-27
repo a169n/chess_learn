@@ -11,9 +11,10 @@ import type { GameActions } from './GameList';
 import type { ListedGame } from './listed';
 import { OpenFile } from './OpenFile';
 import { PgnFindings } from './PgnFindings';
+import { sideOf } from './shared';
 import styles from './SitePanel.module.css';
 import { usePgnReader } from './usePgnReader';
-import { SITE_NAMES, type Site } from './usernames';
+import { SITE_NAMES, rememberUsername, type Site } from './usernames';
 
 export function MonthByHand({ name, actions }: { name: string; actions: GameActions<ListedGame> }) {
   const { lang, t } = useI18n();
@@ -23,6 +24,14 @@ export function MonthByHand({ name, actions }: { name: string; actions: GameActi
     const now = new Date();
     return [0, 1].map((before) => new Date(now.getFullYear(), now.getMonth() - before, 1));
   });
+
+  async function open(file: File) {
+    const games = await readFile(file, name);
+    // Chess.com could not say that there is such a player; the games do.
+    if (games?.some((game) => sideOf(name, game.white, game.black))) {
+      rememberUsername('chesscom', name);
+    }
+  }
 
   return (
     <section className={styles.byHand}>
@@ -46,7 +55,7 @@ export function MonthByHand({ name, actions }: { name: string; actions: GameActi
         </li>
         <li>
           <p>{words.open}</p>
-          <OpenFile label={words.openButton} onFile={(file) => void readFile(file, name)} />
+          <OpenFile label={words.openButton} onFile={(file) => void open(file)} />
         </li>
       </ol>
       <PgnFindings reading={reading} actions={actions} />

@@ -12,9 +12,10 @@ const MONTH = recorded('chesscom-2025-11.pgn').split('\n\n\n');
 
 describe('listGames', () => {
   test('the monthly file of Chess.com: the same list as from the site, newest first', () => {
-    const { games, learner } = listGames(MONTH);
+    const { games, learner, others } = listGames(MONTH);
     expect(learner).toBe('Learner'); // The one who played in every game.
     expect(games).toHaveLength(MONTH.length - 1); // One is Chess960.
+    expect(others).toBe(1);
     expect(games.every((game, i) => i === 0 || game.playedAt! <= games[i - 1].playedAt!)).toBe(
       true,
     );
@@ -50,7 +51,9 @@ describe('listGames', () => {
   });
 
   test('a game that is there twice is listed once', () => {
-    expect(listGames([...MONTH, ...MONTH]).games).toHaveLength(MONTH.length - 1);
+    const { games, others } = listGames([...MONTH, ...MONTH]);
+    expect(games).toHaveLength(MONTH.length - 1);
+    expect(others).toBe(1);
   });
 
   const game = (white: string, black: string, more = '') =>
@@ -83,13 +86,15 @@ describe('listGames', () => {
     expect(listGames(three.slice(0, 2)).learner).toBeNull();
   });
 
-  test('games of other variants of chess are left out', () => {
+  test('games of other variants of chess are left out and counted', () => {
     const variants = [
       game('A', 'B', '[Variant "Chess960"]\n'),
       game('C', 'D', '[Variant "Standard"]\n'),
       game('E', 'F', '[Variant "From Position"]\n'),
     ];
-    expect(listGames(variants).games.map((g) => g.white)).toEqual(['C', 'E']);
+    const { games, others } = listGames(variants);
+    expect(games.map((g) => g.white)).toEqual(['C', 'E']);
+    expect(others).toBe(1);
   });
 });
 

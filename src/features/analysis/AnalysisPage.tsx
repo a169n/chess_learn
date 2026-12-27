@@ -27,6 +27,7 @@ import {
   MoveList,
   PlayerBar,
   playSound,
+  scrollToStart,
   soundFor,
   useGameTree,
   type BoardArrow,
@@ -94,6 +95,12 @@ function AnalysisScreen() {
   const [asked, setAsked] = useState(start.asked);
   const [engineOn, setEngineOn] = useState(readEngineOn);
   const [loading, setLoading] = useState(false);
+  // The buttons that open the dialog are far down on a phone, and the focus goes back to them
+  // when it closes: the board that has just got a game is brought into view after that.
+  const [loaded, setLoaded] = useState(0);
+  useEffect(() => {
+    if (loaded > 0) scrollToStart();
+  }, [loaded]);
   /** Where the last game was taken from: the next one is probably there, too. */
   const [loadTab, setLoadTab] = useState<LoadTab>('text');
   /** The game as it was before it was last reset, replaced or cut: Restore brings it back. */
@@ -177,6 +184,7 @@ function AnalysisScreen() {
     replaceGame(next);
     if (side) setOrientation(side);
     setLoading(false);
+    setLoaded((times) => times + 1);
     // What was left out of the text is said, in one message.
     const notes = [
       games > 1 && words.load.firstOf(games),

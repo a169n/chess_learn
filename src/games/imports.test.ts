@@ -160,8 +160,9 @@ describe('asking the sites', () => {
 
   test('Lichess: one request, for games with their PGN', async () => {
     answers[LICHESS_URL] = { body: LICHESS };
-    const { games, older } = await fetchLichessGames(' @Learner ');
+    const { games, older, others } = await fetchLichessGames(' @Learner ');
     expect(games).toHaveLength(6);
+    expect(others).toBe(1); // The game of Chess960; the one without a move is not counted.
     expect(older).toBeNull(); // Fewer than twenty: there are no others.
     expect(asked()).toEqual([LICHESS_URL]);
     expect(fetchMock.mock.calls[0][1]?.headers).toEqual({ Accept: 'application/x-ndjson' });
@@ -169,7 +170,7 @@ describe('asking the sites', () => {
 
   test('Lichess: a player without games', async () => {
     answers[LICHESS_URL] = {};
-    expect(await fetchLichessGames('Learner')).toEqual({ games: [], older: null });
+    expect(await fetchLichessGames('Learner')).toEqual({ games: [], older: null, others: 0 });
   });
 
   test.each([
@@ -227,9 +228,10 @@ describe('asking the sites', () => {
     answers[`${MONTHS}/archives`] = archives('10', '11', '12');
     answers[`${MONTHS}/2026/12`] = { body: DECEMBER };
     answers[`${MONTHS}/2026/11`] = { body: NOVEMBER };
-    const { games, older } = await fetchChesscomGames('Learner');
+    const { games, older, others } = await fetchChesscomGames('Learner');
     expect(asked()).toEqual([`${MONTHS}/archives`, `${MONTHS}/2026/12`, `${MONTHS}/2026/11`]);
     expect(games).toHaveLength(7);
+    expect(others).toBe(1); // Chess960, in December.
     expect(games[0].playedAt).toBe(1798213895000);
     expect(games.at(-1)?.playedAt).toBe(1793729902000);
 
@@ -357,7 +359,7 @@ describe('asking the sites', () => {
 
   test('Chess.com: a player without games, and an answer that is no data', async () => {
     answers[`${MONTHS}/archives`] = { body: '{"archives":[]}' };
-    expect(await fetchChesscomGames('Learner')).toEqual({ games: [], older: null });
+    expect(await fetchChesscomGames('Learner')).toEqual({ games: [], older: null, others: 0 });
     answers[`${MONTHS}/archives`] = { body: '<!DOCTYPE html>' };
     await expect(fetchChesscomGames('Learner')).rejects.toMatchObject({ reason: 'unreachable' });
   });
