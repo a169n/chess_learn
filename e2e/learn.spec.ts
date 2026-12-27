@@ -12,6 +12,9 @@ const next = (page: Page) => page.getByRole('button', { name: 'Continue' });
 const feedback = (page: Page) => page.getByTestId('feedback');
 const count = (page: Page) => page.getByTestId('step-count');
 
+/** The card of the-rook on the course map. */
+const card = (page: Page) => page.locator('a', { has: page.locator('[data-lesson="the-rook"]') });
+
 async function pick(page: Page, ...names: string[]) {
   for (const name of names) await square(page, name).click();
 }
@@ -103,7 +106,6 @@ test('a lesson from its first step to its stars, and done on the course map', as
   await expect(result).toContainText('5 mistakes');
 
   await result.getByRole('link', { name: 'All lessons' }).click();
-  await expect(page.getByRole('link', { name: 'The rook', exact: false }).first()).toBeVisible();
   await expect(page.locator('[data-lesson="the-rook"]')).toHaveText('Done');
   expect(problems).toEqual([]);
 });
@@ -129,9 +131,8 @@ test('the Russian pages are in Russian', async ({ page }) => {
   await page.goto('./ru/learn/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Уроки шахмат');
   await expect(page.locator('[data-lesson="the-rook"]')).toHaveText('Не начат');
-  const card = page.getByRole('link', { name: /Ладья/ }).filter({ hasText: 'шагов' });
-  await expect(card).toContainText('Ладья ходит по прямой');
-  await card.click();
+  await expect(card(page)).toContainText('Ладья ходит по прямой');
+  await card(page).click();
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ладья');
   await expect(page.getByTestId('step-text')).toContainText('похожа на крепостную башню');
@@ -146,7 +147,7 @@ test('the course map works without scripts', async ({ browser, baseURL }) => {
   const page = await context.newPage();
   await page.goto('./en/learn/');
   await expect(page.getByRole('heading', { name: 'The rules' })).toBeVisible();
-  await page.getByRole('link', { name: /The rook/ }).click();
+  await card(page).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('The rook');
   await context.close();
 });
