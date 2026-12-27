@@ -22,7 +22,7 @@ export const lesson: Lesson = {
       text: {
         en: `A piece is undefended when nothing on its own side could capture back. If it is attacked as well, it is **hanging**: the opponent captures it for nothing.
 
-Here the bishop on g2 attacks the knight on c6, and no black piece or pawn defends the knight. White captures it and is a piece up: one piece more than Black.
+Here the bishop on g2 attacks the knight on c6, and no black piece or pawn defends the knight. White captures it and is a piece up.
 
 Most games between beginners are decided like this: one player leaves a piece hanging, and the other notices.`,
         ru: `**Незащищённая** фигура — та, за которую нечем взять в ответ. Если на неё ещё и напали, говорят, что она **висит**: соперник возьмёт её и ничего не отдаст взамен.
@@ -84,9 +84,9 @@ Most games between beginners are decided like this: one player leaves a piece ha
       type: 'explain',
       title: { en: 'Two questions before every move', ru: 'Два вопроса перед каждым ходом' },
       text: {
-        en: `Pieces are left hanging when a player moves without looking at the whole board. Ask two questions before every move.
+        en: `Pieces are left hanging when a player moves without looking first. Ask two questions before every move.
 
-First: what of mine is attacked? Look at what your opponent's last move attacks, and check whether that piece is defended.
+First: what of mine is attacked? See what your opponent's last move attacks and whether it is defended.
 
 Second: what of theirs is undefended? If you attack such a piece, you can usually capture it. If not, look for a way to attack it.
 
