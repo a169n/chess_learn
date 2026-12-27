@@ -1,11 +1,13 @@
-// What the panel says at each moment: a sign, a heading and a sentence.
+// What the coach says at each moment: a sign, a heading and a sentence; and how he looks.
 import { type Color, turnOf } from '@/chess';
 import type { Dict } from '@/i18n';
+import { type Goal, goalOf } from './goal';
+import { levelReached } from './level';
 import { isOver, positionOf } from './solver';
 import type { TrainerState } from './trainer';
 
 export interface StatusText {
-  /** The king of the side to move, or a picture for what has happened. */
+  /** The colour of the side to move, or a picture for what has happened. */
   sign: Color | 'loading' | 'right' | 'wrong' | 'solution' | 'none';
   title: string;
   /** May be empty. */
@@ -13,10 +15,30 @@ export interface StatusText {
   tone: 'plain' | 'right' | 'wrong';
 }
 
-export function statusText(
-  { status, solver }: TrainerState,
-  t: Dict['puzzles']['status'],
-): StatusText {
+/** How the coach feels about it. */
+export type Mood = 'thinking' | 'pleased' | 'sorry';
+
+export function moodOf({ sign, tone }: StatusText): Mood {
+  if (tone === 'wrong') return 'sorry';
+  return sign === 'right' ? 'pleased' : 'thinking';
+}
+
+type Words = Dict['puzzles']['status'];
+
+function goalText(goal: Goal, t: Words['goal']): string {
+  switch (goal.kind) {
+    case 'mate':
+      return t.mate(goal.moves);
+    case 'win':
+      return t.win[goal.piece];
+    default:
+      return t[goal.kind];
+  }
+}
+
+/** `lookingBack`: the board shows a position before the present one. */
+export function statusText(state: TrainerState, t: Words, lookingBack = false): StatusText {
+  const { status, solver } = state;
   if (status === 'failed') {
     return { sign: 'wrong', title: t.unavailable, text: t.unavailableText, tone: 'wrong' };
   }
@@ -31,23 +53,28 @@ export function statusText(
     case 'intro':
       return { ...toMove, text: t.watch };
     case 'solving':
+      if (lookingBack) return { ...toMove, text: t.lookingBack };
       if (solver.hintSquare) return { ...toMove, text: t.hint(solver.hintSquare) };
       if (solver.isPractice) return { ...toMove, text: t.practice };
-      return { ...toMove, text: solver.moves.length > 1 ? t.goOn : t.find };
+      if (solver.moves.length > 1) return { ...toMove, text: t.goOn };
+      return { ...toMove, text: goalText(goalOf(solver.solution), t.goal) };
     case 'replying':
       return { sign: 'right', title: t.right, text: t.reply, tone: 'right' };
     case 'wrong':
       return { sign: 'wrong', title: t.wrong, text: t.wrongText, tone: 'wrong' };
-    case 'solved':
+    case 'solved': {
       if (solver.isPractice) {
         return { sign: 'right', title: t.solvedLate, text: t.solvedLateText, tone: 'plain' };
       }
+      const level = levelReached(state);
+      const text = solver.result?.hinted ? t.solvedWithHint : t.solvedText;
       return {
         sign: 'right',
         title: t.solved,
-        text: solver.result?.hinted ? t.solvedWithHint : t.solvedText,
+        text: level === null ? text : t.levelReached(level),
         tone: 'right',
       };
+    }
     case 'showing':
       return { sign: 'solution', title: t.showing, text: t.showingText, tone: 'plain' };
     case 'shown':

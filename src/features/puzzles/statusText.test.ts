@@ -1,8 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import { puzzles as t } from '@/i18n/en/puzzles';
+import { puzzles as ru } from '@/i18n/ru/puzzles';
+import { tieShortWords } from '@/lib/typography';
 import type { Puzzle } from './puzzleData';
 import { type SolverEvent, resumePuzzle, solve, startPuzzle } from './solver';
-import { earnedChange, statusText } from './statusText';
+import { earnedChange, moodOf, statusText } from './statusText';
 import type { TrainerState } from './trainer';
 
 // Two moves for White: 1. … Kh8 2. Re8+ Rxe8 3. Rxe8#.
@@ -44,10 +46,57 @@ describe('statusText', () => {
     expect(after(step)).toEqual({
       sign: 'w',
       title: 'White to move',
-      text: t.status.find,
+      text: 'Can you find mate in two?',
       tone: 'plain',
     });
     expect(after(step, first, step)).toMatchObject({ sign: 'w', text: t.status.goOn });
+  });
+
+  test('says what there is to do, in both languages', () => {
+    const { goal } = t.status;
+    expect(goal.mate(1)).toBe('Can you find mate in one?');
+    expect(goal.mate(12)).toBe('Can you find mate in 12?');
+    expect([1, 2, 5, 11, 21].map((n) => ru.status.goal.mate(n).replaceAll('\u00A0', ' '))).toEqual([
+      'Сможете поставить мат в один ход?',
+      'Сможете поставить мат в два хода?',
+      'Сможете поставить мат в пять ходов?',
+      'Сможете поставить мат в 11 ходов?',
+      'Сможете поставить мат в 21 ход?',
+    ]);
+    // What a function puts together keeps its short words tied too.
+    for (const text of [ru.status.goal.mate(2), ru.status.hint('e2'), ru.status.levelReached(3)]) {
+      expect(tieShortWords(text)).toBe(text);
+    }
+    const won: Puzzle = {
+      ...PUZZLE,
+      fen: 'k7/8/8/3r4/8/8/8/K2R4 b - - 0 1',
+      moves: ['a8a7', 'd1d5'],
+    };
+    const solver = solve(startPuzzle(won), step);
+    const said = (words: typeof t) =>
+      statusText({ ...NOTHING, status: 'ready', solver }, words.status).text;
+    expect(said(t)).toBe('Can you find a way to win a rook?');
+    expect(said(ru)).toBe('Сможете выиграть ладью?');
+  });
+
+  test('an earlier position is called one while the learner is to move', () => {
+    const at = (...events: SolverEvent[]) =>
+      statusText(
+        { ...NOTHING, status: 'ready', solver: events.reduce(solve, startPuzzle(PUZZLE)) },
+        t.status,
+        true,
+      );
+    expect(at(step)).toMatchObject({ title: 'White to move', text: t.status.lookingBack });
+    expect(at(step, wrong)).toMatchObject({ title: 'Not the right move' });
+    expect(at(step, first, step, last)).toMatchObject({ title: 'Solved!' });
+  });
+
+  test('a new level is told together with the end', () => {
+    const solver = [step, first, step, last].reduce(solve, startPuzzle(PUZZLE));
+    const profile = { rating: 816, solved: 5, failed: 0, streak: 1, bestStreak: 1 };
+    expect(
+      statusText({ ...NOTHING, status: 'ready', solver, profile, change: 16 }, t.status),
+    ).toMatchObject({ title: 'Solved!', text: 'You have reached level 2!', tone: 'right' });
   });
 
   test('names the square of a hint', () => {
@@ -128,6 +177,24 @@ describe('statusText', () => {
   test('while the next puzzle loads the panel still speaks of the last one', () => {
     const solver = [step, first, step, last].reduce(solve, startPuzzle(PUZZLE));
     expect(statusText({ ...NOTHING, solver }, t.status).title).toBe('Solved!');
+  });
+});
+
+describe('moodOf', () => {
+  test.each([
+    ['to move', [step], 'thinking'],
+    ['right', [step, first], 'pleased'],
+    ['wrong', [step, wrong], 'sorry'],
+    ['solved', [step, first, step, last], 'pleased'],
+    ['solved in practice', [step, wrong, retry, first, step, last], 'pleased'],
+    ['the solution', [step, solution], 'thinking'],
+  ] as [string, SolverEvent[], string][])('%s: %s', (_, events, mood) => {
+    expect(moodOf(after(...events))).toBe(mood);
+  });
+
+  test('is sorry when the puzzles did not load', () => {
+    expect(moodOf(statusText({ ...NOTHING, status: 'failed' }, t.status))).toBe('sorry');
+    expect(moodOf(statusText(NOTHING, t.status))).toBe('thinking');
   });
 });
 

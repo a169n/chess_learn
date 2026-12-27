@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import { PUZZLE_THEMES } from '@/chess';
+import { goalOf } from './goal';
 import {
   type PuzzleIndex,
   type PuzzleRow,
@@ -87,4 +88,30 @@ describe('public/data/puzzles', () => {
       expect(state.result).toEqual({ solved: true, hinted: false });
     }
   }, 60_000); // about a second; other tests may run beside it on a slow machine
+
+  test('has a goal for every puzzle, true of its themes, and enough of each kind', () => {
+    const counts: Record<string, number> = {};
+    const wrong: string[] = [];
+    const puzzles = new Map([...shards.values()].flat().map((row) => [row[0], toPuzzle(row)]));
+    for (const puzzle of puzzles.values()) {
+      const goal = goalOf(startPuzzle(puzzle).solution);
+      const kind = goal.kind === 'win' ? `win ${goal.piece}` : goal.kind;
+      counts[kind] = (counts[kind] ?? 0) + 1;
+      // Lichess names the length of a mate and says "promotion" itself: they must agree.
+      const mateIn = puzzle.themes.find((theme) => theme.startsWith('mateIn'));
+      const isWrong =
+        (mateIn && !(goal.kind === 'mate' && goal.moves === Number(mateIn.slice(-1)))) ||
+        (goal.kind === 'promote' && !puzzle.themes.includes('promotion'));
+      if (isWrong) wrong.push(`${puzzle.id}: ${kind}`);
+    }
+    console.log(`goals of ${puzzles.size} puzzles`, counts);
+    expect(wrong).toEqual([]);
+    expect(puzzles.size).toBe(index.total);
+    // Most puzzles are about something: "find the best move" is for the few that are not.
+    expect(counts.best).toBeLessThan(puzzles.size / 5);
+    for (const kind of ['mate', 'win q', 'win r', 'win b', 'win n', 'win p', 'promote']) {
+      expect(counts[kind], kind).toBeGreaterThan(100);
+    }
+    expect(counts.material).toBeGreaterThan(100);
+  }, 180_000);
 });

@@ -1,4 +1,7 @@
-import type { Color, PuzzleTheme } from '@/chess';
+import type { Color, PieceSymbol, PuzzleTheme } from '@/chess';
+
+/** Numbers as words, as far as a mate is likely to be away. */
+const NUMBERS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 
 /** Strings of the puzzles page: the panel beside the board, the theme picker, the themes. */
 export const puzzles = {
@@ -6,19 +9,36 @@ export const puzzles = {
   metaTitle: 'Chess puzzles',
   description:
     'Free chess puzzles that adapt to your rating: forks, pins, sacrifices, mates and more, on 32 themes. No limit and no account.',
-  /** The line in the panel that says which theme the puzzles have, and leads to the picker. */
+  /** The learner's level, on the badge in the first line; read by screen readers only. */
+  level: (level: number) => `Your level: ${level}`,
+  /** The link that says which theme the puzzles have, and leads to the picker. */
   theme: 'Theme',
   chooseTheme: 'Change',
-  /** What the panel says about the puzzle: a heading and a sentence under it. */
+  /** What the coach says about the puzzle: a heading and a sentence of two lines at most. */
   status: {
     loading: 'Choosing a puzzle…',
     toMove: { w: 'White to move', b: 'Black to move' } satisfies Record<Color, string>,
     watch: 'Watch your opponent’s move.',
-    find: 'Find the best move.',
+    /** What there is to do in the puzzle: see goal.ts. */
+    goal: {
+      mate: (moves: number) => `Can you find mate in ${NUMBERS[moves - 1] ?? moves}?`,
+      win: {
+        p: 'Can you find a way to win a pawn?',
+        n: 'Can you find a way to win a knight?',
+        b: 'Can you find a way to win a bishop?',
+        r: 'Can you find a way to win a rook?',
+        q: 'Can you find a way to win a queen?',
+      } satisfies Record<Exclude<PieceSymbol, 'k'>, string>,
+      promote: 'Can you promote a pawn?',
+      material: 'Can you win material?',
+      best: 'Can you find the best move?',
+    },
     goOn: 'Right so far. Find the next move.',
     hint: (square: string) => `Hint: move the piece on ${square}.`,
     /** A puzzle that has its result is being solved again. */
-    practice: 'This puzzle has been counted. This try is just for practice.',
+    practice: 'Already counted. This try is just for practice.',
+    /** The learner is looking at an earlier position of the puzzle. */
+    lookingBack: 'An earlier position. Go forward to move.',
     right: 'Correct!',
     reply: 'Watch your opponent’s reply.',
     wrong: 'Not the right move',
@@ -26,6 +46,8 @@ export const puzzles = {
     solved: 'Solved!',
     solvedText: 'You found it without a mistake.',
     solvedWithHint: 'With a hint you earn half the points.',
+    /** The puzzle has brought the learner to a new level. */
+    levelReached: (level: number) => `You have reached level ${level}!`,
     /** Solved in a practice try, after the one that was counted. */
     solvedLate: 'You found it',
     solvedLateText: 'Only the first try counts.',
@@ -36,11 +58,14 @@ export const puzzles = {
     unavailable: 'The puzzles did not load',
     unavailableText: 'Check your connection and try again.',
     usedUp: 'No new puzzles here',
-    usedUpText: 'You have tried every puzzle in this set. Choose another theme.',
+    usedUpText: 'You have tried them all. Choose another theme.',
   },
   actions: {
     next: 'Next puzzle',
     analyse: 'Analyse',
+    /** One position back and one forward, through the moves that have been played. */
+    back: 'Back',
+    forward: 'Forward',
     /** Leads to the list of themes when the puzzles of this one are used up. */
     themes: 'Choose a theme',
   },
@@ -51,6 +76,10 @@ export const puzzles = {
     solved: 'Solved',
     failed: 'Failed',
     bestStreak: 'Best streak',
+    time: 'Time',
+    /** The name of the bar that fills up to the next level, and what it says. */
+    toLevel: (level: number) => `To level ${level}`,
+    solvedOf: (done: number, needed: number) => `${done} of ${needed} puzzles solved`,
     /** What '+16' beside a result means, for screen readers. */
     change: 'Rating change:',
   },
