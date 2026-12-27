@@ -26,10 +26,10 @@ export const lesson: Lesson = {
       text: {
         en: `At the start of a game your pieces stand behind the pawns and do nothing. To **develop** a piece is to move it from its starting square to a square where it can work.
 
-Begin with the knights and bishops. Once the centre pawns have moved, each of them needs only one move to come out. The arrows show good squares for them. The side that is ready first is the first to attack.`,
+Begin with the knights and bishops. Once the centre pawns have moved, each of them needs only one move to come out. The arrows show good squares for them. The side that is ready first is usually the first to attack.`,
         ru: `В начале партии фигуры стоят за пешками и ничего не делают. **Развить** фигуру — значит вывести её с начального поля туда, где она приносит пользу.
 
-Начинайте с коней и слонов. Когда центральные пешки продвинулись, каждому из них хватает одного хода, чтобы вступить в игру. Стрелки показывают хорошие поля для них. Кто раньше развился, тот первым и атакует.`,
+Начинайте с коней и слонов. Когда центральные пешки продвинулись, каждому из них хватает одного хода, чтобы вступить в игру. Стрелки показывают хорошие поля для них. Кто раньше развился, тот обычно первым и атакует.`,
       },
       board: {
         fen: 'rnbqkbnr/ppp2ppp/3p4/4p3/3PP3/8/PPP2PPP/RNBQKBNR',
