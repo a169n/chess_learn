@@ -169,7 +169,7 @@ In beginners' games such gifts turn up all the time. So before every move, look 
         ru: 'У белых четыре взятия. После каждого проверьте, могут ли чёрные взять в ответ.',
       },
       success: {
-        en: 'Black cannot capture in return after the rook captures the bishop or the pawn captures the knight, while a capture on a6 is answered by the pawn on b7 and a capture on g5 by the pawn on h6.',
+        en: 'If the rook captures the bishop, or the pawn captures the knight, Black cannot capture in return. But the pawn on b7 answers a capture on a6, and the pawn on h6 answers a capture on g5.',
         ru: 'Если ладья возьмёт слона или пешка возьмёт коня, взять в ответ чёрным нечем, а на a6 в ответ возьмёт пешка b7, на g5 — пешка h6.',
       },
     },

@@ -131,7 +131,7 @@ Only the square where the knight lands matters. It can be empty, or it can hold 
         ru: 'От вашего коня до ладьи — один ход буквой «Г», и пешки между ними коню не мешают.',
       },
       success: {
-        en: "The knight jumped over its own pawn and landed on the rook's square, so the rook left the board.",
+        en: 'The knight jumped over its own pawn and captured the rook: it does not matter what stands between the two squares.',
         ru: 'Конь перепрыгнул через свою пешку и встал на поле ладьи — ладью сняли с доски.',
       },
     },
@@ -153,17 +153,17 @@ Only the square where the knight lands matters. It can be empty, or it can hold 
       },
       prompt: {
         en: 'This knight stands on a dark square. The arrows show its eight moves. What colour are the squares it can move to?',
-        ru: 'Этот конь стоит на тёмном поле. Стрелки показывают восемь его ходов. Какого цвета поля, на которые он может пойти?',
+        ru: 'Этот конь стоит на чёрном поле. Стрелки показывают восемь его ходов. Какого цвета поля, на которые он может пойти?',
       },
       options: [
-        { en: 'All light', ru: 'Все светлые' },
-        { en: 'All dark', ru: 'Все тёмные' },
-        { en: 'Some are light and some are dark', ru: 'Есть и светлые, и тёмные' },
+        { en: 'All light', ru: 'Все белые' },
+        { en: 'All dark', ru: 'Все чёрные' },
+        { en: 'Some are light and some are dark', ru: 'Есть и белые, и чёрные' },
       ],
       answer: 0,
       explain: {
         en: 'All light. Every move of the knight changes the colour of its square: from a dark square it always lands on a light one, and from a light square on a dark one.',
-        ru: 'Все светлые. Каждым ходом конь меняет цвет поля: с тёмного он всегда попадает на светлое, а со светлого — на тёмное.',
+        ru: 'Все белые. Каждым ходом конь меняет цвет поля: с чёрного он всегда попадает на белое, а с белого — на чёрное.',
       },
     },
     {
@@ -204,7 +204,7 @@ The more squares a knight can reach, the more it can do. So the knight is strong
       board: { fen: 'Nb6/p7/4b3/1r1p4/3N4/4pq2/8/8' },
       prompt: {
         en: 'Select every black piece a white knight can capture.',
-        ru: 'Отметьте все чёрные фигуры и пешки, которые могут взять белые кони.',
+        ru: 'Что могут взять белые кони? Отметьте все такие чёрные фигуры и пешки.',
       },
       answer: ['b5', 'e6', 'f3'],
       hint: {
@@ -212,7 +212,7 @@ The more squares a knight can reach, the more it can do. So the knight is strong
         ru: 'Конь берёт только то, до чего может дойти одним ходом буквой «Г», поэтому то, что стоит вплотную к нему, он взять не может.',
       },
       success: {
-        en: 'The knight in the middle attacks three black pieces at once, on three sides, while the knight in the corner reaches only two squares, and both are empty.',
+        en: 'The knight in the middle attacks three black pieces at once, on three sides. The knight in the corner reaches only two squares, and both are empty.',
         ru: 'Конь в середине доски держит под боем сразу три чёрные фигуры, с трёх сторон, а конь в углу достаёт только до двух полей, и оба пусты.',
       },
     },
@@ -231,7 +231,7 @@ The more squares a knight can reach, the more it can do. So the knight is strong
       },
       success: {
         en: 'The knight had one way out of the corner, and both stars stood on light squares, like the knight itself, so each star took two moves; on the way to the second one the knight captured the black pawn on d6.',
-        ru: 'Из угла у коня был один выход, а обе звезды стояли на светлых полях, как и сам конь, поэтому до каждой было два хода; по пути ко второй конь взял чёрную пешку на d6.',
+        ru: 'Из угла у коня был один выход, а обе звезды стояли на белых полях, как и сам конь, поэтому до каждой было два хода; по пути ко второй конь взял чёрную пешку на d6.',
       },
     },
   ],

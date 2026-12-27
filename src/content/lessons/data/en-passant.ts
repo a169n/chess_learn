@@ -83,7 +83,7 @@ Here the black pawn has just gone from d7 to d5. The white pawn captures it by m
         ru: 'Это может сделать только пешка, которая стоит вплотную к чёрной, на той же горизонтали.',
       },
       success: {
-        en: 'The pawns on d5 and f5 stand right beside the black pawn, so either of them may capture it by moving to e6, while the other two are too far away.',
+        en: 'The pawns on d5 and f5 stand right beside the black pawn, so either of them may capture it by moving to e6. The other two are too far away.',
         ru: 'Пешки d5 и f5 стоят вплотную к чёрной, поэтому любая из них может взять её, встав на e6, а две другие стоят слишком далеко.',
       },
     },
@@ -193,7 +193,7 @@ The rule works only against a pawn that has just gone two squares in one move, n
         ru: 'Начните с шаха. У чёрных есть только одна защита: посмотрите, какая пешка пойдёт и на сколько полей.',
       },
       success: {
-        en: "Black could block the check only with a two-square pawn move, and when you captured that pawn en passant, the bishop's diagonal opened again and the king had no way out.",
+        en: "Black could block the check only with a two-square pawn move. When you captured that pawn en passant, the bishop's diagonal opened again and the king had no way out.",
         ru: 'Чёрные могли закрыться от шаха только двойным ходом пешки, а когда вы взяли её на проходе, диагональ слона снова открылась, и уйти королю было некуда.',
       },
     },

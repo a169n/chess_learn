@@ -137,9 +137,9 @@ Bishops, rooks and queens can skewer.`,
       type: 'explain',
       title: { en: 'The queen in front', ru: 'Впереди ферзь' },
       text: {
-        en: `A skewer works without check too. Here the bishop attacks the queen, and behind her stands the rook on f8. The queen is worth far more than a bishop, so she leaves, and the bishop captures the rook.
+        en: `A skewer works without check too. Here the bishop attacks the queen, and behind the queen stands the rook on f8. The queen is worth far more than a bishop, so it leaves, and the bishop captures the rook.
 
-But a queen can hit back along the same line. So the bishop must be defended: if the queen captures it on a3, the pawn on b2 captures her.`,
+But a queen can hit back along the same line. So the bishop must be defended: if the queen captures it on a3, the pawn on b2 captures the queen.`,
         ru: `Линейный удар бывает и без шаха. Здесь слон напал на ферзя, а за ферзём стоит ладья f8. Ферзь намного дороже слона и потому уйдёт, а слон возьмёт ладью.
 
 Но ферзь может ударить по той же линии в ответ. Поэтому слон должен быть защищён: если ферзь возьмёт его на a3, пешка b2 возьмёт ферзя.`,
@@ -181,7 +181,7 @@ But a queen can hit back along the same line. So the bishop must be defended: if
         ru: 'Какая ладья стоит с ферзём на одной диагонали? Найдите на этой диагонали защищённое поле.',
       },
       success: {
-        en: 'The queen has to leave, and the bishop captures the rook on c8; if she captures the bishop instead, the pawn on h3 captures her.',
+        en: 'The queen has to leave, and the bishop captures the rook on c8; if the queen captures the bishop instead, the pawn on h3 captures the queen.',
         ru: 'Ферзю придётся уйти, и слон возьмёт ладью c8, а если ферзь возьмёт слона, пешка h3 возьмёт ферзя.',
       },
     },
@@ -202,7 +202,7 @@ But a queen can hit back along the same line. So the bishop must be defended: if
         ru: 'Взяв на h7, чёрная ладья встанет на одну горизонталь со своим королём. С какой стороны объявить шах по этой горизонтали?',
       },
       success: {
-        en: 'The pawn threatened to become a queen, so the black rook had to capture it, and then the check from a7 won that rook, because it stood behind the king.',
+        en: 'The pawn threatened to become a queen, so the black rook had to capture it. Then the check from a7 won that rook, because it stood behind the king.',
         ru: 'Пешка грозила стать ферзём, чёрной ладье пришлось её взять, и шах с поля a7 выиграл эту ладью, потому что она стояла за королём.',
       },
     },
@@ -248,7 +248,7 @@ But a queen can hit back along the same line. So the bishop must be defended: if
         ru: 'Посмотрите, какие белые фигуры стоят на одной линии и какая из них впереди.',
       },
       success: {
-        en: 'The king has to leave the d-file, and the rook captures the queen that stood behind the king: she is worth far more than the bishop on g1.',
+        en: 'The king has to leave the d-file, and the rook captures the queen that stood behind the king: a queen is worth far more than the bishop on g1.',
         ru: 'Королю придётся уйти с вертикали d, и ладья возьмёт ферзя, который стоял за королём, а ферзь намного ценнее слона g1.',
       },
     },

@@ -63,7 +63,7 @@ The first: the queen stands next to the enemy king, and a piece or a pawn defend
         ru: 'Найдите рядом с чёрным королём поле, которое защищает ваш конь, а из чёрных фигур — только сам король.',
       },
       success: {
-        en: "The knight defends the queen on a7, so the king cannot capture it; the queen covers a8, and Black's own rook and pawns block the other squares.",
+        en: "The knight defends the queen on a7, so the king cannot capture it; the queen attacks a8, and Black's own rook and pawns block the other squares.",
         ru: 'Ферзя на a7 защищает конь, поэтому король взять его не может; поле a8 отнимает сам ферзь, а остальные заняты чёрными ладьёй и пешками.',
       },
     },
@@ -110,7 +110,7 @@ When your queen and bishop line up like this, look at h7.`,
         ru: 'Пройдите взглядом по диагонали, на которой стоят ферзь и слон, до самого конца.',
       },
       success: {
-        en: "The bishop defends the queen on h7, so the king cannot capture it; the queen covers h8, and Black's own rook and pawns block the rest.",
+        en: "The bishop defends the queen from far away, so the king cannot capture it; the queen attacks h8, and Black's own rook and pawns block the rest.",
         ru: 'Ферзя на h7 защищает слон, поэтому король взять его не может; поле h8 ферзь держит под боем, а остальные заняты чёрными ладьёй и пешками.',
       },
     },

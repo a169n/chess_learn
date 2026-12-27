@@ -23,10 +23,10 @@ export const lesson: Lesson = {
       type: 'explain',
       title: { en: 'Castle early', ru: 'Рокируйтесь пораньше' },
       text: {
-        en: `In the opening the centre pawns are often exchanged, and the files in the middle become open. A king on its starting square stands on one of them, the e-file: the enemy queen and rooks give check along it and pin the pieces in front of the king.
+        en: `In the opening the centre pawns are often traded, and that makes **open files** in the middle: files with no pawns left on them. A king on its starting square stands on one of these, the e-file: the enemy queen and rooks give check along it and pin the pieces in front of the king.
 
 So castle early, as a rule within the first ten moves. Here White has castled, and the white rook already pins a black knight to the king in the centre.`,
-        ru: `В дебюте центральные пешки часто размениваются, и вертикали в середине доски открываются. Король на начальном поле стоит на одной из них, на вертикали e: чужие ферзь и ладьи объявляют по ней шах и связывают фигуры перед королём.
+        ru: `В дебюте центральные пешки часто размениваются, и в середине доски появляются **открытые вертикали** — те, на которых пешек нет. Король на начальном поле стоит на одной из них, на вертикали e: чужие ферзь и ладьи объявляют по ней шах и связывают фигуры перед королём.
 
 Поэтому рокируйтесь пораньше, обычно в первые десять ходов. Здесь белые уже рокировались, и их ладья связала чёрного коня: за ним стоит король, который остался в центре.`,
       },
@@ -87,7 +87,7 @@ So castle early, as a rule within the first ten moves. Here White has castled, a
       // (c4) -4.6.
       board: { fen: 'r1bqkb1r/pppp1ppp/5n2/1n6/8/5N2/PPPP1PPP/RNBQ1RK1 w kq - 0 7' },
       prompt: {
-        en: 'Black has just captured your bishop on b5 with a knight, and you cannot take back. But the black king is still in the centre, on an open file. Win the knight.',
+        en: 'Black has just captured your bishop on b5 with a knight, and you cannot capture in return. But the black king is still in the centre, on an open file. Win the knight.',
         ru: 'Чёрные только что взяли конём вашего слона на b5, и взять в ответ нечем. Но чёрный король всё ещё в центре, на открытой вертикали. Выиграйте коня.',
       },
       accept: ['Qe2+'],
@@ -116,7 +116,7 @@ So castle early, as a rule within the first ten moves. Here White has castled, a
       ],
       hint: {
         en: 'Look for a check on the open file that attacks the knight at the same time.',
-        ru: 'Найдите шах по открытой вертикали с одновременным нападением на коня.',
+        ru: 'Найдите такой шах по открытой вертикали, при котором под боем окажется и конь.',
       },
       success: {
         en: 'The queen gives check along the open e-file and attacks the knight along the diagonal: once Black has answered the check, you capture the knight.',
@@ -150,8 +150,8 @@ Watch your own f-pawn and count the pieces that attack it. Castling helps here a
       // (Bxf7+ Ke7 leaves both white pieces attacked).
       board: { fen: 'r1bqkb1r/pppp1pp1/2n2n1p/6N1/2BpP3/8/PPP2PPP/RNBQK2R w KQkq - 0 6' },
       prompt: {
-        en: 'Your bishop and your knight both attack f7, and only the king defends it. Black has just attacked the knight with a pawn. Do not retreat: win material.',
-        ru: 'Ваши слон и конь нападают на f7, а защищает это поле только король. Чёрные только что напали на коня пешкой. Не отступайте: выиграйте материал.',
+        en: 'Your bishop and your knight both attack f7, and only the king defends it. Black has just attacked the knight with a pawn. Do not retreat: find what you can win.',
+        ru: 'Ваши слон и конь нападают на f7, а защищает это поле только король. Чёрные только что напали на коня пешкой. Не отступайте: найдите, что здесь можно выиграть.',
       },
       accept: ['Nxf7'],
       wrong: [
@@ -230,10 +230,10 @@ Watch your own f-pawn and count the pieces that attack it. Castling helps here a
       text: {
         en: `After castling, the three pawns in front of the king are its **pawn shield**. While they stand on their starting squares, it is hard for enemy pieces to get near the king.
 
-A pawn never moves back. Once it has advanced, it no longer guards the squares it guarded before, and enemy pieces can settle there. So leave the pawns in front of your castled king alone unless you have a good reason.`,
+A pawn never moves back. Once it has advanced, it no longer guards the squares it guarded before, and enemy pieces can settle there. So leave the pawns in front of your castled king alone unless you have a good reason, such as making an escape square.`,
         ru: `После рокировки три пешки перед королём — его **пешечное прикрытие**. Пока они стоят на начальных полях, чужим фигурам трудно подобраться к королю.
 
-Назад пешка не ходит. Сделав ход, она уже не защищает те поля, которые защищала раньше, и там могут устроиться чужие фигуры. Поэтому после рокировки не двигайте пешки перед королём без веской причины.`,
+Назад пешка не ходит. Сделав ход, она уже не защищает те поля, которые защищала раньше, и там могут устроиться чужие фигуры. Поэтому после рокировки двигайте пешки перед королём только по веской причине, например чтобы сделать форточку.`,
       },
       board: {
         fen: 'r1bq1rk1/ppp2ppp/2np1n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1',

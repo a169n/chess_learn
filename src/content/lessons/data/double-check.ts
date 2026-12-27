@@ -49,7 +49,7 @@ The white knight stood on e4, the marked square, in front of its rook, and has j
         ru: 'Одна фигура объявляет шах по диагонали, другая — по вертикали. Проверьте, что между ними и королём никто не стоит.',
       },
       success: {
-        en: 'The bishop gives check along the diagonal and has opened the d-file for the rook, while the knight on e5 attacks d7, next to the king, but not the king itself.',
+        en: 'The bishop gives check along the diagonal and has opened the d-file for the rook. The knight on e5 attacks d7, next to the king, but not the king itself.',
         ru: 'Слон объявил шах по диагонали и открыл вертикаль d для ладьи, а конь e5 держит под боем поле d7 рядом с королём, но на самого короля не нападает.',
       },
     },
@@ -57,7 +57,7 @@ The white knight stood on e4, the marked square, in front of its rook, and has j
       type: 'explain',
       title: { en: 'Only the king can answer', ru: 'Отвечать можно только королём' },
       text: {
-        en: `A check can be met in three ways: capture the checking piece, block the check, or move the king.
+        en: `A check can be answered in three ways: capture the checking piece, block the check, or move the king.
 
 Here the first two fail. If the pawn on a7 captured the bishop, the rook would still give check. If the knight went to d7, it would block the rook but not the bishop.
 
@@ -148,7 +148,7 @@ So only a king move answers a double check, here to a marked square. If the king
         ru: 'На двойной шах можно ответить только ходом короля. Значит, конь может объявить шах даже с поля, которое находится под боем чёрной фигуры.',
       },
       success: {
-        en: "The knight attacks the queen and gives double check together with the rook, so Black's rook may not capture it, the king has to move, and the knight captures the queen.",
+        en: "The knight attacks the queen and gives double check together with the rook. So Black's rook may not capture the knight: the king has to move, and the knight captures the queen.",
         ru: 'Конь напал на ферзя и вместе с ладьёй c1 объявил двойной шах: взять коня ладьёй чёрные не могут, королю придётся уйти, и конь возьмёт ферзя.',
       },
     },
@@ -203,7 +203,7 @@ So only a king move answers a double check, here to a marked square. If the king
         ru: 'Начните с двойного шаха: у короля останется одно поле. Потом ищите мат.',
       },
       success: {
-        en: 'The double check did not let the pawn on a6 capture the bishop, so the king had to go to f8, and the rook, protected by the bishop, gave checkmate on e8.',
+        en: 'Because of the double check, the pawn on a6 could not capture the bishop, and the king had to go to f8. Then the rook, defended by the bishop, gave checkmate on e8.',
         ru: 'Из-за двойного шаха пешка a6 не могла взять слона, королю пришлось уйти на f8, и ладья под защитой слона поставила мат на e8.',
       },
     },

@@ -28,7 +28,7 @@ export const lesson: Lesson = {
 Here the white bishop attacks the black rook. It does not attack the knight: the white pawn is in the way.
 
 An attack is a threat, not yet a capture. When your move attacks a piece, the other side has one move to do something about it.`,
-        ru: `Фигура или пешка **нападает** на чужую, если может взять её следующим ходом. Про ту, на которую напали, говорят: она **под боем**.
+        ru: `Фигура или пешка **нападает** на чужую, если может взять её следующим ходом. Под боем бывает не только поле: про фигуру или пешку, на которую напали, тоже говорят, что она **под боем**.
 
 Здесь белый слон напал на чёрную ладью. А на коня он не нападает: мешает своя же пешка.
 
@@ -53,7 +53,7 @@ An attack is a threat, not yet a capture. When your move attacks a piece, the ot
         ru: 'Посмотрите по очереди на каждую чёрную фигуру и пешку: что она могла бы взять следующим ходом? Вспомните, как берёт пешка.',
       },
       success: {
-        en: 'The pawn on b5 attacks the bishop, the bishop on g4 attacks the knight and the rook on e8 attacks the pawn on e4, while the rook on d1 is shielded from the black bishop by the knight.',
+        en: 'The pawn on b5 attacks the bishop, the bishop on g4 attacks the knight, and the rook on e8 attacks the pawn on e4. Your knight shields the rook on d1 from the black bishop.',
         ru: 'Пешка b5 напала на слона, слон g4 — на коня, ладья e8 — на пешку e4, а ладью d1 от чёрного слона заслоняет конь.',
       },
     },
@@ -290,7 +290,7 @@ A queen is worth more than a rook, a bishop or a knight, and a pawn is worth lea
         ru: 'Сравните каждую фигуру, попавшую под бой, с тем, кто на неё напал: кто из двоих ценнее?',
       },
       success: {
-        en: 'The pawn that attacks the rook and the bishop that attacks the queen are worth less than those pieces, so defending is not enough, whereas a knight for a knight is an even swap.',
+        en: 'A pawn attacks the rook and a bishop attacks the queen: each attacker is worth less than its target, so defending is not enough. The knight can stay, because a knight for a knight is an even swap.',
         ru: 'Пешка, напавшая на ладью, и слон, напавший на ферзя, дешевле этих фигур, поэтому защита не спасает, а если конь возьмёт коня, белые возьмут в ответ, и никто ничего не выиграет.',
       },
     },

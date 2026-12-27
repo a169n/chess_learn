@@ -24,7 +24,7 @@ export const lesson: Lesson = {
       text: {
         en: `A **fork** is an attack by one piece on two enemy pieces at once. The opponent has one move, so usually only one of them can be saved.
 
-Here the white knight has jumped to c7. It gives check and attacks the rook on a8. Black must answer the check, and the knight captures the rook.
+Here the white knight has jumped to c7. It gives check and attacks the rook on a8. Black must answer the check, and then the knight captures the rook.
 
 Any piece can fork, but the knight does it best: the pieces it attacks cannot capture it, unless they are knights too.`,
         ru: `**Вилка** — это нападение одной фигуры или пешки сразу на две чужие. У соперника один ход, и спасти он обычно успевает только одну.
@@ -67,7 +67,7 @@ Any piece can fork, but the knight does it best: the pieces it attacks cannot ca
       // the rook has taken back on e8 the material is level.
       board: { fen: 'k3qr2/pp3ppp/8/3N4/8/8/PP3PPP/2R3K1 w - - 0 1' },
       prompt: {
-        en: 'You play White. Black has a queen against your knight, but one fork puts that right. Play the fork, then capture the queen.',
+        en: 'You play White. Black has a queen against your knight, but one fork changes that. Play the fork, then capture the queen.',
         ru: 'Вы играете белыми. У чёрных ферзь против вашего коня, но одна вилка всё исправит. Сделайте вилку, а потом возьмите ферзя.',
       },
       moves: ['Nc7+', 'Kb8', 'Nxe8'],
@@ -76,8 +76,8 @@ Any piece can fork, but the knight does it best: the pieces it attacks cannot ca
         ru: 'Ищите шах конём. С того же поля конь должен нападать и на ферзя.',
       },
       success: {
-        en: 'From c7 the knight attacked the king and the queen at once, so the queen was lost, and once the rook has captured the knight, the material will be level.',
-        ru: 'С поля c7 конь напал сразу на короля и на ферзя, поэтому ферзь пропал, а когда ладья возьмёт коня, материал сравняется.',
+        en: 'From c7 the knight attacked the king and the queen at once, so the queen was lost. Once the rook has captured the knight, the forces will be level.',
+        ru: 'С поля c7 конь напал сразу на короля и на ферзя, поэтому ферзь пропал, а когда ладья возьмёт коня, силы сравняются.',
       },
     },
     {
@@ -174,7 +174,7 @@ The pawn itself should be defended, as here by the pawn on d4.`,
       text: {
         en: `The queen attacks in eight directions, so it can fork from far away. Its best fork comes with check.
 
-Here the queen has come to h5. It gives check along the diagonal and attacks the undefended bishop on c5 along the rank. Black must answer the check, and the queen captures the bishop.
+Here the queen has come to h5. It gives check along the diagonal and attacks the undefended bishop on c5 along the rank. Black must answer the check, and then the queen captures the bishop.
 
 A queen fork usually wins only an undefended piece: capturing a defended one would cost the queen.`,
         ru: `Ферзь нападает в восьми направлениях, поэтому может делать вилки издалека. Лучшая из них — с шахом.
@@ -248,8 +248,8 @@ A queen fork usually wins only an undefended piece: capturing a defended one wou
         {
           move: 'Nc6',
           text: {
-            en: 'The knight is safe, but it could have won material: look at the checks it has.',
-            ru: 'Конь в безопасности, но он мог выиграть материал: посмотрите, какие у него есть шахи.',
+            en: 'The knight is safe, but it could have won something: look at the checks it has.',
+            ru: 'Конь в безопасности, но он мог кое-что выиграть: посмотрите, какие у него есть шахи.',
           },
         },
         {
@@ -265,7 +265,7 @@ A queen fork usually wins only an undefended piece: capturing a defended one wou
         ru: 'У вашего коня два шаха, и с каждым он нападает ещё на одну фигуру. После какого из них коня нечем взять?',
       },
       success: {
-        en: 'From e2 the knight attacks the king and the rook on c1, and nothing can capture it, while on f3, where it would fork the king and the queen, the pawn on g2 would capture it.',
+        en: 'From e2 the knight attacks the king and the rook on c1, and nothing can capture it. On f3 it would fork the king and the queen, but the pawn on g2 would capture it.',
         ru: 'С поля e2 конь напал на короля и на ладью c1, и взять его нечем, а с поля f3 он напал бы на короля и ферзя, но там его взяла бы пешка g2.',
       },
     },

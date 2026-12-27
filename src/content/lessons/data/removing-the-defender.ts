@@ -22,7 +22,7 @@ export const lesson: Lesson = {
       text: {
         en: `The white rook attacks the bishop on e5, but the knight on c6 defends it: if the rook captured the bishop, the knight would capture the rook, and a rook is worth more.
 
-So White captures the knight first: Bxc6. If Black takes back, bxc6, nothing defends the bishop any more: Rxe5. If Black saves the bishop, White has won the knight.
+So White captures the knight first: Bxc6. If Black captures in return, bxc6, nothing defends the bishop any more: Rxe5. If Black saves the bishop, White has won the knight.
 
 This is called **removing the defender**.`,
         ru: `Белая ладья нападает на слона e5, но его защищает конь c6: если ладья возьмёт слона, конь возьмёт ладью, а ладья дороже.
@@ -48,7 +48,7 @@ This is called **removing the defender**.`,
       },
       answer: ['f6'],
       hint: {
-        en: 'Which black piece could take back on d5 if the rook captured the bishop?',
+        en: 'Suppose the rook captures the bishop. Which black piece can capture the rook?',
         ru: 'Какая чёрная фигура сможет взять на d5, если ладья возьмёт слона?',
       },
       success: {
@@ -114,7 +114,7 @@ A defender that cannot be captured can often be chased away, best of all by a pa
         {
           move: 'Rxd4',
           text: {
-            en: 'The knight takes back, and you have given a rook for a bishop: deal with the knight first.',
+            en: 'The knight captures the rook, and you have given a rook for a bishop: deal with the knight first.',
             ru: 'Конь возьмёт в ответ, и вы отдадите ладью за слона: сначала разберитесь с конём.',
           },
         },
@@ -139,9 +139,9 @@ A defender that cannot be captured can often be chased away, best of all by a pa
       type: 'explain',
       title: { en: 'Lure it away', ru: 'Отвлечь защитника' },
       text: {
-        en: `The white queen attacks the black queen, and only the king defends her. A king cannot be captured, but it can be lured away.
+        en: `The white queen attacks the black queen, whose only defender is the king. A king cannot be captured, but it can be lured away.
 
-White gives up the bishop with check: Bxf7+. The king has no other move, so it must capture the bishop and step away from the queen. Now nothing defends her: Qxd8.
+White gives up the bishop with check: Bxf7+. The king has no other move, so it must capture the bishop and step away from the queen. Now nothing defends the queen: Qxd8.
 
 Luring a defender away from what it guards is called **deflection**.`,
         ru: `Белый ферзь нападает на чёрного, которого защищает только король. Короля взять нельзя, зато его можно отвлечь.
@@ -169,7 +169,7 @@ Luring a defender away from what it guards is called **deflection**.`,
       },
       moves: ['Rh8+', 'Kxh8', 'Qxf8+'],
       hint: {
-        en: 'Your queen attacks the black queen, and only the king defends her. Lure the king away.',
+        en: 'Your queen attacks the black queen, whose only defender is the king. Lure the king away.',
         ru: 'Ваш ферзь нападает на чёрного, которого защищает только король. Отвлеките короля.',
       },
       success: {
@@ -212,7 +212,7 @@ Luring a defender away from what it guards is called **deflection**.`,
         ru: 'Ваши ферзь и слон вместе нацелены на поле g7 рядом с чёрным королём. Какая чёрная фигура может взять там ферзя?',
       },
       success: {
-        en: 'Your rook captured the only piece that stopped the mate on g7, and the king cannot capture a queen that the bishop protects.',
+        en: 'Your rook captured the only piece that stopped the mate on g7, and the king cannot capture a queen that the bishop defends.',
         ru: 'Ладья взяла единственную фигуру, которая мешала мату на g7, а ферзя под защитой слона король взять не может.',
       },
     },

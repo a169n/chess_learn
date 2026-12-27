@@ -26,7 +26,7 @@ export const lesson: Lesson = {
 This is a **pin**: the knight is pinned to its king. Bishops, rooks and queens can pin, because they attack along lines.`,
         ru: `Белый слон напал на коня d7. За конём, на той же диагонали, стоит чёрный король. Если конь уйдёт, король окажется под шахом, поэтому по правилам ходить этим конём нельзя.
 
-Это **связка**: конь связан, он прикрывает своего короля. Связывать умеют слон, ладья и ферзь — фигуры, которые бьют по линиям.`,
+Это **связка**: конь связан, он прикрывает своего короля. Связывать умеют слон, ладья и ферзь — фигуры, которые ходят по линиям.`,
       },
       board: {
         fen: '4k3/pp1n1ppp/8/8/B7/8/PP3PPP/6K1',
@@ -49,7 +49,7 @@ This is a **pin**: the knight is pinned to its king. Bishops, rooks and queens c
         ru: 'Проведите линии от ладьи, ферзя и слона к королю. На каких из них путь к королю закрывает только одна чёрная фигура или пешка?',
       },
       success: {
-        en: 'The rook pins the knight and the queen pins the pawn on f7, but on the third line stand both the pawn on c6 and the bishop on d7: if one moves, the other still covers the king.',
+        en: 'The rook pins the knight and the queen pins the pawn on f7, but on the third line stand both the pawn on c6 and the bishop on d7: if one moves, the other still shields the king.',
         ru: 'Ладья связала коня, ферзь — пешку f7, а на третьей линии стоят сразу пешка c6 и слон d7: если уйдёт пешка, короля прикроет слон, и наоборот.',
       },
     },
@@ -60,7 +60,7 @@ This is a **pin**: the knight is pinned to its king. Bishops, rooks and queens c
       // each side has a rook and five pawns. After Bf3 the queen just leaves.
       board: { fen: '5rk1/pp4pp/5p2/3q4/8/1P6/P3BPPP/5RK1 w - - 0 1' },
       prompt: {
-        en: 'You play White. Pin the black queen to her king.',
+        en: 'You play White. Pin the black queen to its king.',
         ru: 'Вы играете белыми. Свяжите чёрного ферзя.',
       },
       accept: ['Bc4'],
@@ -68,7 +68,7 @@ This is a **pin**: the knight is pinned to its king. Bishops, rooks and queens c
         {
           move: 'Bf3',
           text: {
-            en: 'The bishop attacks the queen, but the king is not behind her on this diagonal, so she simply moves away.',
+            en: 'The bishop attacks the queen, but the king is not behind it on this diagonal, so the queen simply moves away.',
             ru: 'Слон напал на ферзя, но короля за ним на этой диагонали нет, и ферзь просто уйдёт.',
           },
         },
@@ -78,7 +78,7 @@ This is a **pin**: the knight is pinned to its king. Bishops, rooks and queens c
         ru: 'Ферзь и король стоят на одной диагонали. На каком поле этой диагонали ваш слон будет защищён?',
       },
       success: {
-        en: 'The queen cannot leave the diagonal, because the king is behind her, and if she captures the bishop, the pawn on b3 captures her.',
+        en: 'The queen cannot leave the diagonal, because the king is behind it, and if the queen captures the bishop, the pawn on b3 captures the queen.',
         ru: 'Ферзь не может уйти с диагонали, потому что за ним стоит король, а если ферзь возьмёт слона, пешка b3 возьмёт ферзя.',
       },
     },
@@ -88,7 +88,7 @@ This is a **pin**: the knight is pinned to its king. Bishops, rooks and queens c
       text: {
         en: `Here the rook pins the bishop on c6, but behind it stands the queen, not the king. The bishop may legally move away, but then the rook captures the queen.
 
-A piece pinned to its king is held by the rules: it may never expose the king. A knight is then stuck. A rook, a bishop or a queen can sometimes still move along the line of the pin, because it keeps covering the king.`,
+A piece pinned to its king is held by the rules: it may never expose the king. A knight is then stuck. A rook, a bishop or a queen can sometimes still move along the line of the pin, because it still shields the king.`,
         ru: `Здесь ладья связала слона c6, но за ним стоит не король, а ферзь. По правилам слон уйти может, но тогда ладья возьмёт ферзя.
 
 Если же за связанной фигурой стоит король, уйти с линии ей запрещают сами правила. Конь тогда вообще не может ходить. А ладья, слон или ферзь иногда могут ходить по линии связки: короля они по-прежнему прикрывают.`,
@@ -112,7 +112,7 @@ A piece pinned to its king is held by the rules: it may never expose the king. A
         ru: 'Ваша ладья должна остаться между вашим королём и чёрной ладьёй или взять ладью, которая её связала.',
       },
       success: {
-        en: 'On the b-file the rook still covers the king and can even capture the rook that pins it, but a move along the rank would expose the king.',
+        en: 'On the b-file the rook still shields the king and can even capture the rook that pins it, but a move along the rank would expose the king.',
         ru: 'На вертикали b ладья по-прежнему прикрывает короля и может даже взять ладью, которая её связала, а ход по горизонтали открыл бы короля.',
       },
     },
@@ -131,7 +131,7 @@ A piece pinned to its king is held by the rules: it may never expose the king. A
         {
           move: 'Rxe5+',
           text: {
-            en: 'The pawn on d6 captures back, and you have given a rook for a knight that could not move anyway.',
+            en: 'The pawn on d6 captures the rook, and you have given a rook for a knight that could not move anyway.',
             ru: 'Пешка d6 возьмёт в ответ, и вы отдадите ладью за коня, который и так не мог уйти.',
           },
         },
@@ -151,7 +151,7 @@ A piece pinned to its king is held by the rules: it may never expose the king. A
       text: {
         en: `A pinned piece often only seems to defend.
 
-The black bishop on d4 is attacked by the white rook, and the knight on e6 looks like its defender. But the bishop on b3 pins that knight to the king on g8. If the rook captures on d4, the knight may not capture back, so the black bishop is lost for nothing.
+The black bishop on d4 is attacked by the white rook, and the knight on e6 looks like its defender. But the bishop on b3 pins that knight to the king on g8. If the rook captures on d4, the knight may not capture the rook, so the black bishop is lost for nothing.
 
 When something looks defended, ask whether its defender is free to move.`,
         ru: `Связанная фигура часто защищает только с виду.
@@ -203,7 +203,7 @@ When something looks defended, ask whether its defender is free to move.`,
       // she stands where the knight forks her. Were she to stay, the bishop would take her.
       board: { fen: 'r3k1n1/pp3ppp/2q5/5N2/8/8/PP2BPPP/R5K1 w - - 0 1' },
       prompt: {
-        en: 'You play White. Pin the queen, even at the price of a bishop, and then win her with a fork.',
+        en: 'You play White. Pin the queen, even at the price of a bishop, and then win it with a fork.',
         ru: 'Вы играете белыми. Свяжите ферзя, даже ценой слона, а потом выиграйте его вилкой.',
       },
       moves: ['Bb5', 'Qxb5', 'Nd6+', 'Ke7', 'Nxb5'],
@@ -212,7 +212,7 @@ When something looks defended, ask whether its defender is free to move.`,
         ru: 'Сначала поставьте слона на диагональ, где стоят король и ферзь. Затем ищите шах конём.',
       },
       success: {
-        en: 'The pinned queen could do nothing better than capture the bishop, and on b5 the knight reached her with a fork of king and queen.',
+        en: 'The pinned queen could do nothing better than capture the bishop, and then the knight on d6 forked the king and the queen on b5.',
         ru: 'У связанного ферзя не было ничего лучше, чем взять слона, а на b5 его настигла вилка: конь напал на короля и ферзя.',
       },
     },

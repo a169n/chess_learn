@@ -20,9 +20,9 @@ export const lesson: Lesson = {
       type: 'explain',
       title: { en: 'A piece left hanging', ru: 'Фигура «висит»' },
       text: {
-        en: `A piece is undefended when nothing on its own side could capture back. If it is attacked as well, it is **hanging**: the opponent captures it for nothing.
+        en: `A piece is undefended when nothing on its own side could capture in return. If it is attacked as well, it is **hanging**: the opponent captures it for nothing.
 
-Here the bishop on g2 attacks the knight on c6, and no black piece or pawn defends the knight. White captures it and is a piece up.
+Here the bishop on g2 attacks the knight on c6, and no black piece or pawn defends the knight. White captures it and is **a piece up**: one piece ahead of Black.
 
 Most games between beginners are decided like this: one player leaves a piece hanging, and the other notices.`,
         ru: `**Незащищённая** фигура — та, за которую нечем взять в ответ. Если на неё ещё и напали, говорят, что она **висит**: соперник возьмёт её и ничего не отдаст взамен.
@@ -58,7 +58,7 @@ Most games between beginners are decided like this: one player leaves a piece ha
       // defends, and the knight on h5, which nothing defends.
       board: { fen: '5rk1/ppq2ppp/2p1b3/7n/8/2N5/PPP1QPPP/3R2K1 w - - 0 1' },
       prompt: {
-        en: 'You play White and are a bishop down. Your queen attacks two black pieces, but only one of them is hanging. Capture it.',
+        en: 'You play White and are a bishop down: Black has one bishop more. Your queen attacks two black pieces, but only one of them is hanging. Capture it.',
         ru: 'Вы играете белыми, у вас не хватает слона. Ваш ферзь нападает на две чёрные фигуры, но висит только одна. Возьмите её.',
       },
       accept: ['Qxh5'],
@@ -72,12 +72,12 @@ Most games between beginners are decided like this: one player leaves a piece ha
         },
       ],
       hint: {
-        en: 'For each piece your queen attacks, look for a black piece or pawn that could capture back.',
+        en: 'For each piece your queen attacks, look for a black piece or pawn that could capture the queen in return.',
         ru: 'Для каждой фигуры, на которую нападает ферзь, поищите чёрную фигуру или пешку, которая сможет взять в ответ.',
       },
       success: {
-        en: 'Nothing defended the knight on h5, so the queen captured it for nothing, and the material is level again.',
-        ru: 'Коня h5 никто не защищал, и ферзь взял его даром: материал снова равен.',
+        en: 'Nothing defended the knight on h5, so the queen captured it for nothing, and the forces are level again.',
+        ru: 'Коня h5 никто не защищал, и ферзь взял его даром: силы снова равны.',
       },
     },
     {
@@ -86,9 +86,9 @@ Most games between beginners are decided like this: one player leaves a piece ha
       text: {
         en: `Pieces are left hanging when a player moves without looking first. Ask two questions before every move.
 
-First: what of mine is attacked? See what your opponent's last move attacks and whether it is defended.
+First: which of my pieces are attacked? See what your opponent's last move attacks and whether it is defended.
 
-Second: what of theirs is undefended? If you attack such a piece, you can usually capture it. If not, look for a way to attack it.
+Second: which enemy pieces are undefended? If you attack such a piece, you can usually capture it. If not, look for a way to attack it.
 
 It takes a few seconds and saves many pieces.`,
         ru: `Фигуры оставляют под боем, когда ходят не глядя. Поэтому перед каждым ходом задавайте себе два вопроса.
@@ -116,8 +116,8 @@ It takes a few seconds and saves many pieces.`,
         ru: 'Слон нападает по всей диагонали, как бы далеко ни стояла цель.',
       },
       success: {
-        en: 'The bishop attacks the rook on a1 along the long diagonal, and nothing defends the rook; the bishop on d3 is attacked as well, but the pawn on c2 defends it.',
-        ru: 'Слон по большой диагонали напал на ладью a1, а её никто не защищает; слон d3 тоже под боем, но его защищает пешка c2.',
+        en: 'The bishop attacks the rook on a1 along the **long diagonal**, one of the two that run from corner to corner. Nothing defends the rook; the bishop on d3 is attacked as well, but the pawn on c2 defends it.',
+        ru: 'Слон напал на ладью a1 по **большой диагонали** — так называют две самые длинные, из угла в угол. Ладью никто не защищает; слон d3 тоже под боем, но его защищает пешка c2.',
       },
     },
     {
@@ -188,7 +188,7 @@ If there are more attackers than defenders, you usually win what stands on the s
           move: 'Rxd5',
           text: {
             en: 'After Rxd5 Nxd5, Nxd5 you have given a rook for two knights and are still behind: begin with your cheaper piece, the knight.',
-            ru: 'После Л:d5 К:d5, К:d5 вы отдали за двух коней ладью, и материала у вас всё ещё меньше: начните с более дешёвой фигуры, с коня.',
+            ru: 'После Л:d5 К:d5, К:d5 вы отдали за двух коней ладью, и по очкам вы всё ещё позади: начните с более дешёвой фигуры, с коня.',
           },
         },
       ],
@@ -197,8 +197,8 @@ If there are more attackers than defenders, you usually win what stands on the s
         ru: 'На коня d5 нападают две белые фигуры. А сколько чёрных его защищает? И какая из двух ваших фигур дешевле?',
       },
       success: {
-        en: 'Two attackers are stronger than one defender: after Nxd5 Nxd5, Rxd5 you have given one knight and captured two, and the material is level.',
-        ru: 'Два нападающих сильнее одного защитника: после К:d5 К:d5, Л:d5 вы отдали одного коня, а взяли двух, и материал сравнялся.',
+        en: 'Two attackers are stronger than one defender: after Nxd5 Nxd5, Rxd5 you have given one knight and captured two, and the forces are level.',
+        ru: 'Два нападающих сильнее одного защитника: после К:d5 К:d5, Л:d5 вы отдали одного коня, а взяли двух, и силы сравнялись.',
       },
     },
     {
@@ -207,7 +207,7 @@ If there are more attackers than defenders, you usually win what stands on the s
       // defends; the bishop on b5 hangs too, to the knight and to the bishop on e2.
       // Only the knight's capture keeps both white pieces: after Bxb5 the rook takes
       // on d4. White is a bishop down before the capture and level after it.
-      board: { fen: '3r2k1/pp2bppp/5n2/1b6/3N4/8/PP2BPPP/4R1K1 w - - 0 1' },
+      board: { fen: '3r2k1/pp2bppp/5n2/1b6/3N4/8/PP2BPPP/1R4K1 w - - 0 1' },
       prompt: {
         en: 'You play White. Find the best move.',
         ru: 'Вы играете белыми. Найдите лучший ход.',
@@ -224,24 +224,24 @@ If there are more attackers than defenders, you usually win what stands on the s
         {
           move: 'Nf3',
           text: {
-            en: 'The knight is safe now, but you forgot the second question: the bishop on b5 was hanging.',
-            ru: 'Конь теперь в безопасности, но вы забыли второй вопрос: слон b5 висел.',
+            en: 'The knight is safe now, but you forgot the second question: the bishop on b5 was hanging, and now it captures your bishop on e2.',
+            ru: 'Конь теперь в безопасности, но вы забыли второй вопрос: слон b5 висел, а теперь он сам возьмёт вашего слона e2.',
           },
         },
         {
           move: 'Nb3',
           text: {
-            en: 'The knight is safe now, but you forgot the second question: the bishop on b5 was hanging.',
-            ru: 'Конь теперь в безопасности, но вы забыли второй вопрос: слон b5 висел.',
+            en: 'The knight is safe now, but you forgot the second question: the bishop on b5 was hanging, and now it captures your bishop on e2.',
+            ru: 'Конь теперь в безопасности, но вы забыли второй вопрос: слон b5 висел, а теперь он сам возьмёт вашего слона e2.',
           },
         },
       ],
       hint: {
-        en: 'Ask both questions: what of yours is attacked, and what of theirs is not defended?',
+        en: 'Ask both questions: which of your pieces are attacked, and which black pieces are undefended?',
         ru: 'Задайте оба вопроса: что у вас под боем и что у соперника не защищено?',
       },
       success: {
-        en: 'Your knight on d4 and the black bishop on b5 were both hanging, and by capturing the bishop with the knight you saved one and won the other in a single move.',
+        en: 'Your knight on d4 and the black bishop on b5 were both hanging. By capturing the bishop with the knight you saved one and won the other in a single move.',
         ru: 'Висели и ваш конь d4, и чёрный слон b5: взяв слона конём, вы одним ходом спасли свою фигуру и выиграли чужую.',
       },
     },

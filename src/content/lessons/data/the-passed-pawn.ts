@@ -52,7 +52,7 @@ The pawn on d5 is passed: no black pawn stands on the marked squares. The pawns 
         ru: 'Для каждой белой пешки посмотрите вперёд по её вертикали и по соседним. Есть ли там чёрная пешка?',
       },
       success: {
-        en: 'No black pawn is ahead of a3 or b5 (the one on c5 stands beside b5), but the pawn on e6 is in the way of e4, and the pawn on h6 can capture the g-pawn when it steps to g5.',
+        en: 'No black pawn is ahead of a3 or b5: the one on c5 stands beside b5. But the pawn on e6 is in the way of e4, and the pawn on h6 can capture the g-pawn when it steps to g5.',
         ru: 'Впереди у пешек a3 и b5 чёрных пешек нет (пешка c5 стоит рядом с b5), но пешке e4 мешает пешка e6, а пешку g4, когда та пойдёт на g5, сможет взять пешка h6.',
       },
     },
@@ -235,7 +235,7 @@ Here the king is outside the marked square. With White to move, the pawn runs aw
       text: {
         en: `What if there is no passed pawn? Sometimes a **breakthrough** makes one: you give up pawns to pull the enemy pawns out of the way.
 
-White plays b6. After cxb6 comes a6, and after bxa6 the c-pawn is free to run: c6. After axb6 comes c6, and after bxc6 the a-pawn is free to run: a6.
+White plays b6. If Black answers cxb6, White plays a6, and after bxa6 the c-pawn is free to run: c6. If Black answers axb6, White plays c6, and after bxc6 the a-pawn is free to run: a6.
 
 Two pawns are gone, but the third becomes a queen if the black king is too far away to catch it.`,
         ru: `А если проходной пешки нет? Иногда её создаёт **прорыв**: вы отдаёте пешки, чтобы увести чужие пешки с дороги.

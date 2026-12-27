@@ -78,8 +78,8 @@ You choose the new piece yourself. The pawn cannot stay a pawn and cannot become
         ru: 'Вперёд пешка идёт только на свободное поле, а берёт — по диагонали.',
       },
       success: {
-        en: 'The pawn on a7 simply steps forward, and the pawn on e7 can capture the bishop on f8, because a capture on the last rank promotes too, while the other pawns are blocked or still too far away.',
-        ru: 'Пешка a7 просто идёт вперёд, а пешка e7 может взять слона f8, ведь при взятии на последней горизонтали пешка тоже превращается; остальным путь закрыт или идти ещё далеко.',
+        en: 'The pawn on a7 simply steps forward. The pawn on e7 can capture the bishop on f8, because a capture on the last rank promotes too. The other pawns are blocked or still too far away.',
+        ru: 'Пешка a7 просто идёт вперёд, а пешка e7 может взять слона f8, ведь при взятии на последней горизонтали пешка тоже превращается; двум другим путь закрыт, а пешке g6 идти ещё далеко.',
       },
     },
     {

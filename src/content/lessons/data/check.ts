@@ -49,7 +49,7 @@ Check is not like other attacks: you cannot ignore it. The player whose king is 
         ru: 'Ферзь объявляет шах с поля, которое лежит на одной вертикали, горизонтали или диагонали с королём, если между ними пусто.',
       },
       success: {
-        en: 'From d6 the queen attacks the king along the rank, from d8 along a diagonal and from f3 along the file, while from d4 the pawn on e5 is in its way.',
+        en: 'From d6 the queen attacks the king along the rank, from d8 along a diagonal and from f3 along the file. On d4 it would not give check: the pawn on e5 is in its way.',
         ru: 'С поля d6 ферзь нападает на короля по горизонтали, с d8 — по диагонали, с f3 — по вертикали, а с d4 шаха нет: мешает пешка e5.',
       },
     },
