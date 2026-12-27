@@ -57,7 +57,7 @@ The rank the king stands on, at the back of its army, is called the **back rank*
       prompt: {
         en: 'You play White. The black rook has gone after your pawns and left its king alone. Give checkmate.',
         ru: 'Вы играете белыми. Чёрная ладья отправилась за вашими пешками и оставила короля одного. Поставьте мат.',
-        kk: 'Сіз ақ таспен ойнайсыз. Қара тура сарбаздарыңыздың соңынан кетіп, өз патшасын жалғыз қалдырды. Мат қойыңыз.',
+        kk: 'Сіз ақ таспен ойнайсыз. Қара тура сарбаздарыңызға қызығып кетіп, өз патшасын жалғыз қалдырды. Мат қойыңыз.',
       },
       accept: ['Rd8#'],
       anyMate: true,

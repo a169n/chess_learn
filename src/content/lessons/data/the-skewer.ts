@@ -14,13 +14,13 @@ export const lesson: Lesson = {
   summary: {
     en: 'A pin turned round: the more valuable piece stands in front, has to move, and the one behind it is captured.',
     ru: 'Связка наоборот: впереди стоит более ценная фигура. Ей приходится уйти, и вы берёте ту, что стояла за ней.',
-    kk: 'Байламға керісінше: алда құндырақ тас тұр. Ол кетуге мәжбүр болады да, сіз артындағы тасты аласыз.',
+    kk: 'Байламның керісі: алда құндырақ тас тұр. Ол кетуге мәжбүр болады да, сіз артындағы тасты аласыз.',
   },
   puzzleTheme: 'skewer',
   steps: [
     {
       type: 'explain',
-      title: { en: 'A pin turned round', ru: 'Связка наоборот', kk: 'Байламға керісінше' },
+      title: { en: 'A pin turned round', ru: 'Связка наоборот', kk: 'Байламның керісі' },
       text: {
         en: `The white bishop gives check. The king has to leave the diagonal, and then the bishop captures the rook on b7, which stood behind the king.
 
@@ -36,7 +36,7 @@ Bishops, rooks and queens can skewer.`,
 
 Бұл — **өтпелі соққы**: бір сызықта тұрған екі тасқа қатар шабуыл жасау, мұнда құндырақ тас алда тұрады. Байламда алдыңғы тас шығынсыз кете алмайды немесе мүлде кете алмайды. Өтпелі соққыда ол кетуге мәжбүр, сонда артындағы тасты әдетте ұтасыз.
 
-Өтпелі соққыны піл, тура және уәзір жасай алады.`,
+Өтпелі соққыны піл, тура және уәзір бере алады.`,
       },
       board: {
         fen: '8/1r3ppp/8/3k4/8/5B2/5PPP/6K1',
@@ -52,7 +52,7 @@ Bishops, rooks and queens can skewer.`,
       prompt: {
         en: 'The white rook can go to a square from which it skewers the black king and the rook behind it. Select that square.',
         ru: 'С одного поля белая ладья нанесёт линейный удар: объявит шах королю, а за ним будет стоять чёрная ладья. Отметьте это поле.',
-        kk: 'Ақ тура бір шаршыдан өтпелі соққы жасай алады: патшаға шах береді, ал патшаның артында қара тура тұрады. Сол шаршыны белгілеңіз.',
+        kk: 'Ақ тура бір шаршыдан өтпелі соққы бере алады: патшаға шах береді, ал патшаның артында қара тура тұрады. Сол шаршыны белгілеңіз.',
       },
       answer: ['a5'],
       hint: {
@@ -63,7 +63,7 @@ Bishops, rooks and queens can skewer.`,
       success: {
         en: 'From a5 the rook gives check along the rank, and when the king steps off it, the way to the rook on h5 is open.',
         ru: 'С поля a5 ладья объявит шах по горизонтали, король сойдёт с неё, и путь к ладье h5 откроется.',
-        kk: 'Тура a5 шаршысынан көлденең жол бойымен шах береді. Патша шетке шыққан соң, h5 турасын алуға болады.',
+        kk: 'Тура a5 шаршысынан көлденең жол бойымен шах береді. Патша бұл көлденең жолдан кеткен соң, h5 турасына жол ашылады.',
       },
     },
     {
@@ -180,7 +180,7 @@ But a queen can hit back along the same line. So the bishop must be defended: if
       prompt: {
         en: 'You play White. Skewer the queen and a rook.',
         ru: 'Вы играете белыми. Нанесите линейный удар по ферзю и ладье.',
-        kk: 'Сіз ақ таспен ойнайсыз. Уәзір мен тураға өтпелі соққы жасаңыз.',
+        kk: 'Сіз ақ таспен ойнайсыз. Уәзір мен тураға өтпелі соққы беріңіз.',
       },
       accept: ['Bg4'],
       wrong: [
@@ -222,7 +222,7 @@ But a queen can hit back along the same line. So the bishop must be defended: if
       prompt: {
         en: 'You play White. Your rook stands in the way of your own pawn. Move the rook so that Black must capture the pawn and loses a rook for it.',
         ru: 'Вы играете белыми. Ваша ладья мешает вашей же пешке пройти. Уведите ладью так, чтобы чёрным пришлось взять пешку и отдать за неё свою ладью.',
-        kk: 'Сіз ақ таспен ойнайсыз. Тураңыз өз сарбазыңыздың жолын жауып тұр. Турамен жүріп, қараларды сарбазды алуға мәжбүрлеңіз: сол үшін олар турасынан айырылсын.',
+        kk: 'Сіз ақ таспен ойнайсыз. Тураңыз өз сарбазыңыздың жолын жауып тұр. Турамен мынадай жүріс табыңыз: қаралар сарбазды алуға мәжбүр болсын да, сол үшін турасынан айырылсын.',
       },
       moves: ['Ra8', 'Rxh7', 'Ra7+', 'Kd6', 'Rxh7'],
       hint: {

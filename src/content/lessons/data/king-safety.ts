@@ -188,7 +188,7 @@ Watch your own f-pawn and count the pieces that attack it. Castling helps here a
           text: {
             en: 'The knight is safe, but the chance is gone: f7 was attacked twice and defended only once.',
             ru: 'Конь спасён, но возможность упущена: на f7 нападали две фигуры, а защищал его один король.',
-            kk: 'Ат құтылды, бірақ мүмкіндік қолдан шықты: f7 шаршысын екі тас шабуылдап тұрған еді, ал оны бір ғана патша қорғап тұрған.',
+            kk: 'Ат құтылды, бірақ мүмкіндік қолдан шықты: f7 шаршысын екі тас шабуылдап, патша ғана қорғап тұрған еді.',
           },
         },
       ],
@@ -287,7 +287,7 @@ A pawn never moves back. Once it has advanced, it no longer guards the squares i
       hint: {
         en: 'A pawn guards the two squares diagonally in front of it.',
         ru: 'Пешка защищает два поля перед собой по диагонали.',
-        kk: 'Сарбаз алдындағы екі шаршыны қорғайды: екеуі де одан диагональмен бір шаршы алда жатыр.',
+        kk: 'Сарбаз диагональмен бір шаршы алда жатқан екі шаршыны қорғайды: бірі сол жағында, бірі оң жағында.',
       },
       success: {
         en: 'No other black pawn can guard f6 and h6 now, and the white bishop already attacks both of these squares close to the king.',

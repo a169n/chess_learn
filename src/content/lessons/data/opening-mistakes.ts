@@ -118,7 +118,7 @@ If Black misses the threat, the queen captures on f7. The bishop defends the que
           text: {
             en: 'That defends f7 and is a sound move, but it does not attack the queen.',
             ru: 'Пешка f7 защищена, и это неплохой ход, но на белого ферзя он не нападает.',
-            kk: 'Бұл жүріс f7 сарбазын қорғайды, жаман жүріс емес, бірақ ақ уәзірге шабуыл жасамайды.',
+            kk: 'Бұл жүріс f7 сарбазын қорғайды, өзі де жаман емес, бірақ ақ уәзірге шабуыл жасамайды.',
           },
         },
         {

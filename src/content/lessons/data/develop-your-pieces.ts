@@ -78,7 +78,7 @@ Begin with the knights and bishops. Once the centre pawns have moved, each of th
       prompt: {
         en: 'You play Black. Bring out a knight so that it attacks the white pawn on e4.',
         ru: 'Вы играете чёрными. Выведите коня так, чтобы он напал на белую пешку e4.',
-        kk: 'Сіз қара таспен ойнайсыз. Қара аттың бірін e4 шаршысындағы ақ сарбазға шабуыл жасайтындай етіп шығарыңыз.',
+        kk: 'Сіз қара таспен ойнайсыз. Қара аттарыңыздың бірін e4 шаршысындағы ақ сарбазға шабуыл жасайтындай етіп шығарыңыз.',
       },
       accept: ['Nf6'],
       wrong: [
@@ -102,7 +102,7 @@ Begin with the knights and bishops. Once the centre pawns have moved, each of th
       hint: {
         en: 'From which square does a knight attack e4? One of your knights gets there in one move.',
         ru: 'С какого поля конь нападает на e4? Один из ваших коней попадает туда за один ход.',
-        kk: 'Ат қай шаршыдан e4 шаршысына шабуыл жасайды? Қара аттың бірі ол шаршыға бір жүрісте жетеді.',
+        kk: 'Ат қай шаршыдан e4 шаршысына шабуыл жасайды? Аттарыңыздың бірі ол шаршыға бір жүрісте жетеді.',
       },
       success: {
         en: 'The knight is in the game and already attacks a centre pawn: in the opening, try to bring out a new piece with every move.',
@@ -156,7 +156,7 @@ Here the black queen has captured a pawn on d5. A white knight comes out and att
 Здесь чёрный ферзь взял пешку на d5. Белый конь вступил в игру с нападением на ферзя, и тому приходится ходить ещё раз.`,
         kk: `Уәзір — ең күшті тас, сондықтан оны бірден шығарғыңыз келеді. Бірақ қарсыластың аттары мен пілдері оған шабуыл жасай шығады, ал уәзір қашуға мәжбүр болады: ол солардың кез келгенінен қымбат. Қарсылас тастарын өрістетіп жатқанда, сіз тек уәзірмен жүресіз.
 
-Мұнда қара уәзір d5 шаршысындағы сарбазды алды. Ақ ат ойынға уәзірге шабуыл жасай қосылды, енді уәзір тағы жүруі керек.`,
+Мұнда қара уәзір d5 шаршысындағы сарбазды алды. Ақ ат ойынға қосыла сала уәзірге шабуыл жасады, енді уәзір тағы жүруге мәжбүр.`,
       },
       board: {
         fen: 'rnb1kbnr/ppp1pppp/8/3q4/8/2N5/PPPP1PPP/R1BQKBNR',

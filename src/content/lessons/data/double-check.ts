@@ -217,7 +217,7 @@ So only a king move answers a double check, here to a marked square. If the king
       success: {
         en: 'The black queen could capture the knight or block the rook, but not both at once, and the king has nowhere to go: the bishop on b2 attacks g7 and h8.',
         ru: 'Ферзь мог бы взять коня или закрыть короля от ладьи, но не то и другое сразу, а уйти королю некуда: слон b2 держит под боем поля g7 и h8.',
-        kk: 'Қара уәзір атты ала алар еді немесе тураның жолын бөгей алар еді, бірақ екеуін бірден істей алмайды. Патшаның да баратын жері жоқ: g7 және h8 шаршыларын b2 пілі шабуылдап тұр.',
+        kk: 'Қара уәзір атты алар еді не тураның жолын бөгер еді, бірақ екеуін бірден істей алмайды. Патшаның да баратын жері жоқ: g7 және h8 шаршыларын b2 пілі шабуылдап тұр.',
       },
     },
     {

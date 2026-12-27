@@ -54,13 +54,13 @@ The bishop makes a threat too: from g5 it attacks the rook on d8. Black has one 
       prompt: {
         en: 'One white piece stands between the black queen and another white piece that would attack the queen. Select the piece that has to move away.',
         ru: 'Одна белая фигура закрывает линию, по которой другая белая фигура напала бы на чёрного ферзя. Отметьте ту, которой нужно уйти.',
-        kk: 'Бір ақ тас қара уәзір мен оны шабуылдай алатын басқа ақ тастың арасында тұр. Орнынан кетуі керек тасты белгілеңіз.',
+        kk: 'Қара уәзірді шабуылдай алатын ақ тастың жолын басқа ақ тас бөгеп тұр. Орнынан кетуі керек сол тасты белгілеңіз.',
       },
       answer: ['d4'],
       hint: {
         en: 'Start from the queen and follow its lines until you meet a white piece. What stands behind it?',
         ru: 'Идите от ферзя по его линиям, пока не встретите белую фигуру. Кто стоит за ней?',
-        kk: 'Уәзірден бастап, оның сызықтарының бойымен ақ тасқа жеткенше жүріп шығыңыз. Сол тастың артында қай тас тұр?',
+        kk: 'Уәзірден тарайтын сызықтардың бойымен ақ тасқа дейін көз жүгіртіп шығыңыз. Сол тастың артында қай тас тұр?',
       },
       success: {
         en: 'When the knight leaves d4, the rook on d1 attacks the queen, while two pawns stand in the way of the bishop on h3.',
@@ -77,7 +77,7 @@ The bishop makes a threat too: from g5 it attacks the rook on d8. Black has one 
       prompt: {
         en: 'You play White. The bishop on c4 stands in front of your rook. Move it so that Black has no time to save the queen.',
         ru: 'Вы играете белыми. Слон c4 стоит перед вашей ладьёй. Уведите его так, чтобы чёрные не успели спасти ферзя.',
-        kk: 'Сіз ақ таспен ойнайсыз. c4 пілі тураңыздың алдында тұр. Пілмен мынадай жүріс жасаңыз: қаралар уәзірін құтқарып үлгермейтін болсын.',
+        kk: 'Сіз ақ таспен ойнайсыз. c4 пілі тураңыздың алдында тұр. Пілмен қаралар уәзірін құтқарып үлгермейтіндей жүріс жасаңыз.',
       },
       accept: ['Bxf7+'],
       wrong: [
