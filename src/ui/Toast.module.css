@@ -1,7 +1,8 @@
 .viewport {
   position: fixed;
   z-index: var(--z-toast);
-  right: 0;
+  /* A page with a panel at the right keeps the messages off it (BoardLayout). */
+  right: var(--toast-space-right, 0px);
   bottom: 0;
   left: 0;
   display: flex;
