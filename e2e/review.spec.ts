@@ -329,6 +329,6 @@ test('on a phone every control can be hit with a finger', async ({ page, isMobil
   expect(await small()).toEqual([]);
   await page.getByRole('button', { name: 'Следующий ключевой момент' }).click();
   expect(await small()).toEqual([]);
-  await page.getByRole('button', { name: 'Показать вариант' }).click();
+  await page.getByRole('button', { name: 'Показать лучший ход' }).click();
   expect(await small()).toEqual([]);
 });

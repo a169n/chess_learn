@@ -34,6 +34,13 @@ export interface BoardView {
 /** The squares of a move in UCI. */
 const squares = (uci: string) => ({ from: uci.slice(0, 2), to: uci.slice(2, 4) });
 
+/**
+ * The move is an error with a better one to look for. Only such a move has the buttons that
+ * give the answer, so only of such a move may the better one be kept back.
+ */
+export const hasAnswer = (move: MoveReview): boolean =>
+  LABELS[move.label].isError && move.best !== null;
+
 /** The moves of the engine's line that begins with the better move. */
 export function betterLine(move: MoveReview): MoveResult[] {
   const line: MoveResult[] = [];
@@ -71,9 +78,7 @@ export function boardView(
       lastMove: move ? squares(move.uci) : null,
       badges: move ? { [squares(move.uci).to]: move.label } : {},
       arrows:
-        best && LABELS[move.label].isError && !hidesBetter
-          ? [{ ...squares(best.uci), tone: 'best' }]
-          : [],
+        best && hasAnswer(move) && !hidesBetter ? [{ ...squares(best.uci), tone: 'best' }] : [],
       score: scoreAt(evaluation),
       result: outcomeAt(evaluation.fen) ?? undefined,
     };

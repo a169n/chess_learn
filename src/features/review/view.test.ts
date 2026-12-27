@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'vitest';
 import { classifyGame } from '@/review';
 import { evalsFor, gameOf, win } from '@/review/testing';
-import { betterLine, boardView, graphPoints, plyAt } from './view';
+import { betterLine, boardView, hasAnswer, graphPoints, plyAt } from './view';
 
 // 1. e4 e5 2. Nf3 Qg5 3. Nxg5: Black's second move loses the queen.
 const game = gameOf('1. e4 e5 2. Nf3 Qg5 3. Nxg5');
@@ -19,6 +19,12 @@ const error = review.moves[3];
 
 test('the game used here has its blunder where it is expected', () => {
   expect(error.label).toBe('blunder');
+});
+
+test('only an error has an answer to look for: of any other move the better one is named', () => {
+  expect(hasAnswer(error)).toBe(true);
+  expect(hasAnswer({ ...error, label: 'good' })).toBe(false);
+  expect(hasAnswer({ ...error, best: null })).toBe(false);
 });
 
 describe('boardView of the game', () => {

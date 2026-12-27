@@ -96,6 +96,8 @@ export const explain = {
     `${SIDE[color]} could have won the ${PIECE[piece]}.`,
   missedCapture: (color: Color, piece: PieceSymbol, san: string | null) =>
     `${SIDE[color]} missed a chance to take ${thePiece(piece)}${san === null ? '.' : `: ${san} was winning material.`}`,
+  /** Said in place of the better move where the learner may look for it. */
+  wasBetter: 'There was a better move: try to find it.',
   betterMove: (san: string) => `The better move was ${san}.`,
   /** The played move took on the same square, with another piece. */
   betterToTakeWith: (piece: PieceSymbol, san: string) =>

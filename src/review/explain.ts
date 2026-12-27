@@ -69,9 +69,10 @@ export function explain(
         return t.missedCapture(move.color, fact.piece, hidesBetter ? null : text(fact.san));
       case 'better-move':
         // The figures first: said after the better move they would seem to be its doing.
-        return [t.chances(move.color, move.winBefore, move.winAfter), better(fact.san)]
-          .filter(Boolean)
-          .join(' ');
+        return [
+          t.chances(move.color, move.winBefore, move.winAfter),
+          hidesBetter ? t.wasBetter : better(fact.san),
+        ].join(' ');
     }
   };
 

@@ -78,7 +78,7 @@ export const explain: typeof en = {
     tieShortWords(`У ${SIDE[color].genitive} был ${mateWith(n, san)}.`),
   hangsPiece: (played, piece, square, reply) =>
     tieShortWords(
-      `После ${played} ${PIECE_CASES[piece].nominative} на ${square} остаётся без защиты: ${reply} — и фигура потеряна.`,
+      `После ${played} ${PIECE_CASES[piece].nominative} на ${square} остаётся без защиты: ${reply} — и ${piece === 'p' ? 'пешка' : 'фигура'} потеряна.`,
     ),
   losesMaterial: (color, played, piece, reply) =>
     tieShortWords(
@@ -100,6 +100,7 @@ export const explain: typeof en = {
     tieShortWords(
       `${capital(SIDE[color].nominative)} упустили взятие ${PIECE_CASES[piece].genitive}${san === null ? '.' : `: ход ${san} выигрывал материал.`}`,
     ),
+  wasBetter: 'Был ход лучше: попробуйте его найти.',
   betterMove: (san) => tieShortWords(`Лучше было ${san}.`),
   betterToTakeWith: (piece, san) =>
     tieShortWords(`Брать лучше было ${PIECE_CASES[piece].instrumental}: ${san}.`),

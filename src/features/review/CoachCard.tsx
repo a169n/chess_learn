@@ -10,7 +10,7 @@ import { ArrowRight } from 'lucide-react';
 import { Fragment } from 'react';
 import type { ReactNode } from 'react';
 import { LabelBadge, MoveText } from '@/board';
-import { LABELS, formatSan, moveNumberLabel } from '@/chess';
+import { formatSan, moveNumberLabel } from '@/chess';
 import { formatScore } from '@/engine';
 import type { Score } from '@/engine';
 import { useI18n } from '@/i18n/react';
@@ -21,6 +21,7 @@ import { Button, Spinner } from '@/ui';
 import styles from './CoachCard.module.css';
 import type { ReviewSide } from './games';
 import { MoveWords } from './MoveWords';
+import { hasAnswer } from './view';
 import type { Mode } from './view';
 
 export interface CoachCardProps {
@@ -81,7 +82,7 @@ export function CoachCard(props: CoachCardProps) {
       </>
     );
     text = say(explain(move, lang, notation, { hidesBetter }));
-    if (LABELS[move.label].isError && move.best) buttons = [showLine, tryAgain];
+    if (hasAnswer(move)) buttons = [showLine, tryAgain];
   } else if (move && mode.kind === 'line') {
     title = words.lineTitle;
     text = (

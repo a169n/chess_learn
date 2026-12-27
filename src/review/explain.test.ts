@@ -356,6 +356,11 @@ describe('the words', () => {
     });
   });
 
+  test('a lost pawn is not called a piece in Russian', () => {
+    const fact = { kind: 'hangs-piece', piece: 'p', square: 'd7', capturedBy: 'Qxd7' } as const;
+    expect(say('ru', { facts: [fact] })).toContain('— и пешка потеряна.');
+  });
+
   test('every piece that can be taken is named in both languages', () => {
     const taken = (lang: Lang, piece: 'p' | 'n' | 'b' | 'r' | 'q') =>
       say(lang, { facts: [{ kind: 'missed-capture', piece, san: 'Rxd5' }] });
@@ -375,7 +380,10 @@ describe('the words', () => {
     const hidden = (lang: Lang, facts: MoveReview['facts']) =>
       explain(move({ facts }), lang, 'latin', { hidesBetter: true }).replaceAll('\u00A0', ' ');
     expect(hidden('en', [{ kind: 'better-move', san: 'Nf3' }])).toBe(
-      'White’s winning chances fell from 62% to 48%.',
+      'White’s winning chances fell from 62% to 48%. There was a better move: try to find it.',
+    );
+    expect(hidden('ru', [{ kind: 'better-move', san: 'Nf3' }])).toBe(
+      'Шансы белых на победу упали с 62% до 48%. Был ход лучше: попробуйте его найти.',
     );
     expect(hidden('en', [{ kind: 'allows-mate', n: 1 }])).toBe(
       'Black can now give checkmate in 1 move.',

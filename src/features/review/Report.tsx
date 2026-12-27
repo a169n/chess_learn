@@ -34,7 +34,7 @@ import { sideOfReview } from './games';
 import type { ReviewSide } from './games';
 import { savePlace, savedPlace } from './place';
 import { usePlayers } from './usePlayers';
-import { betterLine, boardView } from './view';
+import { betterLine, boardView, hasAnswer } from './view';
 import type { Mode } from './view';
 
 /** How long each position of the better line stands before the next move, in milliseconds. */
@@ -92,7 +92,10 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
   // learner asks for it or has found it.
   const [answered, setAnswered] = useState<ReadonlySet<number>>(new Set());
   const hidesBetter =
-    move !== undefined && !answered.has(at) && (side === 'both' || side === move.color);
+    move !== undefined &&
+    hasAnswer(move) &&
+    !answered.has(at) &&
+    (side === 'both' || side === move.color);
 
   const view = useMemo(
     () => boardView(review, at - 1, mode, hidesBetter),
