@@ -12,7 +12,7 @@ import { lookAt, wasLookedAt } from '@/mistakes/look';
 import { todayOf } from '@/mistakes/plan';
 import type { GameReview } from '@/review';
 import { playedAt } from '@/games';
-import { useMistakes } from '@/storage';
+import { areMistakesKept, useMistakes } from '@/storage';
 import { Button, LinkButton, Spinner } from '@/ui';
 import styles from './OwnMistakes.module.css';
 import type { OpenGame } from './ReviewPage';
@@ -56,7 +56,8 @@ export function OwnMistakes({ game, learner, hasFailed, onSide }: OwnMistakesPro
   const now = useNow();
   const { rows } = useMistakes();
 
-  if (hasFailed) return null;
+  // Without storage the page of the puzzles would know nothing of them.
+  if (hasFailed || !areMistakesKept()) return null;
   if (!learner) {
     return (
       <div className={styles.own} data-testid="own-mistakes">

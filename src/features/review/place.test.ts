@@ -25,6 +25,21 @@ test('so does the other language, which is another page', () => {
   expect(savedPlace('a', 10, false)).toEqual(START);
 });
 
+test('a link may name the move; where the report was left goes before it', () => {
+  window.history.replaceState(null, '', '/en/review/?game=a&ply=7');
+  expect(savedPlace('a', 10, false)).toEqual({ ply: 7 });
+  expect(savedPlace('a', 5, false)).toEqual(START);
+  savePlace('a', { ply: 2 });
+  expect(savedPlace('a', 10, false)).toEqual({ ply: 2 });
+  // The other language is another page with the same address.
+  window.history.replaceState(null, '', '/ru/review/?game=a&ply=7');
+  expect(savedPlace('a', 10, true)).toEqual({ ply: 2 });
+  for (const ply of ['', '-1', 'x', '1.5']) {
+    window.history.replaceState(null, '', `/en/review/?game=c&ply=${ply}`);
+    expect(savedPlace('c', 10, false)).toEqual(START);
+  }
+});
+
 test('the side at the bottom is kept with it', () => {
   savePlace('a', { ply: 6, bottom: 'w' });
   savePlace('a', { ply: 6, bottom: 'b' });

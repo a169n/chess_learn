@@ -4,6 +4,7 @@ import { exportBackup, importBackup } from './backup';
 import { db } from './db';
 import {
   afterTry,
+  areMistakesKept,
   isLearnt,
   isWaiting,
   mistakeBook,
@@ -177,15 +178,18 @@ describe('what is saved', () => {
   });
 
   test('without storage it lives as long as the page', () => {
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    const blocked = () => {
       throw new Error('blocked');
-    });
+    };
+    vi.stubGlobal('localStorage', { getItem: blocked, setItem: blocked, removeItem: blocked });
     noteGame(GAME, [found('one')], NOW);
     expect(mistakeBook().rows).toHaveLength(1);
+    expect(areMistakesKept()).toBe(false);
     noteTry('one', true, NOW);
     expect(mistakeBook().rows[0].clean).toBe(1);
-    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
     replaceMistakes(null);
+    expect(areMistakesKept()).toBe(true);
   });
 
   test.each([

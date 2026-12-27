@@ -22,7 +22,7 @@ export const mistakes = {
   /** In the list of games. */
   waiting: (n: number) => plural('en', n, { one: '1 mistake waits', other: `${n} mistakes wait` }),
   /** On the home page, in place of the rating. */
-  home: (n: number) => `Your mistakes to solve: ${n}`,
+  home: (n: number) => plural('en', n, { one: '1 mistake waits', other: `${n} mistakes wait` }),
   /** Which of today's puzzles it is, for screen readers. */
   place: (n: number, of: number) => `${n} of ${of} today`,
 
@@ -140,7 +140,7 @@ export const mistakes = {
     looking: 'Making puzzles of your mistakes…',
     solve: (n: number) => `Solve your mistakes: ${n}`,
     whose: 'Which side was yours? Your mistakes can become puzzles.',
-    side: { w: 'White', b: 'Black' } satisfies Record<Color, string>,
+    side: { w: 'I had White', b: 'I had Black' } satisfies Record<Color, string>,
     none: 'No mistake of this game makes a good puzzle.',
     later: 'You have solved the puzzles of this game. They come back on their day.',
   },

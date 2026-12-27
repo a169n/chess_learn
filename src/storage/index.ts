@@ -35,6 +35,7 @@ export {
 export type { OpeningProgress } from './openings';
 
 export {
+  areMistakesKept,
   isLearnt,
   isWaiting,
   lookedKey,

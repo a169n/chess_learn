@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { answerSearches, stubEngineWorker, type EngineWorkerStub } from '@/engine/testing';
 import type { Lang } from '@/i18n/config';
 import { handedGame } from '@/lib/handOver';
-import { DEFAULT_SETTINGS, db, updateSettings } from '@/storage';
+import { DEFAULT_SETTINGS, db, mistakeBook, updateSettings } from '@/storage';
 import { ReviewPage } from './ReviewPage';
 
 // Black's second move gives the queen away; White takes it.
@@ -119,6 +119,41 @@ describe('what was pasted', () => {
       new File([PGN], 'game.pgn'),
     );
     await screen.findByTestId('coach');
+  });
+});
+
+describe('the learner’s own mistakes', () => {
+  const own = () => screen.getByTestId('own-mistakes');
+
+  test('become puzzles once it is known whose they are, and each game once', async () => {
+    const { unmount } = await review();
+    expect(own()).toHaveTextContent('Which side was yours?');
+    expect(mistakeBook().rows).toEqual([]);
+    await press('I had Black');
+    // White takes the queen: that is what was overlooked.
+    const link = await screen.findByRole('link', { name: 'Solve your mistakes: 1' });
+    const [row] = mistakeBook().rows;
+    expect(row).toMatchObject({ ask: 'punish', moves: ['d8g5', 'f3g5'], right: ['f3g5'] });
+    expect(link).toHaveAttribute(
+      'href',
+      `/en/puzzles/?theme=mistakes&game=${encodeURIComponent(row.games[0][0])}`,
+    );
+
+    unmount(); // The page is loaded anew: nothing is looked for again.
+    const started = stub.engines.length;
+    open();
+    await screen.findByRole('link', { name: 'Solve your mistakes: 1' });
+    expect(stub.engines).toHaveLength(started);
+    // In the list of games it is said, too.
+    await press('Another game');
+    await userEvent.click(screen.getByRole('tab', { name: 'My games' }));
+    expect(await screen.findByText(/1 mistake waits/)).toBeVisible();
+  });
+
+  test('the side that made none gets no puzzle, and that is said', async () => {
+    await review();
+    await press('I had White');
+    await waitFor(() => expect(own()).toHaveTextContent('No mistake of this game'));
   });
 });
 

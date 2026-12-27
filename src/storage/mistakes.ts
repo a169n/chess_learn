@@ -310,6 +310,9 @@ export function mistakeBook(): MistakeBook {
   return book;
 }
 
+/** Whether another page of the site will find the book. It is known once it was written. */
+export const areMistakesKept = (): boolean => isKept;
+
 const listeners = new Set<() => void>();
 
 /** Puts this book in the place of the one that is saved; null for none. */

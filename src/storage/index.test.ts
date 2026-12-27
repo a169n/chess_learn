@@ -19,6 +19,7 @@ test('the module offers what the other parts of the site use', () => {
     'DEFAULT_SETTINGS',
     'LOOK',
     'REVIEW_DEPTH',
+    'areMistakesKept',
     'daysUntil',
     'db',
     'exportBackup',
