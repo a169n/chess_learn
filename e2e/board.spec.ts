@@ -1094,6 +1094,33 @@ test.describe('the game', () => {
     expect(await scrollY(page)).toBe(0);
   });
 
+  test('Shift with an arrow key selects text, as everywhere, and leaves the game where it is', async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'a keyboard is needed');
+    await openPage(page, boardPage());
+    await clickMove(page, 'e2', 'e4');
+    await clickMove(page, 'e7', 'e5');
+    // The reader has selected a line of the panel, to copy it.
+    const selection = () => page.evaluate(() => getSelection()!.toString());
+    await page.getByTestId('status').evaluate((status) => {
+      const range = document.createRange();
+      range.selectNodeContents(status);
+      getSelection()!.removeAllRanges();
+      getSelection()!.addRange(range);
+    });
+    expect(await selection()).toBe('White to move');
+
+    await page.keyboard.press('Shift+ArrowLeft');
+
+    expect(await selection()).toBe('White to mov');
+    expect(await fenOf(page)).toBe(AFTER_E4_E5);
+    // Without Shift the key is the game's again.
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.getByTestId('fen')).toHaveText(AFTER_E4);
+  });
+
   test('the list keeps the current move in view inside its box, and the page stays where it is', async ({
     page,
     isMobile,

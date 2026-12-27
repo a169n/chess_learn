@@ -111,8 +111,9 @@ function NavButton({
 /**
  * A row of buttons as wide as the box it is put in. The keys are ignored where they mean
  * something else: in a text field, a list or a slider, in an open dialog, with Alt, Ctrl
- * or Cmd held down (those belong to the browser), and when another part of the page has
- * already used the key. The arrow keys it takes do not scroll the page.
+ * or Cmd held down (those belong to the browser), an arrow key with Shift held down (it
+ * selects text), and when another part of the page has already used the key. The arrow
+ * keys it takes do not scroll the page.
  */
 export function GameNav({
   onFirst,
@@ -133,6 +134,8 @@ export function GameNav({
       if (belongsElsewhere(event.target)) return;
       const step = stepOf(event);
       if (step === null || (step === 'flip' && !onFlip)) return;
+      // Shift with an arrow key selects text. (Shift with F is only a capital F.)
+      if (event.shiftKey && step !== 'flip') return;
       // The key is taken even where there is nowhere to go: Down at the end of the game
       // must not scroll the page when everywhere else it jumps to the end.
       event.preventDefault();

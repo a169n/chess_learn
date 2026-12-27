@@ -178,6 +178,26 @@ describe('GameNav: the keyboard', () => {
     },
   );
 
+  test('leaves an arrow key pressed with Shift to the browser, which selects text with it', () => {
+    const { spies } = renderNav({ keyboard: true });
+
+    const free = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].map((key) =>
+      press({ key, shiftKey: true }),
+    );
+
+    expect(calls(spies)).toEqual({});
+    expect(free).toEqual([true, true, true, true]);
+  });
+
+  test('a capital F turns the board round as well: Caps Lock, or Shift held down', () => {
+    const { spies } = renderNav({ keyboard: true });
+
+    press({ key: 'F' });
+    press({ key: 'F', shiftKey: true });
+
+    expect(calls(spies)).toEqual({ onFlip: 2 });
+  });
+
   test.each(['text', 'area', 'list', 'editable', 'slider'])(
     'leaves a key typed into the %s alone',
     (name) => {
