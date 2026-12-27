@@ -26,8 +26,8 @@ export const lesson: Lesson = {
 
 The pawn is the measure: it is worth 1 point. A knight is worth 3 points, a bishop 3 as well, a rook 5 and a queen 9. On the board they stand in this order, from left to right.
 
-The king, at the end of the row, has no price: if it is checkmated the game is lost, so it is never given up for anything.`,
-        ru: `Одни фигуры сильнее, другие слабее. Чтобы их сравнивать, шахматисты считают в очках. **Ценность** фигуры или пешки — это число очков, которое она стоит.
+The king, at the end of the row, has no price: if it is checkmated, the game is lost, so it is never given up for anything.`,
+        ru: `Одни фигуры сильнее, другие слабее. Чтобы их сравнивать, шахматисты считают очки. **Ценность** фигуры или пешки — это число очков, которое она стоит.
 
 Меркой служит пешка: она стоит 1 очко. Конь стоит 3 очка, слон — тоже 3, ладья — 5, ферзь — 9. На доске они стоят в этом порядке, слева направо.
 
@@ -42,7 +42,7 @@ The king, at the end of the row, has no price: if it is checkmated the game is l
       board: { fen: '8/1r6/6p1/8/n3Q2b/8/8/8' },
       prompt: {
         en: 'The white queen attacks a rook, a bishop, a knight and a pawn at once, and none of them is defended. Select the one that is worth the most.',
-        ru: 'Белый ферзь напал сразу на ладью, слона, коня и пешку, и все они без защиты. Отметьте то, что стоит дороже всего.',
+        ru: 'Белый ферзь напал сразу на ладью, слона, коня и пешку, и все они без защиты. Отметьте то, что ценнее всего.',
       },
       answer: ['b7'],
       hint: {
@@ -51,14 +51,14 @@ The king, at the end of the row, has no price: if it is checkmated the game is l
       },
       success: {
         en: 'The rook is worth 5 points, more than the bishop (3), the knight (3) or the pawn (1), so it is the best of the four to capture.',
-        ru: 'Ладья стоит 5 очков — больше, чем слон (3), конь (3) или пешка (1), поэтому из четырёх взятий это самое выгодное.',
+        ru: 'Ладья стоит 5 очков — больше, чем слон (3), конь (3) или пешка (1), поэтому взять её выгоднее всего.',
       },
     },
     {
       type: 'choice',
       prompt: {
         en: 'Which is worth more: a rook, or a bishop and a knight together?',
-        ru: 'Что ценнее: ладья или слон и конь вместе?',
+        ru: 'Что ценнее: ладья или слон вместе с конём?',
       },
       options: [
         { en: 'The rook', ru: 'Ладья' },
@@ -131,11 +131,11 @@ If you get more than you give, the trade is usually good for you. If you give mo
       answer: ['c6', 'f5'],
       hint: {
         en: 'The piece that captures will be captured in return. Compare it with the piece it captures.',
-        ru: 'Фигуру, которая возьмёт, возьмут в ответ. Сравните её с той, которую она берёт.',
+        ru: 'Когда белая фигура возьмёт чёрную, её саму возьмут в ответ. Сравните, сколько стоят эти две фигуры.',
       },
       success: {
-        en: 'The bishop captures a rook, 5 points for 3, and the knight makes an equal trade, 3 for 3, but the rook would give 5 points for a bishop worth 3.',
-        ru: 'Слон берёт ладью — это 5 очков за 3, конь за коня — равноценный размен, а вот ладья отдала бы 5 очков за слона, который стоит 3.',
+        en: 'The bishop captures a rook, 5 points for 3, and the knight makes an equal trade, 3 for 3, but on b4 White would give a rook, 5 points, for a bishop worth 3.',
+        ru: 'Слон берёт ладью — 5 очков за 3, конь берёт коня — размен равноценный, 3 за 3, а вот за слона на b4, который стоит 3 очка, пришлось бы отдать ладью, то есть 5.',
       },
     },
     {
@@ -159,18 +159,18 @@ If you get more than you give, the trade is usually good for you. If you give mo
       ],
       hint: {
         en: 'One black piece is attacked by a white piece that is worth less than it.',
-        ru: 'Одна из чёрных фигур попала под бой белой фигуры, которая стоит дешевле.',
+        ru: 'На одну из чёрных фигур напала белая фигура, которая стоит меньше.',
       },
       success: {
-        en: 'The knight captured the rook, and even when the pawn captures the knight you have won 5 points for 3.',
-        ru: 'Конь взял ладью, и даже когда пешка возьмёт коня, вы получите 5 очков за 3.',
+        en: 'The knight captured the rook, and even when the pawn captures the knight, you have won 5 points for 3.',
+        ru: 'Конь взял ладью, и даже если пешка возьмёт его в ответ, вы отдадите 3 очка, а получите 5.',
       },
     },
     {
       type: 'choice',
       board: { fen: '1b6/8/8/4R3/3P4/8/8/8', arrows: [['b8', 'e5']] },
       prompt: {
-        en: 'The black bishop attacks the white rook, and a white pawn defends it. It is White to move. What should White do?',
+        en: 'The black bishop attacks the white rook, and a white pawn defends the rook. It is White to move. What should White do?',
         ru: 'Чёрный слон напал на белую ладью. Ладью защищает пешка. Ход белых. Как им поступить?',
       },
       options: [
@@ -205,11 +205,11 @@ If you get more than you give, the trade is usually good for you. If you give mo
       ],
       hint: {
         en: 'Whatever captures the knight will be captured in return. Which of your two attackers is worth less?',
-        ru: 'То, чем вы возьмёте коня, возьмут в ответ. Что из двух стоит дешевле?',
+        ru: 'То, чем вы возьмёте коня, возьмут в ответ. Какое из двух взятий обойдётся дешевле?',
       },
       success: {
         en: 'The pawn was your cheapest attacker: when a black pawn captures it in return, you have won 3 points for 1.',
-        ru: 'Пешка — самое дешёвое, чем можно было взять: когда её возьмут в ответ, вы получите 3 очка за 1.',
+        ru: 'Взять пешкой было дешевле всего: когда чёрная пешка возьмёт её в ответ, вы отдадите 1 очко, а получите 3.',
       },
     },
     {
@@ -250,8 +250,8 @@ If you get more than you give, the trade is usually good for you. If you give mo
         ru: 'О каждом взятии спросите себя: защищена ли эта фигура или пешка? Если да, подсчитайте, что вы получаете и что отдаёте.',
       },
       success: {
-        en: 'The knight on h5 was undefended, so the bishop won 3 points for nothing, while every other capture gave more than it got.',
-        ru: 'Конь на h5 не был защищён, и слон выиграл 3 очка даром, а при любом другом взятии белые отдавали больше, чем получали.',
+        en: 'The knight on h5 was undefended, so the bishop won 3 points for nothing, while every other capture would have given more than it got.',
+        ru: 'Конь на h5 не был защищён, и слон выиграл 3 очка даром, а при любом другом взятии вы отдали бы больше, чем получили.',
       },
     },
   ],
