@@ -1,20 +1,54 @@
 // The colours of the board: the squares of each theme, and the tones of everything that is
 // drawn over them. The values come from section 6 of the design document; where it names
 // a colour without giving it (green, red, blue), the value here was chosen by eye.
+import type { CSSProperties } from 'react';
+import type { Square } from '@/chess';
+import { withBase } from '@/lib/paths';
 import type { Settings } from '@/storage';
 
 export interface BoardTheme {
   light: string;
   dark: string;
+  /**
+   * Pictures that cover the squares: each a sheet of 4 by 4 pieces, of which a square shows
+   * one. The two colours above are what they come to, and what is seen until they are loaded.
+   */
+  texture?: { light: string; dark: string };
 }
 
 /** The square colours of each board theme. */
 export const BOARD_THEMES: Record<Settings['boardTheme'], BoardTheme> = {
+  wood: {
+    light: '#caa972',
+    dark: '#82573a',
+    // Drawn by scripts/build-wood.mjs.
+    texture: {
+      light: withBase('boards/wood-light.webp'),
+      dark: withBase('boards/wood-dark.webp'),
+    },
+  },
   green: { light: '#ebecd0', dark: '#779556' },
   brown: { light: '#f0d9b5', dark: '#b58863' },
   blue: { light: '#dee3e6', dark: '#8ca2ad' },
   grey: { light: '#e6e6e6', dark: '#a0a0a0' },
 };
+
+/**
+ * The piece of a theme's texture that covers a square, as styles; null for a theme of plain
+ * colours. A square has the same piece whichever way the board is turned, and squares of one
+ * colour that touch at a corner have different ones.
+ */
+export function squareTexture(theme: BoardTheme, square: Square): CSSProperties | null {
+  if (!theme.texture) return null;
+  const file = square.charCodeAt(0) - 97;
+  const rank = Number(square[1]) - 1;
+  const piece = (file * 3 + rank * 5) % 16;
+  return {
+    backgroundImage: `url("${(file + rank) % 2 === 0 ? theme.texture.dark : theme.texture.light}")`,
+    backgroundPosition: `${((piece % 4) * 100) / 3}% ${(Math.floor(piece / 4) * 100) / 3}%`,
+    backgroundSize: '400% 400%',
+  };
+}
 
 const ORANGE = 'rgb(255, 170, 0)';
 const GREEN = 'rgb(140, 200, 50)';

@@ -182,6 +182,7 @@ describe('Board: what it shows', () => {
 describe('Board: the settings', () => {
   // Section 6 of the design: the light and the dark square of each board theme.
   test.each([
+    ['wood', '#caa972', '#82573a'],
     ['green', '#ebecd0', '#779556'],
     ['brown', '#f0d9b5', '#b58863'],
     ['blue', '#dee3e6', '#8ca2ad'],
@@ -199,15 +200,20 @@ describe('Board: the settings', () => {
 
   test('the theme changes at once when the setting does', () => {
     renderBoard();
-    expect(square('a1').style.backgroundColor.toLowerCase()).toBe('#779556');
+    expect(square('a1').style.backgroundColor.toLowerCase()).toBe('#82573a');
+    expect(square('a1').querySelector('[data-texture]')).not.toBeNull();
 
     act(() => updateSettings({ boardTheme: 'blue' }));
 
     expect(square('a1').style.backgroundColor.toLowerCase()).toBe('#8ca2ad');
+    expect(square('a1').querySelector('[data-texture]')).toBeNull();
   });
 
-  test('draws the Kaneo pieces unless the classic set is chosen', () => {
+  test('draws the standard pieces unless another set is chosen', () => {
     renderBoard({ fen: LONE_ROOK });
+    expect(square('d4').querySelector('img')).toHaveAttribute('src', '/pieces/standard/wR.svg');
+
+    act(() => updateSettings({ pieceSet: 'kaneo' }));
     expect(square('d4').querySelector('img')).toHaveAttribute('src', '/pieces/kaneo/wR.svg');
 
     act(() => updateSettings({ pieceSet: 'classic' }));
@@ -557,8 +563,9 @@ describe('Board: what counts as a tap', () => {
     renderBoard({ onSquareClick });
 
     touch('b5', { from: { x: 7, y: 6 } });
+    touch('e6', { from: { x: 11, y: 9 } });
 
-    expect(onSquareClick.mock.calls).toEqual([['b5']]);
+    expect(onSquareClick.mock.calls).toEqual([['b5'], ['e6']]);
   });
 
   test('a finger that travels before it is lifted taps nothing', () => {
@@ -566,9 +573,22 @@ describe('Board: what counts as a tap', () => {
     renderBoard({ onSquareClick });
 
     touch('b5', { from: { x: 0, y: 30 } });
-    touch('e6', { from: { x: 9, y: 9 } });
+    touch('e6', { from: { x: 12, y: 12 } });
 
     expect(onSquareClick).not.toHaveBeenCalled();
+  });
+
+  test('the browser makes no click of its own out of any touch it lets the board cancel', () => {
+    // A browser counts a finger that slips further than ours as tapping too, and sends the
+    // events of a mouse after it: a second press on the square, after the touch.
+    renderBoard({ onSquareClick: vi.fn() });
+    const finger = { identifier: 1, clientX: 0, clientY: 0 };
+    for (const slip of [0, 12, 40]) {
+      fireEvent.touchStart(square('b5'), { touches: [finger], changedTouches: [finger] });
+      const lifted = { ...finger, clientX: slip };
+      const allowed = fireEvent.touchEnd(square('b5'), { touches: [], changedTouches: [lifted] });
+      expect(allowed, `a slip of ${slip} px`).toBe(false);
+    }
   });
 
   test('a touch the browser took to scroll the page with taps nothing', () => {
@@ -745,7 +765,7 @@ describe('Board: promotion', () => {
     const picker = screen.getByRole('dialog', { name: 'Promote to' });
     expect(
       within(picker).getByRole('button', { name: 'Queen' }).querySelector('img'),
-    ).toHaveAttribute('src', '/pieces/kaneo/wQ.svg');
+    ).toHaveAttribute('src', '/pieces/standard/wQ.svg');
 
     await userEvent.click(within(picker).getByRole('button', { name: 'Knight' }));
 
@@ -811,7 +831,7 @@ describe('Board: promotion', () => {
     expect(picker).toHaveAttribute('data-edge', 'bottom');
     expect(
       within(picker).getByRole('button', { name: 'Rook' }).querySelector('img'),
-    ).toHaveAttribute('src', '/pieces/kaneo/bR.svg');
+    ).toHaveAttribute('src', '/pieces/standard/bR.svg');
 
     await userEvent.click(within(picker).getByRole('button', { name: 'Rook' }));
     expect(onMove).toHaveBeenCalledWith({ from: 'a2', to: 'a1', promotion: 'r' });
@@ -1471,6 +1491,76 @@ describe('Board: what a screen reader is told about moving a piece', () => {
     expect(document.body.textContent).not.toMatch(/draggable|droppable/i);
     // The board's own words stay where they are.
     expect(screen.getByRole('status')).not.toBe(theirs);
+  });
+});
+
+describe('Board: a piece in the air that nobody holds any more', () => {
+  // The library listens for the end of a drag on the document and on the window. It goes on
+  // with one whose board has left the page, and with a carry by keyboard while the learner
+  // has turned to the mouse, unless it is told to stop.
+  const button = (name: Square) => square(name).querySelector<HTMLElement>('[role="button"]')!;
+  const later = () => act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+  /** The keys the page is left with: those that nobody has taken. */
+  const free = (...codes: string[]) =>
+    codes.filter((code) => fireEvent.keyDown(document.body, { code, key: code }));
+
+  const board = () => screen.getByRole('group', { name: 'Chessboard' });
+  async function carryWithKeys(name: Square): Promise<void> {
+    act(() => button(name).focus());
+    fireEvent.keyDown(button(name), { code: 'Space', key: ' ' });
+    await later();
+    expect(board()).toHaveAttribute('data-carried-by', 'keys');
+  }
+
+  test('a board that goes takes no key of the page any more', async () => {
+    const onMove = vi.fn();
+    const { unmount } = renderBoard({ movable: 'both', onMove });
+    await carryWithKeys('e2');
+
+    unmount();
+
+    expect(free('ArrowDown', 'ArrowLeft', 'Space')).toEqual(['ArrowDown', 'ArrowLeft', 'Space']);
+    expect(onMove).not.toHaveBeenCalled();
+  });
+
+  test('a board that goes lets go of the piece the mouse drags', () => {
+    const { unmount } = renderBoard({ movable: 'both' });
+    const mouse = { pointerId: 1, isPrimary: true, button: 0 };
+    fireEvent.pointerDown(button('e2'), { ...mouse, clientX: 0, clientY: 0 });
+    fireEvent.pointerMove(document.body, { ...mouse, clientX: 20, clientY: 0 });
+    // While it follows the mouse the library allows no context menu.
+    expect(fireEvent.contextMenu(document.body)).toBe(false);
+
+    unmount();
+
+    expect(fireEvent.contextMenu(document.body)).toBe(true);
+  });
+
+  test('a press on the board ends a carry with the keyboard, and is a press like any other', async () => {
+    const onMove = vi.fn();
+    renderBoard({ movable: 'both', onMove });
+    await carryWithKeys('e2');
+    fireEvent.keyDown(button('e2'), { code: 'ArrowUp', key: 'ArrowUp' });
+
+    await click('d2');
+
+    expect(board()).not.toHaveAttribute('data-carried-by');
+    expect(screen.getByRole('status')).toHaveTextContent('Put back on e2.');
+    expect(selectedSquares()).toEqual(['d2']);
+    expect(free('ArrowDown', 'Space')).toEqual(['ArrowDown', 'Space']);
+    expect(onMove).not.toHaveBeenCalled();
+  });
+
+  test('so does a press anywhere else on the page, which has the keys from then on', async () => {
+    const onMove = vi.fn();
+    renderBoard({ movable: 'both', onMove });
+    await carryWithKeys('e2');
+
+    await userEvent.click(document.body);
+
+    expect(board()).not.toHaveAttribute('data-carried-by');
+    expect(free('ArrowDown', 'Space')).toEqual(['ArrowDown', 'Space']);
+    expect(onMove).not.toHaveBeenCalled();
   });
 });
 

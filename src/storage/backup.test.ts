@@ -3,8 +3,8 @@ import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 
 const DEFAULT_SETTINGS = {
-  boardTheme: 'green',
-  pieceSet: 'kaneo',
+  boardTheme: 'wood',
+  pieceSet: 'standard',
   showCoordinates: true,
   showLegalMoves: true,
   animation: 'normal',
