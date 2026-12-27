@@ -1,0 +1,272 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { expect, test, type Page } from '@playwright/test';
+import { clickMove, fenOf, square, watch, withSettings } from './helpers';
+
+// The game review with the real engine. The evaluations of two runs differ a little, so the
+// tests use games whose errors are beyond doubt and never name a figure. Lichess and
+// Chess.com are never asked: their answers are recorded ones.
+
+/** Black's third move allows checkmate. */
+const SCHOLARS_MATE = `[White "Anna"]
+[Black "Boris"]
+[Date "2024.03.09"]
+[Result "1-0"]
+
+1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7# 1-0`;
+
+const BEFORE_ERROR = 'r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3';
+const AFTER_ERROR = 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4';
+
+/** Long enough to be cancelled before it is done. */
+const LONG_GAME =
+  '1. e4 c5 2. Bc4 d6 3. d3 Nc6 4. c3 Nf6 5. Nf3 Bg4 6. Nbd2 g6 7. h3 Bxf3 8. Nxf3 Bg7 9. Ng5 O-O 10. Qb3 Ne5 11. Bd5 Nxd5 12. Qxd5 e6 13. Qxb7 Nxd3+ 14. Ke2 Nxc1+ 15. Rhxc1 Rb8 16. Qxa7 Rxb2+ 17. Kf1 Qxg5 18. Rd1 Bxc3 19. Rac1 Bd4 20. a4 Rxf2+ 21. Ke1 Qe3# 0-1';
+
+const fixture = (name: string) =>
+  readFileSync(join(import.meta.dirname, '../src/features/review/imports/fixtures', name), 'utf8');
+
+test.beforeEach(async ({ page }) => {
+  test.setTimeout(120_000);
+  await withSettings(page, { reviewDepth: 'fast', sound: false });
+});
+
+async function paste(page: Page, pgn: string, submit = 'Review the game'): Promise<void> {
+  await page.getByRole('textbox', { name: /PGN/ }).fill(pgn);
+  await page.getByRole('button', { name: submit }).click();
+}
+
+const coach = (page: Page) => page.getByTestId('coach');
+
+/** Waits for the report on a game: the engine has to load and to look at every position. */
+async function reportReady(page: Page): Promise<void> {
+  await expect(coach(page)).toBeVisible({ timeout: 90_000 });
+}
+
+async function fitsTheWindow(page: Page): Promise<void> {
+  const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }));
+  expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+}
+
+test('a pasted game is analysed, and its errors are explained', async ({ page, baseURL }) => {
+  const problems = watch(page, baseURL);
+  await page.goto('./en/review/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Game review');
+  await fitsTheWindow(page);
+
+  await paste(page, SCHOLARS_MATE);
+  await expect(page.getByRole('progressbar')).toBeVisible();
+  await expect(page.getByText(/^Analysing position \d+ of 7$/)).toBeVisible({ timeout: 30_000 });
+  await reportReady(page);
+
+  await expect(page.getByTestId('accuracy-w')).toHaveText(/^\d+\.\d%$/);
+  await expect(page.getByTestId('accuracy-b')).toHaveText(/^\d+\.\d%$/);
+  await expect(page.getByTestId('board-side')).toContainText("Bishop's Opening");
+  await fitsTheWindow(page);
+
+  await page.getByRole('button', { name: 'Next key moment' }).click();
+  await expect(page.getByTestId('fen')).toHaveText(AFTER_ERROR);
+  await expect(page.getByTestId('coach-label')).toHaveText('Blunder');
+  await expect(page.getByTestId('coach-text')).toContainText(
+    'White can now give checkmate in 1 move.',
+  );
+  // The badge stands on the square the move went to, and in the move list.
+  await expect(square(page, 'f6').getByRole('img', { name: 'Blunder' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Move 3, Black: Nf6, Blunder' })).toBeVisible();
+  await fitsTheWindow(page);
+  expect(problems).toEqual([]);
+});
+
+test('the same in Russian', async ({ page, baseURL }) => {
+  const problems = watch(page, baseURL);
+  await page.goto('./ru/review/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Разбор партии');
+  await fitsTheWindow(page);
+  await paste(page, SCHOLARS_MATE, 'Разобрать партию');
+  await reportReady(page);
+  await expect(page.getByTestId('accuracy-w')).toHaveText(/^\d+,\d%$/);
+
+  await page.getByRole('button', { name: 'Следующий ключевой момент' }).click();
+  await expect(page.getByTestId('coach-label')).toHaveText('Зевок');
+  await expect(page.getByTestId('coach-text')).toContainText(
+    /Теперь белые могут поставить мат в.1.ход\. Лучше было .*\./,
+  );
+  await fitsTheWindow(page);
+  expect(problems).toEqual([]);
+});
+
+test('the better line, a move tried again, and the way through the game', async ({ page }) => {
+  await page.goto('./en/review/');
+  await paste(page, SCHOLARS_MATE);
+  await reportReady(page);
+  await page.getByRole('button', { name: 'Next key moment' }).click();
+
+  await page.getByRole('button', { name: 'Show the better line' }).click();
+  await expect(page.getByTestId('fen')).toHaveText(BEFORE_ERROR);
+  // The line plays by itself.
+  await expect(page.getByTestId('fen')).not.toHaveText(BEFORE_ERROR);
+  await page.getByRole('button', { name: 'Back to the game' }).click();
+  await expect(page.getByTestId('fen')).toHaveText(AFTER_ERROR);
+
+  // A move that leaves f7 to its fate is no better than the one from the game.
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByTestId('fen')).toHaveText(BEFORE_ERROR);
+  await clickMove(page, 'a7', 'a6');
+  await expect(coach(page)).toContainText('Not quite', { timeout: 30_000 });
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await clickMove(page, 'g7', 'g6');
+  await expect(coach(page)).toContainText(/The best move!|Good move!/, { timeout: 30_000 });
+
+  // The keys go through the game, and that ends the try.
+  await page.keyboard.press('ArrowUp');
+  expect(await fenOf(page)).toContain('PPPPPPPP/RNBQKBNR w KQkq - 0 1');
+  await page.keyboard.press('ArrowRight');
+  expect(await fenOf(page)).toContain('4P3');
+  await expect(coach(page)).not.toContainText('Find a better move');
+
+  // So does the graph: its right end is the end of the game.
+  const graph = page.getByTestId('review-graph');
+  const box = (await graph.boundingBox())!;
+  await graph.click({ position: { x: box.width - 2, y: 20 } });
+  await expect(page.getByTestId('coach-text')).toHaveText('Checkmate: the game is over.');
+});
+
+test('a reload, the Back button and the language switch keep the game', async ({ page }) => {
+  await page.goto('./en/review/');
+  await paste(page, SCHOLARS_MATE);
+  await reportReady(page);
+  await expect(page).toHaveURL(/\/en\/review\/\?game=/);
+
+  // The evaluations are saved: the engine is not needed again.
+  await page.route('**/engine/**', (route) => route.abort());
+  await page.reload();
+  await reportReady(page);
+
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Game review', exact: true })).toBeVisible();
+  await page.getByRole('tab', { name: 'My games' }).click();
+  await page.getByRole('button', { name: /Anna – Boris/ }).click();
+  await reportReady(page);
+
+  await page.getByRole('banner').getByRole('link', { name: 'Русский' }).click();
+  await reportReady(page);
+  await expect(page).toHaveURL(/\/ru\/review\/\?game=/);
+});
+
+test('Cancel stops the analysis and leads back to the start', async ({ page }) => {
+  await withSettings(page, { reviewDepth: 'deep' });
+  await page.goto('./en/review/');
+  await paste(page, LONG_GAME);
+  await expect(page.getByText(/^Analysing position \d+ of 42$/)).toBeVisible({ timeout: 30_000 });
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Game review' })).toBeVisible();
+  await expect(page.getByRole('progressbar')).toHaveCount(0);
+  await expect(page).toHaveURL(/\/en\/review\/$/);
+});
+
+test('a game from Lichess', async ({ page }) => {
+  const asked: string[] = [];
+  await page.route('https://lichess.org/**', async (route) => {
+    asked.push(route.request().url());
+    await route.fulfill({
+      contentType: 'application/x-ndjson',
+      headers: { 'access-control-allow-origin': '*' },
+      body: fixture('lichess-games.ndjson'),
+    });
+  });
+  await page.goto('./en/review/');
+  await page.getByRole('tab', { name: 'Lichess' }).click();
+  await page.getByRole('textbox', { name: 'Lichess username' }).fill('Learner');
+  expect(asked).toEqual([]);
+  await page.getByRole('button', { name: 'Find games' }).click();
+
+  const game = page.getByRole('list', { name: 'Latest games of Learner' }).getByRole('button', {
+    name: /Player1 \(1737\).*as Black.*10\+0.*Won/,
+  });
+  await expect(game).toBeVisible();
+  expect(asked).toHaveLength(1);
+  await fitsTheWindow(page);
+  await game.click();
+  await reportReady(page);
+  // The learner had Black, and so has the bottom of the board.
+  await expect(page.getByTestId('board-below')).toContainText('Learner');
+
+  // The name is there the next time.
+  await page.getByRole('button', { name: 'Another game' }).click();
+  await expect(game).toBeVisible();
+  await page.reload();
+  await page.getByRole('tab', { name: 'Lichess' }).click();
+  await expect(page.getByRole('textbox', { name: 'Lichess username' })).toHaveValue('Learner');
+});
+
+test('Chess.com: a player who is not there, and a list of games', async ({ page }) => {
+  const answer = (body: string, status = 200) => ({
+    status,
+    contentType: 'application/json',
+    headers: { 'access-control-allow-origin': '*' },
+    body,
+  });
+  await page.route('https://api.chess.com/**', async (route) => {
+    const url = route.request().url();
+    const months = 'https://api.chess.com/pub/player/learner/games';
+    if (!url.includes('/learner/')) await route.fulfill(answer('{"code":0}', 404));
+    else if (url.endsWith('/archives')) {
+      const archives = [`${months}/2026/11`, `${months}/2026/12`];
+      await route.fulfill(answer(JSON.stringify({ archives })));
+    } else await route.fulfill(answer(fixture(`chesscom-2026-${url.slice(-2)}.json`)));
+  });
+  await page.goto('./en/review/');
+  await page.getByRole('tab', { name: 'Chess.com' }).click();
+  const name = page.getByRole('textbox', { name: 'Chess.com username' });
+  await name.fill('nobody');
+  await name.press('Enter');
+  await expect(page.getByRole('alert')).toContainText('Chess.com has no player with this name.');
+  await name.fill('learner');
+  await name.press('Enter');
+  const list = page.getByRole('list', { name: 'Latest games of learner' });
+  await expect(list.getByRole('button').first()).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('works where the browser stores nothing', async ({ page }) => {
+  await page.addInitScript(() => {
+    for (const name of ['localStorage', 'sessionStorage', 'indexedDB']) {
+      Object.defineProperty(window, name, {
+        get() {
+          throw new DOMException('The operation is insecure.', 'SecurityError');
+        },
+      });
+    }
+  });
+  await page.goto('./en/review/');
+  await paste(page, SCHOLARS_MATE);
+  await reportReady(page);
+  await page.getByRole('button', { name: 'Next key moment' }).click();
+  await expect(page.getByTestId('fen')).toHaveText(AFTER_ERROR);
+  await page.getByRole('button', { name: 'Open in analysis' }).click();
+  await expect(page).toHaveURL(/\/en\/analysis\/\?fen=/);
+});
+
+test('on a phone every control can be hit with a finger', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'for the phone project');
+  await page.goto('./ru/review/');
+  const small = () =>
+    page.getByRole('main').evaluate((main) =>
+      [...main.querySelectorAll('button, select, input:not([hidden]), a, textarea')]
+        .filter((control) => control.getClientRects().length > 0)
+        .filter((control) => !control.closest('[data-testid="board"]'))
+        .map((control) => ({ name: control.textContent, box: control.getBoundingClientRect() }))
+        .filter(({ box }) => box.height < 43.5 || box.width < 43.5)
+        .map(({ name }) => name),
+    );
+  expect(await small()).toEqual([]);
+  await paste(page, SCHOLARS_MATE, 'Разобрать партию');
+  await reportReady(page);
+  expect(await small()).toEqual([]);
+  await page.getByRole('button', { name: 'Следующий ключевой момент' }).click();
+  expect(await small()).toEqual([]);
+  await page.getByRole('button', { name: 'Показать вариант' }).click();
+  expect(await small()).toEqual([]);
+});
