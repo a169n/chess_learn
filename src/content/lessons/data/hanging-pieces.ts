@@ -9,16 +9,17 @@ import type { Lesson } from '../schema';
 // near it in the engine report.
 export const lesson: Lesson = {
   id: 'hanging-pieces',
-  title: { en: 'Hanging pieces', ru: 'Незащищённые фигуры' },
+  title: { en: 'Hanging pieces', ru: 'Незащищённые фигуры', kk: 'Қорғаусыз тастар' },
   summary: {
     en: 'A piece that is attacked and not defended is lost. Learn to see such pieces, yours and theirs, before every move.',
     ru: 'Фигура под боем и без защиты пропадает. Учимся замечать такие фигуры, свои и чужие, перед каждым ходом.',
+    kk: 'Қорғаусыз тасқа шабуыл жасалса, одан айырыласыз. Мұндай тастарды әр жүріс алдында байқап үйренейік: өзіңізде де, қарсыласта да.',
   },
   puzzleTheme: 'hangingPiece',
   steps: [
     {
       type: 'explain',
-      title: { en: 'A piece left hanging', ru: 'Фигура «висит»' },
+      title: { en: 'A piece left hanging', ru: 'Фигура «висит»', kk: 'Қорғаусыз қалған тас' },
       text: {
         en: `A piece is undefended when nothing on its own side could capture in return. If it is attacked as well, it is **hanging**: the opponent captures it for nothing.
 
@@ -30,6 +31,11 @@ Most games between beginners are decided like this: one player leaves a piece ha
 Здесь слон g2 нападает на коня c6, а коня не защищает ни одна чёрная фигура или пешка. Белые берут его и остаются с лишней фигурой.
 
 Так решается большинство партий новичков: один оставил фигуру под боем, другой это заметил.`,
+        kk: `**Қорғаусыз тас** — өз жағынан ешбір тас қорғамайтын тас: қарсылас оны алса, жауап ретінде ештеңе ала алмайсыз. Оған шабуыл да жасалса, қарсылас оны тегін алады.
+
+Мұнда g2 пілі c6 шаршысындағы атты шабуылдап тұр, ал атты ешбір қара тас қорғамайды. Ақтар оны алады да, бір тасы артық болады.
+
+Жаңадан бастаушылардың партиялары көбіне осылай шешіледі: бірі тасын қорғаусыз қалдырады, екіншісі соны байқап қояды.`,
       },
       board: { fen: '6k1/p4ppp/1pn5/8/8/6P1/PP3PBP/6K1', arrows: [['g2', 'c6']] },
     },
@@ -41,15 +47,18 @@ Most games between beginners are decided like this: one player leaves a piece ha
       prompt: {
         en: 'White is to move. Select every black piece that is hanging: a white piece attacks it, and nothing defends it.',
         ru: 'Ход белых. Отметьте все чёрные фигуры и пешки, которые висят: белые на них нападают, а защитников у них нет.',
+        kk: 'Ақтар жүреді. Шабуыл астында қорғаусыз тұрған барлық қара тасты белгілеңіз: оны ақ тас шабуылдап тұр, ал қорғаушысы жоқ.',
       },
       answer: ['a6', 'g5'],
       hint: {
         en: 'First find everything the white queen and the white knight attack. Then look for a defender of each of those pieces.',
         ru: 'Сначала найдите всё, на что нападают белые ферзь и конь. Потом проверьте, есть ли защитник у каждой из этих фигур и пешек.',
+        kk: 'Алдымен ақ уәзір мен ақ ат шабуылдап тұрған тастардың бәрін табыңыз. Содан кейін әрқайсысының қорғаушысы бар-жоғын тексеріңіз.',
       },
       success: {
         en: 'The knight on a6 and the bishop on g5 are attacked and undefended; the bishop on d7 and the pawn on h7 are attacked too, but the rook and the king defend them.',
         ru: 'Конь a6 и слон g5 под боем и без защиты; слон d7 и пешка h7 тоже под боем, но их защищают ладья и король.',
+        kk: 'a6 шаршысындағы ат пен g5 пілі шабуыл астында және қорғаусыз. d7 пілі мен h7 сарбазы да шабуыл астында, бірақ пілді тура, сарбазды патша қорғап тұр.',
       },
     },
     {
@@ -60,6 +69,7 @@ Most games between beginners are decided like this: one player leaves a piece ha
       prompt: {
         en: 'You play White and are a bishop down: Black has one bishop more. Your queen attacks two black pieces, but only one of them is hanging. Capture it.',
         ru: 'Вы играете белыми, у вас не хватает слона. Ваш ферзь нападает на две чёрные фигуры, но висит только одна. Возьмите её.',
+        kk: 'Сіз ақ таспен ойнайсыз, бір піліңіз кем. Уәзіріңіз екі қара тасты шабуылдап тұр, бірақ соның біреуі ғана қорғаусыз. Соны алыңыз.',
       },
       accept: ['Qxh5'],
       wrong: [
@@ -68,21 +78,28 @@ Most games between beginners are decided like this: one player leaves a piece ha
           text: {
             en: 'The bishop is defended: the pawn on f7 captures your queen, and you have given a queen for a bishop.',
             ru: 'Слон защищён: пешка f7 возьмёт вашего ферзя, и вы отдадите ферзя за слона.',
+            kk: 'Піл қорғалған: f7 сарбазы уәзіріңізді алады, сөйтіп бір піл үшін уәзірден айырыласыз.',
           },
         },
       ],
       hint: {
         en: 'For each piece your queen attacks, look for a black piece or pawn that could capture the queen in return.',
         ru: 'Для каждой фигуры, на которую нападает ферзь, поищите чёрную фигуру или пешку, которая сможет взять в ответ.',
+        kk: 'Уәзіріңіз шабуылдап тұрған әр тасты тексеріңіз: сіз оны алсаңыз, жауап ретінде уәзірді ала алатын қара тас бар ма?',
       },
       success: {
         en: 'Nothing defended the knight on h5, so the queen captured it for nothing, and the forces are level again.',
         ru: 'Коня h5 никто не защищал, и ферзь взял его даром: силы снова равны.',
+        kk: 'h5 шаршысындағы атты ешбір тас қорғамады, сондықтан уәзір оны тегін алды: күш қайтадан теңелді.',
       },
     },
     {
       type: 'explain',
-      title: { en: 'Two questions before every move', ru: 'Два вопроса перед каждым ходом' },
+      title: {
+        en: 'Two questions before every move',
+        ru: 'Два вопроса перед каждым ходом',
+        kk: 'Әр жүріс алдындағы екі сұрақ',
+      },
       text: {
         en: `Pieces are left hanging when a player moves without looking first. Ask two questions before every move.
 
@@ -98,6 +115,13 @@ It takes a few seconds and saves many pieces.`,
 Второй: что у соперника не защищено? Если вы нападаете на такую фигуру, её обычно можно взять. Если нет, поищите, как на неё напасть.
 
 Это занимает несколько секунд и спасает много фигур.`,
+        kk: `Тас көбіне ойланбай жүргендіктен қорғаусыз қалады. Сондықтан әр жүріс алдында өзіңізге екі сұрақ қойыңыз.
+
+Бірінші: менің қай тасым шабуыл астында? Қарсылас соңғы жүрісімен неге шабуыл жасағанын және ол тастың қорғалған-қорғалмағанын қараңыз.
+
+Екінші: қарсыластың қай тасы қорғаусыз? Оны шабуылдап тұрсаңыз, әдетте алуға болады. Әйтпесе оған шабуыл жасаудың жолын іздеңіз.
+
+Бұған бірнеше секунд қана кетеді, ал талай тасыңыз аман қалады.`,
       },
     },
     {
@@ -109,20 +133,27 @@ It takes a few seconds and saves many pieces.`,
       prompt: {
         en: 'You play White. Black has just moved the bishop to f6. Ask the first question: which white piece is attacked now and not defended? Select it.',
         ru: 'Вы играете белыми. Чёрные только что пошли слоном на f6. Задайте первый вопрос: какая белая фигура теперь под боем и не защищена? Отметьте её.',
+        kk: 'Сіз ақ таспен ойнайсыз. Қаралар жаңа ғана пілімен f6 шаршысына жүрді. Бірінші сұрақты қойыңыз: енді қай ақ тас шабуыл астында және қорғаусыз? Соны белгілеңіз.',
       },
       answer: ['a1'],
       hint: {
         en: 'A bishop attacks along the whole diagonal, however far away its target stands.',
         ru: 'Слон нападает по всей диагонали, как бы далеко ни стояла цель.',
+        kk: 'Піл бүкіл диагональ бойымен шабуылдайды, нысана қанша алыс тұрса да.',
       },
       success: {
         en: 'The bishop attacks the rook on a1 along the **long diagonal**, one of the two that run from corner to corner. Nothing defends the rook; the bishop on d3 is attacked as well, but the pawn on c2 defends it.',
         ru: 'Слон напал на ладью a1 по **большой диагонали** — так называют две самые длинные, из угла в угол. Ладью никто не защищает; слон d3 тоже под боем, но его защищает пешка c2.',
+        kk: 'Піл a1 турасын **ұзын диагональ** бойымен шабуылдап тұр: бұрыштан бұрышқа созылған екі диагональ осылай аталады. Тураны ешбір тас қорғамайды. d3 пілі де шабуыл астында, бірақ оны c2 сарбазы қорғайды.',
       },
     },
     {
       type: 'explain',
-      title: { en: 'Counting attackers and defenders', ru: 'Считаем нападающих и защитников' },
+      title: {
+        en: 'Counting attackers and defenders',
+        ru: 'Считаем нападающих и защитников',
+        kk: 'Шабуылдаушылар мен қорғаушыларды санаймыз',
+      },
       text: {
         en: `A defended piece can still be won. Count: how many of your pieces attack it, and how many of theirs defend it?
 
@@ -134,6 +165,11 @@ If there are more attackers than defenders, you usually win what stands on the s
 Здесь на пешку e5 нападают конь и ладья, а защищает её только конь c6. Двое против одного: после К:e5 К:e5, Л:e5 пешка выиграна.
 
 Если нападающих больше, чем защитников, вы обычно выигрываете то, что стоит на поле. Первым должен брать самый дешёвый из нападающих.`,
+        kk: `Қорғалған тасты да ұтуға болады. Санап көріңіз: оны сіздің қанша тасыңыз шабуылдап тұр, ал қарсыластың қанша тасы қорғап тұр?
+
+Мұнда e5 сарбазын ат пен тура шабуылдап тұр, ал оны c6 шаршысындағы ат қана қорғайды. Екеу біреуге қарсы: К:e5 К:e5, Л:e5 жүрістерінен кейін ақтар бір сарбаз ұтады.
+
+Шабуылдаушылар қорғаушылардан көп болса, сол шаршыдағы тасты әдетте ұтасыз. Алдымен ең арзан тасыңызбен алыңыз.`,
       },
       board: {
         fen: 'r5k1/ppp2ppp/2n5/4p3/8/5N2/PPP2PPP/4R1K1',
@@ -151,25 +187,30 @@ If there are more attackers than defenders, you usually win what stands on the s
       prompt: {
         en: 'The white bishop and the white rook both attack the pawn on c5. Count its defenders. Should White capture the pawn?',
         ru: 'Белые слон и ладья нападают на пешку c5. Сосчитайте её защитников. Стоит ли белым брать пешку?',
+        kk: 'Ақ піл мен ақ тура c5 сарбазын шабуылдап тұр. Оның қорғаушыларын санаңыз. Ақтар сарбазды алғаны дұрыс па?',
       },
       options: [
         {
           en: 'Yes: two attackers against one defender',
           ru: 'Да: два нападающих против одного защитника',
+          kk: 'Иә: бір қорғаушыға қарсы екі шабуылдаушы бар',
         },
         {
           en: 'No: two pieces attack it, and two defend it',
           ru: 'Нет: нападают двое, но и защищают двое',
+          kk: 'Жоқ: екі тас шабуылдайды, бірақ екі тас қорғайды',
         },
         {
           en: 'Yes: a pawn that is attacked should always be captured',
           ru: 'Да: пешку под боем нужно брать всегда',
+          kk: 'Иә: шабуыл астындағы сарбазды әрқашан алу керек',
         },
       ],
       answer: 1,
       explain: {
         en: 'The pawn on b6 and the bishop on e7 both defend c5, and two defenders are usually enough against two attackers. After Bxc5 bxc5, Rxc5 Bxc5 White has given a bishop and a rook for two pawns. A defender that stands far away, like the bishop on e7, is easy to miss.',
         ru: 'Пешку c5 защищают двое: пешка b6 и слон e7. Против двух нападающих двух защитников обычно хватает: после С:c5 b:c5, Л:c5 С:c5 белые отдали слона и ладью за две пешки. Защитника, который стоит далеко, как слон e7, легко не заметить.',
+        kk: 'c5 сарбазын екі тас қорғайды: b6 сарбазы мен e7 пілі. Екі шабуылдаушыға қарсы екі қорғаушы әдетте жетеді: С:c5 b:c5, Л:c5 С:c5 жүрістерінен кейін ақтар екі сарбаз үшін піл мен турадан айырылады. e7 пілі сияқты алыста тұрған қорғаушыны байқамай қалу оңай.',
       },
     },
     {
@@ -181,6 +222,7 @@ If there are more attackers than defenders, you usually win what stands on the s
       prompt: {
         en: 'You play White and are a knight down. Count the attackers and the defenders of the knight on d5, and win the piece back.',
         ru: 'Вы играете белыми, у вас не хватает коня. Сосчитайте, сколько фигур нападает на коня d5 и сколько его защищает, и отыграйте фигуру.',
+        kk: 'Сіз ақ таспен ойнайсыз, бір атыңыз кем. d5 шаршысындағы атты қанша тас шабуылдап, қанша тас қорғап тұрғанын санаңыз да, сол атты ұтып, күшті теңестіріңіз.',
       },
       accept: ['Nxd5'],
       wrong: [
@@ -189,16 +231,19 @@ If there are more attackers than defenders, you usually win what stands on the s
           text: {
             en: 'After Rxd5 Nxd5, Nxd5 you have given a rook for two knights and are still behind: begin with your cheaper piece, the knight.',
             ru: 'После Л:d5 К:d5, К:d5 вы отдали за двух коней ладью, и по очкам вы всё ещё позади: начните с более дешёвой фигуры, с коня.',
+            kk: 'Л:d5 К:d5, К:d5 жүрістерінен кейін сіз екі ат үшін тура бердіңіз, бірақ ұпаймен әлі де арттасыз: арзанырақ тастан, яғни аттан бастаңыз.',
           },
         },
       ],
       hint: {
         en: 'Two white pieces attack the knight on d5. How many black pieces defend it? And which of your two attackers is worth less?',
         ru: 'На коня d5 нападают две белые фигуры. А сколько чёрных его защищает? И какая из двух ваших фигур дешевле?',
+        kk: 'd5 шаршысындағы атты екі ақ тас шабуылдап тұр. Ал оны қанша қара тас қорғайды? Екі шабуылдаушыңыздың қайсысы арзанырақ?',
       },
       success: {
         en: 'Two attackers are stronger than one defender: after Nxd5 Nxd5, Rxd5 you have given one knight and captured two, and the forces are level.',
         ru: 'Два нападающих сильнее одного защитника: после К:d5 К:d5, Л:d5 вы отдали одного коня, а взяли двух, и силы сравнялись.',
+        kk: 'Екі шабуылдаушы бір қорғаушыдан күшті: К:d5 К:d5, Л:d5 жүрістерінен кейін сіз бір ат беріп, екі ат алдыңыз, сөйтіп күш теңелді.',
       },
     },
     {
@@ -211,6 +256,7 @@ If there are more attackers than defenders, you usually win what stands on the s
       prompt: {
         en: 'You play White. Find the best move.',
         ru: 'Вы играете белыми. Найдите лучший ход.',
+        kk: 'Сіз ақ таспен ойнайсыз. Үздік жүрісті табыңыз.',
       },
       accept: ['Nxb5'],
       wrong: [
@@ -219,6 +265,7 @@ If there are more attackers than defenders, you usually win what stands on the s
           text: {
             en: 'You captured the hanging bishop, but with the wrong piece: your knight on d4 was hanging too, and now the rook captures it.',
             ru: 'Слон действительно висел, но вы взяли его не той фигурой: ваш конь d4 тоже висел, и теперь его возьмёт ладья.',
+            kk: 'Піл шынымен де қорғаусыз тұрған, бірақ сіз оны басқа таспен алуыңыз керек еді: d4 шаршысындағы ақ атыңыз да қорғаусыз болатын, енді оны тура алады.',
           },
         },
         {
@@ -226,6 +273,7 @@ If there are more attackers than defenders, you usually win what stands on the s
           text: {
             en: 'The knight is safe now, but you forgot the second question: the bishop on b5 was hanging, and now it captures your bishop on e2.',
             ru: 'Конь теперь в безопасности, но вы забыли второй вопрос: слон b5 висел, а теперь он сам возьмёт вашего слона e2.',
+            kk: 'Ат енді қауіпсіз жерде, бірақ сіз екінші сұрақты ұмыттыңыз: b5 пілі қорғаусыз тұрған еді, енді ол сіздің e2 піліңізді алады.',
           },
         },
         {
@@ -233,16 +281,19 @@ If there are more attackers than defenders, you usually win what stands on the s
           text: {
             en: 'The knight is safe now, but you forgot the second question: the bishop on b5 was hanging, and now it captures your bishop on e2.',
             ru: 'Конь теперь в безопасности, но вы забыли второй вопрос: слон b5 висел, а теперь он сам возьмёт вашего слона e2.',
+            kk: 'Ат енді қауіпсіз жерде, бірақ сіз екінші сұрақты ұмыттыңыз: b5 пілі қорғаусыз тұрған еді, енді ол сіздің e2 піліңізді алады.',
           },
         },
       ],
       hint: {
         en: 'Ask both questions: which of your pieces are attacked, and which black pieces are undefended?',
         ru: 'Задайте оба вопроса: что у вас под боем и что у соперника не защищено?',
+        kk: 'Екі сұрақты да қойыңыз: қай тасыңыз шабуыл астында және қай қара тас қорғаусыз?',
       },
       success: {
         en: 'Your knight on d4 and the black bishop on b5 were both hanging. By capturing the bishop with the knight you saved one and won the other in a single move.',
         ru: 'Висели и ваш конь d4, и чёрный слон b5: взяв слона конём, вы одним ходом спасли свою фигуру и выиграли чужую.',
+        kk: 'd4 шаршысындағы ақ атыңыз да, қаралардың b5 пілі де шабуыл астында қорғаусыз тұрған. Пілді атпен алып, бір жүріспен өз тасыңызды сақтап қалдыңыз әрі қарсыластың тасын ұттыңыз.',
       },
     },
   ],
