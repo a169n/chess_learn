@@ -71,11 +71,20 @@ async function move(from: string, to: string) {
 const figure = (name: string) =>
   within(screen.getByTestId('stats')).getByText(name).nextElementSibling?.textContent;
 
+/** What there is to do in the puzzle of `mate`. */
+const TASK = words.status.goal.mate(1);
+
 /** Opens the page and waits for the opponent's move. */
-async function opened(query = '') {
+async function opened(query = '', task = TASK) {
   open(query);
   await says(words.status.watch);
-  await says(words.status.find);
+  await says(task);
+}
+/** The button that gives the hint becomes the one that shows the solution, after a moment. */
+async function showSolution() {
+  await press(common.actions.hint);
+  await new Promise((resolve) => setTimeout(resolve, 450));
+  await press(common.actions.solution);
 }
 
 describe('PuzzlesPage', () => {
@@ -113,11 +122,11 @@ describe('PuzzlesPage', () => {
     );
   });
 
-  test('Next loads the other puzzle, and after the last one the panel says so', async () => {
+  test('Next loads the other puzzle, and after the last one the coach says so', async () => {
     await opened();
     await move('a1', 'a8');
     await press(words.actions.next);
-    await says(words.status.find);
+    await says(TASK);
     expect(fen()).toBe(TO_SOLVE);
     expect(screen.queryByTestId('change')).toBeNull();
     await move('a1', 'a8');
@@ -171,7 +180,7 @@ describe('PuzzlesPage', () => {
 
   test('the focus that the page moves has no ring after a tap, and one after a key', async () => {
     await opened();
-    await press(common.actions.solution);
+    await showSolution();
     await says(words.status.shown);
     const next = button(words.actions.next);
     expect(next).toHaveFocus();
@@ -180,6 +189,8 @@ describe('PuzzlesPage', () => {
     expect(next).not.toHaveAttribute('data-quiet-focus');
 
     await press(common.actions.retry);
+    await press(common.actions.hint);
+    await new Promise((resolve) => setTimeout(resolve, 450));
     button(common.actions.solution).focus();
     await userEvent.keyboard('{Enter}');
     await says(words.status.shown);
@@ -189,7 +200,7 @@ describe('PuzzlesPage', () => {
 
   test('Solution plays the line, and the focus goes on to Next', async () => {
     await opened();
-    await press(common.actions.solution);
+    await showSolution();
     expect(status()).toHaveTextContent(words.status.showing);
     await says(words.status.shown);
     expect(fen()).toMatch(/^R6k\//);
@@ -202,14 +213,61 @@ describe('PuzzlesPage', () => {
     await press(common.actions.hint);
     expect(square('a1').querySelector('[data-tone="hint"]')).not.toBeNull();
     expect(status()).toHaveTextContent('a1');
-    expect(button(common.actions.hint)).toBeDisabled();
+    // There is no second hint: the button now shows the solution, and keeps the focus.
+    expect(screen.queryByRole('button', { name: common.actions.hint })).toBeNull();
+    expect(button(common.actions.solution)).toHaveFocus();
     await move('a1', 'a8');
     await waitFor(() => expect(screen.getByTestId('change')).toHaveTextContent('+8'));
   });
 
+  test('a double click on Hint does not show the solution', async () => {
+    await opened();
+    await userEvent.dblClick(button(common.actions.hint));
+    expect(status()).toHaveTextContent('a1');
+    expect(figure(words.stats.failed)).toBe('0');
+  });
+
+  test('after a wrong move the solution is offered beside another try', async () => {
+    await opened();
+    await move('a1', 'a7');
+    const names = within(screen.getByTestId('bar'))
+      .getAllByRole('button')
+      .map((one) => one.textContent);
+    const { retry, solution } = common.actions;
+    expect(names).toEqual([retry, solution, words.actions.back, words.actions.forward]);
+    await press(solution);
+    await says(words.status.shown);
+  });
+
+  test('the coach shows how it goes', async () => {
+    await opened();
+    const mood = () => screen.getByTestId('coach').dataset.mood;
+    expect(mood()).toBe('thinking');
+    await move('a1', 'a7');
+    expect(mood()).toBe('sorry');
+    await press(common.actions.retry);
+    await move('a1', 'a8');
+    expect(mood()).toBe('pleased');
+  });
+
+  test('the fifth solved puzzle brings level 2, and the coach says so', async () => {
+    await db.puzzles.saveProfile({ rating: 800, solved: 4, failed: 1, streak: 0, bestStreak: 2 });
+    await opened();
+    const bar = () => screen.getByRole('progressbar');
+    expect(bar()).toHaveAccessibleName(words.stats.toLevel(2));
+    expect(bar()).toHaveAttribute('aria-valuenow', '4');
+    await move('a1', 'a8');
+    await says(words.status.levelReached(2));
+    expect(status()).toHaveTextContent(words.status.solved);
+    expect(screen.getByText(words.level(2))).toBeInTheDocument();
+    expect(bar()).toHaveAccessibleName(words.stats.toLevel(3));
+    expect(bar()).toHaveAttribute('aria-valuenow', '0');
+    expect(bar()).toHaveAttribute('aria-valuemax', '10');
+  });
+
   test('the board asks for the piece also where the settings say queen', async () => {
     updateSettings({ autoQueen: true });
-    await opened('?theme=promotion');
+    await opened('?theme=promotion', words.status.goal.promote);
     await move('e7', 'e8');
     await userEvent.click(await screen.findByRole('button', { name: 'Knight' }));
     expect(status()).toHaveTextContent(words.status.solved);
@@ -221,7 +279,116 @@ describe('PuzzlesPage', () => {
     await says(words.status.unavailable);
     failing = null;
     await press(common.actions.retry);
-    await says(words.status.find);
+    await says(TASK);
+  });
+});
+
+describe('Back and Forward', () => {
+  const back = () => button(words.actions.back);
+  const forward = () => button(words.actions.forward);
+
+  test('show the earlier positions, where nothing can be moved', async () => {
+    open();
+    await says(words.status.watch);
+    expect(back()).toBeDisabled();
+    await says(TASK);
+    expect(forward()).toBeDisabled();
+
+    await userEvent.click(back());
+    expect(fen()).toBe(BEFORE);
+    expect(status()).toHaveTextContent(words.status.lookingBack);
+    // There is nothing before it: the focus goes to the button that leads on.
+    expect(back()).toBeDisabled();
+    await waitFor(() => expect(forward()).toHaveFocus());
+    await move('a1', 'a8');
+    expect(fen()).toBe(BEFORE);
+
+    await userEvent.click(forward());
+    expect(fen()).toBe(TO_SOLVE);
+    expect(forward()).toBeDisabled();
+    expect(status()).toHaveTextContent(TASK);
+    await move('a1', 'a8');
+    expect(status()).toHaveTextContent(words.status.solved);
+  });
+
+  test('the arrow keys do the same, and leave the colours to the present', async () => {
+    await opened();
+    await move('a1', 'a7');
+    (document.activeElement as HTMLElement).blur();
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(fen()).toBe(TO_SOLVE);
+    expect(screen.getByTestId('board').querySelector('[data-tone="wrong"]')).toBeNull();
+    await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
+    expect(fen()).toBe(BEFORE);
+    await userEvent.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}');
+    expect(square('a7').querySelector('[data-tone="wrong"]')).not.toBeNull();
+    expect(status()).toHaveTextContent(words.status.wrong);
+  });
+
+  test('a hint, another try and the solution lead back to the present', async () => {
+    await opened();
+    await userEvent.click(back());
+    await press(common.actions.hint);
+    expect(fen()).toBe(TO_SOLVE);
+    expect(square('a1').querySelector('[data-tone="hint"]')).not.toBeNull();
+    await move('a1', 'a7');
+    await userEvent.click(back());
+    await press(common.actions.retry);
+    expect(fen()).toBe(TO_SOLVE);
+    expect(forward()).toBeDisabled();
+    await move('a1', 'a7');
+    await userEvent.click(back());
+    await press(common.actions.solution);
+    await says(words.status.shown);
+    expect(fen()).toMatch(/^R6k\//);
+  });
+});
+
+describe('the clock', () => {
+  const time = () => screen.getByTestId('clock').textContent!.replace(words.stats.time, '').trim();
+  let hidden = false;
+  beforeEach(() => {
+    hidden = false;
+    vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() =>
+      hidden ? 'hidden' : 'visible',
+    );
+  });
+  afterEach(() => vi.restoreAllMocks());
+  const wait = (ms: number) => act(() => new Promise((resolve) => setTimeout(resolve, ms)));
+  const setHidden = (value: boolean) =>
+    act(async () => {
+      hidden = value;
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+
+  test('counts from the first turn to the result, and not while the page is hidden', async () => {
+    await opened();
+    expect(time()).toBe('00:00');
+    await waitFor(() => expect(time()).toBe('00:01'));
+    await setHidden(true);
+    await wait(2200);
+    expect(time()).toBe('00:01');
+    await setHidden(false);
+    await waitFor(() => expect(time()).toBe('00:02'));
+    await move('a1', 'a8');
+    const end = time();
+    await wait(1200);
+    expect(time()).toBe(end);
+    // Another try is not timed; another puzzle begins at 0.
+    await press(common.actions.retry);
+    await says(words.status.practice);
+    await wait(1100);
+    expect(time()).toBe(end);
+    await move('a1', 'a8');
+    await press(words.actions.next);
+    await says(words.status.watch);
+    expect(time()).toBe('00:00');
+  });
+
+  test('is not read out', async () => {
+    await opened();
+    expect(screen.getByRole('timer')).not.toHaveAttribute('aria-live');
+    expect(status()).not.toContainElement(screen.getByTestId('clock'));
   });
 });
 
@@ -239,7 +406,7 @@ describe('the list of themes', () => {
     await userEvent.click(links.find((link) => link.dataset.theme === 'fork')!);
     expect(window.location.search + window.location.hash).toBe('?theme=fork');
     expect(screen.getByTestId('theme')).toHaveTextContent('Fork');
-    await says(words.status.find);
+    await says(TASK);
   });
 
   test('the puzzle waits while the list is open, and "Back" closes the list', async () => {

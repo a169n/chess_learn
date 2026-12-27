@@ -1,0 +1,144 @@
+/* --talk, the height of the coach and his bubble, is set by the screen: PuzzleScreen.module.css. */
+.talk {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  height: var(--talk);
+}
+
+/* White, as in a comic. Its colours are its own: the tokens are made for a dark ground. */
+.bubble {
+  --edge: #fff;
+  --ink: #262421;
+
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  flex: 1;
+  align-content: center;
+  align-items: center;
+  gap: var(--bubble-gap) var(--space-2);
+  min-width: 0;
+  height: 100%;
+  padding: 2px var(--space-3);
+  border: 2px solid var(--edge);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--ink);
+  line-height: 1.3;
+}
+
+/* The tail, which points at the coach's mouth. */
+.bubble::before {
+  content: '';
+  position: absolute;
+  top: 52%;
+  right: 100%;
+  width: 14px;
+  height: 18px;
+  background: var(--edge);
+  clip-path: path('M14 0C12 7 7 11 0 13c5 3 10 4 14 3z');
+}
+
+.right {
+  --edge: #6fa339;
+  --ink: #2c5210;
+
+  background: #f1f8e8;
+}
+
+.wrong {
+  --edge: #cf4a44;
+  --ink: #98221d;
+
+  background: #fdf1ef;
+}
+
+/* The colour to move. */
+.side {
+  width: 20px;
+  height: 20px;
+  border: 2px solid #8a867f;
+  border-radius: 4px;
+  background: #fff;
+}
+
+.black {
+  background: #1b1a18;
+}
+
+.mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #6b665e;
+  color: #fff;
+}
+
+.mark > svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 3.25;
+}
+
+.right .mark {
+  background: #47791b;
+}
+
+.wrong .mark {
+  background: #b5322c;
+}
+
+.turning {
+  background: none;
+  color: #5d5850;
+}
+
+.turning > svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 2.5;
+  animation: turn 900ms linear infinite;
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.title {
+  font-size: var(--bubble-title);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.title:focus {
+  outline: none;
+}
+
+.text {
+  grid-column: 1 / -1;
+  color: #3b3833;
+  font-size: var(--bubble-text);
+  text-wrap: balance;
+}
+
+/* By how much the rating has moved. */
+.change {
+  font-size: 1.1875rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.up {
+  color: #2f6410;
+}
+
+.down {
+  color: #a82923;
+}

@@ -38,11 +38,27 @@ async function mockPuzzles(page: Page): Promise<void> {
   });
 }
 
+/** What there is to do in a puzzle that ends in mate, whatever the number of moves. */
+const TASK = /Can you find mate in (one|two)\?/;
+
 /** Opens the page and waits until the opponent has moved. */
 async function open(page: Page, path = './en/puzzles/'): Promise<void> {
   await mockPuzzles(page);
   await page.goto(path);
-  await expect(status(page)).toContainText('Find the best move.');
+  await expect(status(page)).toContainText(TASK);
+}
+
+/** The button for the hint shows the solution next, but not to a double click. */
+async function showSolution(page: Page, hint = 'Hint', solution = 'Solution'): Promise<void> {
+  await button(page, hint).click();
+  await page.waitForTimeout(450);
+  await button(page, solution).click();
+}
+
+/** The rectangle of an element, in the window. */
+async function boxOf(page: Page, id: string) {
+  const { x, y, width, height } = (await page.getByTestId(id).boundingBox())!;
+  return { x, y, right: x + width, bottom: y + height };
 }
 
 async function solveTwoMoves(page: Page): Promise<void> {
@@ -89,7 +105,7 @@ test('the first move plays itself, the right moves solve it, the rating rises, N
   );
 
   await button(page, 'Next puzzle').click();
-  await expect(status(page)).toContainText('Find the best move.');
+  await expect(status(page)).toContainText(TASK);
   await solveTwoMoves(page);
   await expect(lichess).toBeVisible();
   expect((await lichess.textContent())!.slice(0, 5)).not.toBe(first);
@@ -160,7 +176,7 @@ test('a hint marks the piece to move, and is not forgotten by a reload', async (
   await expect(status(page)).toContainText('a1');
 
   await page.reload();
-  await expect(status(page)).toContainText('Find the best move.');
+  await expect(status(page)).toContainText(TASK);
   // The other rook mates as well: any mate is right on the last move.
   await clickMove(page, 'b2', 'b8');
   await expect(status(page)).toContainText('Solved!');
@@ -171,6 +187,80 @@ test('a hint marks the piece to move, and is not forgotten by a reload', async (
   await expect(status(page)).toContainText('Solved!');
   await expect(figure(page, 'Rating')).toHaveText('808');
   await expect(button(page, 'Next puzzle')).toBeVisible();
+});
+
+test('Back and Forward look at the earlier positions, and so do the arrow keys', async ({
+  page,
+  isMobile,
+}) => {
+  await open(page);
+  await clickMove(page, 'e2', 'e8');
+  await expect(status(page)).toContainText('Find the next move.');
+  const now = await fenOf(page);
+  const [back, forward] = [button(page, 'Back'), button(page, 'Forward')];
+  await expect(forward).toBeDisabled();
+  for (let step = 0; step < 3; step++) await back.click();
+  await expect(page.getByTestId('fen')).toHaveText(TWO_MOVES);
+  await expect.poll(() => drawnPieces(page)).toBe(TWO_MOVES.split(' ')[0]);
+  await expect(back).toBeDisabled();
+  await expect(forward).toBeFocused();
+
+  // An earlier position is only looked at.
+  await forward.click();
+  await clickMove(page, 'e2', 'e8');
+  await expect(page.getByTestId('fen')).toHaveText(TO_SOLVE);
+
+  if (isMobile) {
+    await forward.click();
+    await forward.click();
+  } else {
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.getByTestId('fen')).toHaveText(TWO_MOVES);
+    for (let step = 0; step < 3; step++) await page.keyboard.press('ArrowRight');
+  }
+  await expect(page.getByTestId('fen')).toHaveText(now);
+  await expect(forward).toBeDisabled();
+  await expect.poll(() => drawnPieces(page)).toBe(now.split(' ')[0]);
+  await clickMove(page, 'e1', 'e8');
+  await expect(status(page)).toContainText('Solved!');
+});
+
+test('the clock counts to the result and begins again with the next puzzle', async ({ page }) => {
+  await page.clock.install();
+  await open(page);
+  const clock = page.getByTestId('clock');
+  await expect(clock).toHaveText(/ 00:0\d$/);
+  await page.clock.fastForward('01:05');
+  await expect(clock).toHaveText(/ 01:[01]\d$/);
+  await solveTwoMoves(page);
+  const end = await clock.textContent();
+  await page.clock.fastForward('10:00');
+  await expect(clock).toHaveText(end!);
+  await button(page, 'Next puzzle').click();
+  await expect(clock).toHaveText(/ 00:0\d$/);
+});
+
+test('the clock draws nothing anew but itself', async ({ page }) => {
+  await open(page);
+  await page.waitForTimeout(500);
+  const changed = await page.evaluate(async () => {
+    const seen: string[] = [];
+    const observer = new MutationObserver((records) => {
+      for (const { target } of records) {
+        const element = target instanceof Element ? target : target.parentElement;
+        seen.push(element?.closest('[data-testid]')?.getAttribute('data-testid') ?? '?');
+      }
+    });
+    observer.observe(document.querySelector('main')!, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributes: true,
+    });
+    await new Promise((resolve) => setTimeout(resolve, 2500));
+    return [...new Set(seen)];
+  });
+  expect(changed).toEqual(['clock']);
 });
 
 test('the list of themes opens a theme, and "Back" goes back', async ({ page }) => {
@@ -227,7 +317,7 @@ test('it works where the browser stores nothing', async ({ page }) => {
   await solveTwoMoves(page);
   await expect(figure(page, 'Solved')).toHaveText('1');
   await button(page, 'Next puzzle').click();
-  await expect(status(page)).toContainText('Find the best move.');
+  await expect(status(page)).toContainText(TASK);
   await solveTwoMoves(page);
   await expect(figure(page, 'Streak')).toHaveText('2');
 });
@@ -238,16 +328,16 @@ test('files that do not load are asked for again', async ({ page }) => {
   await page.goto('./en/puzzles/?theme=fork');
   await expect(status(page)).toContainText('The puzzles did not load');
   await button(page, 'Retry').click();
-  await expect(status(page)).toContainText('Find the best move.');
+  await expect(status(page)).toContainText(TASK);
 });
 
 test('the puzzles the site ships are there', async ({ page, baseURL }) => {
   const problems = watch(page, baseURL);
   await page.goto('./ru/puzzles/?theme=mateIn1');
-  await expect(status(page)).toContainText('Найдите лучший ход.');
+  await expect(status(page)).toContainText('Сможете поставить мат в один ход?');
   await expect(page.getByTestId('theme')).toContainText('Мат в 1 ход');
   await expect(page.getByTestId('board').locator('[data-piece]')).not.toHaveCount(0);
-  await button(page, 'Решение').click();
+  await showSolution(page, 'Подсказка', 'Решение');
   await expect(status(page)).toContainText('Это было решение');
   expect(problems).toEqual([]);
 });
@@ -263,13 +353,13 @@ test.describe('layout', () => {
     await expect(next).toHaveCSS('outline-style', 'solid');
   });
 
-  // In Russian this theme has the longest name, which takes two lines.
+  // In Russian this theme has the longest name.
   for (const [width, height] of [
     [1366, 625],
     [1280, 600],
     [900, 700],
   ]) {
-    test(`the results stay in view after the end at ${width}x${height}`, async ({
+    test(`everything stays in reach after the end at ${width}x${height}`, async ({
       page,
       isMobile,
     }) => {
@@ -281,23 +371,103 @@ test.describe('layout', () => {
       await clickMove(page, 'a1', 'a8');
       await expect(page.getByTestId('about')).toBeVisible();
 
-      const bottom = (id: string) =>
-        page.getByTestId(id).evaluate((element) => element.getBoundingClientRect().bottom);
-      expect(await bottom('stats')).toBeLessThanOrEqual((await bottom('board')) + 1);
-      // A theme that is reached with the keyboard is not behind the results.
+      const [stats, about, bar, board] = [
+        await boxOf(page, 'stats'),
+        await boxOf(page, 'about'),
+        await boxOf(page, 'bar'),
+        await boxOf(page, 'board'),
+      ];
+      expect(about.y).toBeGreaterThanOrEqual(stats.bottom);
+      expect(bar.y).toBeGreaterThanOrEqual(about.bottom);
+      expect(bar.bottom).toBeLessThanOrEqual(board.bottom + 1);
+      // A theme that is reached with the keyboard comes into view between the two.
       const themes = page.getByTestId('about').getByRole('link');
-      await button(page, 'Следующая задача').focus();
+      await page.getByTestId('theme').focus();
       const count = await themes.count();
       for (let index = 0; index < count; index++) {
         while (!(await themes.nth(index).evaluate((link) => link === document.activeElement))) {
           await page.keyboard.press('Tab');
         }
-        const top = (await page.getByTestId('stats').boundingBox())!.y;
         const box = (await themes.nth(index).boundingBox())!;
-        expect(box.y + box.height).toBeLessThanOrEqual(top);
+        expect(box.y).toBeGreaterThanOrEqual(about.y);
+        expect(box.y + box.height).toBeLessThanOrEqual(about.bottom);
       }
     });
   }
+
+  for (const [width, height] of [
+    [390, 844],
+    [390, 664],
+    [360, 640],
+  ]) {
+    test(`a phone of ${width}x${height} shows it all at once, one part under the other`, async ({
+      page,
+      isMobile,
+    }) => {
+      test.skip(!isMobile, 'a computer has the panel beside the board');
+      await page.setViewportSize({ width, height });
+      await mockPuzzles(page);
+      await page.goto('./ru/puzzles/?theme=clearance');
+      await expect(page.getByTestId('fen')).toContainText(' w ');
+      const parts = async () => {
+        const theme = await boxOf(page, 'theme');
+        const [said, board, stats, bar] = [
+          await boxOf(page, 'status'),
+          await boxOf(page, 'board'),
+          await boxOf(page, 'stats'),
+          await boxOf(page, 'bar'),
+        ];
+        return { theme, said, board, stats, bar };
+      };
+      const before = await parts();
+      expect(before.said.y).toBeGreaterThanOrEqual(before.theme.bottom);
+      expect(before.board.y).toBeGreaterThanOrEqual(before.said.bottom);
+      expect([before.board.x, before.board.right]).toEqual([0, width]);
+      expect(before.stats.y).toBeGreaterThanOrEqual(before.board.bottom);
+      expect(before.bar.y).toBeGreaterThanOrEqual(before.board.bottom);
+      expect(before.bar.bottom).toBeCloseTo(height, 0);
+      // The results have their place between the board and the bar on a screen of common height.
+      if (height > 800) expect(before.bar.y).toBeGreaterThanOrEqual(before.stats.bottom);
+
+      // Nothing moves when the coach has something else to say.
+      await clickMove(page, 'a1', 'a7');
+      await expect(status(page)).toContainText('Неверный ход');
+      expect(await parts()).toEqual(before);
+      await button(page, 'Повторить').click();
+      await clickMove(page, 'a1', 'a8');
+      await expect(button(page, 'Следующая задача')).toBeInViewport({ ratio: 1 });
+      expect(await parts()).toEqual(before);
+      // What comes after the end can be scrolled out from behind the bar.
+      const about = page.getByTestId('about');
+      await about.evaluate((element) => element.scrollIntoView({ block: 'end' }));
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      expect((await boxOf(page, 'about')).bottom).toBeLessThanOrEqual((await boxOf(page, 'bar')).y);
+    });
+  }
+
+  test('no sideways scrolling at 320 pixels', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await mockPuzzles(page);
+    await page.goto('./ru/puzzles/?theme=clearance');
+    await expect(page.getByTestId('fen')).toContainText(' w ');
+    expect(await fitsTheWindow(page)).toBe(true);
+    await clickMove(page, 'a1', 'a7');
+    await expect(status(page)).toContainText('Неверный ход');
+    expect(await fitsTheWindow(page)).toBe(true);
+    await expect(button(page, 'Вперёд')).toBeInViewport({ ratio: 1 });
+    await button(page, 'Решение').click();
+    await expect(button(page, 'Следующая задача')).toBeInViewport({ ratio: 1 });
+    expect(await fitsTheWindow(page)).toBe(true);
+    // The longest texts keep to the bubble.
+    const isInside = await status(page).evaluate((bubble) => {
+      const { top, bottom } = bubble.getBoundingClientRect();
+      return [...bubble.children].every((part) => {
+        const box = part.getBoundingClientRect();
+        return box.top >= top && box.bottom <= bottom;
+      });
+    });
+    expect(isInside).toBe(true);
+  });
 
   for (const lang of ['en', 'ru']) {
     test(`nothing overflows, and the panel is in reach (${lang})`, async ({ page, isMobile }) => {
@@ -306,16 +476,16 @@ test.describe('layout', () => {
       await expect(page.getByTestId('fen')).toContainText(' w ');
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       await expect(status(page)).toBeInViewport({ ratio: 1 });
-      const solution = button(page, lang === 'en' ? 'Solution' : 'Решение');
-      await expect(solution).toBeInViewport({ ratio: 1 });
+      const hint = button(page, lang === 'en' ? 'Hint' : 'Подсказка');
+      await expect(hint).toBeInViewport({ ratio: 1 });
+      if (isMobile) await expectTouchTargets(page.locator('main').locator('a, button'));
       expect(await fitsTheWindow(page)).toBe(true);
 
       await clickMove(page, 'a1', 'a8');
       const next = button(page, lang === 'en' ? 'Next puzzle' : 'Следующая задача');
       await expect(next).toBeInViewport({ ratio: 1 });
       expect(await fitsTheWindow(page)).toBe(true);
-      const targets = page.getByTestId('board-side').locator('a, button');
-      if (isMobile) await expectTouchTargets(targets);
+      if (isMobile) await expectTouchTargets(page.locator('main').locator('a, button'));
 
       await page.getByTestId('theme').click();
       await expect(page.getByTestId('themes')).toBeVisible();

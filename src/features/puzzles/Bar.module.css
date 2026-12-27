@@ -1,0 +1,108 @@
+/* --bar, the height of the row of buttons, is set by the screen: PuzzleScreen.module.css. */
+.bar {
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.buttons {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  max-width: 720px;
+  height: var(--bar);
+  margin-inline: auto;
+  padding: 2px var(--space-2);
+}
+
+.button {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-width: 44px;
+  border-radius: var(--radius);
+  color: var(--text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  transition:
+    background-color var(--transition),
+    color var(--transition);
+}
+
+@media (hover: hover) {
+  .button:hover:enabled {
+    background: var(--hover-overlay);
+  }
+}
+
+.button:active:enabled {
+  background: var(--active-overlay);
+}
+
+.button:focus-visible {
+  outline-offset: -2px;
+}
+
+.button:disabled {
+  color: var(--text-faint);
+}
+
+.leading {
+  color: var(--accent-hover);
+}
+
+.icon > svg {
+  display: block;
+  width: 25px;
+  height: 25px;
+}
+
+/* The one thing to do next. The two arrows beside it are as wide as their names. */
+.large {
+  flex: 1 1 auto;
+  align-self: center;
+  min-width: 0;
+  height: calc(var(--bar) - 12px);
+  min-height: 44px;
+  margin-inline: 4px;
+  font-size: var(--fs-md);
+}
+
+.large ~ .button {
+  flex: 0 0 auto;
+  padding-inline: var(--space-2);
+}
+
+/* The narrowest phones: its name stays on one line. */
+@media (max-width: 359px) {
+  .large {
+    padding-inline: var(--space-2);
+    font-size: var(--fs-sm);
+  }
+}
+
+/* In a narrow window it stays at the lower edge of the window, over what scrolls past. */
+@media (max-width: 899px) {
+  .bar {
+    position: sticky;
+    z-index: 3;
+    bottom: 0;
+    margin-top: auto;
+  }
+}
+
+/* Beside the board it is the foot of the panel. */
+@media (min-width: 900px) {
+  .bar {
+    position: sticky;
+    bottom: 0;
+    margin-top: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+}

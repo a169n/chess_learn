@@ -1,0 +1,7 @@
+.coach {
+  display: block;
+  flex: none;
+  width: auto;
+  height: 100%;
+  aspect-ratio: 108 / 120;
+}
