@@ -118,7 +118,7 @@ function prizeOf(line: MoveResult[], { at, now }: Gain, before: MoveResult | nul
   const upTo = line.slice(0, at + 1);
   const side = line[0].color;
   if (goalOf([before ?? line[0], ...upTo]).kind === 'promote') return { kind: 'promote' } as const;
-  const taken = upTo
+  const taken: PieceSymbol[] = upTo
     .flatMap(({ color, captured }) => (color === side && captured ? [captured] : []))
     .filter((piece) => piece !== 'p')
     .sort((a, b) => PIECE_VALUE[b] - PIECE_VALUE[a]);
@@ -127,7 +127,7 @@ function prizeOf(line: MoveResult[], { at, now }: Gain, before: MoveResult | nul
     const traded = color === side || !captured ? -1 : taken.indexOf(captured);
     if (traded >= 0) taken.splice(traded, 1);
   }
-  const [best] = taken as (PieceSymbol | undefined)[];
+  const best = taken.at(0);
   if (best && (PIECE_VALUE[best] <= now + 1 || (best === 'q' && now >= 4))) {
     return { kind: 'win', piece: best } as const;
   }

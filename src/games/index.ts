@@ -10,4 +10,7 @@ export { SitePanel, type SitePanelHandle } from './SitePanel';
 export { usePgnReader } from './usePgnReader';
 export { playedAt, storedFrom, type ListedGame } from './listed';
 export { dayOf, dayText, momentText, moveCountOf, tagsOf } from './pgnGames';
-export { SITE_NAMES, lastUsername, type Site } from './usernames';
+export { SITE_NAMES, lastUsername, rememberUsername, type Site } from './usernames';
+export { fetchChesscomGames } from './chesscom';
+export { fetchLichessGames } from './lichess';
+export { ImportError, type GamePage, type ImportFailure, type ImportedGame } from './shared';
