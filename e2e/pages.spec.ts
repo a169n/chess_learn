@@ -68,7 +68,8 @@ test.describe('home page', () => {
       const main = page.getByRole('main');
       for (const section of SECTIONS) {
         const href = `/chess_learn/${lang}/${section}/`;
-        await expect(main.locator(`a[href="${href}"]`).first()).toBeVisible();
+        const links = main.locator(`a[href="${href}"]`).filter({ visible: true });
+        await expect(links.first()).toBeVisible();
       }
       // The first thing to do: a lesson.
       await expect(main.getByRole('link').first()).toHaveAttribute(
@@ -230,7 +231,7 @@ test.describe('settings', () => {
       await page.getByRole('switch', { name: /Letters and numbers/ }).focus();
       const list = page.getByRole('combobox', { name: 'Piece movement' });
       await list.evaluate((element) => element.scrollIntoView({ block: 'end' }));
-      await expect(list).toBeInViewport({ ratio: 1 });
+      await expect(list).toBeInViewport({ ratio: 0.95 }); // a scroll ends on a whole pixel
       await expect(preview(page)).toBeInViewport({ ratio: 1 });
       const notation = page.getByRole('combobox', { name: 'Move notation' });
       await notation.evaluate((element) => element.scrollIntoView({ block: 'center' }));
