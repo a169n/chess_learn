@@ -21,12 +21,12 @@ export const lesson: Lesson = {
       type: 'explain',
       title: { en: 'Pictures to remember', ru: 'Картинки, которые стоит запомнить' },
       text: {
-        en: `Some checkmates come up again and again. Players remember them as pictures, called **mating patterns**, and look for them on the board. This lesson shows four.
+        en: `Some checkmates come up again and again. Players remember them as pictures, called **mating patterns**, and look for them on the board. This lesson shows four of them.
 
-The first: the queen stands next to the king, and a piece or a pawn defends it. The king cannot capture a defended queen, and the queen takes away the squares around the king. Here the pawn on h6 defends the queen on g7: checkmate.`,
-        ru: `Некоторые маты повторяются из партии в партию. Шахматисты запоминают их как картинки и ищут на доске. Такие картинки называют **типичными матами**. В этом уроке их четыре.
+The first: the queen stands next to the enemy king, and a piece or a pawn defends the queen. The king cannot capture a defended queen, and the queen takes away the squares around the king. Here the pawn on h6 defends the queen on g7: checkmate.`,
+        ru: `Некоторые маты повторяются из партии в партию. Их называют **типичными**: шахматисты запоминают их как картинки и ищут на доске. В этом уроке таких картинок четыре.
 
-Первая: ферзь стоит вплотную к королю, и его защищает своя фигура или пешка. Взять защищённого ферзя король не может, а соседние поля ферзь у него отнимает. Здесь ферзя g7 защищает пешка h6 — это мат.`,
+Первая: ферзь стоит вплотную к чужому королю, а самого ферзя защищает своя фигура или пешка. Взять защищённого ферзя король не может, а соседние поля ферзь у него отнимает. Здесь ферзя на g7 защищает пешка h6: это мат.`,
       },
       board: { fen: '6k1/5pQp/6pP/8/8/8/5PP1/6K1', arrows: [['h6', 'g7']] },
     },
@@ -38,7 +38,7 @@ The first: the queen stands next to the king, and a piece or a pawn defends it. 
       board: { fen: '1kr5/ppp1q1pp/8/QN6/8/8/5PPP/6K1 w - - 0 1' },
       prompt: {
         en: 'You play White. Give checkmate as in the first picture: the queen next to the king, and defended.',
-        ru: 'Вы играете белыми. Поставьте мат по первой картинке: ферзь вплотную к королю и под защитой.',
+        ru: 'Вы играете белыми. Поставьте мат, как на первой картинке: ферзь вплотную к королю и под защитой.',
       },
       accept: ['Qxa7#'],
       anyMate: true,
@@ -53,13 +53,13 @@ The first: the queen stands next to the king, and a piece or a pawn defends it. 
         {
           move: 'Nxa7',
           text: {
-            en: 'The right square, but the knight gives no check from there: the queen should capture, with the knight defending it.',
-            ru: 'Поле верное, но шаха конь оттуда не объявляет: брать должен ферзь, а конь — его защищать.',
+            en: 'The right square, but the knight gives no check from there: the queen should capture the pawn, and the knight should defend the queen.',
+            ru: 'Поле верное, но шаха конь оттуда не объявляет: брать пешку должен ферзь, а конь — защищать ферзя.',
           },
         },
       ],
       hint: {
-        en: 'Find a square next to the black king that your knight defends and that no black piece but the king guards.',
+        en: 'Find a square next to the black king that your knight defends and that Black guards only with the king.',
         ru: 'Найдите рядом с чёрным королём поле, которое защищает ваш конь, а из чёрных фигур — только сам король.',
       },
       success: {
@@ -71,16 +71,16 @@ The first: the queen stands next to the king, and a piece or a pawn defends it. 
       type: 'explain',
       title: { en: 'Queen and bishop on one diagonal', ru: 'Ферзь и слон на одной диагонали' },
       text: {
-        en: `The second picture is the first one with the defender far away. The queen and the bishop stand on one diagonal, the queen in front, aimed at h7 next to the castled king.
+        en: `The second picture is the first one with the defender far away. The queen and the bishop stand on one diagonal, the queen in front, and both aim at h7, the square next to the castled king.
 
 Only the king defends h7. The queen captures the pawn, Qxh7#: the bishop defends the queen from behind, and the king has no square left.
 
 When your queen and bishop line up like this, look at h7.`,
-        ru: `Вторая картинка — это первая, только защитник стоит далеко. Ферзь и слон стоят на одной диагонали, ферзь впереди, и нацелены на поле h7 рядом с королём, который сделал рокировку.
+        ru: `Вторая картинка похожа на первую, только защитник далеко. Ферзь и слон стоят на одной диагонали, ферзь впереди, и оба нацелены на поле h7 рядом с королём, который сделал рокировку.
 
-Поле h7 защищает один король. Ферзь берёт пешку: Ф:h7#. Сзади ферзя защищает слон, и свободных полей у короля нет.
+Поле h7 защищает только король. Ферзь берёт пешку: Ф:h7#. Слон защищает ферзя сзади, и свободных полей у короля нет.
 
-Когда ваши ферзь и слон стоят так, посмотрите на поле h7.`,
+Когда ваши ферзь и слон выстроились так, посмотрите на поле h7.`,
       },
       board: { fen: '5rk1/5ppp/8/8/8/3Q4/2B2PPP/6K1', arrows: [['d3', 'h7']] },
     },
@@ -100,14 +100,14 @@ When your queen and bishop line up like this, look at h7.`,
         {
           move: 'Qxb4',
           text: {
-            en: 'The bishop was free, but you had something better: checkmate ends the game at once.',
+            en: 'The bishop was undefended, but you had something better: checkmate ends the game at once.',
             ru: 'Слон стоял без защиты, но у вас было кое-что получше: мат сразу заканчивает партию.',
           },
         },
       ],
       hint: {
         en: 'Follow the diagonal of your queen and bishop to its end.',
-        ru: 'Проследите диагональ ферзя и слона до конца.',
+        ru: 'Пройдите взглядом по диагонали, на которой стоят ферзь и слон, до самого конца.',
       },
       success: {
         en: "The bishop defends the queen on h7, so the king cannot capture it; the queen covers h8, and Black's own rook and pawns block the rest.",
@@ -122,7 +122,7 @@ When your queen and bishop line up like this, look at h7.`,
       board: { fen: '7k/R7/5N2/8/5P2/1p4K1/8/1r6', arrows: [['a7', 'h7']] },
       prompt: {
         en: 'The third picture: rook and knight against a king in the corner. The rook is about to give check on h7. Select the two squares next to the black king that the knight attacks.',
-        ru: 'Третья картинка: ладья и конь против короля в углу. Ладья сейчас объявит шах с поля h7. Отметьте два поля рядом с чёрным королём, на которые нападает конь.',
+        ru: 'Третья картинка: ладья и конь против короля в углу. Ладья сейчас объявит шах с поля h7. Отметьте два поля рядом с чёрным королём, которые держит под боем конь.',
       },
       answer: ['g8', 'h7'],
       hint: {
@@ -130,8 +130,8 @@ When your queen and bishop line up like this, look at h7.`,
         ru: 'Рядом с королём три поля: g8, g7 и h7. До двух из них достаёт конь с f6.',
       },
       success: {
-        en: 'The knight attacks g8 and h7: it will defend the rook on h7 and keep the king out of g8, while the rook itself takes away g7, so Rh7 is checkmate.',
-        ru: 'Конь нападает на поля g8 и h7: ладью на h7 он защитит, а короля на g8 не пустит, поле g7 отнимет сама ладья, поэтому Лh7 — мат.',
+        en: 'The knight attacks g8 and h7: it will defend the rook on h7 and keep the king out of g8, while the rook itself will take away g7, so Rh7 is checkmate.',
+        ru: 'Конь держит под боем поля g8 и h7: он защитит ладью на h7 и не пустит короля на g8, а поле g7 отнимет сама ладья, поэтому Лh7 — мат.',
       },
     },
     {
@@ -149,18 +149,18 @@ When your queen and bishop line up like this, look at h7.`,
         {
           move: 'Re1+',
           text: {
-            en: 'That is check, but the king steps out to g2: give check from a square that your knight defends.',
-            ru: 'Это шах, но король уйдёт на g2: шах нужен с поля, которое защищает ваш конь.',
+            en: 'That is check, but from e1 the rook no longer guards g2, and the king escapes there.',
+            ru: 'Это шах, но с e1 ладья уже не держит под боем поле g2, и король уйдёт туда.',
           },
         },
       ],
       hint: {
-        en: 'Your knight on f3 attacks g1 and h2. Which of the two can the rook reach?',
-        ru: 'Ваш конь с f3 нападает на поля g1 и h2. На какое из них может встать ладья?',
+        en: 'Your knight on f3 attacks g1 and h2. Which of the two squares can the rook reach?',
+        ru: 'Ваш конь на f3 держит под боем поля g1 и h2. На какое из них может встать ладья?',
       },
       success: {
         en: 'The knight defends the rook on h2 and guards g1, and the rook takes away g2: the picture works in any corner and for either side.',
-        ru: 'Конь защищает ладью на h2 и держит поле g1, а ладья отнимает g2: эта картинка работает в любом углу, и за белых, и за чёрных.',
+        ru: 'Конь защищает ладью на h2 и не пускает короля на g1, а ладья отнимает g2: такой мат возможен в любом углу, и у белых, и у чёрных.',
       },
     },
     {
@@ -169,7 +169,7 @@ When your queen and bishop line up like this, look at h7.`,
       text: {
         en: `For the fourth picture a single knight is enough. The black king is in the corner, walled in by its own rook and pawns: it has no free square. A knight gives check, and that is mate.
 
-This is the **smothered mate**. Only a knight can give it: it jumps over the wall, and its check cannot be blocked. Black's one hope would be to capture the knight.`,
+This is the **smothered mate**. Only a knight can give this mate: the knight jumps over the wall, and its check cannot be blocked. Black's one hope would be to capture the knight.`,
         ru: `Для четвёртой картинки хватает одного коня. Чёрный король стоит в углу, и его со всех сторон окружают свои же ладья и пешки: свободного поля нет. Конь объявляет шах, и это мат.
 
 Такой мат называют **спёртым**. Поставить его может только конь: он перепрыгивает через фигуры и пешки, а закрыться от его шаха нельзя. Спасти чёрных могло бы только взятие коня.`,
@@ -192,17 +192,17 @@ This is the **smothered mate**. Only a knight can give it: it jumps over the wal
           move: 'Nb6+',
           text: {
             en: 'That is check, but the pawn on a7 captures the knight: choose the square that no black piece or pawn guards.',
-            ru: 'Это шах, но коня возьмёт пешка a7: нужно поле, на которое не нападает ни одна чёрная фигура или пешка.',
+            ru: 'Это шах, но коня возьмёт пешка a7: нужно поле, на котором его не сможет взять ни одна чёрная фигура или пешка.',
           },
         },
       ],
       hint: {
-        en: 'A king that cannot move is mated by any check, as long as the checking piece cannot be captured and the check cannot be blocked.',
-        ru: 'Если королю некуда ходить, матом будет любой шах, лишь бы фигуру, которая его объявила, нельзя было взять, а от шаха нельзя было закрыться.',
+        en: 'When a king cannot move, any check is checkmate, as long as the checking piece cannot be captured and the check cannot be blocked.',
+        ru: 'Если королю некуда ходить, любой шах — это мат, когда от него нельзя закрыться, а фигуру, которая его объявила, нельзя взять.',
       },
       success: {
         en: 'The king on a8 is shut in by its own rook and pawns, and nothing can capture the knight on c7: a smothered mate in another corner.',
-        ru: 'Король на a8 заперт своей ладьёй и пешками, а взять коня на c7 нечем: спёртый мат, только в другом углу.',
+        ru: 'Король на a8 заперт своими же ладьёй и пешками, а взять коня на c7 нечем: спёртый мат, только в другом углу.',
       },
     },
     {
