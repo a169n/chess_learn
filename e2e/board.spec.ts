@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { clickMove, fenOf, openPage, square } from './helpers';
 
 // The board kit in a real browser, on the page for developers (/en/dev/board/). The site
@@ -7,7 +7,17 @@ import { clickMove, fenOf, openPage, square } from './helpers';
 // that the piece images load.
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+const AFTER_E4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
+const AFTER_E4_E5 = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2';
 const WHITE_PROMOTES = '8/P7/8/8/8/8/8/k6K w - - 0 1';
+/** A drill, not a position: one rook and no kings. */
+const LONE_ROOK = '8/8/8/8/3R4/8/8/8';
+/** Fool's mate: White is checkmated. */
+const WHITE_IS_MATED = 'rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3';
+/** White has a queen and a rook more than Black: far more than ten pawns. */
+const WHITE_FAR_AHEAD = 'rnb1kbn1/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQq - 0 1';
+/** Black has a queen more than White. */
+const BLACK_AHEAD = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNB1KBNR w KQkq - 0 1';
 
 const boardPage = (query = '') => `./en/dev/board/${query}`;
 const withFen = (fen: string, more = '') => boardPage(`?fen=${encodeURIComponent(fen)}${more}`);
@@ -71,11 +81,55 @@ async function swipe(
   await client.detach();
 }
 
+/** Sets some of the learner's settings before the page loads. */
+function withSettings(page: Page, settings: Record<string, unknown>) {
+  return page.addInitScript(
+    (stored) => localStorage.setItem('cl.settings.v1', JSON.stringify(stored)),
+    settings,
+  );
+}
+
 const scrollY = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
 const pieceOn = (page: Page, name: string) => square(page, name).locator('[data-piece]');
 const selected = (page: Page) => page.getByTestId('board').locator('[data-selected]');
 const hints = (page: Page) => page.getByTestId('board').locator('[data-hint]');
 const arrows = (page: Page) => page.getByTestId('board').locator('svg path[marker-end]');
+
+const moveList = (page: Page) => page.getByRole('group', { name: 'Moves' });
+const listedMoves = (page: Page) => moveList(page).getByRole('button');
+/** The move list as one line of text. */
+const movesWritten = async (page: Page) =>
+  ((await moveList(page).textContent()) ?? '').replace(/\s+/g, ' ').trim();
+const currentMove = (page: Page) => moveList(page).locator('[aria-current]');
+const nav = (page: Page, name: string) =>
+  page.getByRole('group', { name: 'Game navigation' }).getByRole('button', { name });
+const engineSwitch = (page: Page) => page.getByRole('switch', { name: 'Engine' });
+const engineLines = (page: Page) => page.getByRole('group', { name: 'Engine lines' });
+const evalBar = (page: Page) => page.getByTestId('board-eval').getByRole('img');
+
+/** True when the page is not wider than the window, so nothing sticks out sideways. */
+const fitsTheWindow = (page: Page) =>
+  page.evaluate(() => {
+    const root = document.documentElement;
+    return root.scrollWidth === root.clientWidth;
+  });
+
+/** The box of the text inside an element: the text can be wider than the element that holds it. */
+const textBox = (locator: Locator) =>
+  locator.evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const { left, right, top, bottom } = range.getBoundingClientRect();
+    return { left, right, top, bottom };
+  });
+
+/** Switches the engine on and waits until it has looked as deep as this page lets it. */
+async function analyse(page: Page): Promise<void> {
+  await engineSwitch(page).click();
+  await expect(engineLines(page).getByText('Depth 16', { exact: true })).toBeVisible({
+    timeout: 45_000,
+  });
+}
 
 test.describe('moving', () => {
   test('click to move', async ({ page, baseURL }) => {
@@ -138,7 +192,7 @@ test.describe('moving', () => {
 
   test('a board without kings works', async ({ page, baseURL }) => {
     const problems = watch(page, baseURL);
-    await openPage(page, boardPage('?fen=8/8/8/8/3R4/8/8/8&dests=free'));
+    await openPage(page, boardPage(`?fen=${LONE_ROOK}&dests=free`));
     await expect(pieceOn(page, 'd4')).toBeVisible();
 
     await clickMove(page, 'd4', 'd8');
@@ -350,9 +404,9 @@ test.describe('with the keyboard', () => {
     await page.keyboard.press('Tab');
     await expect(square(page, 'a2').getByRole('button')).toBeFocused();
 
-    // Sixteen white pieces, then the page goes on.
+    // Sixteen white pieces, then the page goes on with the first control of the panel.
     for (let i = 0; i < 16; i++) await page.keyboard.press('Tab');
-    await expect(page.getByRole('button', { name: 'Flip board' })).toBeFocused();
+    await expect(engineSwitch(page)).toBeFocused();
   });
 
   test('the Tab key passes over a board that is only shown', async ({ page }) => {
@@ -361,7 +415,7 @@ test.describe('with the keyboard', () => {
 
     await page.keyboard.press('Tab');
 
-    await expect(page.getByRole('button', { name: 'Flip board' })).toBeFocused();
+    await expect(engineSwitch(page)).toBeFocused();
   });
 
   test('a piece can be carried with the arrow keys', async ({ page }) => {
@@ -677,6 +731,593 @@ test.describe('sounds', () => {
   });
 });
 
+test.describe('the game', () => {
+  test('move list and arrows keys', async ({ page, baseURL }) => {
+    const problems = watch(page, baseURL);
+    await openPage(page, boardPage());
+    await expect(listedMoves(page)).toHaveCount(0);
+
+    await clickMove(page, 'e2', 'e4');
+    await clickMove(page, 'e7', 'e5');
+    await expect(listedMoves(page)).toHaveText(['e4', 'e5']);
+    expect(await movesWritten(page)).toBe('1. e4 e5');
+    await expect(currentMove(page)).toHaveText('e5');
+
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.getByTestId('fen')).toHaveText(AFTER_E4);
+    await expect(currentMove(page)).toHaveText('e4');
+    await expect(pieceOn(page, 'e7')).toHaveAttribute('data-piece', 'bP');
+    // The game itself is as it was: only the board has gone back.
+    await expect(listedMoves(page)).toHaveCount(2);
+
+    await page.keyboard.press('ArrowUp');
+    await expect(page.getByTestId('fen')).toHaveText(START);
+    await expect(currentMove(page)).toHaveCount(0);
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByTestId('fen')).toHaveText(AFTER_E4);
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByTestId('fen')).toHaveText(AFTER_E4_E5);
+    expect(problems).toEqual([]);
+  });
+
+  test('a click on a move of the list shows the position after it', async ({ page }) => {
+    await openPage(page, boardPage());
+    await clickMove(page, 'e2', 'e4');
+    await clickMove(page, 'e7', 'e5');
+
+    await listedMoves(page).first().click();
+
+    await expect(page.getByTestId('fen')).toHaveText(AFTER_E4);
+    await expect(currentMove(page)).toHaveText('e4');
+    await expect(page.getByTestId('board').locator('[data-last-move]')).toHaveCount(2);
+    await expect(square(page, 'e4').locator('[data-last-move]')).toHaveCount(1);
+  });
+
+  test('the buttons step through the game, as far as it goes', async ({ page }) => {
+    await openPage(page, boardPage());
+    for (const name of ['To the start', 'Previous move', 'Next move', 'To the end']) {
+      await expect(nav(page, name)).toBeDisabled();
+    }
+    await clickMove(page, 'e2', 'e4');
+    await clickMove(page, 'e7', 'e5');
+    await expect(nav(page, 'Next move')).toBeDisabled();
+
+    await nav(page, 'Previous move').click();
+    await expect(page.getByTestId('fen')).toHaveText(AFTER_E4);
+    await nav(page, 'To the start').click();
+    await expect(page.getByTestId('fen')).toHaveText(START);
+    await expect(nav(page, 'Previous move')).toBeDisabled();
+    await nav(page, 'Next move').click();
+    await expect(page.getByTestId('fen')).toHaveText(AFTER_E4);
+    await nav(page, 'To the end').click();
+    await expect(page.getByTestId('fen')).toHaveText(AFTER_E4_E5);
+    await expect(nav(page, 'To the end')).toBeDisabled();
+  });
+
+  test('another move from an earlier position is written as a variation', async ({ page }) => {
+    await openPage(page, boardPage());
+    await clickMove(page, 'e2', 'e4');
+    await clickMove(page, 'e7', 'e5');
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.getByTestId('fen')).toHaveText(AFTER_E4);
+
+    await clickMove(page, 'c7', 'c5');
+
+    await expect(listedMoves(page)).toHaveText(['e4', 'e5', 'c5']);
+    expect(await movesWritten(page)).toBe('1. e4 e5 (1… c5)');
+    await expect(currentMove(page)).toHaveText('c5');
+    // The main line is still there to step along.
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByTestId('fen')).toHaveText(AFTER_E4_E5);
+  });
+
+  test('delete from here', async ({ page }) => {
+    await openPage(page, boardPage());
+    const remove = page.getByRole('button', { name: 'Delete from here' });
+    await expect(remove).toBeDisabled();
+    await clickMove(page, 'e2', 'e4');
+    await clickMove(page, 'e7', 'e5');
+    await clickMove(page, 'g1', 'f3');
+    await expect(listedMoves(page)).toHaveCount(3);
+
+    await nav(page, 'Previous move').click();
+    await expect(currentMove(page)).toHaveText('e5');
+    await remove.click();
+
+    await expect(listedMoves(page)).toHaveText(['e4']);
+    await expect(page.getByTestId('fen')).toHaveText(AFTER_E4);
+    await expect(currentMove(page)).toHaveText('e4');
+    await expect(pieceOn(page, 'g1')).toHaveAttribute('data-piece', 'wN');
+    // The game goes on from there.
+    await clickMove(page, 'c7', 'c5');
+    await expect(listedMoves(page)).toHaveText(['e4', 'c5']);
+  });
+
+  test('the arrow keys step through the game and never scroll the page', async ({
+    page,
+    isMobile,
+  }) => {
+    // A window too low for the page, so that the page could scroll.
+    if (!isMobile) await page.setViewportSize({ width: 1280, height: 500 });
+    await openPage(page, boardPage());
+    expect(
+      await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight),
+    ).toBe(true);
+    await clickMove(page, 'e2', 'e4');
+
+    // Also where there is nowhere to go: Down at the end of the game.
+    for (const key of ['ArrowDown', 'ArrowDown', 'ArrowUp', 'ArrowUp', 'ArrowDown']) {
+      await page.keyboard.press(key);
+    }
+
+    await expect(page.getByTestId('fen')).toHaveText(AFTER_E4);
+    await page.waitForTimeout(300);
+    expect(await scrollY(page)).toBe(0);
+  });
+
+  test('the list keeps the current move in view inside its box, and the page stays where it is', async ({
+    page,
+    isMobile,
+  }) => {
+    if (!isMobile) await page.setViewportSize({ width: 1280, height: 560 });
+    await openPage(page, boardPage());
+    // The knights go out and come back, seven times over: 28 moves.
+    for (let round = 0; round < 7; round++) {
+      await clickMove(page, 'g1', 'f3');
+      await clickMove(page, 'g8', 'f6');
+      await clickMove(page, 'f3', 'g1');
+      await clickMove(page, 'f6', 'g8');
+    }
+    await expect(listedMoves(page)).toHaveCount(28);
+
+    /** Where the current move is in the box that scrolls, and how far the box and the page have scrolled. */
+    const view = () =>
+      currentMove(page).evaluate((move) => {
+        const box = move.closest('[role="group"]')!.parentElement!;
+        const frame = box.getBoundingClientRect();
+        const place = move.getBoundingClientRect();
+        return {
+          overflows: box.scrollHeight > box.clientHeight,
+          scrolled: Math.round(box.scrollTop),
+          inside: place.top >= frame.top && place.bottom <= frame.bottom,
+          page: Math.round(window.scrollY),
+        };
+      });
+
+    // The list is longer than its box; the last move is in view, the page has not moved.
+    const atTheEnd = await view();
+    expect(atTheEnd.overflows).toBe(true);
+    expect(atTheEnd.scrolled).toBeGreaterThan(0);
+    expect(atTheEnd.inside).toBe(true);
+    expect(atTheEnd.page).toBe(0);
+
+    // Back at the first move the box has scrolled up again.
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('ArrowRight');
+    await expect(currentMove(page)).toHaveText('♘f3');
+    const atTheStart = await view();
+    expect(atTheStart.scrolled).toBe(0);
+    expect(atTheStart.inside).toBe(true);
+    expect(atTheStart.page).toBe(0);
+  });
+
+  test('the main line can be shown in two columns', async ({ page }) => {
+    await openPage(page, boardPage('?list=mainline'));
+    await clickMove(page, 'e2', 'e4');
+    await clickMove(page, 'e7', 'e5');
+    await clickMove(page, 'g1', 'f3');
+    await clickMove(page, 'b8', 'c6');
+
+    await expect(listedMoves(page)).toHaveText(['e4', 'e5', '♘f3', '♘c6']);
+    expect(await movesWritten(page)).toBe('1. e4 e5 2. ♘f3 ♘c6');
+    const [e4, e5, nf3, nc6] = await listedMoves(page).evaluateAll((moves) =>
+      moves.map((move) => move.getBoundingClientRect().toJSON()),
+    );
+    // White's moves under each other, Black's beside them.
+    expect(nf3.x).toBe(e4.x);
+    expect(nc6.x).toBe(e5.x);
+    expect(e5.y).toBe(e4.y);
+    expect(e5.x).toBeGreaterThan(e4.x + e4.width);
+    expect(nf3.y).toBeGreaterThanOrEqual(e4.y + e4.height);
+  });
+});
+
+test.describe('the notation', () => {
+  test('a figurine is the picture of the piece, from the site itself', async ({ page }) => {
+    await openPage(page, boardPage());
+    await clickMove(page, 'g1', 'f3');
+
+    const move = listedMoves(page).first();
+    // The character is in the text, for screen readers and for copying; the picture shows.
+    await expect(move).toHaveText('♘f3');
+    await expect(move).toHaveAccessibleName('Move 1, White: Nf3');
+    const picture = move.locator('img');
+    await expect
+      .poll(() =>
+        picture.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0),
+      )
+      .toBe(true);
+    expect(new URL(await picture.evaluate((image: HTMLImageElement) => image.src)).pathname).toBe(
+      '/chess_learn/pieces/kaneo/wN.svg',
+    );
+    // It is about as tall as the letters beside it, and the move stays on one line.
+    const box = (await picture.boundingBox())!;
+    const button = (await move.boundingBox())!;
+    expect(box.height).toBeGreaterThan(14);
+    expect(box.height).toBeLessThan(26);
+    expect(box.width).toBe(box.height);
+    expect(box.y).toBeGreaterThanOrEqual(button.y);
+    expect(box.y + box.height).toBeLessThanOrEqual(button.y + button.height);
+  });
+
+  for (const [notation, written] of [
+    ['latin', 'Nf3'],
+    ['russian', 'Кf3'],
+  ]) {
+    test(`with the ${notation} setting the knight's move is written ${written}`, async ({
+      page,
+    }) => {
+      await withSettings(page, { notation });
+      await openPage(page, boardPage());
+      await clickMove(page, 'g1', 'f3');
+
+      await expect(listedMoves(page)).toHaveText([written]);
+      await expect(listedMoves(page).locator('img')).toHaveCount(0);
+    });
+  }
+});
+
+test.describe('the players', () => {
+  test('each side has its bar, with the side to move marked and the lead in material shown', async ({
+    page,
+  }) => {
+    await openPage(page, withFen(BLACK_AHEAD));
+    const above = page.getByTestId('board-above');
+    const below = page.getByTestId('board-below');
+
+    // Black sits at the top and has a queen more; it is White's move.
+    await expect(above.getByText('Black', { exact: true })).toBeVisible();
+    await expect(above.getByText('+9', { exact: true })).toBeVisible();
+    await expect(above.getByText('to move')).toHaveCount(0);
+    await expect(below.getByText('White', { exact: true })).toBeVisible();
+    await expect(below.getByText(/^\+/)).toHaveCount(0);
+    await expect(below.getByText('to move')).toHaveCount(1);
+
+    await clickMove(page, 'e2', 'e4');
+    await expect(above.getByText('to move')).toHaveCount(1);
+    await expect(below.getByText('to move')).toHaveCount(0);
+
+    // The players change places with the board.
+    await nav(page, 'Flip board').click();
+    await expect(above.getByText('White', { exact: true })).toBeVisible();
+    await expect(below.getByText('Black', { exact: true })).toBeVisible();
+    await expect(below.getByText('+9', { exact: true })).toBeVisible();
+  });
+
+  test('a bar is one line that ends where the board ends', async ({ page }) => {
+    await openPage(page, withFen(BLACK_AHEAD));
+    const board = (await page.getByTestId('board').boundingBox())!;
+
+    for (const name of ['board-above', 'board-below']) {
+      const bar = (await page.getByTestId(name).boundingBox())!;
+      expect(bar.height, name).toBeLessThanOrEqual(48);
+      expect(bar.x, name).toBeGreaterThanOrEqual(0);
+      expect(bar.x + bar.width, name).toBeLessThanOrEqual(board.x + board.width + 1);
+    }
+  });
+});
+
+test.describe('the engine', () => {
+  test.beforeEach(() => {
+    test.setTimeout(90_000);
+  });
+
+  /** Collects the requests the page makes for the engine's files. */
+  function engineRequests(page: Page): string[] {
+    const requests: string[] = [];
+    page.on('request', (request) => {
+      const { pathname } = new URL(request.url());
+      if (pathname.includes('/engine/')) requests.push(pathname);
+    });
+    return requests;
+  }
+
+  for (const [what, query] of [
+    ['a board without kings whose pieces move freely', `?fen=${LONE_ROOK}&dests=free`],
+    ['a board that is not a legal position', `?fen=${LONE_ROOK}`],
+  ]) {
+    test(`the engine stays off for a position that is not legal: ${what}`, async ({
+      page,
+      baseURL,
+    }) => {
+      const problems = watch(page, baseURL);
+      const requests = engineRequests(page);
+      await openPage(page, boardPage(query));
+
+      await expect(engineSwitch(page)).toBeDisabled();
+      await expect(engineSwitch(page)).not.toBeChecked();
+      // Not by force either.
+      await engineSwitch(page).click({ force: true });
+      await clickMove(page, 'd4', 'd8');
+
+      await expect(engineSwitch(page)).not.toBeChecked();
+      await expect(engineLines(page).getByText('The engine is off')).toBeVisible();
+      await expect(page.getByTestId('board-eval')).toHaveCount(0);
+      await expect(page.getByTestId('note')).toContainText('engine');
+      await page.waitForTimeout(500);
+      expect(page.workers()).toHaveLength(0);
+      expect(requests).toEqual([]);
+      expect(problems).toEqual([]);
+    });
+  }
+
+  test('nothing starts the engine until it is switched on', async ({ page }) => {
+    const requests = engineRequests(page);
+    await openPage(page, boardPage());
+    await clickMove(page, 'e2', 'e4');
+    await page.keyboard.press('ArrowLeft');
+
+    await expect(engineSwitch(page)).toBeEnabled();
+    await expect(engineSwitch(page)).not.toBeChecked();
+    await expect(engineLines(page).getByText('The engine is off')).toBeVisible();
+    await page.waitForTimeout(500);
+    expect(page.workers()).toHaveLength(0);
+    expect(requests).toEqual([]);
+  });
+
+  test('switched on, the engine shows its line, the depth it has reached and the evaluation', async ({
+    page,
+    baseURL,
+  }) => {
+    const problems = watch(page, baseURL);
+    const requests = engineRequests(page);
+    await openPage(page, boardPage());
+
+    await analyse(page);
+
+    const lines = engineLines(page).getByRole('listitem');
+    await expect(lines).toHaveCount(1);
+    // The evaluation, then the moves behind their numbers, beginning with White's first.
+    await expect(lines.first()).toHaveText(/^[+-]?\d\.\d\s?1\.\s?\S+ \S+ 2\./);
+    expect(await lines.first().getByRole('button').count()).toBeGreaterThanOrEqual(4);
+    await expect(evalBar(page)).toHaveAttribute('aria-label', /^Evaluation: [+-]?\d\.\d$/);
+    // The engine came from the site itself, under its base path, and runs in one worker.
+    expect(requests).toContain('/chess_learn/engine/stockfish-19-lite-single.js');
+    expect(requests).toContain('/chess_learn/engine/stockfish-19-lite-single.wasm');
+    expect(page.workers()).toHaveLength(1);
+    expect(problems).toEqual([]);
+
+    // Switched off again, it is gone, and so is the bar.
+    await engineSwitch(page).click();
+    await expect(engineLines(page).getByText('The engine is off')).toBeVisible();
+    await expect(lines).toHaveCount(0);
+    await expect(page.getByTestId('board-eval')).toHaveCount(0);
+    await expect.poll(() => page.workers().length).toBe(0);
+  });
+
+  test('a click on a move of the engine line plays the line that far, and the engine goes on from there', async ({
+    page,
+  }) => {
+    await openPage(page, boardPage());
+    await analyse(page);
+    const line = engineLines(page).getByRole('listitem').first();
+    const first = (await line.getByRole('button').nth(0).textContent())!;
+    const second = (await line.getByRole('button').nth(1).textContent())!;
+
+    await line.getByRole('button').nth(1).click();
+
+    await expect(listedMoves(page)).toHaveText([first, second]);
+    await expect(currentMove(page)).toHaveText(second);
+    // Two moves on, it is White's second move, and the engine's line begins there.
+    await expect(page.getByTestId('fen')).toHaveText(/ w \S+ \S+ \d+ 2$/);
+    await expect(line).toHaveText(/^[+-]?\d\.\d\s?2\.\s?\S+/, { timeout: 45_000 });
+  });
+
+  test('nothing on the page moves while the engine works', async ({ page }) => {
+    await withSettings(page, { analysisLines: 3 });
+    await openPage(page, boardPage());
+    await clickMove(page, 'e2', 'e4');
+    /** Where the parts of the page are that stand round and below the engine's lines. */
+    const places = () =>
+      page.evaluate(() =>
+        [
+          '[data-testid="board"]',
+          '[data-testid="board-eval"]',
+          '[data-testid="board-below"]',
+          '[role="group"][aria-label="Engine lines"]',
+          '[role="group"][aria-label="Game navigation"]',
+          '[data-testid="fen"]',
+        ].map((selector) => {
+          const { x, y, width, height } = document.querySelector(selector)!.getBoundingClientRect();
+          return [selector, x, y, width, height].join(' ');
+        }),
+      );
+
+    // From the moment it is switched on, while it is still loading…
+    await engineSwitch(page).click();
+    await expect(engineLines(page).locator('[data-empty-row]')).toHaveCount(3);
+    const whileLoading = await places();
+
+    // …to the moment it is done, with all three lines there…
+    await expect(engineLines(page).getByText('Depth 16', { exact: true })).toBeVisible({
+      timeout: 45_000,
+    });
+    await expect(engineLines(page).getByRole('listitem')).toHaveCount(3);
+    expect(await places()).toEqual(whileLoading);
+
+    // …and on through the next position.
+    await clickMove(page, 'e7', 'e5');
+    await expect(engineLines(page).getByRole('listitem').first()).toHaveText(/^[+-]?\d\.\d\s?2\./, {
+      timeout: 45_000,
+    });
+    expect(await places()).toEqual(whileLoading);
+  });
+
+  test('the evaluation bar stands beside the board, as tall as the board, with the number inside it', async ({
+    page,
+  }) => {
+    await openPage(page, withFen(WHITE_FAR_AHEAD));
+    await analyse(page);
+    const bar = (await evalBar(page).boundingBox())!;
+    const board = (await page.getByTestId('board').boundingBox())!;
+
+    expect(Math.abs(bar.height - board.height)).toBeLessThanOrEqual(1);
+    expect(Math.abs(bar.y - board.y)).toBeLessThanOrEqual(1);
+    expect(bar.x).toBeGreaterThanOrEqual(0);
+    expect(bar.x + bar.width).toBeLessThanOrEqual(board.x);
+    expect(Math.abs(board.width - board.height)).toBeLessThanOrEqual(1);
+
+    // White is more than ten pawns ahead: nearly all of the bar is white, from the bottom up.
+    await expect(evalBar(page)).toHaveAttribute('aria-label', /^Evaluation: \+1\d\.\d$/);
+    const white = evalBar(page).locator('[data-part="white"]');
+    await expect
+      .poll(async () => (await white.boundingBox())!.height / bar.height)
+      .toBeGreaterThan(0.9);
+    const whiteBox = (await white.boundingBox())!;
+    expect(Math.abs(whiteBox.y + whiteBox.height - (bar.y + bar.height))).toBeLessThanOrEqual(1);
+
+    // The number, the widest there is, stands at the bottom and does not stick out of the bar.
+    const number = await textBox(evalBar(page).locator('[data-side]'));
+    expect(number.left).toBeGreaterThanOrEqual(bar.x);
+    expect(number.right).toBeLessThanOrEqual(bar.x + bar.width);
+    expect(number.bottom).toBeLessThanOrEqual(bar.y + bar.height);
+    expect(number.top).toBeGreaterThan(bar.y + bar.height - 30);
+    await expect(evalBar(page).locator('[data-side]')).toHaveCSS('color', 'rgb(51, 49, 45)');
+  });
+
+  test('with Black ahead the bar is dark and the number stands at the top', async ({ page }) => {
+    await openPage(page, withFen(BLACK_AHEAD));
+    await analyse(page);
+    const bar = (await evalBar(page).boundingBox())!;
+
+    await expect(evalBar(page)).toHaveAttribute('aria-label', /^Evaluation: -\d+\.\d$/);
+    const white = evalBar(page).locator('[data-part="white"]');
+    await expect
+      .poll(async () => (await white.boundingBox())!.height / bar.height)
+      .toBeLessThan(0.2);
+    const number = await textBox(evalBar(page).locator('[data-side]'));
+    expect(number.top).toBeGreaterThanOrEqual(bar.y);
+    expect(number.bottom).toBeLessThan(bar.y + 30);
+    await expect(evalBar(page).locator('[data-side]')).toHaveCSS('color', 'rgb(242, 240, 236)');
+  });
+
+  test('turned round with the board, the bar has White at the top', async ({ page }) => {
+    await openPage(page, withFen(WHITE_FAR_AHEAD));
+    await analyse(page);
+
+    await nav(page, 'Flip board').click();
+
+    const bar = (await evalBar(page).boundingBox())!;
+    const white = evalBar(page).locator('[data-part="white"]');
+    await expect
+      .poll(async () => (await white.boundingBox())!.height / bar.height)
+      .toBeGreaterThan(0.9);
+    expect(Math.abs((await white.boundingBox())!.y - bar.y)).toBeLessThanOrEqual(1);
+    const number = await textBox(evalBar(page).locator('[data-side]'));
+    expect(number.top).toBeGreaterThanOrEqual(bar.y);
+    expect(number.bottom).toBeLessThan(bar.y + 30);
+  });
+
+  test('where the game is over the bar shows the result, and the engine says there is nothing to analyse', async ({
+    page,
+    baseURL,
+  }) => {
+    const problems = watch(page, baseURL);
+    await openPage(page, withFen(WHITE_IS_MATED));
+
+    await engineSwitch(page).click();
+
+    await expect(
+      engineLines(page).getByText('The game is over here: there is nothing to analyse.'),
+    ).toBeVisible({ timeout: 45_000 });
+    await expect(evalBar(page)).toHaveAttribute('aria-label', 'Evaluation: 0-1');
+    await expect(evalBar(page).getByText('0-1')).toBeVisible();
+    const bar = (await evalBar(page).boundingBox())!;
+    const white = evalBar(page).locator('[data-part="white"]');
+    await expect.poll(async () => (await white.boundingBox())!.height / bar.height).toBe(0);
+    expect(problems).toEqual([]);
+  });
+
+  test('on a narrow screen nothing is wider than the screen with the engine at work', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await withSettings(page, { analysisLines: 3 });
+    await openPage(page, boardPage());
+    await clickMove(page, 'e2', 'e4');
+    await clickMove(page, 'e7', 'e5');
+    await clickMove(page, 'g1', 'f3');
+
+    await analyse(page);
+
+    await expect(engineLines(page).getByRole('listitem')).toHaveCount(3);
+    expect(await fitsTheWindow(page)).toBe(true);
+    const board = (await page.getByTestId('board').boundingBox())!;
+    const bar = (await evalBar(page).boundingBox())!;
+    expect(Math.abs(board.width - board.height)).toBeLessThanOrEqual(1);
+    expect(bar.x).toBe(0);
+    expect(board.x + board.width).toBe(360);
+    // Every line is one row: what does not fit is cut off, not wrapped.
+    for (const line of await engineLines(page).getByRole('listitem').all()) {
+      expect((await line.boundingBox())!.height).toBeLessThanOrEqual(44);
+    }
+  });
+});
+
+test.describe('labels', () => {
+  test('every label has a round badge in its colour, and the moves of the list carry them', async ({
+    page,
+  }) => {
+    await openPage(page, boardPage());
+    await clickMove(page, 'e2', 'e4');
+    await clickMove(page, 'e7', 'e5');
+
+    await page.getByRole('switch', { name: 'Samples' }).click();
+
+    const legend = page.getByTestId('label-samples');
+    await expect(legend.getByRole('listitem')).toHaveCount(11);
+    const badges = await legend.locator('[role="img"]').evaluateAll((list) =>
+      list.map((badge) => {
+        const { width, height } = badge.getBoundingClientRect();
+        const style = getComputedStyle(badge);
+        return { width, height, radius: style.borderRadius, color: style.backgroundColor };
+      }),
+    );
+    expect(badges).toHaveLength(11);
+    for (const badge of badges) {
+      expect(badge.width).toBe(20);
+      expect(badge.height).toBe(20);
+      expect(badge.radius).toBe('50%');
+    }
+    // Superb is teal and a blunder red, as the design says.
+    expect(badges[0].color).toBe('rgb(38, 166, 154)');
+    expect(badges[9].color).toBe('rgb(214, 69, 65)');
+
+    // In the move list the first move is "superb" and the second "strong", each with its badge.
+    await expect(listedMoves(page).nth(0).getByRole('img', { name: 'Superb' })).toBeVisible();
+    await expect(listedMoves(page).nth(1).getByRole('img', { name: 'Strong' })).toBeVisible();
+    const inList = (await listedMoves(page).nth(0).getByRole('img').boundingBox())!;
+    expect(inList.width).toBe(16);
+    expect(inList.height).toBe(16);
+  });
+
+  test('a badge on the board is 38% of its square wide and stands in the top right corner', async ({
+    page,
+  }) => {
+    await openPage(page, boardPage());
+    await page.getByRole('switch', { name: 'Samples' }).click();
+
+    const a8 = (await square(page, 'a8').boundingBox())!;
+    const badge = (await square(page, 'a8').locator('[data-badge] > *').boundingBox())!;
+    expect(badge.width / a8.width).toBeCloseTo(0.38, 2);
+    expect(Math.abs(badge.width - badge.height)).toBeLessThan(0.5);
+    expect(a8.x + a8.width - (badge.x + badge.width)).toBeLessThan(a8.width * 0.06);
+    expect(badge.y - a8.y).toBeLessThan(a8.height * 0.06);
+    expect(badge.y).toBeGreaterThanOrEqual(a8.y);
+  });
+});
+
 test.describe('on a phone', () => {
   test.skip(({ isMobile }) => !isMobile, 'phones only');
 
@@ -748,6 +1389,46 @@ test.describe('on a phone', () => {
     await expect(page.getByTestId('fen')).toHaveText(/^B7\//);
   });
 
+  test('what a finger has to hit in the panel is at least 44 px high', async ({ page }) => {
+    test.setTimeout(90_000);
+    await openPage(page, boardPage());
+    await square(page, 'e2').tap();
+    await square(page, 'e4').tap();
+    await square(page, 'e7').tap();
+    await square(page, 'e5').tap();
+    await analyse(page);
+
+    const targets = [
+      ...(await page.getByRole('group', { name: 'Game navigation' }).getByRole('button').all()),
+      ...(await listedMoves(page).all()),
+      ...(await engineLines(page).getByRole('button').all()),
+      page.getByRole('button', { name: 'Delete from here' }),
+      page.getByRole('button', { name: 'Start again' }),
+    ];
+    expect(targets.length).toBeGreaterThan(10);
+    for (const target of targets) {
+      const box = (await target.boundingBox())!;
+      const name = (await target.getAttribute('aria-label')) ?? (await target.textContent()) ?? '';
+      expect(box.height, name).toBeGreaterThanOrEqual(44);
+    }
+
+    // A tap on a move of the list goes to it.
+    await listedMoves(page).first().tap();
+    await expect(page.getByTestId('fen')).toHaveText(AFTER_E4);
+  });
+
+  test('the buttons that step through the game stand right under the board', async ({ page }) => {
+    await openPage(page, boardPage());
+    const below = (await page.getByTestId('board-below').boundingBox())!;
+    const buttons = (await page.getByRole('group', { name: 'Game navigation' }).boundingBox())!;
+    const viewport = page.viewportSize()!;
+
+    // All of them on the screen without scrolling, as wide as the panel.
+    expect(buttons.y).toBeGreaterThan(below.y);
+    expect(buttons.y + buttons.height).toBeLessThanOrEqual(viewport.height);
+    expect(buttons.width).toBeGreaterThan(viewport.width - 40);
+  });
+
   test('the board reaches from edge to edge, with the panel under it', async ({ page }) => {
     await openPage(page, boardPage());
     const viewport = page.viewportSize()!;
@@ -761,13 +1442,6 @@ test.describe('on a phone', () => {
 });
 
 test.describe('layout', () => {
-  /** True when the page is not wider than the window, so nothing sticks out sideways. */
-  const fitsTheWindow = (page: Page) =>
-    page.evaluate(() => {
-      const root = document.documentElement;
-      return root.scrollWidth === root.clientWidth;
-    });
-
   test('the board fits the screen', async ({ page, isMobile }) => {
     await openPage(page, boardPage());
     const viewport = page.viewportSize()!;
