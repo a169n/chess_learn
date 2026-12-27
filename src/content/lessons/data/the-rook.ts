@@ -11,7 +11,7 @@ export const lesson: Lesson = {
   id: 'the-rook',
   title: { en: 'The rook', ru: 'Ладья' },
   summary: {
-    en: 'The rook moves in straight lines, as far as it likes. It cannot jump over pieces, and it captures the same way it moves.',
+    en: 'The rook moves in straight lines, any distance. It cannot jump, and it captures the way it moves.',
     ru: 'Ладья ходит по прямой на любое число полей, через фигуры и пешки не перепрыгивает, а берёт так же, как ходит.',
   },
   steps: [
@@ -57,7 +57,7 @@ The rook moves in a straight line: forwards, backwards, left or right, as many s
       board: { fen: '8/8/8/8/8/8/8/R7', squares: ['h8'] },
       prompt: {
         en: 'The rook is on a1 and nothing else is on the board. What is the smallest number of moves in which it can reach h8?',
-        ru: 'Ладья стоит на a1, других фигур на доске нет. За какое наименьшее число ходов она попадёт на h8?',
+        ru: 'Ладья стоит на a1, больше на доске ничего нет. За какое наименьшее число ходов она попадёт на h8?',
       },
       options: [
         { en: 'One move', ru: 'За один ход' },
@@ -136,9 +136,10 @@ The rook captures the same way it moves: in a straight line, with nothing in bet
     },
     {
       type: 'move',
-      // A position from a game, small and with one good move. Black's rook makes the
-      // material level once the knight is taken: were White winning anyway, the engine
-      // report would list other moves as nearly as good.
+      // A position made up for this lesson, such as a game could bring about (not taken
+      // from a game, a book or a site): small, and with one good move. Black's rook makes
+      // the material level once the knight is taken: were White winning anyway, the
+      // engine report would list other moves as nearly as good.
       board: { fen: '1r6/5pkp/6p1/4n3/8/7P/5PP1/4R1K1 w - - 0 1' },
       prompt: {
         en: 'You play White. Capture the black knight.',
