@@ -1,0 +1,288 @@
+import { beforeEach, describe, expect, test } from 'vitest';
+import { LABELS, type Label } from '@/chess';
+import { getDict } from '@/i18n';
+import { LOCALES, type Lang } from '@/i18n/config';
+import { PIECE_CASES } from '@/i18n/ru/explain';
+import { DEFAULT_SETTINGS, updateSettings } from '@/storage';
+import { explain } from './explain';
+import type { MoveReview } from './types';
+
+const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
+/** A move by White that was a mistake: Nf3 was better. */
+function move(changes: Partial<MoveReview> = {}): MoveReview {
+  return {
+    ply: 1,
+    color: 'w',
+    san: 'a3',
+    uci: 'a2a3',
+    fenBefore: START,
+    fenAfter: 'rnbqkbnr/pppppppp/8/8/8/P7/1PPPPPPP/RNBQKBNR b KQkq - 0 1',
+    winBefore: 62.4,
+    winAfter: 47.6,
+    loss: 14.8,
+    label: 'mistake',
+    accuracy: 50,
+    best: { uci: 'g1f3', san: 'Nf3', line: ['Nf3', 'd5'] },
+    facts: [{ kind: 'better-move', san: 'Nf3' }],
+    ...changes,
+  };
+}
+
+/** The sentence in Latin notation, with the no-break spaces of Russian shown as plain ones. */
+function say(lang: Lang, changes: Partial<MoveReview>): string {
+  return explain(move(changes), lang, 'latin').replaceAll('\u00A0', ' ');
+}
+
+beforeEach(() => updateSettings(DEFAULT_SETTINGS));
+
+describe('what was wrong with a move', () => {
+  const cases: [name: string, changes: Partial<MoveReview>, en: string, ru: string][] = [
+    [
+      'another move was better, and by how much',
+      {},
+      'The better move was Nf3: White’s winning chances fell from 62% to 48%.',
+      'Лучше было Nf3: шансы белых на победу упали с 62% до 48%.',
+    ],
+    [
+      'the same for Black, from 100%',
+      { color: 'b', winBefore: 100, winAfter: 71 },
+      'The better move was Nf3: Black’s winning chances fell from 100% to 71%.',
+      'Лучше было Nf3: шансы чёрных на победу упали со 100% до 71%.',
+    ],
+    [
+      'it allows mate in 1',
+      { facts: [{ kind: 'allows-mate', n: 1 }] },
+      'Black can now give checkmate in 1 move. The better move was Nf3.',
+      'Теперь чёрные могут поставить мат в 1 ход. Лучше было Nf3.',
+    ],
+    [
+      'it allows mate in 2',
+      { color: 'b', facts: [{ kind: 'allows-mate', n: 2 }] },
+      'White can now give checkmate in 2 moves. The better move was Nf3.',
+      'Теперь белые могут поставить мат в 2 хода. Лучше было Nf3.',
+    ],
+    [
+      'it misses mate in 1',
+      { facts: [{ kind: 'missed-mate', n: 1, san: 'Qxf7#' }] },
+      'White had checkmate in 1 move: Qxf7#.',
+      'У белых был мат в 1 ход: Qxf7#.',
+    ],
+    [
+      'it misses mate in 5',
+      { color: 'b', facts: [{ kind: 'missed-mate', n: 5, san: 'Qh4+' }] },
+      'Black had checkmate in 5 moves, starting with Qh4+.',
+      'У чёрных был мат в 5 ходов, начиная с Qh4+.',
+    ],
+    [
+      'a piece hangs',
+      { facts: [{ kind: 'hangs-piece', piece: 'r', square: 'd4', capturedBy: 'Bxd4' }] },
+      'This leaves the rook on d4 undefended, and Bxd4 wins it. The better move was Nf3.',
+      'Этот ход оставляет ладью на d4 без защиты: Bxd4 — и фигура потеряна. Лучше было Nf3.',
+    ],
+    [
+      'a defended piece is lost',
+      { facts: [{ kind: 'loses-material', piece: 'q', after: 'Bxd4' }] },
+      'After Bxd4 White loses the queen and does not get enough for it. The better move was Nf3.',
+      'После Bxd4 белые теряют ферзя без достаточной компенсации. Лучше было Nf3.',
+    ],
+    [
+      'a capture was missed',
+      { facts: [{ kind: 'missed-capture', piece: 'n', san: 'Rxd5' }] },
+      'White missed a chance to take the knight: Rxd5 was winning material.',
+      'Белые упустили взятие коня: ход Rxd5 выигрывал материал.',
+    ],
+    [
+      'two facts make two sentences',
+      {
+        facts: [
+          { kind: 'missed-mate', n: 3, san: 'Qg7+' },
+          { kind: 'hangs-piece', piece: 'q', square: 'h5', capturedBy: 'Nxh5' },
+        ],
+      },
+      'White had checkmate in 3 moves, starting with Qg7+. This leaves the queen on h5 undefended, and Nxh5 wins it.',
+      'У белых был мат в 3 хода, начиная с Qg7+. Этот ход оставляет ферзя на h5 без защиты: Nxh5 — и фигура потеряна.',
+    ],
+    [
+      'nothing is known but the numbers',
+      { best: null, facts: [] },
+      'White’s winning chances fell from 62% to 48%.',
+      'Шансы белых на победу упали с 62% до 48%.',
+    ],
+  ];
+
+  test.each(cases)('%s', (_name, changes, en, ru) => {
+    for (const label of ['inaccuracy', 'mistake', 'blunder', 'missed'] as const) {
+      expect(say('en', { ...changes, label })).toBe(en);
+      expect(say('ru', { ...changes, label })).toBe(ru);
+    }
+  });
+
+  test('stalemate is named', () => {
+    const stalemate: Partial<MoveReview> = {
+      fenAfter: '7k/5Q2/6K1/8/8/8/8/8 b - - 1 1',
+      label: 'missed',
+      best: { uci: 'g5h6', san: 'Kh6', line: ['Kh6'] },
+      facts: [{ kind: 'better-move', san: 'Kh6' }],
+    };
+    expect(say('en', stalemate)).toBe(
+      'This is stalemate: Black has no legal move, and the game is a draw. The better move was Kh6.',
+    );
+    expect(say('ru', stalemate)).toBe(
+      'Это пат: у чёрных нет возможных ходов, и партия заканчивается вничью. Лучше было Kh6.',
+    );
+    expect(say('en', { ...stalemate, facts: [{ kind: 'missed-mate', n: 2, san: 'Kh6' }] })).toBe(
+      'This is stalemate: Black has no legal move, and the game is a draw. White had checkmate in 2 moves, starting with Kh6.',
+    );
+    // A stalemate that saves a lost game is no mistake.
+    expect(say('en', { ...stalemate, label: 'best', facts: [] })).toBe(
+      'This is stalemate: Black has no legal move, and the game is a draw.',
+    );
+  });
+});
+
+describe('moves that were fine', () => {
+  const cases: [name: string, changes: Partial<MoveReview>, en: string, ru: string][] = [
+    ['theory', { label: 'theory' }, 'A known opening move.', 'Известный дебютный ход.'],
+    ['forced', { label: 'forced' }, 'This was the only legal move.', 'Других ходов здесь не было.'],
+    [
+      'superb',
+      { label: 'superb' },
+      'The sacrifice works: White offers material and keeps the winning chances.',
+      'Жертва себя оправдывает: белые отдают материал, но сохраняют шансы на победу.',
+    ],
+    [
+      'strong',
+      { label: 'strong' },
+      'The best move, and every other move is clearly worse.',
+      'Лучший ход, и все остальные заметно слабее.',
+    ],
+    [
+      'best: the first choice',
+      { label: 'best', uci: 'g1f3', san: 'Nf3' },
+      'The best move in this position.',
+      'Лучший ход в этой позиции.',
+    ],
+    [
+      'best: another move, no worse',
+      { label: 'best' },
+      'As good as the engine’s first choice, Nf3.',
+      'Ничем не хуже хода, который выбирает движок: Nf3.',
+    ],
+    [
+      'played on in a dead draw',
+      { label: 'best', best: null },
+      'This move changes nothing: neither side has enough pieces left to give checkmate.',
+      'Этот ход ничего не меняет: ни у одной из сторон уже не хватает фигур, чтобы поставить мат.',
+    ],
+    [
+      'excellent',
+      { label: 'excellent' },
+      'Almost as good as the best move, Nf3.',
+      'Почти не уступает лучшему ходу: Nf3.',
+    ],
+    [
+      'good',
+      { label: 'good', winAfter: 59 },
+      'A good move. Slightly better was Nf3: White’s winning chances fell from 62% to 59%.',
+      'Хороший ход. Чуть лучше было Nf3: шансы белых на победу упали с 62% до 59%.',
+    ],
+    [
+      'good, though there was a mate',
+      { label: 'good', facts: [{ kind: 'missed-mate', n: 2, san: 'Qg7+' }] },
+      'A good move. White had checkmate in 2 moves, starting with Qg7+.',
+      'Хороший ход. У белых был мат в 2 хода, начиная с Qg7+.',
+    ],
+    [
+      'good, and what it gives up is not held against it',
+      {
+        label: 'good',
+        winAfter: 59,
+        facts: [{ kind: 'hangs-piece', piece: 'r', square: 'd4', capturedBy: 'Bxd4' }],
+      },
+      'A good move. Slightly better was Nf3: White’s winning chances fell from 62% to 59%.',
+      'Хороший ход. Чуть лучше было Nf3: шансы белых на победу упали с 62% до 59%.',
+    ],
+    [
+      'checkmate',
+      { label: 'strong', san: 'Qxf7#' },
+      'Checkmate: the game is over.',
+      'Мат: партия окончена.',
+    ],
+  ];
+
+  test.each(cases)('%s', (_name, changes, en, ru) => {
+    expect(say('en', changes)).toBe(en);
+    expect(say('ru', changes)).toBe(ru);
+  });
+});
+
+describe('the words', () => {
+  test('mate in N takes the right form of «ход»', () => {
+    const t = getDict('ru').explain;
+    const forms = [1, 2, 4, 5, 11, 12, 21, 22, 25].map((n) => t.allowsMate('w', n));
+    expect(forms.map((text) => text.replace(/^.*мат в\u00A0/, ''))).toEqual([
+      '1\u00A0ход.',
+      '2\u00A0хода.',
+      '4\u00A0хода.',
+      '5\u00A0ходов.',
+      '11\u00A0ходов.',
+      '12\u00A0ходов.',
+      '21\u00A0ход.',
+      '22\u00A0хода.',
+      '25\u00A0ходов.',
+    ]);
+  });
+
+  test('the case forms of the pieces', () => {
+    expect(PIECE_CASES).toEqual({
+      k: {
+        nominative: 'король',
+        genitive: 'короля',
+        accusative: 'короля',
+        instrumental: 'королём',
+      },
+      q: { nominative: 'ферзь', genitive: 'ферзя', accusative: 'ферзя', instrumental: 'ферзём' },
+      r: { nominative: 'ладья', genitive: 'ладьи', accusative: 'ладью', instrumental: 'ладьёй' },
+      b: { nominative: 'слон', genitive: 'слона', accusative: 'слона', instrumental: 'слоном' },
+      n: { nominative: 'конь', genitive: 'коня', accusative: 'коня', instrumental: 'конём' },
+      p: { nominative: 'пешка', genitive: 'пешки', accusative: 'пешку', instrumental: 'пешкой' },
+    });
+  });
+
+  test('every piece that can be taken is named in both languages', () => {
+    const taken = (lang: Lang, piece: 'p' | 'n' | 'b' | 'r' | 'q') =>
+      say(lang, { facts: [{ kind: 'missed-capture', piece, san: 'Rxd5' }] });
+    for (const [piece, en, ru] of [
+      ['p', 'the pawn', 'взятие пешки'],
+      ['n', 'the knight', 'взятие коня'],
+      ['b', 'the bishop', 'взятие слона'],
+      ['r', 'the rook', 'взятие ладьи'],
+      ['q', 'the queen', 'взятие ферзя'],
+    ] as const) {
+      expect(taken('en', piece)).toContain(en);
+      expect(taken('ru', piece)).toContain(ru);
+    }
+  });
+
+  test('moves are written in the reader’s notation', () => {
+    const better = (lang: Lang) => explain(move(), lang).split(':')[0];
+    expect(better('en')).toBe('The better move was ♘f3');
+    updateSettings({ notation: 'latin' });
+    expect(better('en')).toBe('The better move was Nf3');
+    updateSettings({ notation: 'russian' });
+    expect(better('ru')).toBe('Лучше было Кf3');
+    // A component passes the setting it is drawn with.
+    expect(explain(move(), 'ru', 'figurine')).toContain('♘f3');
+  });
+
+  test.each(LOCALES)('every label has one or two sentences (%s)', (lang) => {
+    for (const label of Object.keys(LABELS) as Label[]) {
+      const text = explain(move({ label }), lang);
+      expect(text).toMatch(/^\p{Lu}.*\.$/u);
+      expect(text.split(/(?<=\.) /).length).toBeLessThanOrEqual(2);
+      // No one-letter word may be left at the end of a line.
+      if (lang === 'ru') expect(text).not.toMatch(/(?<![а-яё])[вксоуиа] /i);
+    }
+  });
+});

@@ -1,3 +1,83 @@
+import type { Color, PieceSymbol } from '@/chess';
+import { tieShortWords } from '@/lib/typography';
 import type { explain as en } from '../en/explain';
+import { plural } from '../plural';
 
-export const explain: typeof en = {};
+/** The case forms of the names of the pieces, for sentences. */
+export const PIECE_CASES: Record<
+  PieceSymbol,
+  { nominative: string; genitive: string; accusative: string; instrumental: string }
+> = {
+  k: { nominative: 'король', genitive: 'короля', accusative: 'короля', instrumental: 'королём' },
+  q: { nominative: 'ферзь', genitive: 'ферзя', accusative: 'ферзя', instrumental: 'ферзём' },
+  r: { nominative: 'ладья', genitive: 'ладьи', accusative: 'ладью', instrumental: 'ладьёй' },
+  b: { nominative: 'слон', genitive: 'слона', accusative: 'слона', instrumental: 'слоном' },
+  n: { nominative: 'конь', genitive: 'коня', accusative: 'коня', instrumental: 'конём' },
+  p: { nominative: 'пешка', genitive: 'пешки', accusative: 'пешку', instrumental: 'пешкой' },
+};
+
+// Белые and чёрные are plural in Russian, and so is every verb that goes with them.
+const SIDE: Record<Color, { nominative: string; genitive: string }> = {
+  w: { nominative: 'белые', genitive: 'белых' },
+  b: { nominative: 'чёрные', genitive: 'чёрных' },
+};
+
+const capital = (text: string) => text[0].toUpperCase() + text.slice(1);
+const percent = (value: number) => `${Math.round(value)}%`;
+
+/** «мат в 3 хода»: the number stays with its word. */
+const mateIn = (n: number) =>
+  `мат в ${n}\u00A0${plural('ru', n, { one: 'ход', few: 'хода', many: 'ходов', other: 'хода' })}`;
+
+/** «упали с 62% до 48%», but «упали со 100%»: the preposition goes with the number as it is read. */
+const dropped = (color: Color, from: number, to: number) =>
+  `шансы ${SIDE[color].genitive} на победу упали ${Math.round(from) === 100 ? 'со' : 'с'} ${percent(from)} до ${percent(to)}.`;
+
+export const explain: typeof en = {
+  checkmate: 'Мат: партия окончена.',
+  stalemate: (color) =>
+    tieShortWords(
+      `Это пат: у ${SIDE[color].genitive} нет возможных ходов, и партия заканчивается вничью.`,
+    ),
+  deadDraw:
+    'Этот ход ничего не меняет: ни у\u00A0одной из сторон уже не хватает фигур, чтобы поставить мат.',
+
+  theory: 'Известный дебютный ход.',
+  forced: 'Других ходов здесь не было.',
+  superb: (color) =>
+    tieShortWords(
+      `Жертва себя оправдывает: ${SIDE[color].nominative} отдают материал, но сохраняют шансы на победу.`,
+    ),
+  strong: 'Лучший ход, и\u00A0все остальные заметно слабее.',
+  best: 'Лучший ход в\u00A0этой позиции.',
+  asGoodAsBest: (san) => tieShortWords(`Ничем не хуже хода, который выбирает движок: ${san}.`),
+  excellent: (san) => tieShortWords(`Почти не уступает лучшему ходу: ${san}.`),
+  good: 'Хороший ход.',
+  slightlyBetter: (color, san, from, to) =>
+    tieShortWords(`Чуть лучше было ${san}: ${dropped(color, from, to)}`),
+
+  allowsMate: (color, n) =>
+    tieShortWords(`Теперь ${SIDE[color].nominative} могут поставить ${mateIn(n)}.`),
+  missedMate: (color, n, san) =>
+    tieShortWords(
+      n === 1
+        ? `У ${SIDE[color].genitive} был ${mateIn(n)}: ${san}.`
+        : `У ${SIDE[color].genitive} был ${mateIn(n)}, начиная с ${san}.`,
+    ),
+  hangsPiece: (piece, square, san) =>
+    tieShortWords(
+      `Этот ход оставляет ${PIECE_CASES[piece].accusative} на ${square} без защиты: ${san} — и фигура потеряна.`,
+    ),
+  losesMaterial: (color, piece, san) =>
+    tieShortWords(
+      `После ${san} ${SIDE[color].nominative} теряют ${PIECE_CASES[piece].accusative} без достаточной компенсации.`,
+    ),
+  missedCapture: (color, piece, san) =>
+    tieShortWords(
+      `${capital(SIDE[color].nominative)} упустили взятие ${PIECE_CASES[piece].genitive}: ход ${san} выигрывал материал.`,
+    ),
+  betterMove: (san) => tieShortWords(`Лучше было ${san}.`),
+  betterMoveBy: (color, san, from, to) =>
+    tieShortWords(`Лучше было ${san}: ${dropped(color, from, to)}`),
+  chances: (color, from, to) => tieShortWords(capital(dropped(color, from, to))),
+};
