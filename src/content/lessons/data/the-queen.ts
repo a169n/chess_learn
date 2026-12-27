@@ -10,20 +10,20 @@ export const lesson: Lesson = {
   id: 'the-queen',
   title: { en: 'The queen', ru: 'Ферзь' },
   summary: {
-    en: 'The queen moves like a rook and like a bishop and is the strongest piece. She cannot jump and captures the way she moves.',
-    ru: 'Ферзь ходит и как ладья, и как слон: это самая сильная фигура. Не перепрыгивает, берёт так же, как ходит.',
+    en: 'The queen is the strongest piece: she moves like a rook and like a bishop. She cannot jump, and she captures the way she moves.',
+    ru: 'Ферзь — самая сильная фигура: он ходит и как ладья, и как слон. Перепрыгивать не умеет, берёт так же, как ходит.',
   },
   steps: [
     {
       type: 'explain',
       title: { en: 'How the queen moves', ru: 'Как ходит ферзь' },
       text: {
-        en: `Each side has one **queen**. She wears a crown with tall points, and she starts the game next to the king, on a square of her own colour.
+        en: `Each side starts the game with one **queen**. She stands next to the king, on a square of her own colour, and wears a crown with tall points.
 
 The queen moves like a rook and like a bishop: along a file, a rank or a diagonal, as many squares as you like.
 
 In one move she goes along one line only: she cannot turn a corner on the way.`,
-        ru: `У каждой стороны один **ферзь**. Это фигура в короне с высокими зубцами; в разговоре её часто называют королевой. В начале партии ферзь стоит рядом с королём, на поле своего цвета.
+        ru: `В начале партии у каждой стороны один **ферзь**. Он стоит рядом с королём, на поле своего цвета. Это фигура в короне с высокими зубцами; в разговоре её часто называют королевой.
 
 Ферзь ходит и как ладья, и как слон: по вертикали, по горизонтали или по диагонали, на любое число полей.
 
@@ -76,8 +76,8 @@ In one move she goes along one line only: she cannot turn a corner on the way.`,
       ],
       answer: 1,
       explain: {
-        en: '27 squares: the queen has all the moves of the rook and all the moves of the bishop, 14 and 13 together. No other piece can go to so many squares, and that makes the queen the strongest piece. You have only one, so look after her.',
-        ru: 'На 27 полей: у ферзя есть все ходы ладьи и все ходы слона, 14 и 13 вместе. Ни одна другая фигура не может пойти на столько полей, поэтому ферзь — самая сильная фигура. Он у вас один: берегите его.',
+        en: '27 squares: the queen has all the moves of the rook and all the moves of the bishop, 14 and 13 together. No other piece can go to so many squares, and that makes the queen the strongest piece. You start with only one, so look after her.',
+        ru: 'На 27 полей: у ферзя есть все ходы ладьи и все ходы слона, 14 и 13 вместе. Ни одна другая фигура не может пойти на столько полей, поэтому ферзь — самая сильная фигура. В начале партии он у вас один: берегите его.',
       },
     },
     {
@@ -111,12 +111,12 @@ An enemy piece in her way can be captured. The queen moves onto its square, and 
       },
       answer: ['e3', 'f3', 'g4', 'h5', 'd3', 'c4', 'd1'],
       hint: {
-        en: 'Check all eight directions. White pieces stop the queen, and the black knight can be captured.',
-        ru: 'Проверьте все восемь направлений. Белые фигуры и пешки ферзя останавливают, а чёрного коня можно взять.',
+        en: 'Look in all eight directions. White pieces stop the queen, and the black knight can be captured.',
+        ru: 'Проверьте все восемь направлений. Белые фигуры и пешки останавливают ферзя, а чёрного коня можно взять.',
       },
       success: {
-        en: 'White pieces close four of the eight directions and the pawn on e4 stops the queen after one square, while on c4 she can capture the black knight but cannot go on beyond it.',
-        ru: 'Четыре направления из восьми закрыты своими фигурами и пешками, пешка e4 останавливает ферзя через одно поле, а на c4 он может взять чёрного коня, но дальше не пройдёт.',
+        en: 'White pieces close four of the eight directions, the pawn on e4 leaves the queen only one square of the file, and on c4 she can capture the black knight but go no further.',
+        ru: 'Четыре направления из восьми закрыты белыми фигурами и пешками, пешка на e4 оставляет ферзю на вертикали только одно поле, а на c4 он может взять чёрного коня, но дальше не пройдёт.',
       },
     },
     {
@@ -135,8 +135,8 @@ An enemy piece in her way can be captured. The queen moves onto its square, and 
         ru: 'Ферзь берёт по вертикали, горизонтали или диагонали — и только первую фигуру или пешку на своём пути.',
       },
       success: {
-        en: 'The rook on f7, the pawn on d5 and the knight on d1 are the first pieces the queen meets on her lines; the others stand behind another piece or, like the knight on g5, off her lines.',
-        ru: 'Ладья f7, пешка d5 и конь d1 — первые, кого ферзь встречает на своих линиях; остальные спрятаны за другими или, как конь g5, вообще не стоят с ним на одной линии.',
+        en: 'The rook on f7, the pawn on d5 and the knight on d1 are the first pieces the queen meets on her lines, while the others stand behind a pawn or, like the knight on g5, off her lines.',
+        ru: 'Ладья на f7, пешка на d5 и конь на d1 стоят на линиях ферзя первыми, а остальные либо спрятаны за пешками, либо, как конь на g5, вообще не стоят на его линиях.',
       },
     },
     {
@@ -165,7 +165,7 @@ An enemy piece in her way can be captured. The queen moves onto its square, and 
       },
       success: {
         en: "The queen went along the fifth rank like a rook, from b5 to h5, and landed on the knight's square, so the knight left the board.",
-        ru: 'Ферзь прошёл по пятой горизонтали, как ладья, с b5 на h5 и встал на поле коня, поэтому коня сняли с доски.',
+        ru: 'Ферзь прошёл, как ладья, по пятой горизонтали с b5 на h5 и встал на поле коня, поэтому коня сняли с доски.',
       },
     },
     {
@@ -183,7 +183,7 @@ An enemy piece in her way can be captured. The queen moves onto its square, and 
       },
       success: {
         en: "White's own pawn and bishop closed the file and the rank, but the black pawn on the diagonal could be captured, and from d4 the queen reaches both stars.",
-        ru: 'Вертикаль и горизонталь ферзю закрыли своя пешка и свой слон, а чёрную пешку на диагонали можно взять — и с поля d4 ферзь достаёт до обеих звёзд.',
+        ru: 'Вертикаль и горизонталь ферзю закрывали белые пешка и слон, но чёрную пешку на диагонали можно было взять, а с поля d4 ферзь достаёт до обеих звёзд.',
       },
     },
     {
@@ -210,7 +210,7 @@ An enemy piece in her way can be captured. The queen moves onto its square, and 
           move: 'Qd8',
           text: {
             en: 'On d8 the queen captures nothing: the rook on e8 stands one file to the right of her file.',
-            ru: 'На поле d8 ферзь ничего не берёт: ладья e8 стоит не на его вертикали, а на соседней.',
+            ru: 'На поле d8 ферзь ничего не берёт: ладья на e8 стоит не на его вертикали, а на соседней.',
           },
         },
       ],
@@ -219,8 +219,8 @@ An enemy piece in her way can be captured. The queen moves onto its square, and 
         ru: 'Проследите все восемь линий ферзя до самого конца — и те, что ведут назад.',
       },
       success: {
-        en: 'Only the rook on a1 stood on an open line of the queen, the diagonal behind her: the rook on e8 is one file away from her file, and her own pawn on e5 shields the bishop on g7.',
-        ru: 'Только ладья a1 стояла на открытой линии ферзя — на диагонали у него за спиной: ладья e8 стоит на соседней вертикали, а слона g7 заслоняет своя же пешка e5.',
+        en: 'Only the rook on a1 stood on an open line of the queen, the diagonal behind her: the rook on e8 is on the next file, and your own pawn on e5 shields the bishop on g7.',
+        ru: 'Только ладья на a1 стояла на открытой линии ферзя, на диагонали позади него: ладья на e8 стоит на соседней вертикали, а слона на g7 заслоняет ваша же пешка на e5.',
       },
     },
   ],
