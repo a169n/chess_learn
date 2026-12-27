@@ -77,7 +77,7 @@ Any piece can fork, but the knight does it best: the pieces it attacks cannot ca
       },
       success: {
         en: 'From c7 the knight attacked the king and the queen at once, so the queen was lost, and once the rook has captured the knight, the material will be level.',
-        ru: 'С поля c7 конь напал сразу на короля и на ферзя, поэтому ферзь пропал, а когда ладья возьмёт коня, материал сравняется.',
+        ru: 'С поля c7 конь напал сразу на короля и на ферзя, поэтому ферзь пропал, а когда ладья возьмёт коня, силы сравняются.',
       },
     },
     {
@@ -249,7 +249,7 @@ A queen fork usually wins only an undefended piece: capturing a defended one wou
           move: 'Nc6',
           text: {
             en: 'The knight is safe, but it could have won material: look at the checks it has.',
-            ru: 'Конь в безопасности, но он мог выиграть материал: посмотрите, какие у него есть шахи.',
+            ru: 'Конь в безопасности, но он мог кое-что выиграть: посмотрите, какие у него есть шахи.',
           },
         },
         {

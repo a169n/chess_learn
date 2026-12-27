@@ -116,8 +116,8 @@ It takes a few seconds and saves many pieces.`,
         ru: 'Слон нападает по всей диагонали, как бы далеко ни стояла цель.',
       },
       success: {
-        en: 'The bishop attacks the rook on a1 along the long diagonal, and nothing defends the rook; the bishop on d3 is attacked as well, but the pawn on c2 defends it.',
-        ru: 'Слон по большой диагонали напал на ладью a1, а её никто не защищает; слон d3 тоже под боем, но его защищает пешка c2.',
+        en: 'The bishop attacks the rook on a1 along the **long diagonal**, one of the two that run from corner to corner. Nothing defends the rook; the bishop on d3 is attacked as well, but the pawn on c2 defends it.',
+        ru: 'Слон напал на ладью a1 по **большой диагонали** — так называют две самые длинные, из угла в угол. Ладью никто не защищает; слон d3 тоже под боем, но его защищает пешка c2.',
       },
     },
     {
