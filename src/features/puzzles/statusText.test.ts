@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { puzzles as t } from '@/i18n/en/puzzles';
 import type { Puzzle } from './puzzleData';
 import { type SolverEvent, resumePuzzle, solve, startPuzzle } from './solver';
-import { statusText } from './statusText';
+import { earnedChange, statusText } from './statusText';
 import type { TrainerState } from './trainer';
 
 // Two moves for White: 1. … Kh8 2. Re8+ Rxe8 3. Rxe8#.
@@ -93,11 +93,22 @@ describe('statusText', () => {
       text: t.status.practice,
     });
     const result = { solved: true, hinted: false };
-    const solver = resumePuzzle(PUZZLE, { hinted: false, result, end: 'solved' });
+    const solver = resumePuzzle(PUZZLE, {
+      hinted: false,
+      result,
+      end: 'solved',
+      isPractice: false,
+    });
     const again = [retry, step].reduce(solve, solver);
     expect(statusText({ ...NOTHING, status: 'ready', solver: again }, t.status).text).toBe(
       t.status.practice,
     );
+  });
+
+  test('a practice try that succeeds is not a solved puzzle once more', () => {
+    const found = { sign: 'right', title: t.status.solvedLate, text: t.status.solvedLateText };
+    const practised = after(step, first, step, last, retry, step, first, step, last);
+    expect(practised).toEqual({ ...found, tone: 'plain' });
   });
 
   test('what goes before the puzzle: loading, a failure, nothing left', () => {
@@ -117,5 +128,46 @@ describe('statusText', () => {
   test('while the next puzzle loads the panel still speaks of the last one', () => {
     const solver = [step, first, step, last].reduce(solve, startPuzzle(PUZZLE));
     expect(statusText({ ...NOTHING, solver }, t.status).title).toBe('Solved!');
+  });
+});
+
+describe('earnedChange', () => {
+  const shown = (change: number | null, ...events: SolverEvent[]) =>
+    earnedChange({
+      ...NOTHING,
+      status: 'ready',
+      solver: events.reduce(solve, startPuzzle(PUZZLE)),
+      change,
+    });
+  const solved = [step, first, step, last];
+
+  test('is there when the try that earned it ends, or goes wrong', () => {
+    expect(shown(16, ...solved)).toBe(16);
+    expect(shown(-16, step, wrong)).toBe(-16);
+    expect(shown(-16, step, wrong, solution, step, step, step)).toBe(-16);
+    expect(shown(0, ...solved)).toBe(0);
+  });
+
+  test('is not there before it is reckoned, or while the solution plays', () => {
+    expect(shown(null, ...solved)).toBeNull();
+    expect(shown(-16, step, wrong, solution)).toBeNull();
+    expect(earnedChange(NOTHING)).toBeNull();
+  });
+
+  test.each([
+    ['solved, then wrong', [...solved, retry, step, wrong]],
+    ['solved twice', [...solved, retry, ...solved]],
+    ['wrong twice', [step, wrong, retry, wrong]],
+    ['wrong, then solved', [step, wrong, retry, first, step, last]],
+    ['solved, then the solution', [...solved, retry, solution, step, step, step, step]],
+  ] as [string, SolverEvent[]][])('a practice try has none (%s)', (_, events) => {
+    expect(shown(16, ...events)).toBeNull();
+  });
+
+  test('stays while the next puzzle is picked, and goes when there is none', () => {
+    const state = { ...NOTHING, solver: solved.reduce(solve, startPuzzle(PUZZLE)), change: 16 };
+    expect(earnedChange({ ...state, status: 'loading' })).toBe(16);
+    expect(earnedChange({ ...state, status: 'empty' })).toBeNull();
+    expect(earnedChange({ ...state, status: 'failed' })).toBeNull();
   });
 });

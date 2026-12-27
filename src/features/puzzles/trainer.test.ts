@@ -232,6 +232,7 @@ describe('coming back to the page', () => {
     hinted: false,
     result: null,
     end: null,
+    isPractice: false,
     change: null,
   };
 
@@ -248,8 +249,13 @@ describe('coming back to the page', () => {
       hinted: true,
       result: { solved: true, hinted: true },
       end: 'solved',
+      isPractice: false,
       change: 8,
     });
+    made.dispatch({ type: 'retry' });
+    made.dispatch({ type: 'step' });
+    made.dispatch({ type: 'move', move: RIGHT });
+    expect(keptPuzzle()).toMatchObject({ end: 'solved', isPractice: true });
   });
 
   test('an unfinished puzzle starts again, and a hint is not forgotten', async () => {

@@ -65,6 +65,8 @@ export interface SolverState {
   readonly hinted: boolean;
   /** How the puzzle counts. null until that is decided; never changed afterwards. */
   readonly result: PuzzleResult | null;
+  /** This try began after the result was set: it is for practice and counts for nothing. */
+  readonly isPractice: boolean;
 }
 
 export type SolverEvent =
@@ -101,6 +103,7 @@ export function startPuzzle(puzzle: Puzzle): SolverState {
     hintSquare: null,
     hinted: false,
     result: null,
+    isPractice: false,
   };
 }
 
@@ -110,11 +113,17 @@ export function startPuzzle(puzzle: Puzzle): SolverState {
  */
 export function resumePuzzle(
   puzzle: Puzzle,
-  before: { hinted: boolean; result: PuzzleResult | null; end: 'solved' | 'shown' | null },
+  before: {
+    hinted: boolean;
+    result: PuzzleResult | null;
+    end: 'solved' | 'shown' | null;
+    isPractice: boolean;
+  },
 ): SolverState {
-  const { hinted, result, end } = before;
+  const { hinted, result, end, isPractice } = before;
   const start = { ...startPuzzle(puzzle), hinted, result };
-  return end && result ? { ...start, phase: end, moves: start.solution } : start;
+  if (end && result) return { ...start, phase: end, moves: start.solution, isPractice };
+  return { ...start, isPractice: result !== null };
 }
 
 export function solve(state: SolverState, event: SolverEvent): SolverState {
@@ -178,9 +187,12 @@ function tryMove(state: SolverState, input: MoveInput): SolverState {
 }
 
 function retry(state: SolverState): SolverState {
-  if (state.phase === 'wrong') return { ...state, phase: 'solving', wrongMove: null };
+  // What can be tried again has its result.
+  if (state.phase === 'wrong') {
+    return { ...state, phase: 'solving', wrongMove: null, isPractice: true };
+  }
   if (state.phase !== 'showing' && !isOver(state)) return state;
-  return { ...state, phase: 'intro', moves: [], hintSquare: null };
+  return { ...state, phase: 'intro', moves: [], hintSquare: null, isPractice: true };
 }
 
 /** Whether a move plays itself next: send `step` after `stepDelay`. */

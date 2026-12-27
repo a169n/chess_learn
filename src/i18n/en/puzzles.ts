@@ -26,7 +26,7 @@ export const puzzles = {
     solved: 'Solved!',
     solvedText: 'You found it without a mistake.',
     solvedWithHint: 'With a hint you earn half the points.',
-    /** Solved after a wrong move or a look at the solution: it counts as failed. */
+    /** Solved in a practice try, after the one that was counted. */
     solvedLate: 'You found it',
     solvedLateText: 'Only the first try counts.',
     showing: 'The solution',
@@ -41,6 +41,8 @@ export const puzzles = {
   actions: {
     next: 'Next puzzle',
     analyse: 'Analyse',
+    /** Leads to the list of themes when the puzzles of this one are used up. */
+    themes: 'Choose a theme',
   },
   stats: {
     name: 'Your results',

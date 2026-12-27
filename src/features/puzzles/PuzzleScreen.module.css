@@ -29,6 +29,11 @@
   outline: none;
 }
 
+/* See useMoveFocus.ts. */
+.panel [data-quiet-focus] {
+  outline: none;
+}
+
 /* ---------- The theme ---------- */
 
 .theme {
@@ -238,6 +243,20 @@
   list-style: none;
 }
 
+/* The theme that is open: as large as the links beside it, and not one of them. */
+.current {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-sm);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
 .facts {
   display: flex;
   flex-wrap: wrap;
@@ -342,18 +361,19 @@
   }
 }
 
-/* In a low window what is told about the puzzle scrolls, and the results stay in view. The
-   space round it keeps the focus ring of the first theme from being cut off. */
+/*
+ * In a low window the whole panel scrolls as one, and the results stay in view at its foot.
+ * What goes past behind them is covered a little above them too, so that nothing shows
+ * through their round corners. A link that is reached with the keyboard stops above them.
+ */
 @media (min-width: 900px) {
-  .panel {
-    min-height: 0;
+  .stats {
+    position: sticky;
+    bottom: 0;
+    box-shadow: 0 0 0 var(--space-2) var(--bg);
   }
 
-  .panel > .about {
-    flex: 0 1 auto;
-    min-height: 5.5rem;
-    margin: -4px;
-    padding: 4px;
-    overflow: auto;
+  .about a {
+    scroll-margin-block: var(--space-2) 9rem;
   }
 }

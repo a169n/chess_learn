@@ -15,6 +15,7 @@ const KEPT: Kept = {
   hinted: true,
   result: { solved: false, hinted: true },
   end: 'shown',
+  isPractice: true,
   change: -16,
 };
 
@@ -27,7 +28,14 @@ describe('the puzzle on the board', () => {
   test('is kept as it was', () => {
     keepPuzzle(KEPT);
     expect(keptPuzzle()).toEqual(KEPT);
-    const fresh: Kept = { ...KEPT, hinted: false, result: null, end: null, change: null };
+    const fresh: Kept = {
+      ...KEPT,
+      hinted: false,
+      result: null,
+      end: null,
+      isPractice: false,
+      change: null,
+    };
     keepPuzzle(fresh);
     expect(keptPuzzle()).toEqual(fresh);
   });
@@ -51,6 +59,7 @@ describe('the puzzle on the board', () => {
       JSON.stringify({ ...good, source: 'tricks' }),
       JSON.stringify({ ...good, result: 'solved' }),
       JSON.stringify({ ...good, end: 'soon' }),
+      JSON.stringify({ ...good, isPractice: 1 }),
       JSON.stringify({ ...good, change: '5' }),
     ]) {
       sessionStorage.setItem(key, bad);

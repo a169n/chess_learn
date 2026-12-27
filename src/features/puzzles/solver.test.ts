@@ -237,6 +237,18 @@ describe('a retry after the end', () => {
     expect(again.hintSquare).toBeNull();
   });
 
+  test('every try after the one that was counted is practice', () => {
+    const wrong = play(TWO_MATES, step, move('g1f1'));
+    const solved = play(TWO_MATES, step, move('a1a8'));
+    expect(wrong.isPractice).toBe(false);
+    expect(solved.isPractice).toBe(false);
+    expect(play(wrong, retry).isPractice).toBe(true);
+    expect(play(solved, retry).isPractice).toBe(true);
+    expect(play(solved, retry, step, move('a1a8')).isPractice).toBe(true);
+    // The solution after a wrong move belongs to the same try.
+    expect(play(wrong, solution, step).isPractice).toBe(false);
+  });
+
   test('a second attempt never changes the result', () => {
     const solved = play(TWO_MATES, step, move('a1a8'));
     expect(play(solved, retry, step, move('g1f1')).result).toBe(solved.result);
@@ -267,20 +279,25 @@ describe('movePlayed', () => {
 });
 
 describe('resumePuzzle', () => {
-  const nothing = { hinted: false, result: null, end: null };
+  const nothing = { hinted: false, result: null, end: null, isPractice: false };
 
   test('an unfinished puzzle starts again, with the hint and the result it had', () => {
     expect(resumePuzzle(TWO_MOVES, nothing)).toEqual(startPuzzle(TWO_MOVES));
-    const state = resumePuzzle(TWO_MOVES, { hinted: true, result: FAILED, end: null });
+    const state = resumePuzzle(TWO_MOVES, { ...nothing, hinted: true, result: FAILED });
     expect(state).toMatchObject({ phase: 'intro', hinted: true, result: FAILED, moves: [] });
+    // The page was left after the try that was counted.
+    expect(state.isPractice).toBe(true);
     const solved = play(state, step, move('e2e8'), step, move('e1e8'));
     expect(solved).toMatchObject({ phase: 'solved', result: FAILED });
   });
 
   test('a finished one stands at its end and can be tried again', () => {
-    const state = resumePuzzle(TWO_MOVES, { hinted: false, result: FULL, end: 'solved' });
+    const ended = { ...nothing, result: FULL, end: 'solved' as const };
+    const state = resumePuzzle(TWO_MOVES, ended);
     expect(isOver(state)).toBe(true);
     expect(positionOf(state)).toBe(state.solution.at(-1)?.fen);
+    expect(state.isPractice).toBe(false);
+    expect(resumePuzzle(TWO_MOVES, { ...ended, isPractice: true }).isPractice).toBe(true);
     expect(play(state, retry)).toMatchObject({ phase: 'intro', result: FULL });
   });
 

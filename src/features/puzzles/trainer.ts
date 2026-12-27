@@ -95,9 +95,9 @@ export function createTrainer({
   function keep(): void {
     const { source, solver, change } = state;
     if (!solver) return;
-    const { puzzle, hinted, result, phase } = solver;
+    const { puzzle, hinted, result, isPractice, phase } = solver;
     const end = phase === 'solved' || phase === 'shown' ? phase : null;
-    keepPuzzle({ source, puzzle, hinted, result, end, change });
+    keepPuzzle({ source, puzzle, hinted, result, end, isPractice, change });
   }
 
   function fromBefore(source: PuzzleSource, used: ReadonlySet<string>) {

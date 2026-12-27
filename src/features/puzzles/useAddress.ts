@@ -1,6 +1,7 @@
 // The address of the page as React state. `follow` is the click handler of a link from one
 // view of the page to another: the address changes, and the page is not loaded again. The
-// link stays a link, so it can be opened in a new tab.
+// link stays a link, so it can be opened in a new tab. A link to the address that is open does
+// nothing: another entry in the history would make "Back" do nothing as well.
 import { type MouseEvent, useMemo, useSyncExternalStore } from 'react';
 import { type PuzzlesAddress, readAddress } from './address';
 
@@ -32,6 +33,7 @@ export function useAddress(): PuzzlesAddress {
 export function follow(event: MouseEvent<HTMLAnchorElement>): void {
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
+  if (event.currentTarget.href === window.location.href) return;
   window.history.pushState(null, '', event.currentTarget.href);
   for (const listener of [...listeners]) listener();
 }

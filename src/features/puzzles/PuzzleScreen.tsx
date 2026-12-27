@@ -34,9 +34,10 @@ import {
   stepDelay,
   waitsForStep,
 } from './solver';
-import { type StatusText, statusText } from './statusText';
+import { type StatusText, earnedChange, statusText } from './statusText';
 import type { Trainer, TrainerState } from './trainer';
 import { follow } from './useAddress';
+import { useMoveFocus } from './useMoveFocus';
 
 /** What the board shows until the first puzzle is there. */
 const NO_PIECES = '8/8/8/8/8/8/8/8';
@@ -67,7 +68,7 @@ function signed(change: number): string {
 export function PuzzleScreen({ state, trainer, source }: PuzzleScreenProps) {
   const { lang, t } = useI18n();
   const words = t.puzzles;
-  const { status, solver, profile, change } = state;
+  const { status, solver, profile } = state;
   const phase = solver?.phase;
   const puzzle = solver?.puzzle;
 
@@ -80,6 +81,7 @@ export function PuzzleScreen({ state, trainer, source }: PuzzleScreenProps) {
   // A button that was pressed may be gone the next moment, and the focus with it. It then
   // goes to the button that leads on or, where there is none, to what the panel says.
   // Before the learner has done anything the page leaves the focus alone.
+  const moveFocus = useMoveFocus();
   const hasActed = useRef(false);
   const leading = useRef<HTMLElement>(null);
   const lead = useCallback((element: HTMLElement | null) => {
@@ -92,8 +94,8 @@ export function PuzzleScreen({ state, trainer, source }: PuzzleScreenProps) {
     const isLost = !active || active === document.body || active.matches(':disabled');
     // What the panel says has the focus only because it was given it here.
     if (!isLost && active !== said.current) return;
-    (leading.current ?? said.current)?.focus({ preventScroll: true });
-  }, [status, phase, puzzle]);
+    moveFocus(leading.current ?? said.current);
+  }, [status, phase, puzzle, moveFocus]);
 
   function act(event: SolverEvent): boolean {
     hasActed.current = true;
@@ -109,6 +111,7 @@ export function PuzzleScreen({ state, trainer, source }: PuzzleScreenProps) {
   const isEnded = !!solver && isOver(solver);
   const hasEnded = isEnded && (status === 'ready' || status === 'loading');
   const now = statusText(state, words.status);
+  const change = earnedChange(state);
 
   const retry = (
     <Button
@@ -146,7 +149,7 @@ export function PuzzleScreen({ state, trainer, source }: PuzzleScreenProps) {
         onClick={follow}
         ref={lead}
       >
-        {words.picker.title}
+        {words.actions.themes}
       </LinkButton>
     );
   } else if (hasEnded && puzzle) {
@@ -247,7 +250,7 @@ export function PuzzleScreen({ state, trainer, source }: PuzzleScreenProps) {
               </p>
               {now.text && <p className={styles.saidText}>{now.text}</p>}
             </div>
-            {change !== null && (hasEnded || phase === 'wrong') && (
+            {change !== null && (
               <p
                 className={cx(styles.points, change > 0 && styles.up, change < 0 && styles.down)}
                 data-testid="change"
@@ -260,7 +263,7 @@ export function PuzzleScreen({ state, trainer, source }: PuzzleScreenProps) {
 
           <div className={styles.buttons}>{buttons}</div>
 
-          {hasEnded && puzzle && <About puzzle={puzzle} />}
+          {hasEnded && puzzle && <About puzzle={puzzle} source={source} />}
 
           <dl className={styles.stats} aria-label={words.stats.name} data-testid="stats">
             <Figure name={words.stats.rating} value={profile?.rating} />
@@ -317,7 +320,7 @@ function Figure({ name, value }: { name: string; value: number | undefined }) {
 }
 
 /** What would have given the solution away: the themes of the puzzle, and where it is from. */
-function About({ puzzle }: { puzzle: Puzzle }) {
+function About({ puzzle, source }: { puzzle: Puzzle; source: PuzzleSource }) {
   const { lang, t } = useI18n();
   const words = t.puzzles;
   return (
@@ -328,9 +331,15 @@ function About({ puzzle }: { puzzle: Puzzle }) {
           <ul className={styles.themes}>
             {puzzle.themes.map((theme) => (
               <li key={theme}>
-                <LinkButton size="sm" href={puzzlesUrl(lang, theme)} onClick={follow}>
-                  {words.themes[theme].name}
-                </LinkButton>
+                {theme === source ? (
+                  <span className={styles.current} aria-current="true">
+                    {words.themes[theme].name}
+                  </span>
+                ) : (
+                  <LinkButton size="sm" href={puzzlesUrl(lang, theme)} onClick={follow}>
+                    {words.themes[theme].name}
+                  </LinkButton>
+                )}
               </li>
             ))}
           </ul>

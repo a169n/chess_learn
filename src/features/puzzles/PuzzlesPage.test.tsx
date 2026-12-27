@@ -27,7 +27,7 @@ const FILES: Record<string, unknown> = {
     total: 4,
   },
   'mixed/800.json': [mate('mixe1'), mate('mixe2')],
-  'fork/800.json': [mate('fork1')],
+  'fork/800.json': [['fork1', BEFORE, 'g8h8 a1a8', 800, 'fork mateIn1']],
   'pin/800.json': [mate('pin01')],
   'promotion/800.json': [KNIGHT],
 };
@@ -123,7 +123,7 @@ describe('PuzzlesPage', () => {
     await move('a1', 'a8');
     await press(words.actions.next);
     await says(words.status.usedUp);
-    expect(screen.getByRole('link', { name: words.picker.title })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: words.actions.themes })).toHaveAttribute(
       'href',
       '/en/puzzles/#themes',
     );
@@ -142,6 +142,49 @@ describe('PuzzlesPage', () => {
     expect(status()).toHaveTextContent(words.status.solvedLate);
     expect(figure(words.stats.rating)).toBe('784');
     expect(figure(words.stats.solved)).toBe('0');
+  });
+
+  test('the change of the rating is not shown again in a practice try', async () => {
+    await opened();
+    await move('a1', 'a8');
+    await waitFor(() => expect(screen.getByTestId('change')).toHaveTextContent('+16'));
+    await press(common.actions.retry);
+    await says(words.status.practice);
+    await move('a1', 'a7');
+    expect(status()).toHaveTextContent(words.status.wrong);
+    expect(screen.queryByTestId('change')).toBeNull();
+    await press(common.actions.retry);
+    await move('a1', 'a8');
+    expect(status()).toHaveTextContent(words.status.solvedLate);
+    expect(screen.queryByTestId('change')).toBeNull();
+    expect(figure(words.stats.rating)).toBe('816');
+  });
+
+  test('the theme that is open is named after the end, and is no link', async () => {
+    await opened('?theme=fork');
+    await move('a1', 'a8');
+    const about = within(screen.getByTestId('about'));
+    expect(about.getByText('Fork')).toHaveAttribute('aria-current', 'true');
+    expect(about.queryByRole('link', { name: 'Fork' })).toBeNull();
+    expect(about.getByRole('link', { name: 'Mate in 1' })).toBeInTheDocument();
+  });
+
+  test('the focus that the page moves has no ring after a tap, and one after a key', async () => {
+    await opened();
+    await press(common.actions.solution);
+    await says(words.status.shown);
+    const next = button(words.actions.next);
+    expect(next).toHaveFocus();
+    expect(next).toHaveAttribute('data-quiet-focus');
+    await userEvent.keyboard('{Shift}');
+    expect(next).not.toHaveAttribute('data-quiet-focus');
+
+    await press(common.actions.retry);
+    button(common.actions.solution).focus();
+    await userEvent.keyboard('{Enter}');
+    await says(words.status.shown);
+    expect(button(words.actions.next)).toHaveFocus();
+    expect(button(words.actions.next)).not.toHaveAttribute('data-quiet-focus');
   });
 
   test('Solution plays the line, and the focus goes on to Next', async () => {

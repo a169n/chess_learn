@@ -14,6 +14,8 @@ export interface Kept {
   result: PuzzleResult | null;
   /** How the puzzle has ended; null while it is being solved. */
   end: 'solved' | 'shown' | null;
+  /** It had its result already when this try began. */
+  isPractice: boolean;
   /** By how much it has moved the rating; null before that. */
   change: number | null;
 }
@@ -50,13 +52,14 @@ function readResult(value: unknown): PuzzleResult | null | undefined {
 export function keptPuzzle(): Kept | null {
   try {
     const kept = JSON.parse(sessionStorage.getItem(KEY) ?? 'null') as Record<string, unknown>;
-    const { source, row, hinted, end, change } = kept;
+    const { source, row, hinted, end, isPractice, change } = kept;
     const result = readResult(kept.result);
     if (typeof source !== 'string' || !(source === 'mixed' || isPuzzleTheme(source))) return null;
     if (!isPuzzleRow(row) || typeof hinted !== 'boolean' || result === undefined) return null;
     if (end !== null && end !== 'solved' && end !== 'shown') return null;
+    if (typeof isPractice !== 'boolean') return null;
     if (change !== null && typeof change !== 'number') return null;
-    return { source, puzzle: toPuzzle(row), hinted, result, end, change };
+    return { source, puzzle: toPuzzle(row), hinted, result, end, isPractice, change };
   } catch {
     // There is no storage, nothing in it, or something that is not JSON.
     return null;
