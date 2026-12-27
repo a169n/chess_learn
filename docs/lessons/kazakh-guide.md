@@ -470,7 +470,7 @@ Someone else puts the brand in; here are its words.
 | --- | --- | --- | --- | --- | --- | --- |
 | Тай | Тайдың | Тайға | Тайды | Тайда | Тайдан | Таймен |
 
-As the name of the site it stands in quotation marks inside a sentence, and the word сайт takes the ending: «Тай» сайты, «Тай» сайтында; «Тай Шахмат» сайты. The names themselves do not change.
+In a sentence the site has its full name, in quotation marks, and the word сайт takes the ending: «Тай Шахмат» сайты, «Тай Шахмат» сайтында. The name itself does not change. Not «Тай» сайты: the short name alone can be read as a Thai, and the site would have two names.
 
 **A warning about the full name.** In Kazakh «тай шахматы» can also mean *Thai* chess, and so can "Tai chess" at a glance in English: Thailand has a chess of its own, makruk, sold as "Thai Chess". So never write «тай шахматы» with the ending -ы and small letters; keep «Тай Шахмат» with two capitals, keep the horse in the picture, and say once on the page about the site that тай is a young horse.
 

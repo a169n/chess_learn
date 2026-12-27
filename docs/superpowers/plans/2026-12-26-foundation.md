@@ -218,7 +218,8 @@ The site is **Тай Шахмат** (Kazakh and Russian) and **Tai Chess** (Engl
 - The names: `src/site.config.ts`, `SITE.names[lang]`. `SITE.name` is the Kazakh and Russian one, for `kk` and `ru` files.
 - Everything else: the namespace `brand`, `src/i18n/{en,ru,kk}/brand.ts` (the slogan, what Tai says, the ranks, the about section, the text of the sharing picture). Kazakh is written there already.
 - **To change the slogan:** edit `line` (and `accent`, the part of it in the colour of Tai's coat, which has to stand in it) in those three files, then run `node scripts/build-brand.mjs` and commit the pictures. The home page, the sharing pictures and their alt text follow; the three READMEs repeat it by hand.
-- `src/i18n/brand.test.ts` fails when a dictionary has the old name "Chess Learn". A Kazakh file that was copied from an older Russian one will: write «Тай Шахмат».
+- In a sentence the site has its full name: «Тай Шахмат» сайты, never «Тай» сайты, because the short name alone can be read as a Thai. `src/i18n/brand.test.ts` lists the texts that use the short name or the old one, "Chess Learn", and fails when the home description or `share.intro` does not say that Tai is a horse.
+- `share.intro` is what the root address says of itself to messengers, in the three languages one after the other: a messenger runs no script and so never gets to a language. The tags of all pages are in `src/components/Sharing.astro`.
 
 **Where the pictures are**
 
@@ -226,6 +227,7 @@ The site is **Тай Шахмат** (Kazakh and Russian) and **Tai Chess** (Engl
 - `src/ui/Tai.tsx`: Tai down to the chest, `<Tai mood="thinking" | "pleased" | "sorry" className>`. The class gives the height; the hoodie is cut off below, so Tai stands on something: a board, a card, a line. Tai is on the puzzle screen, at the board of the home page, on the last screen of a lesson, on the tab without games, on the 404 and about pages. That is enough.
 - `public/ranks/`: the six ranks. `public/favicon.svg` has a drawing of its own for 16 px inside.
 - `scripts/build-brand.mjs` draws `favicon.ico`, `apple-touch-icon.png`, `icons/` and `og-{en,ru,kk}.png`. `og.png` is a copy of the English one: links that were shared before point there.
+- On a phone held sideways the header has the name beside the mark from 600 px; narrower, the Kazakh sections leave no room for it.
 - `src/components/Icons.astro` links the icons and the manifest, `src/pages/[lang]/manifest.webmanifest.ts` (one for each language, one `id`). There is no service worker.
 
 **The ranks**

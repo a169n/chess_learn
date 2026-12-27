@@ -17,6 +17,8 @@ export const brand = {
   share: {
     /** The small line of the sharing picture. */
     free: 'Free, no ads, no account',
+    /** Beside a link to the root address, which has no language: one after the other in all of them. */
+    intro: 'Learn chess for free with Tai, a young horse in round glasses.',
     /** What the sharing picture shows; the name and the slogan come after it. */
     picture: 'Tai, a young horse in round glasses and a green hoodie, behind a chessboard.',
   },

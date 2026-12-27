@@ -451,6 +451,38 @@ test.describe('for search engines and messengers', () => {
     });
   }
 
+  test.describe('the root address', () => {
+    // As a messenger reads it: the script that sends a visitor on is not run.
+    test.use({ javaScriptEnabled: false });
+
+    test('it has a description and a picture to share, too', async ({ page, request }) => {
+      await page.goto('./');
+      await expect(page).toHaveURL(/\/chess_learn\/$/);
+      const content = (name: string) =>
+        page.locator(`meta[property="${name}"]`).getAttribute('content');
+      expect(await content('og:title')).toBe(await page.title());
+      expect(await content('og:url')).toMatch(/^https:\/\/[^/]+\/chess_learn\/$/);
+      // Who Tai is, in every language.
+      const description = await content('og:description');
+      for (const horse of ['young horse', 'жеребёнк', 'жылқы'])
+        expect(description).toContain(horse);
+      await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+        'content',
+        description!,
+      );
+      await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
+        'content',
+        'summary_large_image',
+      );
+      expect(await content('og:image:alt')).toContain('young horse');
+      const image = await content('og:image');
+      expect(image).toMatch(/^https:\/\/[^/]+\/chess_learn\/og\.png$/);
+      expect((await request.get(new URL(image!).pathname)).headers()['content-type']).toBe(
+        'image/png',
+      );
+    });
+  });
+
   test('the picture at its old address is still there', async ({ request }) => {
     // Messengers and other sites may have kept links to it.
     expect((await request.get('./og.png')).status()).toBe(200);

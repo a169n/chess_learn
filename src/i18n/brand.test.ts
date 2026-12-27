@@ -29,6 +29,24 @@ describe.each(LOCALES)('the brand (%s)', (lang) => {
     expect(texts(getDict(lang)).filter((text) => /chess learn/i.test(text))).toEqual([]);
   });
 
+  test('the site is called by its full name wherever a text names it', () => {
+    // «Тай» сайты, the Tai site: the short name alone can be taken for a Thai.
+    expect(
+      texts(getDict(lang)).filter((text) => /«тай»|["“]tai["”]|\btai (?:web)?site/i.test(text)),
+    ).toEqual([]);
+    const { about, home, settings } = getDict(lang);
+    for (const text of [home.metaTitle, about.description, about.lead, settings.description]) {
+      expect(text).toContain(brand.fullName);
+    }
+  });
+
+  test('where a stranger meets the name first, a word says that Tai is a horse', () => {
+    const horse = /horse|жереб[её]н|жылқы/i;
+    for (const text of [getDict(lang).home.description, brand.share.intro, brand.share.picture]) {
+      expect(text).toMatch(horse);
+    }
+  });
+
   test('every rank has a name of its own', () => {
     const names = RANKS.map((rank) => brand.ranks[rank].name);
     expect(new Set(names).size).toBe(RANKS.length);
