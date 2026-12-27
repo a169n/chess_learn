@@ -27,9 +27,9 @@ export const lesson: Lesson = {
 A lead in pieces or pawns is called a **material advantage**. With every equal trade of pieces it usually counts for more.
 
 Here White has four pieces against three, not counting the kings. After three trades White will have a knight and pawns, and Black only pawns. The queens face each other, so White can begin at once.`,
-        ru: `Вы выиграли фигуру. Как довести партию до победы? Самый надёжный способ — размены: ферзя на ферзя, ладью на ладью.
+        ru: `Вы выиграли фигуру. Как довести партию до победы? Самый надёжный способ — размены: меняйте ферзя на ферзя, ладью на ладью.
 
-Лишние фигуры или пешки — это **материальный перевес**. С каждым равноценным разменом фигур он обычно всё ощутимее.
+Лишние фигуры или пешки — это **материальный перевес**. С каждым равноценным разменом фигур он обычно становится ощутимее.
 
 Здесь у белых четыре фигуры против трёх, не считая королей. После трёх разменов у белых останутся конь и пешки, а у чёрных — одни пешки. Ферзи стоят друг против друга, и начать можно сразу.`,
       },
@@ -53,7 +53,7 @@ Here White has four pieces against three, not counting the kings. After three tr
         {
           move: 'f3',
           text: {
-            en: 'The queens stay on, and after Qxh2+ your king has to flee into the open: the trade is safer.',
+            en: 'The queens stay on the board, and after Qxh2+ your king has to flee into the open: the trade is safer.',
             ru: 'Ферзи остались на доске, и после Ф:h2+ вашему королю придётся бежать из укрытия: размен надёжнее.',
           },
         },
@@ -74,7 +74,7 @@ Here White has four pieces against three, not counting the kings. After three tr
       ],
       hint: {
         en: 'One black piece makes both threats. Your queen attacks it too.',
-        ru: 'Обе угрозы создаёт одна чёрная фигура. Ваш ферзь тоже на неё нападает.',
+        ru: 'Обе угрозы создаёт одна чёрная фигура. Но и ваш ферзь на неё нападает.',
       },
       success: {
         en: "Queen for queen: Black's rook will take back on h5, but both threats are gone and you are still a rook up.",
@@ -95,7 +95,7 @@ Here White has four pieces against three, not counting the kings. After three tr
       ],
       answer: 2,
       explain: {
-        en: 'One white rook against nothing. Before the trades it was three pieces against two, and Black could still fight. Now only the king is left to face your extra rook: the rook will win pawns, and you already know the mate with king and rook.',
+        en: 'One white rook against nothing. Before the trades it was three pieces against two, and Black could still fight. Now only the king is left to face the extra rook: it will win pawns, and you already know the mate with king and rook.',
         ru: 'У белых останется ладья, у чёрных — ничего. До разменов было три фигуры против двух, и чёрные ещё могли бороться. Теперь против лишней ладьи остался один король: она соберёт пешки, а ставить мат королём и ладьёй вы уже умеете.',
       },
     },
@@ -129,7 +129,7 @@ Here White has four pieces against three, not counting the kings. After three tr
           move: 'Qg5',
           text: {
             en: 'Black does not have to trade: Qxa1+ wins the rook with check.',
-            ru: 'Чёрные не обязаны меняться: Ф:a1+ забирает ладью с шахом.',
+            ru: 'Чёрные не обязаны меняться: они возьмут ладью с шахом — Ф:a1+.',
           },
         },
       ],
@@ -159,7 +159,7 @@ Here White has four pieces against three, not counting the kings. After three tr
       ],
       answer: 1,
       explain: {
-        en: 'Qg5+. With the queens on, you give check on g5 and f6 again and again. The king cannot hide and the position repeats: a draw by **perpetual check**. A quiet retreat gives Black time to cover the king, and a trade ends all hope. When you are behind, keep your pieces.',
+        en: 'Qg5+. With the queens on the board, you give check on g5 and f6 again and again. The king cannot hide and the position repeats: a draw by **perpetual check**. A quiet retreat gives Black time to shelter the king, and a trade ends all hope. When you are behind, keep your pieces.',
         ru: 'Фg5+. Пока ферзи на доске, вы объявляете шах то с g5, то с f6. Королю не спрятаться, позиция повторяется — это ничья, **вечный шах**. Тихое отступление дало бы чёрным время укрыть короля, а размен лишил бы вас надежды. Когда перевес у соперника, берегите фигуры.',
       },
     },
@@ -174,7 +174,7 @@ Remember the draws: a king with only a knight, or only a bishop, cannot checkmat
 So before every trade, ask yourself what will be left on the board.`,
         ru: `При перевесе меняйте фигуры, а пешки берегите. Пешка может стать ферзём — так обычно и выигрывают с лишним конём или слоном.
 
-Вспомните про ничьи: король с одним конём или одним слоном не поставит мат одинокому королю. Здесь у белых лишний конь, но последние пешки разменяны — и это ничья.
+Вспомните, когда бывает ничья: король с одним конём или одним слоном не поставит мат одинокому королю. Здесь у белых лишний конь, но последние пешки разменяны — и это ничья.
 
 Поэтому перед каждым разменом спросите себя: что останется на доске?`,
       },
@@ -187,22 +187,22 @@ So before every trade, ask yourself what will be left on the board.`,
       board: { fen: '8/8/7k/7p/5KP1/5N2/8/8 w - - 0 1' },
       prompt: {
         en: 'You are a knight up, and each side has one pawn left. Black wants to trade them. Find the move that keeps the win.',
-        ru: 'У вас лишний конь, и у каждой стороны осталось по пешке. Чёрные хотят их разменять. Найдите ход, который не упускает победу.',
+        ru: 'У вас лишний конь, и у каждой стороны осталось по пешке. Чёрные хотят их разменять. Найдите ход, который сохраняет выигрыш.',
       },
       accept: ['g5+'],
       wrong: [
         {
           move: 'gxh5',
           text: {
-            en: 'After Kxh5 there is no pawn left, and king and knight cannot give mate: a draw.',
-            ru: 'После Кр:h5 пешек не осталось, а король с конём мат не поставят: ничья.',
+            en: 'After Kxh5 there is no pawn left, and king and knight cannot give checkmate: a draw.',
+            ru: 'После Кр:h5 пешек не останется, а король с конём мат не поставят: ничья.',
           },
         },
         {
           move: 'Kg3',
           text: {
-            en: 'Black captures on g4, you take back, and again there is no pawn left: a draw.',
-            ru: 'Чёрные возьмут на g4, вы возьмёте в ответ — и пешек снова нет: ничья.',
+            en: 'Black captures on g4, you take back, and there is no pawn left: a draw.',
+            ru: 'Чёрные возьмут на g4, вы возьмёте в ответ — и пешек больше нет: ничья.',
           },
         },
       ],
