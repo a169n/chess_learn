@@ -12,6 +12,7 @@ import {
   PlayerBar,
   playSound,
   soundFor,
+  spokenMove,
   type BoardArrow,
 } from '@/board';
 import { materialBalance, type GameTree } from '@/chess';
@@ -22,7 +23,15 @@ import { Button, LinkButton, Modal } from '@/ui';
 import type { Side } from './choices';
 import { clearCurrent } from './current';
 import type { EngineKeeper } from './engineKeeper';
-import { otherSide, playersOf, resultFor, type CurrentGame, type Outcome } from './game';
+import {
+  liveNode,
+  otherSide,
+  playersOf,
+  resultFor,
+  sideOf,
+  type CurrentGame,
+  type Outcome,
+} from './game';
 import styles from './GameScreen.module.css';
 import { useComputerGame, type GameOrigin } from './useComputerGame';
 
@@ -84,6 +93,9 @@ export function GameScreen({
     const timer = window.setTimeout(() => setResultOpen(true), delay);
     return () => window.clearTimeout(timer);
   }, [ended]);
+
+  const last = liveNode(game.tree).move;
+  const reply = last && sideOf(last.color) !== learner ? last : null;
 
   const reason = useReason(outcome, learner);
   const result = outcome && t.play.result[resultFor(outcome, learner).result];
@@ -215,6 +227,11 @@ export function GameScreen({
               )}
             </div>
 
+            {/* The computer's move, for whoever cannot see it on the board. */}
+            <p className="visually-hidden" role="status" data-testid="spoken">
+              {reply && spokenMove(reply, t)}
+            </p>
+
             <Moves tree={game.tree} currentId={game.currentId} onSelect={game.goTo} />
 
             <div className={styles.nav}>
@@ -292,7 +309,15 @@ export function GameScreen({
 
       <Modal
         open={resultOpen && outcome !== null}
-        onClose={() => setResultOpen(false)}
+        onClose={() => {
+          setResultOpen(false);
+          // "Resign", where the focus would go back to, is gone with the game.
+          window.setTimeout(() => {
+            if (document.activeElement === document.body) {
+              heading.current?.focus({ preventScroll: true });
+            }
+          });
+        }}
         title={result}
         actions={afterGame(false)}
       >

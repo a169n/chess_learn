@@ -879,7 +879,7 @@ describe('Board: what it says to a screen reader while a piece is carried', () =
     );
 
     startDrag('g1');
-    expect(said()).toBe('Взята фигура: Белый конь, g1.');
+    expect(said()).toBe('Выбрана фигура: белый конь, g1.');
     over('h3');
     expect(said()).toBe('h3');
     drop('g1', 'g5');

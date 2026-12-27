@@ -13,8 +13,9 @@ import {
   type KeyboardEvent,
   type MouseEvent,
 } from 'react';
-import { BoardLayout } from '@/board';
-import type { ChoiceStep, Lesson, Text } from '@/content/lessons/schema';
+import { BoardLayout, spokenMove, type SpokenMove } from '@/board';
+import { pieceAt } from '@/chess';
+import type { ChoiceStep, Lesson, Step, Text } from '@/content/lessons/schema';
 import { plainText } from '@/content/lessons/text';
 import { useI18n } from '@/i18n/react';
 import { cx } from '@/lib/cx';
@@ -72,6 +73,15 @@ interface StepScreenProps {
   act: (action: LessonAction) => boolean;
 }
 
+/** The move that was last played for the opponent, while the learner is to answer it. */
+function replyOf(task: Step, { phase, played, lastMove, fen }: StepState): SpokenMove | null {
+  if (task.type !== 'line' || phase !== 'ready' || played === 0 || !lastMove) return null;
+  const moved = pieceAt(fen, lastMove.to);
+  return (
+    moved && { ...lastMove, san: task.moves[played - 1], piece: moved.type, color: moved.color }
+  );
+}
+
 function StepScreen({ state, step, isOpening, act }: StepScreenProps) {
   const { lang, t } = useI18n();
   const words = t.learn.player;
@@ -79,6 +89,7 @@ function StepScreen({ state, step, isOpening, act }: StepScreenProps) {
   const task = lesson.steps[index];
   const all = lesson.steps.length;
   const hint = hintOf(task);
+  const reply = replyOf(task, step);
 
   const screen = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
@@ -212,6 +223,10 @@ function StepScreen({ state, step, isOpening, act }: StepScreenProps) {
                 </Button>
               </div>
             </div>
+            {/* The opponent's reply, for whoever cannot see it on the board. */}
+            <p className="visually-hidden" role="status" data-testid="spoken">
+              {reply && spokenMove(reply, t)}
+            </p>
             <span className="visually-hidden" data-testid="fen" aria-hidden="true">
               {step.fen}
             </span>

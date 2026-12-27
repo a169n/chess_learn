@@ -60,6 +60,8 @@ export const puzzles = {
     usedUpText: 'You have tried them all. Choose another theme.',
   },
   actions: {
+    /** Takes the wrong move back, or begins the puzzle again. */
+    again: 'Try again',
     next: 'Next puzzle',
     analyse: 'Analyse',
     /** One position back and one forward, through the moves that have been played. */
@@ -98,7 +100,7 @@ export const puzzles = {
   },
   all: {
     name: 'All themes',
-    text: 'A mix of everything. As in a real game, nobody tells you what to look for.',
+    text: 'A mix of everything: mates, forks, pins and other tactics.',
   },
   themes: {
     mateIn1: { name: 'Mate in 1', text: 'Give checkmate with a single move.' },

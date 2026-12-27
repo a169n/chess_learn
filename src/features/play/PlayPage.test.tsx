@@ -349,6 +349,22 @@ describe('a game', () => {
     );
   });
 
+  test('the reply of the computer is told to whoever cannot see it', async () => {
+    await startAndPlay();
+    expect(screen.getByTestId('spoken')).toHaveTextContent('Black pawn from e7 to e5.');
+  });
+
+  test('closing the result after resigning leaves the focus on the page', async () => {
+    await startAndPlay();
+    await press('Resign');
+    await userEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Resign' }),
+    );
+    await screen.findByRole('dialog', { name: 'You lost' });
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus());
+  });
+
   test('says so when the engine does not start, and tries again when asked', async () => {
     stub.restore();
     stub = stubEngineWorker((command) => {

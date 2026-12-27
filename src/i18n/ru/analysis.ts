@@ -19,10 +19,10 @@ export const analysis: typeof en = {
     fiftyMoves: 'Правило 50 ходов: ничья',
   },
   engine: 'Движок',
-  lineWord: 'Линии',
-  lineCount: 'Сколько линий показывать',
+  lineWord: 'Варианты',
+  lineCount: 'Сколько вариантов показывать',
   lines: (count) =>
-    `${count} ${plural('ru', count, { one: 'линия', few: 'линии', many: 'линий', other: 'линии' })}`,
+    `${count} ${plural('ru', count, { one: 'вариант', few: 'варианта', many: 'вариантов', other: 'варианта' })}`,
   opening: 'Дебют',
   startPosition: 'Начальная позиция',
   ownPosition: 'Своя позиция',
@@ -42,7 +42,7 @@ export const analysis: typeof en = {
   copied: {
     fen: 'FEN скопирован',
     pgn: 'PGN скопирован',
-    pgnMainLine: 'Скопирована главная линия партии, без вариантов.',
+    pgnMainLine: 'Скопированы ходы партии без побочных вариантов.',
   },
   copyByHand: {
     title: 'Скопируйте текст',
@@ -62,7 +62,7 @@ export const analysis: typeof en = {
     neither: 'Это не FEN и\u00A0не PGN.',
     firstOf: (count) =>
       `В\u00A0тексте ${count} ${plural('ru', count, { one: 'партия', few: 'партии', many: 'партий', other: 'партии' })}. На доске первая из них.`,
-    mainLineOnly: 'Загружена только главная линия, без вариантов.',
+    mainLineOnly: 'Загружены только ходы партии, без побочных вариантов.',
   },
   problem: {
     fen: 'Позиция в\u00A0ссылке невозможна по правилам, поэтому на доске начальная позиция.',

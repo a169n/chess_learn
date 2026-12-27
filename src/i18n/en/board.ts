@@ -40,6 +40,18 @@ export const board = {
     /** It was put down where it cannot go. */
     notAllowed: (square: string) => `It cannot go there. Put back on ${square}.`,
   },
+  /** A move that the page makes, for screen readers: 'Black knight from b8 to c6, check.' */
+  spoken: {
+    moves: (piece: string, from: string, to: string, takes: boolean) =>
+      `${piece} from ${from} ${takes ? 'takes on' : 'to'} ${to}`,
+    castles: {
+      short: (color: Color) => `${color === 'w' ? 'White' : 'Black'} castles kingside`,
+      long: (color: Color) => `${color === 'w' ? 'White' : 'Black'} castles queenside`,
+    },
+    becomes: (piece: string) => `becomes a ${piece}`,
+    check: 'check',
+    mate: 'checkmate',
+  },
   /** The picker that asks what a pawn becomes on the last rank. */
   promotion: {
     title: 'Promote to',

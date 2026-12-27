@@ -25,7 +25,7 @@ export function AboutPuzzle({ puzzle, source, onRetry }: AboutPuzzleProps) {
     <section className={styles.about} aria-label={words.about.name} data-testid="about">
       <div className={styles.buttons}>
         <Button icon={<RotateCcw />} onClick={onRetry}>
-          {t.common.actions.retry}
+          {words.actions.again}
         </Button>
         <LinkButton icon={<Microscope />} href={`${localePath(lang, 'analysis')}?${position}`}>
           {words.actions.analyse}

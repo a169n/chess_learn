@@ -2,8 +2,9 @@
 // says; the board; the learner's results; the buttons. In a wide window the board stands at
 // the left and everything else beside it, in the same order.
 import { ChevronRight } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { Board, BoardLayout, type SquareTone } from '@/board';
+import { type PointerEvent, useCallback, useEffect, useMemo, useRef } from 'react';
+import { flushSync } from 'react-dom';
+import { Board, BoardLayout, spokenMove, type SquareTone } from '@/board';
 import type { Square } from '@/chess';
 import { useI18n } from '@/i18n/react';
 import { AboutPuzzle } from './AboutPuzzle';
@@ -52,6 +53,18 @@ function tonesOf(solver: SolverState): Partial<Record<Square, SquareTone>> {
   if (hintSquare) tones[hintSquare] = 'hint';
   return tones;
 }
+
+/** Whether the last move on the board was played by the page: the opponent's, or the solution's. */
+function playsItself(solver: SolverState): boolean {
+  const { phase, puzzle } = solver;
+  const last = lastMoveOf(solver);
+  if (!last) return false;
+  if (phase === 'showing' || phase === 'shown') return true;
+  return phase === 'solving' && last.color !== learnerColor(puzzle);
+}
+
+/** How long a wrong move stands, at the least: the second tap of two in a row is not an answer. */
+const WRONG_STANDS_MS = 500;
 
 export function PuzzleScreen({ state, trainer, source, watch }: PuzzleScreenProps) {
   const { lang, t } = useI18n();
@@ -103,14 +116,27 @@ export function PuzzleScreen({ state, trainer, source, watch }: PuzzleScreenProp
     if (event.type === 'retry') begins.current = true;
     return trainer.dispatch(event);
   }
+  const look = useLookBack(solver);
+  const { shown, isBack } = look;
+
+  // In the lessons a wrong move goes back by itself. Here it stands for as long as the learner
+  // looks at it, and a touch on the board takes it back: that touch then picks a piece up, as
+  // any other does, so the board has to be ready for it at once.
+  const wrongSince = useRef(0);
+  useEffect(() => {
+    if (phase === 'wrong') wrongSince.current = performance.now();
+  }, [phase]);
+  function takeBack(event: PointerEvent): void {
+    if (phase !== 'wrong' || isBack || event.button !== 0) return;
+    if (performance.now() - wrongSince.current < WRONG_STANDS_MS) return;
+    flushSync(() => act({ type: 'retry' }));
+  }
   function next(): void {
     hasActed.current = true;
     begins.current = true;
     trainer.next();
   }
 
-  const look = useLookBack(solver);
-  const { shown, isBack } = look;
   const tones = useMemo(() => (solver && !isBack ? tonesOf(solver) : undefined), [solver, isBack]);
   const color = puzzle && learnerColor(puzzle) === 'b' ? 'black' : 'white';
   const canMove = status === 'ready' && phase === 'solving' && !isBack;
@@ -156,7 +182,7 @@ export function PuzzleScreen({ state, trainer, source, watch }: PuzzleScreenProp
       <BoardLayout
         above={isWide ? undefined : top}
         board={
-          <div className={styles.board}>
+          <div className={styles.board} onPointerDownCapture={takeBack}>
             <Board
               // Another puzzle is another board: its pieces do not slide there from the last one.
               key={puzzle?.id ?? 'none'}
@@ -186,6 +212,10 @@ export function PuzzleScreen({ state, trainer, source, watch }: PuzzleScreenProp
         }
       />
       {!isWide && bar}
+      {/* The moves that play themselves, for whoever cannot see them on the board. */}
+      <p className="visually-hidden" role="status" data-testid="spoken">
+        {solver && playsItself(solver) && spokenMove(lastMoveOf(solver)!, t)}
+      </p>
       {/* For the end-to-end tests: see e2e/helpers.ts. */}
       <span className="visually-hidden" data-testid="fen" aria-hidden="true">
         {shown?.fen}
