@@ -34,8 +34,9 @@ Check is not like other attacks: it may not be ignored. The player whose king is
     },
     {
       type: 'select',
-      // The queen gives check along a rank, a diagonal and a file. From d4 and a1 it
-      // would stand on the king's diagonal too, but the pawn on e5 is in the way. None
+      // The queen gives check along a rank, a diagonal and a file. From d4 it would stand
+      // on the king's diagonal too, but the pawn on e5 is in the way (and from a1 the
+      // black rook as well, so the success text does not speak of a1). None
       // of the three checks is mate, and none of them loses the queen.
       board: { fen: '8/p6p/5kp1/4p3/8/8/1r3PPP/3Q2K1 w - - 0 1' },
       prompt: {
@@ -48,8 +49,8 @@ Check is not like other attacks: it may not be ignored. The player whose king is
         ru: 'Ферзь объявляет шах с поля, которое лежит на одной вертикали, горизонтали или диагонали с королём, если между ними пусто.',
       },
       success: {
-        en: 'From d6 the queen attacks the king along the rank, from d8 along a diagonal and from f3 along the file, while from d4 and a1 the pawn on e5 is in its way.',
-        ru: 'С поля d6 ферзь нападает на короля по горизонтали, с d8 — по диагонали, с f3 — по вертикали, а с d4 и a1 шаха нет: мешает пешка e5.',
+        en: 'From d6 the queen attacks the king along the rank, from d8 along a diagonal and from f3 along the file, while from d4 the pawn on e5 is in its way.',
+        ru: 'С поля d6 ферзь нападает на короля по горизонтали, с d8 — по диагонали, с f3 — по вертикали, а с d4 шаха нет: мешает пешка e5.',
       },
     },
     {
@@ -94,12 +95,12 @@ While the king is in check, no other move is allowed.`,
       },
       accept: ['Kh2'],
       hint: {
-        en: 'The rook attacks the whole first rank. Which of the other squares next to the king does the black knight attack?',
-        ru: 'Вся первая горизонталь под боем ладьи. А какое из остальных полей рядом с королём под боем чёрного коня?',
+        en: "Anywhere on the first rank the king would still be on the rook's line. Which of the other squares next to the king does the black knight attack?",
+        ru: 'На первой горизонтали ладья достанет короля везде. А какое из остальных полей рядом с королём под боем чёрного коня?',
       },
       success: {
-        en: 'The rook attacks every square of the first rank and the knight attacks g2, so h2 was the only safe square for the king.',
-        ru: 'Вся первая горизонталь под боем ладьи, поле g2 — под боем коня, поэтому у короля было только одно безопасное поле: h2.',
+        en: "On f1 and on h1 the king would still be on the rook's line, and the knight attacks g2, so h2 was the only safe square.",
+        ru: 'И на f1, и на h1 король остался бы на линии ладьи, а поле g2 под боем коня, поэтому безопасное поле было только одно: h2.',
       },
     },
     {
@@ -133,7 +134,7 @@ While the king is in check, no other move is allowed.`,
         ru: 'Какая белая фигура достаёт до поля, на котором стоит конь?',
       },
       success: {
-        en: 'The bishop took the knight, so the check is gone and Black has lost a knight for nothing.',
+        en: 'The bishop captured the knight, so the check is gone and Black has lost a knight for nothing.',
         ru: 'Слон взял коня: шаха больше нет, а чёрные отдали коня даром.',
       },
     },
@@ -156,7 +157,7 @@ While the king is in check, no other move is allowed.`,
         {
           move: 'Rf8',
           text: {
-            en: 'The rook blocks the check, but nothing defends it on f8: the white rook takes it, and it is check again.',
+            en: 'The rook blocks the check, but nothing defends it on f8: the white rook captures it, and it is check again.',
             ru: 'Ладья закрыла короля от шаха, но на f8 её никто не защищает: белая ладья возьмёт её, и снова будет шах.',
           },
         },
@@ -166,7 +167,7 @@ While the king is in check, no other move is allowed.`,
         ru: 'Закрыться могут две ваши фигуры. Какая из них на новом поле будет защищена?',
       },
       success: {
-        en: 'The bishop stands between the rook and the king, and the king defends it: if the rook takes the bishop, the king takes the rook.',
+        en: 'The bishop stands between the rook and the king, and the king defends it: if the rook captures the bishop, the king captures the rook.',
         ru: 'Слон встал между ладьёй и королём, и король его защищает: если ладья возьмёт слона, король возьмёт ладью.',
       },
     },
@@ -236,14 +237,14 @@ So in chess the king is never captured. The game never gets that far. How it end
         {
           move: 'Qxc5',
           text: {
-            en: 'The queen took the checking bishop, but the pawn on d6 defends it and takes the queen.',
+            en: 'The queen captured the checking bishop, but the pawn on d6 defends it and captures the queen.',
             ru: 'Ферзь взял объявившего шах слона, но слон защищён пешкой d6, и она возьмёт ферзя.',
           },
         },
         {
           move: 'Qf2',
           text: {
-            en: 'The queen blocks the check, but the bishop simply takes it.',
+            en: 'The queen blocks the check, but the bishop simply captures it.',
             ru: 'Ферзь закрыл короля от шаха, но слон его просто возьмёт.',
           },
         },
