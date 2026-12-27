@@ -82,8 +82,18 @@
   line-height: 1.3125rem;
 }
 
-.opening {
+.opening,
+.learn {
   font-size: var(--fs-sm);
+}
+
+.learn a {
+  display: inline-flex;
+  align-items: center;
+  /* A finger finds it. What it is taller than its line stands in the gaps round it. */
+  min-height: 44px;
+  margin-block: -8px;
+  font-weight: 600;
 }
 
 /* The game in a few sentences. */

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { sectionOf } from './nav';
+import { isOpenings, sectionOf } from './nav';
 
 describe('sectionOf', () => {
   test('the page of a section belongs to that section', () => {
@@ -29,4 +29,11 @@ describe('sectionOf', () => {
     expect(sectionOf('dev/learn')).toBeNull();
     expect(sectionOf('Play')).toBeNull();
   });
+});
+
+test('the openings are a part of the site of their own', () => {
+  expect(isOpenings('openings')).toBe(true);
+  expect(isOpenings('/openings/italian-game/')).toBe(true);
+  expect(isOpenings('learn')).toBe(false);
+  expect(sectionOf('openings')).toBeNull();
 });

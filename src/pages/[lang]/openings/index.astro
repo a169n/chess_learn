@@ -1,0 +1,228 @@
+---
+// The list of openings, as plain HTML. `OpeningsProgress` adds what the learner has done, what is
+// to be repeated today and the openings of the learner's own games.
+import { formatSan } from '@/chess';
+import LearnSwitch from '@/components/LearnSwitch.astro';
+import { GROUPS } from '@/content/openings/catalogue';
+import { cardsOf, listedOpenings, numbered } from '@/features/openings/cards';
+import MiniBoard from '@/features/openings/MiniBoard.astro';
+import { OpeningsProgress } from '@/features/openings/OpeningsProgress';
+import { getDict, langStaticPaths } from '@/i18n';
+import type { Lang } from '@/i18n/config';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { localePath } from '@/lib/paths';
+
+export const getStaticPaths = langStaticPaths;
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = getDict(lang).openingTrainer;
+const listed = listedOpenings(lang);
+const groups = GROUPS.map((group) => ({
+  group,
+  openings: listed.filter((each) => each.group === group),
+})).filter(({ openings }) => openings.length > 0);
+
+/** The letters of the page's language: a card has no script to ask the settings. */
+const write = (moves: string) =>
+  numbered(
+    moves
+      .split(' ')
+      .map((san) => formatSan(san, lang === 'en' ? 'latin' : 'russian'))
+      .join(' '),
+  );
+---
+
+<BaseLayout lang={lang} title={t.title} description={t.description} path="openings">
+  <div class="container">
+    <LearnSwitch lang={lang} current="openings" />
+    <h1>{t.title}</h1>
+    <p class="lead">{t.lead}</p>
+    <div class="progress">
+      <OpeningsProgress lang={lang} openings={cardsOf(listed)} client:only="react" />
+    </div>
+
+    {groups.map(({ group, openings }) => (
+      <section class="group" aria-labelledby={group}>
+        <h2 id={group}>{t.groups[group].title}</h2>
+        <p class="group-text">{t.groups[group].text}</p>
+        <ul class="openings" role="list">
+          {openings.map((each) => (
+            <li>
+              <a class="opening" href={localePath(lang, `openings/${each.id}`)}>
+                <span class="board">
+                  <MiniBoard fen={each.fen} orientation={each.side} />
+                </span>
+                <span class="text">
+                  {each.recommended && <span class="recommended">{t.recommended}</span>}
+                  <span class="name">{each.name}</span>
+                  <span class="moves">{write(each.moves)}</span>
+                  <span class="summary">{each.summary}</span>
+                  <span class="meta">
+                    <span class="level" data-level={each.level}>
+                      <span class="dots" aria-hidden="true">
+                        <i />
+                        <i />
+                        <i />
+                      </span>
+                      {t.level[each.level]}
+                    </span>
+                    {/* How much of it is known comes here (OpeningsProgress.tsx). */}
+                    <span class="known" data-opening={each.id}>
+                      <span>{t.known(0, each.lines.length)}</span>
+                    </span>
+                  </span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </div>
+</BaseLayout>
+
+<style>
+  .lead {
+    max-width: 65ch;
+    margin-top: var(--space-2);
+    color: var(--text-dim);
+  }
+
+  /* As tall as the panel that comes here with its script. */
+  .progress {
+    min-height: 98px;
+    margin-top: var(--space-5);
+  }
+
+  .group {
+    margin-top: 40px;
+  }
+
+  .group-text {
+    margin-top: var(--space-1);
+    color: var(--text-dim);
+  }
+
+  .openings {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+    gap: var(--space-3);
+    margin-top: var(--space-4);
+    padding: 0;
+    list-style: none;
+  }
+
+  .opening {
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr);
+    gap: var(--space-4);
+    height: 100%;
+    padding: var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    text-decoration: none;
+    transition:
+      background-color var(--transition),
+      border-color var(--transition);
+  }
+
+  .opening:has(.recommended) {
+    border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  }
+
+  @media (hover: hover) {
+    .opening:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-2);
+    }
+  }
+
+  .text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .recommended {
+    color: var(--accent);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+  }
+
+  .name {
+    font-size: var(--fs-lg);
+    font-weight: 650;
+    line-height: 1.3;
+  }
+
+  .moves {
+    margin-top: 2px;
+    color: var(--text-dim);
+    font-size: var(--fs-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .summary {
+    margin-block: var(--space-2);
+    font-size: 0.9375rem;
+    line-height: 1.4;
+  }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px var(--space-4);
+    justify-content: space-between;
+    margin-top: auto;
+    color: var(--text-dim);
+    font-size: var(--fs-sm);
+  }
+
+  /* The number of lines goes when there is more to say. */
+  .known:has(:global([data-known])) > span:first-child {
+    display: none;
+  }
+
+  .level {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .dots {
+    display: inline-flex;
+    gap: 3px;
+  }
+
+  .dots i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--border-strong);
+    opacity: 0.45;
+  }
+
+  .level[data-level='1'] i:nth-child(-n + 1),
+  .level[data-level='2'] i:nth-child(-n + 2),
+  .level[data-level='3'] i {
+    background: var(--text-dim);
+    opacity: 1;
+  }
+
+  @media (max-width: 519px) {
+    .progress {
+      min-height: 146px;
+    }
+
+    .opening {
+      grid-template-columns: 96px minmax(0, 1fr);
+      gap: var(--space-3);
+    }
+  }
+</style>

@@ -20,7 +20,7 @@ interface Failure {
  * of the test file, and the one Vitest picks when a coding agent runs it hides what a
  * passing test prints, which here is the whole engine report.
  */
-const reporter: Reporter = {
+export const checkReporter = (what: string): Reporter => ({
   onUserConsoleLog(log) {
     (log.type === 'stderr' ? process.stderr : process.stdout).write(log.content);
   },
@@ -44,11 +44,11 @@ const reporter: Reporter = {
 
     const result =
       failed.length === 0
-        ? 'RESULT: the lesson check passed.'
-        : ['RESULT: the lesson check FAILED.', ...failed.map((line) => `  ${line}`)].join('\n');
+        ? `RESULT: the ${what} check passed.`
+        : [`RESULT: the ${what} check FAILED.`, ...failed.map((line) => `  ${line}`)].join('\n');
     process.stdout.write(`\n${result}\n`);
   },
-};
+});
 
 export default defineConfig({
   // Resolves the '@/' alias from tsconfig.json, the same way Astro does.
@@ -56,7 +56,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['src/content/lessons/check.lessons.ts'],
-    reporters: [reporter],
+    reporters: [checkReporter('lesson')],
     // The engine report of the whole course is one test, and it takes minutes.
     testTimeout: 30 * 60_000,
     hookTimeout: 5 * 60_000,

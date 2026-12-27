@@ -1,0 +1,44 @@
+---
+// A small picture of a position, drawn while the site is built. It is decoration: the name of
+// the opening and its moves stand beside it.
+import { BOARD_THEMES, pieceImage, type PieceCode } from '@/board';
+import { readPosition } from './position';
+import { DEFAULT_SETTINGS } from '@/storage';
+
+interface Props {
+  fen: string;
+  orientation: 'white' | 'black';
+}
+
+const { fen, orientation } = Astro.props;
+const theme = BOARD_THEMES[DEFAULT_SETTINGS.boardTheme];
+const pieces = readPosition(fen, orientation);
+// The pictures of one set are drawn by a component and have no address (pieces.tsx).
+const { pieceSet } = DEFAULT_SETTINGS;
+const set = pieceSet === 'classic' ? 'standard' : pieceSet;
+const RANGE = [0, 1, 2, 3, 4, 5, 6, 7];
+---
+
+<svg class="mini-board" viewBox="0 0 8 8" aria-hidden="true">
+  <rect width="8" height="8" fill={theme.light}></rect>
+  <path
+    fill={theme.dark}
+    d={RANGE.flatMap((row) =>
+      RANGE.filter((column) => (row + column) % 2 === 1).map(
+        (column) => `M${column} ${row}h1v1h-1z`,
+      ),
+    ).join('')}
+  ></path>
+  {pieces.map(({ piece, column, row }) => (
+    <image href={pieceImage(piece as PieceCode, set)} x={column} y={row} width="1" height="1" />
+  ))}
+</svg>
+
+<style>
+  .mini-board {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 3px;
+  }
+</style>

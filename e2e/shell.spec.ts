@@ -265,6 +265,8 @@ test.describe('page head', () => {
 
 test.describe('header and footer', () => {
   test('the header links to the home page, every section and the settings', async ({ page }) => {
+    // The openings have a link of their own where there is room for it.
+    const isWide = page.viewportSize()!.width >= 1100;
     await page.goto('./en/');
     const header = page.getByRole('banner');
 
@@ -273,11 +275,20 @@ test.describe('header and footer', () => {
       '/chess_learn/en/',
     );
     const sections = header.getByRole('navigation').getByRole('link');
-    await expect(sections).toHaveText(['Learn', 'Puzzles', 'Play', 'Review', 'Analysis']);
+    const openings = isWide ? ['Openings'] : [];
+    await expect(sections).toHaveText([
+      'Learn',
+      ...openings,
+      'Puzzles',
+      'Play',
+      'Review',
+      'Analysis',
+    ]);
     expect(
       await sections.evaluateAll((links) => links.map((link) => link.getAttribute('href'))),
     ).toEqual([
       '/chess_learn/en/learn/',
+      ...(isWide ? ['/chess_learn/en/openings/'] : []),
       '/chess_learn/en/puzzles/',
       '/chess_learn/en/play/',
       '/chess_learn/en/review/',
@@ -294,7 +305,8 @@ test.describe('header and footer', () => {
     const header = page.getByRole('banner');
 
     const sections = header.getByRole('navigation').getByRole('link');
-    await expect(sections).toHaveText(['Уроки', 'Задачи', 'Игра', 'Разбор', 'Анализ']);
+    const openings = page.viewportSize()!.width >= 1100 ? ['Дебюты'] : [];
+    await expect(sections).toHaveText(['Уроки', ...openings, 'Задачи', 'Игра', 'Разбор', 'Анализ']);
     await expect(sections.first()).toHaveAttribute('href', '/chess_learn/ru/learn/');
     await expect(header.getByRole('link', { name: 'Настройки' })).toHaveAttribute(
       'href',
@@ -305,7 +317,9 @@ test.describe('header and footer', () => {
   test('no section is marked as current on the home page', async ({ page }) => {
     await page.goto('./en/');
     const header = page.getByRole('banner');
-    await expect(header.getByRole('navigation').getByRole('link')).toHaveCount(5);
+    await expect(header.getByRole('navigation').getByRole('link')).toHaveCount(
+      page.viewportSize()!.width >= 1100 ? 6 : 5,
+    );
     // The menu of the languages marks the language of the page.
     await expect(header.locator('[aria-current]:not([data-lang-switch])')).toHaveCount(0);
   });
@@ -622,7 +636,8 @@ test.describe('touch targets', () => {
   test('every link in the header and the footer is at least 44 px high', async ({ page }) => {
     await page.goto('./ru/');
     await page.getByRole('banner').locator('summary').click();
-    const links = await sizes(page, 'header :is(a, summary), footer a');
+    // The link to the openings is not shown in a narrow window.
+    const links = await sizes(page, 'header :is(a:not(.wide-only), summary), footer a');
 
     expect(links.length).toBeGreaterThanOrEqual(10);
     for (const link of links) {

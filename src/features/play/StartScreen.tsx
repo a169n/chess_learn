@@ -14,12 +14,13 @@ import {
   BoardLayout,
   EvalBar,
   loadPieces,
+  MoveText,
   PieceIcon,
   PlayerBar,
   squareTexture,
   useSideBySide,
 } from '@/board';
-import { START_FEN } from '@/chess';
+import { START_FEN, turnOf } from '@/chess';
 import { BOT_LEVELS } from '@/engine/bot';
 import { useI18n } from '@/i18n/react';
 import { useSettings } from '@/storage';
@@ -27,6 +28,12 @@ import { Button, Toggle } from '@/ui';
 import type { Choices } from './choices';
 import { otherSide } from './game';
 import styles from './StartScreen.module.css';
+
+/** '10… ' or '10. ', the number of the move that led to a position. */
+function placeOf(fen: string, color: 'w' | 'b'): string {
+  const next = Number(fen.split(' ')[5]);
+  return color === 'w' ? `${next}.\u00A0` : `${next - 1}…\u00A0`;
+}
 
 const COLORS = ['white', 'random', 'black'] as const;
 
@@ -36,9 +43,20 @@ export interface StartScreenProps {
   onStart: () => void;
   /** Whether the heading takes the focus: after "New game", whose button is gone. */
   focus: boolean;
+  /**
+   * The position to play on from, after an opening: the learner's side is settled then.
+   * `onBack` leads back to a game that is not finished; null when there is none.
+   */
+  from?: {
+    fen: string;
+    lastMove: { from: string; to: string; san: string; color: 'w' | 'b' } | null;
+    /** The opening it came from, in the language of the page. */
+    name: string | null;
+    onBack: (() => void) | null;
+  };
 }
 
-export function StartScreen({ choices, onChange, onStart, focus }: StartScreenProps) {
+export function StartScreen({ choices, onChange, onStart, focus, from }: StartScreenProps) {
   const { t } = useI18n();
   const [{ pieceSet, boardTheme }] = useSettings();
   const theme = BOARD_THEMES[boardTheme];
@@ -56,6 +74,19 @@ export function StartScreen({ choices, onChange, onStart, focus }: StartScreenPr
   const ratingOf = (level: number) =>
     `${BOT_LEVELS[level - 1].approxRating}${level === BOT_LEVELS.length ? '+' : ''}`;
 
+  const words = t.openingTrainer.play;
+  const [beforePlace, behindPlace] = words.after.split('{place}');
+  const bottom = choices.color === 'black' ? 'black' : 'white';
+  const board = (
+    <Board
+      fen={from?.fen ?? START_FEN}
+      lastMove={from?.lastMove}
+      orientation={bottom}
+      movable="none"
+      userDrawing={false}
+    />
+  );
+
   const form = (
     <form
       className={styles.form}
@@ -65,8 +96,41 @@ export function StartScreen({ choices, onChange, onStart, focus }: StartScreenPr
       }}
     >
       <h1 className={styles.title} ref={heading} tabIndex={-1}>
-        {t.play.title}
+        {from ? words.title : t.play.title}
       </h1>
+      {from && (
+        <div className={styles.from} data-testid="play-from">
+          <div className={styles.position}>
+            {/* Where the board does not stand beside the choices, a small one shows it. */}
+            {!wide && (
+              <div className={styles.small} aria-hidden="true" data-testid="small-board">
+                {board}
+              </div>
+            )}
+            <p>
+              <strong>{from.name ?? words.position}</strong>
+              {from.lastMove && (
+                <>
+                  , {beforePlace}
+                  {placeOf(from.fen, from.lastMove.color)}
+                  <MoveText san={from.lastMove.san} />
+                  {behindPlace}
+                </>
+              )}
+              . {words.text[bottom]}{' '}
+              {words.first[turnOf(from.fen) === bottom[0] ? 'you' : 'opponent']}
+            </p>
+          </div>
+          {from.onBack && (
+            <p className={styles.waiting}>
+              {words.waiting}{' '}
+              <button type="button" className={styles.goBack} onClick={from.onBack}>
+                {words.goBack}
+              </button>
+            </p>
+          )}
+        </div>
+      )}
 
       <div className={styles.choices}>
         <fieldset className={styles.group}>
@@ -105,7 +169,7 @@ export function StartScreen({ choices, onChange, onStart, focus }: StartScreenPr
           </p>
         </fieldset>
 
-        <fieldset className={styles.group}>
+        <fieldset className={styles.group} hidden={!!from}>
           <legend className={styles.legend}>{t.play.setup.color}</legend>
           <div className={styles.colors}>
             {COLORS.map((color) => (
@@ -156,7 +220,6 @@ export function StartScreen({ choices, onChange, onStart, focus }: StartScreenPr
 
   if (!wide) return <div className={styles.narrow}>{form}</div>;
 
-  const bottom = choices.color === 'black' ? 'black' : 'white';
   const player = (name: string, color: 'white' | 'black') => (
     <div className={styles.player}>
       <PlayerBar name={name} color={color} />
@@ -167,7 +230,7 @@ export function StartScreen({ choices, onChange, onStart, focus }: StartScreenPr
       above={player(t.play.players.computer(choices.level), otherSide(bottom))}
       below={player(t.play.players.you, bottom)}
       evalBar={choices.evalBar ? <EvalBar score={null} orientation={bottom} /> : undefined}
-      board={<Board fen={START_FEN} orientation={bottom} movable="none" userDrawing={false} />}
+      board={board}
       side={form}
     />
   );

@@ -267,7 +267,7 @@ The owner sent a picture of a wooden board and asked for one like it. The look i
 - `scripts/build-wood.mjs` draws the wood: a sheet of 4 by 8 pieces for each colour, so all 64 squares differ (`squareTexture` in `themes.ts`, which `build-brand.mjs` has to follow). Together about 220 kB; until they are there the plain colours of the squares show.
 - The last move and the selected square take their colour from the theme (`mark`, in CSS `--board-mark`): amber on wood, yellow on the plain boards. The orange of a hint is a neighbour of the amber, so a hint also has a frame round its square (`.framed`).
 - The coordinates are 22% of a square and never under 11 px. They lie on top of the pieces, with a thin edge in the colour of the square where there is a piece: the foot of a bishop would hide its "c" otherwise. `e2e/board.spec.ts` compares pixels with and without the pieces.
-- "Carved" is the default, and everybody gets it once: a stored piece set counts only beside `look: 2` (`LOOK` in `settings.ts`), which is written with the settings and into backups since then. The owner himself had "Classic" stored when he asked for the new pieces. Whoever picks another set afterwards keeps it. `HeroBoard.astro` reads the storage by itself and follows the same rule. For another new default, raise `LOOK`.
+- "Carved" is the default, and everybody gets it once: a stored piece set counts only beside `look: 2` (`LOOK` in `settings.ts`), which is written with the settings and into backups since then. Whoever picks another set afterwards keeps it. `HeroBoard.astro` reads the storage by itself and follows the same rule. For another new default, raise `LOOK`.
 
 **Badges and ends of games**
 
@@ -305,6 +305,24 @@ Games from Chess.com, Lichess and PGN files, for the review and for the analysis
 **Tests**
 
 - `recordedSites(page)` in `e2e/helpers.ts` answers for both sites from `src/games/fixtures/`, for a player called `learner`, and collects what was asked. No test asks the real ones. The review opens on another tab than before: `openPgnTab(page)` before a PGN is typed in.
+
+## As built: the openings
+
+The section `/openings/` and `/openings/<id>/`. The design is `docs/superpowers/specs/2026-12-27-openings-design.md`, the guide for authors `docs/openings/writing-guide.md`.
+
+- **Content**, `src/content/openings/`: `schema.ts` (types), `catalogue.ts` (which openings there are to be, their names, beginnings, order; no texts, so any page may import it), `data/<id>.ts` (one opening), `answers/<id>.json` (written by `npm run openings:check`, never by hand), `lines.ts` (`playLine`: a line from its first move), `validate.ts` and `engineCheck.ts` (never for the browser). `index.ts` loads every opening: only the frontmatter of an Astro page and tests import it.
+- An opening is on the site once its file is there: `WRITTEN` in the catalogue knows the names of the files through `Object.keys(import.meta.glob(…))`, which Vite turns into names without the contents. Everything that links to an opening asks it (`openingOfGame`).
+- **The answers to moves that are not of the line** come from `answers/<id>.json` and not from an engine in the browser. Change a line and `npm test` fails until the check has written the file anew.
+- **What is said of such a move.** `engineCheck.ts` rates it against the best move of the position (good up to 35 hundredths of a pawn behind, playable up to 90), never against the move of the line: in a gambit that made a2–a3 "a good move, too". `isBadHabit` keeps pawns from the edge, the f-pawn and early queens from being praised, and `taught.ts` makes a move that any of our openings plays or praises good in all of them. One position has one verdict: a test compares all files.
+- **Why.** `reasons.ts` looks for a reason on the board after the move and the reply (a piece attacked, a king that cannot castle, a pawn taken, a bishop shut in …) and writes it into the file as `kind:piece+square`. The sentences are in `src/i18n/openingWhy/`, one for each kind and language. A new kind needs an entry in `WHYS` (`answers.ts`), its rule, its three sentences and a test. Four in five of the 25,000 answers have a reason; the others get a general sentence, followed by the author's `lead`. These rules use `src/review/board.ts`, which has to keep what it exports.
+- A move that begins another opening of the site is no mistake, is called by its name and has a link (`openingBegunBy` in the catalogue).
+- **The trainer**, `src/features/openings/`: `drill.ts` is the state without clock or page, `useDrill.ts` the clock and what is saved, `DrillScreen.tsx` the screen, `plan.ts` what comes next, `fromGames.ts` the openings of the learner's own games. The part of the address after `#` is the view (`#learn/main`, `#practise/main`). `left.ts` keeps the place in a line for the tab, so a reload goes on there; leaving the line forgets it.
+- **Progress** is in localStorage, `cl.openings.v1` (`src/storage/openings.ts`), and in a backup as `openings`, not there in older files. The id of a line is part of the key: do not change one that is out.
+- **Play on** (`src/lib/playFrom.ts`): `/play/?moves=e2e4.e7e5&side=white`. The start screen shows the position, on an upright phone as a small board, says which opening it is and who moves, and leaves out the colours; the address is cleared when the game begins.
+- **On a phone** what is to be done (`[data-testid="turn"]`) stands with the buttons at the foot of the window and not under the text. Under about 700 px of height the board is a little narrower (`.drill` in `Panel.module.css`), what is said of a move scrolls in its own box, and the page never scrolls the board out of view.
+- A line that went with mistakes is offered again (`why: 'again'` in `plan.ts`) once nothing is new; "you know all lines" is said only when they are known.
+- The words are the namespace `openingTrainer` (`openings.ts` in the folders of the dictionaries are the names from the book). In its sentences `{move}` and `{reply}` are drawn as moves.
+- The header has a sixth link from 1100 px; below that "Learn" stands for both (`isOpenings` in `nav.ts`).
 
 ## As built: movement
 

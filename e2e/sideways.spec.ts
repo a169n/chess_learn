@@ -103,6 +103,20 @@ for (const [width, height] of PHONES) {
       await expectSideBySide(page);
     });
 
+    test('an opening: the card, what to do and the buttons', async ({ page }) => {
+      await openPage(page, './ru/openings/italian-game/#learn/main');
+      await expectSideBySide(page);
+      await expectInReach(
+        page.getByTestId('move-count'),
+        page.getByRole('button', { name: 'Сходите за меня' }),
+      );
+      await clickMove(page, 'e2', 'e4');
+      await expectInReach(page.getByRole('button', { name: 'Дальше' }));
+      await openPage(page, './ru/play/?moves=e2e4.e7e5&side=white');
+      await expectSideBySide(page);
+      await expectInReach(page.getByRole('button', { name: 'Начать' }));
+    });
+
     test('analysis: the buttons that step through the game stay in view', async ({ page }) => {
       await openPage(page, './ru/analysis/');
       await clickMove(page, 'e2', 'e4');

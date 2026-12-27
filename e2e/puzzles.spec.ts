@@ -537,7 +537,7 @@ test.describe('layout', () => {
     await button(page, 'Решение').click();
     await expect(button(page, 'Следующая задача')).toBeInViewport({ ratio: 1 });
     expect(await fitsTheWindow(page)).toBe(true);
-    // The longest texts keep to the bubble.
+    // The longest texts keep to the bubble, once they have come to rest in it.
     const isInside = () =>
       status(page).evaluate((bubble) => {
         const { top, bottom } = bubble.getBoundingClientRect();
@@ -546,10 +546,10 @@ test.describe('layout', () => {
           return box.top >= top && box.bottom <= bottom;
         });
       });
-    expect(await isInside()).toBe(true);
+    await expect.poll(isInside).toBe(true);
     await page.getByTestId('about').getByRole('button', { name: 'Ещё раз' }).click();
     await expect(status(page)).toContainText('Это просто тренировка.');
-    expect(await isInside()).toBe(true);
+    await expect.poll(isInside).toBe(true);
   });
 
   for (const lang of LOCALES) {

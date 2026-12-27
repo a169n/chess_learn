@@ -1,0 +1,4 @@
+/* The picture of a piece stays with its square at the end of a line. */
+.move {
+  white-space: nowrap;
+}

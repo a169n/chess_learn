@@ -2,7 +2,8 @@
 // the game in a few sentences with what to do next, and when it was played. The learner also
 // says here which side is theirs.
 import { LabelBadge } from '@/board';
-import { LABELS } from '@/chess';
+import { LABELS, START_FEN } from '@/chess';
+import { openingOfGame } from '@/content/openings/catalogue';
 import type { Color, Label } from '@/chess';
 import { numberText } from '@/i18n/format';
 import { openingName } from '@/i18n/openingName';
@@ -13,7 +14,7 @@ import { plainText, textIn } from '@/content/lessons/text';
 import { localePath } from '@/lib/paths';
 import { sumUp } from '@/review';
 import type { GameReview } from '@/review';
-import { useSettings } from '@/storage';
+import { learnerOf, useSettings } from '@/storage';
 import { Button } from '@/ui';
 import { MoveWords } from './MoveWords';
 import { dayOf, tagsOf } from '@/games';
@@ -44,6 +45,14 @@ export function Summary({ game, review, side, learner, onSide }: SummaryProps) {
   const { result } = game.parsed;
   const date = dayOf(tagsOf(game.stored.pgn).date, lang);
   const nameOf = { w: names.white, b: names.black };
+  // The opening on this site for the side the learner had; for either, where nobody knows it.
+  const { startFen, moves } = game.parsed;
+  const taught =
+    startFen === START_FEN &&
+    openingOfGame(
+      moves.map(({ fen }) => fen),
+      learnerOf(game.stored),
+    );
 
   const accuracyOf = (color: Color) => {
     if (!review.moves.some((move) => move.color === color)) return '–';
@@ -181,6 +190,11 @@ export function Summary({ game, review, side, learner, onSide }: SummaryProps) {
         <p className={styles.opening}>
           <span className={styles.caption}>{words.opening}:</span> {openingName(opening.name, lang)}{' '}
           ({opening.eco})
+        </p>
+      )}
+      {taught && (
+        <p className={styles.learn}>
+          <a href={localePath(lang, `openings/${taught.id}`)}>{t.openingTrainer.review}</a>
         </p>
       )}
 

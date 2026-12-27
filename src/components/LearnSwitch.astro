@@ -1,0 +1,72 @@
+---
+// The two halves of "Learn": the course and the openings. It stands at the head of both pages.
+import { getDict } from '@/i18n';
+import type { Lang } from '@/i18n/config';
+import { localePath } from '@/lib/paths';
+
+interface Props {
+  lang: Lang;
+  current: 'learn' | 'openings';
+}
+
+const { lang, current } = Astro.props;
+const words = getDict(lang).openingTrainer.switch;
+const HALVES = [
+  { path: 'learn', name: words.course },
+  { path: 'openings', name: words.openings },
+] as const;
+---
+
+<nav class="switch" aria-label={words.label}>
+  {HALVES.map(({ path, name }) => (
+    <a href={localePath(lang, path)} aria-current={path === current ? 'page' : undefined}>
+      {name}
+    </a>
+  ))}
+</nav>
+
+<style>
+  .switch {
+    display: inline-grid;
+    grid-auto-columns: minmax(8.5rem, 1fr);
+    grid-auto-flow: column;
+    gap: 3px;
+    margin-bottom: var(--space-4);
+    padding: 3px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+
+  a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--control-md);
+    padding: 0 var(--space-4);
+    border-radius: var(--radius-sm);
+    color: var(--text-dim);
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color var(--transition);
+  }
+
+  a[aria-current] {
+    background: var(--surface-active);
+    color: var(--text);
+  }
+
+  @media (hover: hover) {
+    a:not([aria-current]):hover {
+      background: var(--hover-overlay);
+      color: var(--text);
+    }
+  }
+
+  @media (max-width: 479px) {
+    .switch {
+      display: grid;
+      grid-auto-columns: minmax(0, 1fr);
+    }
+  }
+</style>

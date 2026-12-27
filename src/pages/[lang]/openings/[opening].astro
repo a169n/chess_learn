@@ -1,0 +1,169 @@
+---
+// One opening: a line with its name, the trainer, and what the opening is about. As a lesson, it
+// comes with the page: only this frontmatter imports '@/content/openings'.
+import { ChevronLeft } from 'lucide-react';
+import { cardsOf, listedOpenings, type ListedOpening } from '@/features/openings/cards';
+import { OpeningPage } from '@/features/openings/OpeningPage';
+import { OpeningSkeleton } from '@/features/openings/OpeningSkeleton';
+import { getDict } from '@/i18n';
+import { OFFERED_LOCALES, type Lang } from '@/i18n/config';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { localePath } from '@/lib/paths';
+
+export function getStaticPaths() {
+  return OFFERED_LOCALES.flatMap((lang) => {
+    const listed = listedOpenings(lang);
+    return listed.map((entry) => ({
+      params: { lang, opening: entry.id },
+      props: { lang, entry, listed },
+    }));
+  });
+}
+
+interface Props {
+  lang: Lang;
+  entry: ListedOpening;
+  listed: ListedOpening[];
+}
+
+const { lang, entry, listed } = Astro.props;
+const t = getDict(lang).openingTrainer;
+---
+
+<BaseLayout
+  lang={lang}
+  title={entry.name}
+  description={`${entry.name}. ${entry.summary}`}
+  path={`openings/${entry.id}`}
+  needsScripts
+>
+  <div class="opening">
+    <div class="bar" data-opening-bar>
+      <a class="all" href={localePath(lang, 'openings')} aria-label={t.page.toAll}>
+        <ChevronLeft size={20} aria-hidden="true" />
+        <span class="all-name">{t.page.toAll}</span>
+      </a>
+      <h1>{entry.name}</h1>
+    </div>
+    <OpeningPage
+      lang={lang}
+      opening={entry.opening}
+      side={entry.side}
+      fen={entry.fen}
+      cards={cardsOf(listed)}
+      client:only="react"
+    >
+      <OpeningSkeleton slot="fallback" />
+    </OpeningPage>
+    <section class="about">
+      <h2>{t.page.about}</h2>
+      <p>{entry.summary}</p>
+      {entry.why && <p>{entry.why}</p>}
+    </section>
+  </div>
+</BaseLayout>
+
+<style>
+  /* The same frame as a lesson's (learn/[lesson].astro): a line above the board, as wide as it. */
+  .opening {
+    --bar-height: 44px;
+    --board-top: calc(var(--header-height) + var(--bar-height));
+  }
+
+  .bar {
+    display: flex;
+    align-items: center;
+    max-width: 720px;
+    height: var(--bar-height);
+    margin-inline: auto;
+    padding-right: var(--space-3);
+  }
+
+  .all {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    color: var(--text-dim);
+    font-size: 0.9375rem;
+    text-decoration: none;
+  }
+
+  @media (hover: hover) {
+    .all:hover {
+      color: var(--text);
+    }
+  }
+
+  .all-name {
+    display: none;
+  }
+
+  h1 {
+    min-width: 0;
+    font-size: 1.0625rem;
+    line-height: 1.15;
+  }
+
+  .about {
+    max-width: calc(720px + 2 * var(--space-4));
+    margin-inline: auto;
+    padding: var(--space-4) var(--space-4) var(--space-6);
+    border-top: 1px solid var(--border);
+  }
+
+  .about h2 {
+    font-size: var(--fs-md);
+  }
+
+  .about p {
+    max-width: 65ch;
+    margin-top: var(--space-1);
+    color: var(--text-dim);
+  }
+
+  @media (min-width: 900px), (min-width: 560px) and (max-height: 480px) {
+    .opening {
+      --board-top: calc(var(--header-height) + var(--bar-height) - var(--space-2));
+      --content: min(
+        100% - 2 * var(--space-4),
+        min(720px, max(280px, 100svh - var(--board-top) - 2 * var(--space-4))) + var(--space-4) +
+          380px
+      );
+    }
+
+    .bar {
+      width: var(--content);
+      max-width: none;
+      padding-right: 0;
+      margin-bottom: calc(-1 * var(--space-2));
+      padding-top: var(--space-1);
+    }
+
+    .all {
+      width: auto;
+      height: 24px;
+      margin-right: var(--space-3);
+      padding-right: var(--space-3);
+      border-right: 1px solid var(--border);
+    }
+
+    .all-name {
+      display: inline;
+    }
+
+    h1 {
+      font-size: 1.25rem;
+      white-space: nowrap;
+    }
+
+    .about {
+      width: var(--content);
+      max-width: none;
+      padding-inline: 0;
+      border-top: 0;
+    }
+  }
+</style>

@@ -6,6 +6,12 @@ export const SECTIONS = ['learn', 'puzzles', 'play', 'review', 'analysis'] as co
 export type Section = (typeof SECTIONS)[number];
 
 /**
+ * The openings are the second half of "Learn". The header of a wide window has a link to them of
+ * their own; in any other the link "Learn" stands for both.
+ */
+export const isOpenings = (path: string): boolean => path.split('/').find(Boolean) === 'openings';
+
+/**
  * The section a page belongs to, from its path without the language:
  * `'learn'` for `'learn/the-rook'`, `null` for the home page and for pages outside the sections.
  */

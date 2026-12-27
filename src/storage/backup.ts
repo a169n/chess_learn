@@ -1,6 +1,6 @@
 // A backup is everything the site has saved in this browser, as one object that can be
-// written to a file as JSON: the settings, lesson progress, puzzle results, games and the last
-// analysis.
+// written to a file as JSON: the settings, lesson progress, puzzle results, games, the openings and
+// the last analysis.
 // Cached reviews are left out, because they can be worked out again.
 import {
   readSavedData,
@@ -11,6 +11,7 @@ import {
   type StoredGame,
 } from './db';
 import { analysisFrom, replaceAnalysis, savedAnalysis, type SavedAnalysis } from './lastAnalysis';
+import { openingRowFrom, openingRows, replaceOpeningRows, type OpeningProgress } from './openings';
 import {
   getSettings,
   settingsFrom,
@@ -30,11 +31,14 @@ export interface Backup {
   games: StoredGame[];
   /** The analysis board as it was last left. Not there when there is none, or in an older file. */
   analysis?: SavedAnalysis;
+  /** The lines of openings that were learnt. Not there when there are none, or in an older file. */
+  openings?: OpeningProgress[];
 }
 
 export async function exportBackup(): Promise<Backup> {
   const saved = await readSavedData();
   const analysis = savedAnalysis('browser');
+  const openings = Object.values(openingRows());
   return {
     app: 'chess-learn',
     version: 1,
@@ -42,6 +46,7 @@ export async function exportBackup(): Promise<Backup> {
     settings: toStored(getSettings()),
     ...saved,
     ...(analysis && { analysis }),
+    ...(openings.length > 0 && { openings }),
   };
 }
 
@@ -58,6 +63,7 @@ export async function importBackup(
   await replaceSavedData(backup);
   updateSettings(backup.settings);
   replaceAnalysis(backup.analysis ?? null);
+  replaceOpeningRows(backup.openings ?? []);
   return { ok: true };
 }
 
@@ -201,6 +207,8 @@ function backupFrom(data: unknown): Backup | null {
   if (!lessons || !puzzleProfile || !puzzleAttempts || !games) return null;
   const analysis = data.analysis === undefined ? undefined : analysisFrom(data.analysis);
   if (analysis === null) return null;
+  const openings = data.openings === undefined ? [] : listFrom(data.openings, openingRowFrom);
+  if (!openings) return null;
   return {
     app: 'chess-learn',
     version: 1,
@@ -213,5 +221,6 @@ function backupFrom(data: unknown): Backup | null {
     puzzleAttempts,
     games,
     ...(analysis && { analysis }),
+    ...(openings.length > 0 && { openings }),
   };
 }

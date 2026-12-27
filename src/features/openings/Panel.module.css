@@ -1,0 +1,283 @@
+/*
+ * The panel of an opening. Under the board of a phone it is as tall as what the board leaves of
+ * the window, or taller, and its last part, the buttons with what was just said, stays at the
+ * bottom of the window. Beside the board it is a card as tall as the board, whose middle scrolls.
+ * (The lesson player does the same: src/features/learn/LessonPlayer.module.css.)
+ */
+.panel {
+  --panel-bg: var(--bg);
+
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: max(240px, calc(100vh - min(100vw, var(--board-limit)) - var(--space-4)));
+}
+
+@supports (height: 100lvh) {
+  .panel {
+    min-height: max(240px, calc(100lvh - min(100vw, var(--board-limit)) - var(--space-4)));
+  }
+}
+
+/*
+ * A line at work on a phone: in a window that is low (an iPhone with the bars of its browser)
+ * the board gives up a little of its width, so that the text, what is to be done and the buttons
+ * are seen with it. Under 288px its squares would be too small for a finger.
+ */
+@media (max-width: 559px) {
+  .drill [data-board-layout] {
+    --board-limit: min(720px, max(288px, calc(var(--window) - 310px)));
+  }
+}
+
+.emptyBoard {
+  aspect-ratio: 1;
+  border-radius: var(--board-radius);
+  background: repeating-conic-gradient(var(--surface) 0 25%, var(--surface-2) 0 50%) 0 0 / 25% 25%;
+}
+
+.header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--fs-sm);
+}
+
+.way {
+  flex: none;
+  font-weight: 650;
+}
+
+.bar {
+  flex: 1;
+  min-width: 0;
+}
+
+.count {
+  flex: none;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.body {
+  flex: 1;
+  padding-block: var(--space-3) var(--space-4);
+}
+
+.dock {
+  position: sticky;
+  z-index: 5;
+  bottom: 0;
+  margin-inline: calc(-1 * var(--space-4));
+  padding: var(--space-3) var(--space-4) max(var(--space-2), env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
+/* A text that goes on under the dock fades out: there is more of it. */
+.dock::before {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+  height: 20px;
+  background: linear-gradient(to bottom, transparent, var(--panel-bg));
+  content: '';
+  pointer-events: none;
+}
+
+.note {
+  margin-bottom: var(--space-2);
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+  text-align: center;
+}
+
+/* The cross at the head of a drill. It is no taller than its line, and the finger finds 44px. */
+.leave {
+  position: relative;
+  display: flex;
+  flex: none;
+  margin-right: calc(-1 * var(--space-1));
+  color: var(--text-dim);
+}
+
+.leave::after {
+  position: absolute;
+  inset: -12px;
+  content: '';
+}
+
+.leave > svg {
+  width: 20px;
+  height: 20px;
+}
+
+.toLines {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  margin-top: var(--space-1);
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+  font-weight: 550;
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .leave:hover,
+  .toLines:hover {
+    color: var(--text);
+  }
+}
+
+/* ---------- What was just said ---------- */
+
+.feedback {
+  --tone: var(--warn);
+
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--tone) 55%, transparent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--tone) 16%, var(--surface));
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  animation: say 180ms ease-out;
+}
+
+/* Under the board of a phone it takes the place of the text above it, and no more: what is
+   longer scrolls inside, and the board stays whole. */
+@media (max-width: 559px) {
+  .feedback {
+    max-height: max(110px, calc(var(--window) - min(100vw, var(--board-limit)) - 140px));
+    margin-bottom: var(--space-2);
+    padding: var(--space-2) var(--space-3) 0;
+    overflow-y: auto;
+    line-height: 1.4;
+  }
+
+  /* What goes on below fades out, as it does under the dock; at the end this is only space. */
+  .said::after {
+    position: sticky;
+    bottom: 0;
+    display: block;
+    height: 14px;
+    background: linear-gradient(
+      to bottom,
+      transparent,
+      color-mix(in srgb, var(--tone) 16%, var(--surface))
+    );
+    content: '';
+  }
+}
+
+.good {
+  --tone: var(--info);
+}
+
+.wrong {
+  --tone: var(--danger);
+}
+
+.sign {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--tone);
+  color: var(--accent-text);
+}
+
+.wrong .sign {
+  background: var(--danger-fill);
+  color: var(--text);
+}
+
+.sign > svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.5;
+}
+
+.said {
+  min-width: 0;
+}
+
+.said p + p {
+  margin-top: var(--space-1);
+}
+
+@keyframes say {
+  from {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+}
+
+@media (min-width: 900px), (min-width: 560px) and (max-height: 480px) {
+  .panel {
+    --panel-bg: var(--surface);
+
+    height: 100%;
+    min-height: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    overflow: hidden;
+  }
+
+  .header {
+    padding: var(--space-3) var(--space-4) var(--space-2);
+  }
+
+  .body {
+    min-height: 0;
+    padding: var(--space-4);
+    overflow: auto;
+  }
+
+  .dock {
+    position: relative;
+    flex: none;
+    margin-inline: 0;
+    padding-bottom: var(--space-2);
+  }
+}
+
+@media (min-width: 560px) and (max-height: 480px) {
+  .header {
+    padding: var(--space-2) var(--space-3) var(--space-1);
+  }
+
+  .body {
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .dock {
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .feedback {
+    gap: var(--space-2);
+    max-height: 44vh;
+    margin-bottom: var(--space-2);
+    padding: var(--space-2);
+    overflow-y: auto;
+    font-size: var(--fs-sm);
+    line-height: 1.4;
+  }
+
+  .toLines {
+    min-height: 28px;
+    margin-top: 0;
+  }
+}

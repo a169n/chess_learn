@@ -1,6 +1,6 @@
 ---
 // The bar at the top of every page: logo and site name, the five sections with the
-// current one marked, the language switch and the settings link.
+// current one marked (and the openings, where the window has the room), the language switch and the settings link.
 // From 900px it is one row, 56px high. Below that the sections move to a second row,
 // which scrolls sideways if a phone is too narrow for all five. A phone held sideways has one
 // low row again, without what there is no room for.
@@ -11,7 +11,7 @@ import { localePath } from '@/lib/paths';
 import LangSwitch from './LangSwitch.astro';
 import Logo from './Logo.astro';
 import SiteName from './SiteName.astro';
-import { SECTIONS, sectionOf } from './nav';
+import { isOpenings, SECTIONS, sectionOf } from './nav';
 
 interface Props {
   lang: Lang;
@@ -20,10 +20,11 @@ interface Props {
 }
 
 const { lang, path } = Astro.props;
-const t = getDict(lang).common;
+const { common: t, openingTrainer } = getDict(lang);
 
 const page = path.split('/').filter(Boolean).join('/');
 const currentSection = sectionOf(path);
+const inOpenings = isOpenings(path);
 
 /** `page` on the link to the page itself, `true` on the link to the section it is in. */
 function current(target: string): 'page' | 'true' | undefined {
@@ -40,9 +41,24 @@ function current(target: string): 'page' | 'true' | undefined {
 
   <nav class="sections" aria-label={t.header.sections}>
     {SECTIONS.map((section) => (
-      <a class="section" href={localePath(lang, section)} aria-current={current(section)}>
-        {t.nav[section]}
-      </a>
+      <>
+        <a
+          class:list={['section', { 'stands-for-openings': section === 'learn' && inOpenings }]}
+          href={localePath(lang, section)}
+          aria-current={current(section)}
+        >
+          {t.nav[section]}
+        </a>
+        {section === 'learn' && (
+          <a
+            class="section wide-only"
+            href={localePath(lang, 'openings')}
+            aria-current={page === 'openings' ? 'page' : inOpenings ? 'true' : undefined}
+          >
+            {openingTrainer.name}
+          </a>
+        )}
+      </>
     ))}
   </nav>
 
@@ -160,6 +176,29 @@ function current(target: string): 'page' | 'true' | undefined {
     height: 3px;
     border-radius: 3px 3px 0 0;
     background: var(--accent);
+  }
+
+  /* The openings have a link of their own from 1100px, where the longest names fit. Below that
+     the link to the lessons looks as if it were the current one: that is the way they are reached. */
+  @media (max-width: 1099px), (max-height: 480px) {
+    .wide-only {
+      display: none;
+    }
+
+    .stands-for-openings {
+      color: var(--text);
+    }
+
+    .stands-for-openings::after {
+      content: '';
+      position: absolute;
+      right: var(--space-2);
+      bottom: 0;
+      left: var(--space-2);
+      height: 3px;
+      border-radius: 3px 3px 0 0;
+      background: var(--accent);
+    }
   }
 
   /* ---------- Language and settings ---------- */

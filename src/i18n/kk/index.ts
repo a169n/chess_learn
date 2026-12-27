@@ -19,6 +19,7 @@ import { common } from './common';
 import { games } from './games';
 import { home } from './home';
 import { learn } from './learn';
+import { openingTrainer } from './openingTrainer';
 import { play } from './play';
 import { puzzles } from './puzzles';
 import { review } from './review';
@@ -39,4 +40,5 @@ export const kk: typeof en = {
   about,
   games,
   skip,
+  openingTrainer,
 };

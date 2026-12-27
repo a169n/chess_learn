@@ -1,0 +1,127 @@
+/*
+ * On a phone that is tall enough the board stays at the top while the thoughts pass under it: a
+ * thought that is chosen further down is seen on it all the same.
+ */
+@media (max-width: 559px) and (min-height: 620px) {
+  .overview > [data-board-layout] > :first-child {
+    position: sticky;
+    z-index: 4;
+    top: 0;
+    background: var(--bg);
+  }
+}
+
+.you {
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+}
+
+.heading {
+  margin-top: var(--space-4);
+  font-size: var(--fs-lg);
+}
+
+.you + section > .heading {
+  margin-top: var(--space-1);
+}
+
+.thoughts {
+  display: grid;
+  gap: 2px;
+  /* The text of a thought stands where the headings do; its background reaches out. */
+  margin: var(--space-1) calc(-1 * var(--space-3)) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.thought {
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid transparent;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  line-height: 1.45;
+  text-align: left;
+  transition: background-color var(--transition);
+}
+
+@media (hover: hover) {
+  .thought:hover {
+    background: var(--hover-overlay);
+  }
+}
+
+.isChosen {
+  border-left-color: var(--info);
+  background: color-mix(in srgb, var(--info) 14%, transparent);
+}
+
+.who {
+  display: block;
+  font-size: var(--fs-sm);
+}
+
+.lines {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.line {
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.line[data-state='due'] {
+  border-color: var(--warn);
+}
+
+.line[data-state='known'] {
+  border-color: color-mix(in srgb, var(--ok) 60%, var(--border));
+}
+
+.title {
+  font-size: var(--fs-md);
+}
+
+.state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--space-2);
+  margin-top: 2px;
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+}
+
+.kind {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface-active);
+  color: var(--text);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.trap {
+  background: color-mix(in srgb, var(--warn) 30%, var(--surface-2));
+}
+
+.ways {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.ways > a {
+  padding-inline: var(--space-2);
+}
+
+.start {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

@@ -572,3 +572,49 @@ describe('the same game in two tabs', () => {
     expect(fen()).toBe(AFTER_E4);
   });
 });
+
+describe('playing on from an opening', () => {
+  const ask = (search: string) => window.history.replaceState(null, '', `/en/play/${search}`);
+  const words = getDict('en').openingTrainer.play;
+  afterEach(() => ask(''));
+
+  test('the game begins with the moves of the address, which is then forgotten', async () => {
+    ask('?moves=e2e4.e7e5&side=black');
+    render(<PlayPage lang="en" />);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(words.title);
+    const from = screen.getByTestId('play-from');
+    expect(from).toHaveTextContent(
+      'The open game: 1…e5, after 1… e5. You have Black. The opponent moves first.',
+    );
+    // On a phone, too, the position is seen before the game begins.
+    expect(within(from).getByTestId('small-board')).toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: 'White' })).toBeNull();
+    await press('Start');
+    expect(window.location.search).toBe('');
+    // The computer has White and goes on from there.
+    await waitFor(() => expect(fen()).toMatch(/^rnbqkbnr\/pppp1ppp\/8\/4p3\/4P3\/5N2/));
+    expect(JSON.parse(localStorage.getItem('cl.play.current')!)).toMatchObject({
+      learner: 'black',
+      moves: ['e2e4', 'e7e5', 'g1f3'],
+    });
+    // The colour of the opening is no choice for the next game.
+    expect(JSON.parse(localStorage.getItem('cl.play.v1')!).color).toBe('white');
+  });
+
+  test('a game that waits is not thrown away unasked', async () => {
+    ask('?moves=e2e4.e7e5&side=white');
+    open(['e2e4']);
+    expect(screen.getByTestId('play-from')).toHaveTextContent(words.waiting);
+    await press(words.goBack);
+    await waitFor(() => expect(screen.getByTestId('fen')).toBeInTheDocument());
+    expect(JSON.parse(localStorage.getItem('cl.play.current')!)).toMatchObject({ id: 'g7' });
+    expect(window.location.search).toBe('');
+  });
+
+  test('moves that cannot be played are passed over', () => {
+    ask('?moves=e2e4.e2e4&side=white');
+    render(<PlayPage lang="en" />);
+    expect(screen.queryByTestId('play-from')).toBeNull();
+    expect(button('Start')).toBeInTheDocument();
+  });
+});

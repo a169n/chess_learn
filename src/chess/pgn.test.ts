@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { parseGame, splitPgn, splitPgnInSteps } from './pgn';
 import { START_FEN } from './rules';
 
@@ -309,10 +309,14 @@ describe('splitPgnInSteps', () => {
 
   test('lets the page do other things in between', async () => {
     const text = `${ITALIAN}\n\n`.repeat(3000);
+    // Every look at the clock takes a millisecond here, however fast the machine reads.
+    let now = 0;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => (now += 1));
     let turns = 0;
     const other = setInterval(() => (turns += 1), 0);
     const games = await splitPgnInSteps(text);
     clearInterval(other);
+    clock.mockRestore();
     expect(games).toHaveLength(3000);
     expect(turns).toBeGreaterThan(1);
   });

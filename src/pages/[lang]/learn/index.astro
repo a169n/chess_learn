@@ -1,6 +1,7 @@
 ---
 // The course map: levels, units and lessons as plain HTML. `CourseProgress` adds what the
 // learner has done.
+import LearnSwitch from '@/components/LearnSwitch.astro';
 import { LESSONS, lessonsByUnit } from '@/content/lessons';
 import { levelOf } from '@/content/lessons/curriculum';
 import { plainText, textIn } from '@/content/lessons/text';
@@ -35,6 +36,7 @@ const course = LESSONS.map((lesson) => ({
 
 <BaseLayout lang={lang} title={t.title} description={t.description} path="learn">
   <div class="container">
+    <LearnSwitch lang={lang} current="learn" />
     <h1>{t.title}</h1>
     <p class="lead">{t.lead}</p>
     <div class="progress">
