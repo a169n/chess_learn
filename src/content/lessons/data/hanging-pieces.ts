@@ -20,9 +20,9 @@ export const lesson: Lesson = {
       type: 'explain',
       title: { en: 'A piece left hanging', ru: 'Фигура «висит»' },
       text: {
-        en: `A piece is undefended when nothing on its own side could capture back. If it is attacked as well, it is **hanging**: the opponent captures it for nothing.
+        en: `A piece is undefended when nothing on its own side could capture in return. If it is attacked as well, it is **hanging**: the opponent captures it for nothing.
 
-Here the bishop on g2 attacks the knight on c6, and no black piece or pawn defends the knight. White captures it and is a piece up.
+Here the bishop on g2 attacks the knight on c6, and no black piece or pawn defends the knight. White captures it and is **a piece up**: one piece ahead of Black.
 
 Most games between beginners are decided like this: one player leaves a piece hanging, and the other notices.`,
         ru: `**Незащищённая** фигура — та, за которую нечем взять в ответ. Если на неё ещё и напали, говорят, что она **висит**: соперник возьмёт её и ничего не отдаст взамен.
@@ -58,7 +58,7 @@ Most games between beginners are decided like this: one player leaves a piece ha
       // defends, and the knight on h5, which nothing defends.
       board: { fen: '5rk1/ppq2ppp/2p1b3/7n/8/2N5/PPP1QPPP/3R2K1 w - - 0 1' },
       prompt: {
-        en: 'You play White and are a bishop down. Your queen attacks two black pieces, but only one of them is hanging. Capture it.',
+        en: 'You play White and are a bishop down: Black has one bishop more. Your queen attacks two black pieces, but only one of them is hanging. Capture it.',
         ru: 'Вы играете белыми, у вас не хватает слона. Ваш ферзь нападает на две чёрные фигуры, но висит только одна. Возьмите её.',
       },
       accept: ['Qxh5'],
@@ -72,7 +72,7 @@ Most games between beginners are decided like this: one player leaves a piece ha
         },
       ],
       hint: {
-        en: 'For each piece your queen attacks, look for a black piece or pawn that could capture back.',
+        en: 'For each piece your queen attacks, look for a black piece or pawn that could capture the queen in return.',
         ru: 'Для каждой фигуры, на которую нападает ферзь, поищите чёрную фигуру или пешку, которая сможет взять в ответ.',
       },
       success: {
@@ -86,9 +86,9 @@ Most games between beginners are decided like this: one player leaves a piece ha
       text: {
         en: `Pieces are left hanging when a player moves without looking first. Ask two questions before every move.
 
-First: what of mine is attacked? See what your opponent's last move attacks and whether it is defended.
+First: which of my pieces are attacked? See what your opponent's last move attacks and whether it is defended.
 
-Second: what of theirs is undefended? If you attack such a piece, you can usually capture it. If not, look for a way to attack it.
+Second: which enemy pieces are undefended? If you attack such a piece, you can usually capture it. If not, look for a way to attack it.
 
 It takes a few seconds and saves many pieces.`,
         ru: `Фигуры оставляют под боем, когда ходят не глядя. Поэтому перед каждым ходом задавайте себе два вопроса.
@@ -237,7 +237,7 @@ If there are more attackers than defenders, you usually win what stands on the s
         },
       ],
       hint: {
-        en: 'Ask both questions: what of yours is attacked, and what of theirs is not defended?',
+        en: 'Ask both questions: which of your pieces are attacked, and which black pieces are undefended?',
         ru: 'Задайте оба вопроса: что у вас под боем и что у соперника не защищено?',
       },
       success: {
