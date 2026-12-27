@@ -89,6 +89,17 @@ function withSettings(page: Page, settings: Record<string, unknown>) {
   );
 }
 
+/**
+ * Picks a piece up with the keyboard: the focus goes to it, and Space lifts it. The drag
+ * library begins to listen for the arrow keys a moment after that; a key pressed sooner
+ * does not move the piece. No hand is that fast, but a test is.
+ */
+async function pickUp(page: Page, name: string): Promise<void> {
+  await square(page, name).getByRole('button').focus();
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(100);
+}
+
 const scrollY = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
 const pieceOn = (page: Page, name: string) => square(page, name).locator('[data-piece]');
 const selected = (page: Page) => page.getByTestId('board').locator('[data-selected]');
@@ -426,8 +437,7 @@ test.describe('with the keyboard', () => {
     const squares = (distance: number) => Math.round(((board.width / 8) * distance) / 25);
 
     // The knight goes from g1 to f3: two squares up and one to the left.
-    await square(page, 'g1').getByRole('button').focus();
-    await page.keyboard.press('Space');
+    await pickUp(page, 'g1');
     for (let i = 0; i < squares(2); i++) await page.keyboard.press('ArrowUp');
     for (let i = 0; i < squares(1); i++) await page.keyboard.press('ArrowLeft');
     await page.keyboard.press('Space');
@@ -443,12 +453,33 @@ test.describe('with the keyboard', () => {
     await expect(page.getByTestId('fen')).toHaveText(AFTER_E4_E5);
   });
 
+  test('an arrow key pressed the moment a piece is picked up does not step through the game', async ({
+    page,
+  }) => {
+    await openPage(page, boardPage());
+    await clickMove(page, 'e2', 'e4');
+    await clickMove(page, 'e7', 'e5');
+
+    // Faster than the drag library begins to listen: the key is the piece's all the same.
+    await square(page, 'g1').getByRole('button').focus();
+    await page.keyboard.press('Space');
+    await page.keyboard.press('ArrowUp');
+
+    await page.waitForTimeout(100);
+    expect(await fenOf(page)).toBe(AFTER_E4_E5);
+    await expect(currentMove(page)).toHaveText('e5');
+    // The piece is still in hand, and Escape puts it back.
+    await expect(page.getByTestId('board').locator('[data-piece]')).toHaveCount(33);
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('board').locator('[data-piece]')).toHaveCount(32);
+    expect(await fenOf(page)).toBe(AFTER_E4_E5);
+  });
+
   test('a piece can be carried with the arrow keys', async ({ page }) => {
     await openPage(page, boardPage());
     const board = (await page.getByTestId('board').boundingBox())!;
 
-    await square(page, 'e2').getByRole('button').focus();
-    await page.keyboard.press('Space');
+    await pickUp(page, 'e2');
     // The drag library moves a piece 25 px for each press: two squares up.
     for (let i = 0; i < Math.round(board.width / 4 / 25); i++) await page.keyboard.press('ArrowUp');
     await page.keyboard.press('Space');

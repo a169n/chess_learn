@@ -19,6 +19,7 @@ import {
   useState,
   useSyncExternalStore,
   type CSSProperties,
+  type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
 } from 'react';
@@ -230,6 +231,8 @@ export function Board({
   // The press that is going on: on which square, and whether it picked the piece up.
   const pressed = useRef<{ square: Square; fresh: boolean } | null>(null);
   const rightPressed = useRef<Square | null>(null);
+  // Whether a piece is being carried: from the start of a drag to its end.
+  const carrying = useRef(false);
 
   // The library makes every piece a stop of the Tab key, also the pieces that cannot be
   // moved: 32 stops between the header and whatever follows the board. Only the pieces it
@@ -386,6 +389,16 @@ export function Board({
     return false;
   }
 
+  /**
+   * A piece that has the focus is picked up with Space and carried with the arrow keys.
+   * The library starts to listen for those keys a moment after the piece is up. From the
+   * first moment they are the piece's: they do not scroll the page, and whoever else
+   * listens for them (`GameNav` steps through the game with them) sees that they are taken.
+   */
+  function handleKeyDown(event: KeyboardEvent): void {
+    if (carrying.current && event.key.startsWith('Arrow')) event.preventDefault();
+  }
+
   function handleMouseDown(square: Square, event: MouseEvent): void {
     if (event.button === 2) {
       rightPressed.current = square;
@@ -531,10 +544,18 @@ export function Board({
     onSquareMouseDown: ({ square }, event) => handleMouseDown(square, event),
     onSquareMouseUp: ({ square }, event) => handleMouseUp(square, event),
     onPieceDrag: ({ square }) => {
+      carrying.current = true;
       // A drag by mouse starts with a press that is already known; a drag by touch does not.
       if (square !== null && pressed.current?.square !== square) press(square);
     },
-    onPieceDrop: ({ sourceSquare, targetSquare }) => handleDrop(sourceSquare, targetSquare),
+    onPieceDrop: ({ sourceSquare, targetSquare }) => {
+      carrying.current = false;
+      return handleDrop(sourceSquare, targetSquare);
+    },
+    // Given up with Escape: the piece is back on its square and nothing is reported.
+    onPieceDragCancel: () => {
+      carrying.current = false;
+    },
     squareRenderer: ({ square, children }) => renderSquare(square, children),
   };
 
@@ -551,6 +572,7 @@ export function Board({
       style={colors}
       role="group"
       aria-label={t.board.name}
+      onKeyDown={handleKeyDown}
     >
       <Chessboard options={options} />
       {pending && (

@@ -4,7 +4,7 @@
 // given, and the tests call the handlers in them as the library would: `onPieceDrag` when
 // a drag starts, `onPieceDrop` when it ends. The answer to a drop matters: true tells the
 // library that the piece stays where it was dropped.
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { ChessboardOptions } from 'react-chessboard';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { START_FEN, type Square } from '@/chess';
@@ -247,5 +247,67 @@ describe('Board: which pieces can be dragged', () => {
     renderBoard();
 
     expect(options.allowAutoScroll).toBe(false);
+  });
+});
+
+describe('Board: the arrow keys while a piece is carried', () => {
+  // A piece that has the focus is picked up with Space and carried with the arrow keys.
+  // The library that does it starts to listen for them a moment after the piece is up;
+  // until then nobody would stop the page from scrolling, or the game from stepping back
+  // (GameNav listens for the same keys).
+  const ARROWS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+
+  /** Presses a key on the board. False when the board took the key for itself. */
+  function press(key: string): boolean {
+    return fireEvent.keyDown(screen.getByRole('group', { name: 'Chessboard' }), { key });
+  }
+
+  test('belong to the piece from the moment it is picked up', () => {
+    renderBoard();
+
+    startDrag('g1');
+
+    expect(ARROWS.map(press)).toEqual([false, false, false, false]);
+  });
+
+  test("are nobody's on the board while nothing is carried", () => {
+    renderBoard();
+
+    expect(ARROWS.map(press)).toEqual([true, true, true, true]);
+  });
+
+  test('are given back when the piece is put down', () => {
+    renderBoard({ onMove: vi.fn() });
+
+    drag('g1', 'f3');
+
+    expect(ARROWS.map(press)).toEqual([true, true, true, true]);
+  });
+
+  test('are given back when the piece goes back to its square', () => {
+    renderBoard();
+
+    drag('g1', 'g5');
+    expect(press('ArrowLeft')).toBe(true);
+
+    drag('g1', null);
+    expect(press('ArrowLeft')).toBe(true);
+  });
+
+  test('are given back when the carrying is given up with Escape', () => {
+    renderBoard();
+    startDrag('g1');
+
+    act(() => options.onPieceDragCancel!());
+
+    expect(ARROWS.map(press)).toEqual([true, true, true, true]);
+  });
+
+  test('no other key is taken while a piece is carried', () => {
+    renderBoard();
+
+    startDrag('g1');
+
+    expect(['f', ' ', 'Enter', 'Escape', 'Tab'].map(press)).toEqual([true, true, true, true, true]);
   });
 });
