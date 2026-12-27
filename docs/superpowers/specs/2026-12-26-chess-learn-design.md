@@ -59,7 +59,7 @@ Russian copy addresses the reader as «вы» (lowercase), uses «ё», and uses
   - `select`: click the right squares (for example, every square a knight attacks).
   - `choice`: a multiple-choice question, optionally with a position.
 - Wrong answers give feedback and another try; a hint is always available. Progress (step reached, completed, mistakes) is saved.
-- Version 1 content: Level 0 "The rules" (18 lessons) and Level 1 "First tactics and checkmates" (18 lessons). Section 12 lists them.
+- Version 1 content: Level 0 "The rules" and Level 1 "First tactics and checkmates". Section 12 lists the lessons.
 
 ### 5.2 Puzzles
 
@@ -222,9 +222,9 @@ Russian piece letters: Кр, Ф, Л, С, К. Default notation is figurines in bo
 
 ## 12. Lessons in version 1
 
-**Level 0. The rules**: the board; the rook; the bishop; the queen; the king; the knight; the pawn; capturing; attack and defence; check; checkmate; mate in one; stalemate and draws; castling; en passant; promotion; piece values and fair trades; reading and writing moves.
+**Level 0. The rules**: the board; the rook; the bishop; the queen; the king; the knight; the pawn; capturing; attack and defence; check; checkmate; mate in one; stalemate and draws; castling; en passant; promotion; piece values and fair trades; reading and writing moves; at the board.
 
-**Level 1. First tactics and checkmates**: two-rook mate; king and queen mate; king and rook mate; back-rank mate; first mating patterns; hanging pieces; the fork; the pin; the skewer; discovered attack; double check; removing the defender; control the centre; develop your pieces; king safety; common opening mistakes; trade when ahead; the passed pawn.
+**Level 1. First tactics and checkmates**: two-rook mate; king and queen mate; king and rook mate; back-rank mate; first mating patterns; hanging pieces; the fork; the pin; the skewer; discovered attack; double check; removing the defender; the sacrifice; control the centre; develop your pieces; king safety; common opening mistakes; trade when ahead; the passed pawn.
 
 Each lesson has 6 to 10 steps. All positions and solutions are checked by a validator script (legal positions, legal solution moves, mates are mates, collect goals reachable).
 
@@ -232,7 +232,7 @@ Each lesson has 6 to 10 steps. All positions and solutions are checked by a vali
 
 1. **Foundation**: scaffold, site shell and languages, storage, chess core, engine, board kit.
 2. **Features, in parallel**: play; analysis; review; puzzles; lesson player.
-3. **Content**: 36 lessons in both languages.
+3. **Content**: the lessons of section 12 in both languages.
 4. **Ship**: home, about, settings, CI and deployment, README in both languages, whole-site review.
 
 Each feature gets its own plan under `docs/superpowers/plans/`.
