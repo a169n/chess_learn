@@ -60,6 +60,12 @@ export interface MoveStep extends StepBase {
   /**
    * Every move that answers the prompt, in SAN exactly as chess.js writes it from this
    * position, with `+` and `#`: 'Rxd5', 'Qxf7#', 'e8=Q+', 'O-O'. At least one.
+   *
+   * A promotion is the move to one piece: where 'e8=N+' is the answer, 'e8=Q' is a wrong
+   * move. So wherever a pawn of the learner's can promote in a step, the lesson player
+   * has to let the learner choose the piece, whatever the auto-queen setting says: with
+   * that setting on, a board promotes to a queen without asking, and a step that wants
+   * another piece could not be solved.
    */
   accept: string[];
   /** Also accept any other move that gives checkmate. Set it wherever the learner can mate. */
@@ -81,7 +87,8 @@ export interface LineStep extends StepBase {
    * The moves in SAN, written as in `MoveStep.accept`: the learner's move, the reply,
    * the learner's move, and so on. The learner makes the first and the last move, so
    * the number of moves is odd: `['Kg6', 'Kg8', 'Ra8#']` is a mate in two, in which
-   * Black's Kg8 is played for the learner.
+   * Black's Kg8 is played for the learner. Where the learner promotes a pawn, the piece
+   * is chosen as in a move step.
    */
   moves: string[];
   hint?: Text;
