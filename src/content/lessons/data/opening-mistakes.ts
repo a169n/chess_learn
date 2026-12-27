@@ -23,7 +23,7 @@ export const lesson: Lesson = {
       type: 'explain',
       title: { en: "The scholar's mate", ru: 'Детский мат' },
       text: {
-        en: `The **scholar's mate** is a checkmate in four moves, and almost every beginner walks into it once. White moves the e-pawn, then brings the bishop to c4 and the queen to h5. Both aim at f7, the pawn that only the king defends.
+        en: `The **scholar's mate** is a checkmate in four moves, and almost every beginner loses to it once. White moves the e-pawn, then brings the bishop to c4 and the queen to h5. Both pieces aim at f7, the pawn that only the king defends.
 
 If Black misses the threat, the queen captures on f7. The bishop defends the queen, so the king cannot capture it, and the king has no square to go to: checkmate.`,
         ru: `**Детский мат** — это мат в четыре хода, и хоть раз его получает почти каждый начинающий. Белые ходят пешкой e, потом выводят слона на c4 и ферзя на h5. Обе фигуры нацелены на f7 — пешку, которую защищает только король.
@@ -87,7 +87,7 @@ If Black misses the threat, the queen captures on f7. The bishop defends the que
       },
       prompt: {
         en: 'You play Black. White threatens mate on f7. Stop the mate with a move that also attacks the white queen.',
-        ru: 'Вы играете чёрными. Белые грозят матом на f7. Защититесь от мата ходом, который заодно нападает на белого ферзя.',
+        ru: 'Вы играете чёрными. Белые грозят матом на f7. Защититесь от мата ходом с нападением на белого ферзя.',
       },
       accept: ['g6'],
       wrong: [
@@ -102,7 +102,7 @@ If Black misses the threat, the queen captures on f7. The bishop defends the que
           move: 'Qe7',
           text: {
             en: 'That defends f7 and is a sound move, but it does not attack the queen.',
-            ru: 'Пешка f7 защищена, и это неплохой ход, но белого ферзя он не тревожит.',
+            ru: 'Пешка f7 защищена, и это неплохой ход, но на белого ферзя он не нападает.',
           },
         },
         {
@@ -118,8 +118,8 @@ If Black misses the threat, the queen captures on f7. The bishop defends the que
         ru: 'Посмотрите на поля между ферзём и f7. Чем можно преградить ферзю путь?',
       },
       success: {
-        en: "The pawn closes the queen's way to f7 and attacks the queen, and it works because the knight on c6 defends the pawn on e5: White has to spend another move on the queen.",
-        ru: 'Пешка перекрыла ферзю дорогу к f7 и напала на него, а пешку e5 защищает конь c6: даром её не взять, и белым придётся потратить на ферзя ещё один ход.',
+        en: "The pawn closes the queen's way to f7 and attacks the queen, so White has to spend another move on it: capturing on e5 loses the queen, because the knight on c6 defends that pawn.",
+        ru: 'Пешка перекрыла ферзю дорогу к f7 и напала на него, поэтому белым придётся потратить на ферзя ещё один ход: брать пешку e5 нельзя, её защищает конь c6.',
       },
     },
     {
@@ -166,7 +166,7 @@ If Black misses the threat, the queen captures on f7. The bishop defends the que
       text: {
         en: `The quickest checkmate of all takes two moves: the **fool's mate**. White has moved the f-pawn and the g-pawn, and the black queen goes to h4: check. White cannot block the check or capture the queen, and the king has no square to go to. Checkmate.
 
-The f-pawn is to blame. It stands next to the king, and when it moves, it opens a diagonal straight to the king. In the opening, leave it where it is.`,
+The f-pawn is to blame. It stands next to the king, and its move opens a diagonal straight to the king. In the opening, leave it where it is.`,
         ru: `Самый быстрый мат ставится в два хода — это **дурацкий мат**. Белые пошли пешками f и g, и чёрный ферзь идёт на h4: шах. Закрыться от шаха белым нечем, взять ферзя нечем, уйти королю некуда. Мат.
 
 Виновата пешка f. Она стоит рядом с королём, и её ход открывает диагональ прямо к нему. В дебюте оставьте эту пешку на месте.`,
@@ -208,7 +208,7 @@ The f-pawn is to blame. It stands next to the king, and when it moves, it opens 
         ru: 'Какую диагональ к чёрному королю открыла пешка f?',
       },
       success: {
-        en: "The queen gives check along the open diagonal, and Black cannot block it, capture the queen or move the king: the fool's mate with the colours changed.",
+        en: "The queen gives check along the open diagonal, and Black cannot block it, capture the queen or move the king: the fool's mate with the colours reversed.",
         ru: 'Ферзь объявил шах по открытой диагонали, а чёрные не могут ни закрыться, ни взять ферзя, ни уйти королём: это дурацкий мат, только поставили его белые.',
       },
     },
@@ -220,17 +220,17 @@ The f-pawn is to blame. It stands next to the king, and when it moves, it opens 
       // two pawns up for the knight.
       board: { fen: 'rnbqkbnr/1ppp2pp/p7/4p3/2B1P3/8/PPPP1PPP/RNBQK2R w KQkq - 0 5' },
       prompt: {
-        en: 'Black defended the pawn on e5 with the f-pawn, and you gave up a knight to draw that pawn away. Now the diagonal to the black king is open. Win a rook.',
-        ru: 'Чёрные защитили пешку e5 пешкой f, и вы отдали коня, чтобы увести её с места. Теперь диагональ к чёрному королю открыта. Выиграйте ладью.',
+        en: 'Black defended the pawn on e5 with the f-pawn, and you gave up a knight to draw the f-pawn away. Now the diagonal to the black king is open. Win a rook.',
+        ru: 'Чёрные защитили пешку e5 ходом f6, и вы отдали коня, чтобы увести пешку с f6. Теперь диагональ к чёрному королю открыта. Выиграйте ладью.',
       },
       moves: ['Qh5+', 'g6', 'Qxe5+', 'Qe7', 'Qxh8'],
       hint: {
         en: 'Start with a check on the open diagonal. Then look for a check that attacks a second piece.',
-        ru: 'Начните с шаха по открытой диагонали. Потом найдите шах, который нападает ещё на одну фигуру.',
+        ru: 'Начните с шаха по открытой диагонали. Потом найдите шах с нападением ещё на одну фигуру.',
       },
       success: {
-        en: 'To block the check, Black had to move the g-pawn, and that opened the long diagonal: from e5 the queen gave check and attacked the rook in the corner at once.',
-        ru: 'Чтобы закрыться от шаха, чёрным пришлось пойти пешкой g, и открылась большая диагональ: с e5 ферзь объявил шах и сразу напал на ладью в углу.',
+        en: 'To block the check, Black had to move the g-pawn, and that opened the long diagonal: from e5 the queen gave check and attacked the rook in the corner at the same time.',
+        ru: 'Чтобы закрыться от шаха, чёрным пришлось пойти пешкой g, и открылась большая диагональ: с e5 ферзь объявил шах и заодно напал на ладью в углу.',
       },
     },
     {
@@ -240,7 +240,7 @@ The f-pawn is to blame. It stands next to the king, and when it moves, it opens 
         en: `Some players copy every move of the opponent: what is good for White must be good for Black too. But White moves first, so in a mirror position White is also the first to capture or to give check, and such a move often cannot be copied.
 
 Here Black has copied three moves. White now captures the pawn on d4 with the queen. See what happens if Black copies that move as well.`,
-        ru: `Некоторые повторяют каждый ход соперника: раз ход хорош для белых, значит, хорош и для чёрных. Но белые ходят первыми, поэтому в зеркальной позиции они первыми что-нибудь возьмут или объявят шах, а такой ход часто нельзя повторить.
+        ru: `Некоторые повторяют каждый ход соперника: раз ход хорош для белых, значит, хорош и для чёрных. Но белые ходят первыми, поэтому в зеркальной позиции они первыми берут или объявляют шах, а повторить такой ход часто нельзя.
 
 Здесь чёрные повторили три хода. Сейчас белые возьмут ферзём пешку d4. Посмотрите, что будет, если чёрные повторят и этот ход.`,
       },
@@ -256,7 +256,7 @@ Here Black has copied three moves. White now captures the pawn on d4 with the qu
       board: { fen: 'rnb1kbnr/pp2pppp/8/3q4/3Q4/8/PP2PPPP/RNB1KBNR w KQkq - 0 5' },
       prompt: {
         en: 'Black has copied once more and captured on d5 with the queen. Show why copying fails.',
-        ru: 'Чёрные снова повторили ход и взяли ферзём на d5. Покажите, почему повторять ходы нельзя.',
+        ru: 'Чёрные снова повторили ход и взяли ферзём на d5. Покажите, почему повторять этот ход было нельзя.',
       },
       accept: ['Qxd5'],
       wrong: [
@@ -307,8 +307,8 @@ Here Black has copied three moves. White now captures the pawn on d4 with the qu
         ru: 'Пешки f и g уже сделали ход. Какая диагональ ведёт к чёрному королю?',
       },
       success: {
-        en: 'The bishop gave itself up on g6 and the queen gave mate on the same square: with the f-pawn and the g-pawn moved, nothing could shield the king there.',
-        ru: 'Слон отдал себя на g6, и на том же поле ферзь поставил мат: после ходов пешками f и g прикрыть короля на этой диагонали было нечем.',
+        en: 'White gave up the bishop on g6, and the queen gave checkmate on the same square: with the f-pawn and the g-pawn moved, nothing could shield the king on this diagonal.',
+        ru: 'Белые отдали слона на g6, и на том же поле ферзь поставил мат: после ходов пешками f и g прикрыть короля на этой диагонали было нечем.',
       },
     },
   ],
