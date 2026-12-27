@@ -22,8 +22,8 @@ export const lesson: Lesson = {
 
 One player has the white pieces and the other has the black ones. The players themselves are called White and Black, and they sit on opposite sides of the board.
 
-The board has to lie the right way round: each player must have a light square in the right-hand corner.`,
-        ru: `В шахматы играют вдвоём. Доска состоит из 64 квадратов: восемь рядов по восемь. Шахматисты называют их **полями**. Белые и чёрные поля чередуются, и называют их так всегда, какого бы цвета ни была сама доска.
+The board has to lie the correct way round: each player must have a light square in the right-hand corner.`,
+        ru: `В шахматы играют вдвоём на доске из 64 квадратов: восемь рядов по восемь. Эти квадраты называют **полями**. Белые и чёрные поля чередуются, и называют их так всегда, какого бы цвета ни была сама доска.
 
 Один игрок играет белыми, другой — чёрными. Самих игроков тоже называют «белые» и «чёрные». Они сидят друг напротив друга.
 
@@ -36,7 +36,7 @@ The board has to lie the right way round: each player must have a light square i
       board: { fen: '8/8/8/8/8/8/8/8' },
       prompt: {
         en: 'White sits at the bottom of this board and Black at the top. Select the corner square at the right hand of each player.',
-        ru: 'Белые сидят внизу этой доски, чёрные — вверху. Отметьте угловое поле по правую руку от каждого игрока.',
+        ru: 'На этой доске белые сидят внизу, чёрные — вверху. Отметьте угловое поле по правую руку от каждого игрока.',
       },
       // h1 for White, a8 for Black.
       answer: ['h1', 'a8'],
@@ -82,7 +82,7 @@ A square is named after its file and its rank, the letter first. The arrows show
       answer: ['c6', 'g2'],
       hint: {
         en: 'For c6, find the c-file and the sixth rank. The square is where they cross.',
-        ru: 'Чтобы найти c6, найдите вертикаль c и шестую горизонталь. Поле находится на их пересечении.',
+        ru: 'Начните с c6: найдите вертикаль c и шестую горизонталь. Нужное поле — на их пересечении.',
       },
       success: {
         en: 'The square c6 is where the c-file and the sixth rank cross, and g2 is where the g-file and the second rank cross.',
@@ -105,7 +105,7 @@ A square is named after its file and its rank, the letter first. The arrows show
       ],
       answer: 1,
       explain: {
-        en: "It is f6: the square is on the f-file and on the sixth rank. A square keeps its name from whichever side you look. Files and ranks are always counted from White's side, and here White sits at the top.",
+        en: "It is f6: the square is on the f-file and on the sixth rank. A square has the same name whichever side you look from. Files and ranks are always counted from White's side, and here White sits at the top.",
         ru: 'Это поле f6: оно находится на вертикали f и на шестой горизонтали. Название поля не зависит от того, с какой стороны смотреть на доску. Вертикали и горизонтали всегда отсчитывают от белых, а здесь белые сидят вверху.',
       },
     },
@@ -121,7 +121,7 @@ A square is named after its file and its rank, the letter first. The arrows show
       answer: ['c1', 'd2', 'e3', 'f4', 'g5', 'h6'],
       hint: {
         en: 'From c1 go one square up and one to the right, again and again, until you reach h6.',
-        ru: 'От c1 идите на одно поле вверх и вправо, потом ещё раз — и так до h6.',
+        ru: 'От c1 идите на одно поле вверх и на одно вправо, потом ещё раз — и так до h6.',
       },
       success: {
         en: 'All six squares are dark: the squares of a diagonal always have the same colour.',
@@ -132,14 +132,14 @@ A square is named after its file and its rank, the letter first. The arrows show
       type: 'explain',
       title: { en: 'The starting position', ru: 'Начальная позиция' },
       text: {
-        en: `Every game starts like this. Each side has a row of eight pawns and, behind them, eight pieces: rooks in the corners, then knights, then bishops, and the queen and the king in the middle.
+        en: `Every game starts like this. Each side has sixteen pieces: a row of eight pawns and, behind them, rooks in the corners, then knights, then bishops, and the queen and the king in the middle.
 
-The queens are marked. A queen has a crown with tall points and starts on a square of her own colour: the white queen on d1, a light square, and the black queen on d8, a dark one.
+The queens are marked. A queen has a crown with tall points. She starts on a square of her own colour: the white queen on d1, a light square, and the black queen on d8, a dark one.
 
 White always makes the first move.`,
         ru: `С этой позиции начинается каждая партия. У каждой стороны восемь пешек в ряд, а за ними восемь фигур: по углам ладьи, рядом с ними кони, дальше слоны, а в середине ферзь и король.
 
-Ферзи отмечены: их легко узнать по короне с высокими зубцами. Шахматисты говорят: «ферзь любит свой цвет». Белый ферзь стоит на белом поле d1, чёрный — на чёрном поле d8.
+Ферзи отмечены. Их легко узнать по короне с высокими зубцами. Шахматисты говорят: «Ферзь любит свой цвет». Белый ферзь стоит на белом поле d1, чёрный — на чёрном поле d8.
 
 Первый ход в партии всегда делают белые.`,
       },
@@ -194,7 +194,7 @@ White always makes the first move.`,
       // square. Everything else is the starting position.
       board: { fen: 'rnbkqbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR' },
       prompt: {
-        en: 'One of the players has put two pieces on the wrong squares. Select these two squares.',
+        en: 'One of the players has put two pieces on the wrong squares. Select those two squares.',
         ru: 'Один из игроков поставил две фигуры не на свои поля. Отметьте эти два поля.',
       },
       answer: ['d8', 'e8'],
