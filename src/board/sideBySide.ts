@@ -14,13 +14,21 @@ export const LOW_WINDOW = '(min-width: 560px) and (max-height: 480px)';
 /** Whether the board and the panel stand side by side in this window. */
 export const isSideBySide = (): boolean => window.matchMedia?.(SIDE_BY_SIDE).matches ?? true;
 
-function subscribe(listener: () => void): () => void {
-  const query = window.matchMedia?.(SIDE_BY_SIDE);
+const watching = (question: string) => (listener: () => void) => {
+  const query = window.matchMedia?.(question);
   query?.addEventListener('change', listener);
   return () => query?.removeEventListener('change', listener);
-}
+};
+const watchSides = watching(SIDE_BY_SIDE);
+const watchHeight = watching(LOW_WINDOW);
+const isLow = (): boolean => window.matchMedia?.(LOW_WINDOW).matches ?? false;
 
 /** The same, for a component that puts something else on the page in either case. */
 export function useSideBySide(): boolean {
-  return useSyncExternalStore(subscribe, isSideBySide);
+  return useSyncExternalStore(watchSides, isSideBySide);
+}
+
+/** Whether it is a low window, for a component that has another place there. */
+export function useLowWindow(): boolean {
+  return useSyncExternalStore(watchHeight, isLow);
 }

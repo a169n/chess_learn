@@ -9,6 +9,37 @@
 }
 
 /*
+ * Where Tai stands (CoachTai.tsx): behind the row of buttons under the board on a phone, with the
+ * eyes on the board; in a low window behind the same buttons, which are at the head of the panel
+ * there.
+ */
+.player {
+  position: relative;
+}
+
+.player > [data-testid='coach-tai'] {
+  --seen: 60px;
+
+  bottom: calc(-1 * (var(--space-2) + var(--space-4)));
+}
+
+.player:has(> [data-testid='coach-tai']) {
+  padding-right: 76px;
+}
+
+@media (min-width: 560px) and (max-height: 480px) {
+  .player > [data-testid='coach-tai'] {
+    --seen: 42px;
+
+    bottom: calc(-1 * var(--space-1));
+  }
+
+  .player:has(> [data-testid='coach-tai']) {
+    padding-right: 60px;
+  }
+}
+
+/*
  * What the panel holds. The order in the page is that of a phone, where the panel follows
  * under the board: the buttons that step through the game are right under it, then the word
  * on the move, the graph, the moves and the figures.
@@ -88,8 +119,17 @@
     overscroll-behavior: contain;
   }
 
+  /* Tai looks over the upper edge of the card, beside the graph. */
   .graph {
+    --seen: 84px;
+
+    position: relative;
     order: 3;
+    padding-right: calc(var(--seen) * 1.15 + var(--space-1));
+  }
+
+  .graph > [data-testid='coach-tai'] {
+    bottom: calc(-1 * var(--space-2));
   }
 
   .coach {
@@ -98,6 +138,13 @@
 
   .nav {
     order: 5;
+  }
+}
+
+/* The graph of a laptop is lower (Graph.module.css). */
+@media (min-width: 900px) and (max-height: 820px) {
+  .graph {
+    --seen: 68px;
   }
 }
 
@@ -117,6 +164,10 @@
     order: 0;
     padding-bottom: var(--space-1);
     background: var(--bg);
+  }
+
+  .graph {
+    padding-right: 0;
   }
 
   .coach,

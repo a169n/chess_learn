@@ -16,6 +16,8 @@ import {
   playSound,
   soundFor,
   useGameTree,
+  useLowWindow,
+  useSideBySide,
 } from '@/board';
 import type { BoardMove } from '@/board';
 import {
@@ -37,6 +39,9 @@ import type { GameReview } from '@/review';
 import { db, learnerOf, useSettings } from '@/storage';
 import { Button, Tabs } from '@/ui';
 import { CoachCard } from './CoachCard';
+import { CoachTai } from './CoachTai';
+import { nodsIn } from './feels';
+import type { Whose } from './feels';
 import { Graph } from './Graph';
 import styles from './Report.module.css';
 import type { OpenGame } from './ReviewPage';
@@ -225,14 +230,19 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
     flushSync(() => show({ kind: 'try', phase: 'waiting' }));
   }
 
-  function retake({ target }: MouseEvent | PointerEvent) {
-    const square = target instanceof Element && target.closest<HTMLElement>('[data-square]');
+  const squareOf = ({ target }: MouseEvent | PointerEvent) =>
+    target instanceof Element ? target.closest<HTMLElement>('[data-square]') : null;
+
+  function retake(event: MouseEvent | PointerEvent) {
+    const square = squareOf(event);
     if (square) retakeAt(square.dataset.square!);
   }
 
   /** A mouse takes a piece as soon as it is pressed; a finger may only want to scroll the page. */
   function pressed(event: PointerEvent) {
     if (event.pointerType === 'mouse' && event.button === 0) retake(event);
+    const square = squareOf(event);
+    if (square && (canRetake || view.movable !== 'none')) taiLooks.current?.(square);
   }
 
   function judge(input: BoardMove): boolean {
@@ -258,6 +268,32 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
     );
     return true;
   }
+
+  // --- Tai ---
+
+  const taiLooks = useRef<(at: Element) => void>(null);
+  const isBeside = useSideBySide();
+  const isLow = useLowWindow();
+  /** Where both sides are reviewed Tai looks on. */
+  const whoseIs = (color: Color): Whose =>
+    side === 'both' || learner === null ? 'any' : color === learner ? 'own' : 'foe';
+  const nods = nodsIn(review, whoseIs);
+  const tai = (
+    <CoachTai
+      scene={{
+        move,
+        whose: move ? whoseIs(move.color) : 'any',
+        mode,
+        nods: move !== undefined && nods.has(move.ply),
+        hidesBetter,
+        isBeforeQuestion: isOpen(at + 1),
+        reply: review.moves[at]?.best?.uci ?? null,
+      }}
+      at={at}
+      board={() => boardBox.current}
+      watcher={taiLooks}
+    />
+  );
 
   // --- The rest ---
 
@@ -307,8 +343,18 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
         {words.title(names.players)}
       </h1>
       <BoardLayout
-        above={player(flipped ? 'white' : 'black')}
-        below={player(orientation)}
+        above={
+          <div className={styles.player}>
+            {player(flipped ? 'white' : 'black')}
+            {isLow && tai}
+          </div>
+        }
+        below={
+          <div className={styles.player}>
+            {player(orientation)}
+            {!isBeside && tai}
+          </div>
+        }
         evalBar={<EvalBar score={view.score} result={view.result} orientation={orientation} />}
         board={
           <div
@@ -380,6 +426,7 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
             </div>
             <div className={styles.graph}>
               <Graph review={review} at={at} onGo={goTo} onChosen={revealBoard} />
+              {isBeside && !isLow && tai}
             </div>
             <div className={styles.tabs}>
               <Tabs

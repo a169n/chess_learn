@@ -1,0 +1,20 @@
+/*
+ * Tai looks out from behind the edge below: --seen is how much of Tai stands above it. The ears may
+ * go a little higher for a moment, the hoof comes from below. No press ends here.
+ */
+.coach {
+  --tall: calc(var(--seen) / 0.77);
+
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: calc(var(--tall) * 0.9);
+  height: var(--seen);
+  clip-path: inset(-12px -12px 0);
+  pointer-events: none;
+}
+
+.coach > svg {
+  height: var(--tall);
+  max-width: none;
+}
