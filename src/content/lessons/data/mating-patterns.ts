@@ -21,10 +21,10 @@ export const lesson: Lesson = {
       type: 'explain',
       title: { en: 'Pictures to remember', ru: 'Картинки, которые стоит запомнить' },
       text: {
-        en: `Some checkmates come up again and again. Players remember them as pictures, called **mating patterns**, and look for them on the board. This lesson shows four of them.
+        en: `Some checkmates come up again and again. Players remember them as pictures, called **mating patterns**, and look for them on the board. This lesson shows four.
 
 The first: the queen stands next to the enemy king, and a piece or a pawn defends the queen. The king cannot capture a defended queen, and the queen takes away the squares around the king. Here the pawn on h6 defends the queen on g7: checkmate.`,
-        ru: `Некоторые маты повторяются из партии в партию. Их называют **типичными**: шахматисты запоминают их как картинки и ищут на доске. В этом уроке таких картинок четыре.
+        ru: `Некоторые маты повторяются из партии в партию. Это **типичные маты**: шахматисты запоминают их как картинки и ищут на доске. В этом уроке таких картинок четыре.
 
 Первая: ферзь стоит вплотную к чужому королю, а самого ферзя защищает своя фигура или пешка. Взять защищённого ферзя король не может, а соседние поля ферзь у него отнимает. Здесь ферзя на g7 защищает пешка h6: это мат.`,
       },
@@ -198,7 +198,7 @@ This is the **smothered mate**. Only a knight can give this mate: the knight jum
       ],
       hint: {
         en: 'When a king cannot move, any check is checkmate, as long as the checking piece cannot be captured and the check cannot be blocked.',
-        ru: 'Если королю некуда ходить, любой шах — это мат, когда от него нельзя закрыться, а фигуру, которая его объявила, нельзя взять.',
+        ru: 'Когда королю некуда ходить, любой шах — это мат, если от него нельзя закрыться, а фигуру, которая его объявила, нельзя взять.',
       },
       success: {
         en: 'The king on a8 is shut in by its own rook and pawns, and nothing can capture the knight on c7: a smothered mate in another corner.',
