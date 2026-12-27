@@ -121,13 +121,14 @@ export interface BoardProps {
   /** Whether the learner can mark squares and draw arrows with the right mouse button. Default true. */
   userDrawing?: boolean;
   /**
-   * What a pawn does that reaches the last rank. `ask`, the default: the board asks which
-   * piece it becomes, or takes a queen where the settings say so, and reports the move
-   * with that piece. `never`: the move is reported like any other, without a piece. That
-   * is for a drill in which a pawn is only walked across the board, whose owner moves the
-   * pawn as a pawn.
+   * What a pawn does that reaches the last rank. `setting`, the default: the board asks
+   * which piece it becomes, or takes a queen where the settings say so, and reports the
+   * move with that piece. `ask`: it asks whatever the settings say. That is for a lesson
+   * or a puzzle, whose answer may be another piece than a queen. `never`: the move is
+   * reported like any other, without a piece. That is for a drill in which a pawn is only
+   * walked across the board, whose owner moves the pawn as a pawn.
    */
-  promotion?: 'ask' | 'never';
+  promotion?: 'setting' | 'ask' | 'never';
 }
 
 const NO_MOVES: ReadonlyMap<Square, Square[]> = new Map();
@@ -297,7 +298,7 @@ export function Board({
   markers,
   onSquareClick,
   userDrawing = true,
-  promotion: promotions = 'ask',
+  promotion: promotions = 'setting',
 }: BoardProps) {
   const { t } = useI18n();
   const [settings] = useSettings();
@@ -591,7 +592,7 @@ export function Board({
   /** Plays a move the piece may make, or first asks what the pawn becomes. */
   function tryMove(from: Square, to: Square): 'played' | 'asked' | 'refused' {
     const promotes = promotions !== 'never' && isPromotion(fen, from, to);
-    if (promotes && !settings.autoQueen) {
+    if (promotes && (promotions === 'ask' || !settings.autoQueen)) {
       setSelection(null);
       setPromotion({ from, to });
       return 'asked';

@@ -842,6 +842,21 @@ describe('Board: promotion', () => {
     expect(onMove).toHaveBeenCalledWith({ from: 'a7', to: 'a8', promotion: 'q' });
   });
 
+  test('asks all the same where its owner wants it so: the answer of a lesson may be a knight', async () => {
+    const onMove = vi.fn();
+    updateSettings({ autoQueen: true });
+    renderBoard({ fen: WHITE_PROMOTES, movable: 'both', promotion: 'ask', onMove });
+
+    await click('a7');
+    await click('a8');
+
+    expect(onMove).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Knight' }));
+
+    expect(onMove).toHaveBeenCalledTimes(1);
+    expect(onMove).toHaveBeenCalledWith({ from: 'a7', to: 'a8', promotion: 'n' });
+  });
+
   test('asks in a drill without kings as well', async () => {
     const onMove = vi.fn();
     const dests = new Map<Square, Square[]>([['c7', ['c8']]]);
