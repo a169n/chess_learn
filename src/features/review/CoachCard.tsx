@@ -84,7 +84,12 @@ export function CoachCard(props: CoachCardProps) {
       <>
         {/* The name of the label stands beside it. */}
         <span className={styles.badge} aria-hidden="true">
-          <LabelBadge label={move.label} size={24} key={move.ply} gleams={animation !== 'off'} />
+          <LabelBadge
+            label={move.label}
+            size={move.label === 'superb' ? 20 : 24}
+            key={move.ply}
+            gleams={animation !== 'off'}
+          />
         </span>
         <span className={styles.label} data-testid="coach-label">
           {t.board.labels[move.label]}
