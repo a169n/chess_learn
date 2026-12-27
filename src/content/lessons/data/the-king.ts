@@ -20,10 +20,14 @@ export const lesson: Lesson = {
       text: {
         en: `The **king** is the tallest piece, with a small cross on top. Each side has only one.
 
-The king moves one square in any direction: forwards, backwards, sideways or along a diagonal. In the middle of the board that gives it eight squares to choose from. They are marked here.`,
+The king moves one square in any direction: forwards, backwards, sideways or along a diagonal. In the middle of the board that gives it eight squares to choose from. They are marked here.
+
+The king also has one special move, which comes later in the course.`,
         ru: `**Король** — самая высокая фигура, с крестиком на короне. У белых и у чёрных по одному королю.
 
-Король ходит на одно поле в любую сторону: вперёд, назад, вбок или по диагонали. В середине доски у него восемь полей на выбор — здесь они отмечены.`,
+Король ходит на одно поле в любую сторону: вперёд, назад, вбок или по диагонали. В середине доски у него восемь полей на выбор — здесь они отмечены.
+
+У короля есть ещё один особый ход: о нём вы узнаете позже.`,
       },
       board: {
         fen: '8/8/8/4K3/8/8/8/8',
@@ -42,7 +46,7 @@ The king moves one square in any direction: forwards, backwards, sideways or alo
         ru: 'Соберите королём обе звезды. У вас три хода.',
       },
       success: {
-        en: 'The king covers only one square a move, so it took a diagonal step to the first star and two more steps to the second.',
+        en: 'The king moves only one square at a time, so it needed a diagonal step to the first star and two more steps to the second.',
         ru: 'Король за ход проходит только одно поле, поэтому понадобился шаг по диагонали до первой звезды и ещё два шага до второй.',
       },
     },
@@ -56,11 +60,11 @@ The king moves one square in any direction: forwards, backwards, sideways or alo
       answer: ['a1', 'b1', 'c1', 'a3', 'c3'],
       hint: {
         en: 'One square in any direction, but not onto a square that holds a white pawn.',
-        ru: 'На одно поле в любую сторону, но не туда, где стоит своя пешка.',
+        ru: 'На одно поле в любую сторону, но не туда, где стоит белая пешка.',
       },
       success: {
         en: 'Three of the eight squares around the king hold its own pawns, so five are left: three behind it and two diagonally in front.',
-        ru: 'На трёх из восьми соседних полей стоят свои пешки, поэтому королю остаются пять: три позади и два по диагонали впереди.',
+        ru: 'На трёх из восьми полей вокруг короля стоят белые пешки, поэтому ему остаётся пять: три позади и два по диагонали впереди.',
       },
     },
     {
@@ -70,9 +74,9 @@ The king moves one square in any direction: forwards, backwards, sideways or alo
         en: `The king is the most important piece: lose it and the game is lost, whatever else you still have. So the rules do not let the king walk into danger.
 
 A piece **attacks** every square on which it could capture with its next move. The king may never step onto a square that an enemy piece attacks. Here the black rook attacks the whole d-file, so the white king cannot go to d1, d2 or d3.`,
-        ru: `Король — самая главная фигура: потеряете короля — проиграете партию, что бы у вас ещё ни оставалось на доске. Поэтому рисковать королём правила запрещают.
+        ru: `Король — самая главная фигура: потеряете короля — проиграете партию, что бы у вас ещё ни оставалось. Поэтому рисковать королём правила запрещают.
 
-Говорят, что поле находится **под боем**, если чужая фигура или пешка могла бы взять на нём следующим ходом. Вставать под бой королю нельзя. Здесь чёрная ладья держит под боем всю вертикаль d, поэтому на d1, d2 и d3 белый король пойти не может.`,
+Поле находится **под боем**, если чужая фигура или пешка может следующим ходом взять того, кто на нём окажется. Вставать под бой королю нельзя. Здесь чёрная ладья держит под боем всю вертикаль d, поэтому на d1, d2 и d3 белый король пойти не может.`,
       },
       board: { fen: '3r4/8/8/8/8/8/4K3/8', arrows: [['d8', 'd1']] },
     },
@@ -109,7 +113,7 @@ A piece **attacks** every square on which it could capture with its next move. T
       ],
       answer: 1,
       explain: {
-        en: 'No. The black king attacks d5, and a king may never step onto an attacked square. The black king cannot go to d5 either, because the white king attacks it. So two kings never stand next to each other.',
+        en: 'No. The black king attacks d5, and a king may never step onto an attacked square. The black king cannot go to d5 either, because the white king attacks that square too. So two kings never stand next to each other.',
         ru: 'Нет. Чёрный король держит d5 под боем, а вставать под бой королю нельзя. По той же причине и чёрный король не может пойти на d5: это поле под боем белого короля. Поэтому два короля никогда не стоят рядом.',
       },
     },
@@ -119,7 +123,7 @@ A piece **attacks** every square on which it could capture with its next move. T
       text: {
         en: `The king captures the way it moves: one square in any direction. It steps onto the square of an enemy piece, and that piece is taken off the board.
 
-The rule about attacked squares holds here too. The king can take the bishop on d3. It cannot take the rook: it would then stand on e5, and the black bishop in the corner attacks that square.`,
+The rule about attacked squares holds here too. The king can capture the bishop on d3. It cannot capture the rook: it would then stand on e5, and the black bishop in the corner attacks that square.`,
         ru: `Берёт король так же, как ходит: на одно поле в любую сторону. Он встаёт на поле чужой фигуры или пешки, а её снимают с доски.
 
 Правило о полях под боем действует и здесь. Слона на d3 король взять может. А ладью — нет: взяв её, король встал бы на e5, а это поле держит под боем чёрный слон из угла.`,
@@ -164,8 +168,8 @@ The rule about attacked squares holds here too. The king can take the bishop on 
         ru: 'Представьте короля на поле слона, а потом на поле ладьи. Какое из этих двух полей не под боем?',
       },
       success: {
-        en: 'The king could take the rook because e1 is not attacked, but not the bishop, whose square that same rook attacked.',
-        ru: 'Король смог взять ладью, потому что поле e1 не под боем, а поле слона было под боем этой самой ладьи.',
+        en: "The king could capture the rook because e1 is not attacked, but it could not capture the bishop, because the rook attacked the bishop's square.",
+        ru: 'Король смог взять ладью, потому что поле e1 не под боем, а слона взять не мог: его поле держала под боем эта самая ладья.',
       },
     },
     {
@@ -174,17 +178,17 @@ The rule about attacked squares holds here too. The king can take the bishop on 
       // on e4, and nothing else.
       board: { fen: '8/8/8/8/3Pb3/4K3/2kr4/8' },
       prompt: {
-        en: 'Select every square the white king can move to.',
-        ru: 'Отметьте все поля, на которые может пойти белый король.',
+        en: 'Select every square the white king can move to, captures included.',
+        ru: 'Отметьте все поля, на которые может пойти белый король, в том числе со взятием.',
       },
       answer: ['e4', 'f4'],
       hint: {
-        en: 'Check the eight squares next to the king one by one, and remember that the black king attacks the squares next to it too.',
+        en: 'Look at the eight squares next to the king one by one, and remember that the black king attacks the squares next to it too.',
         ru: 'Проверьте по очереди все восемь полей вокруг короля и не забудьте, что чёрный король тоже держит под боем соседние с ним поля.',
       },
       success: {
         en: "Only f4 and the bishop's square are open to the king: the black king attacks the rook's square, a white pawn stands on d4, and the rook or the bishop attacks the rest.",
-        ru: 'Королю доступны только f4 и поле слона: поле ладьи держит под боем чёрный король, на d4 стоит своя пешка, а остальные поля под боем ладьи или слона.',
+        ru: 'Королю доступны только f4 и поле слона: поле ладьи держит под боем чёрный король, на d4 стоит белая пешка, а остальные поля под боем ладьи или слона.',
       },
     },
   ],
