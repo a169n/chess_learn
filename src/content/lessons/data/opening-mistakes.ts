@@ -78,7 +78,9 @@ If Black misses the threat, the queen captures on f7. The bishop defends the que
     {
       type: 'move',
       // The position of the picture, with Black to move. The engine: g6 +0.3, Qe7
-      // +0.2, then Qf6 and Nh6 a little behind. Only g6 also attacks the queen.
+      // +0.2, then Qf6 and Nh6 a little behind. Only g6 also attacks the queen. The success
+      // text names the knight on c6 on purpose: without it g6 loses a rook to Qxe5+, the
+      // trick of step 7.
       board: {
         fen: 'r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3',
         orientation: 'black',
@@ -112,12 +114,12 @@ If Black misses the threat, the queen captures on f7. The bishop defends the que
         },
       ],
       hint: {
-        en: 'Close the line between the queen and f7 with a pawn.',
-        ru: 'Перекройте пешкой линию между ферзём и полем f7.',
+        en: 'Look at the squares between the queen and f7. What can you put in its way?',
+        ru: 'Посмотрите на поля между ферзём и f7. Чем можно преградить ферзю путь?',
       },
       success: {
-        en: "The pawn closes the queen's way to f7 and attacks the queen, so White has to spend another move on it.",
-        ru: 'Пешка перекрыла ферзю дорогу к f7 и напала на него, поэтому белым придётся потратить на ферзя ещё один ход.',
+        en: "The pawn closes the queen's way to f7 and attacks the queen, and it works because the knight on c6 defends the pawn on e5: White has to spend another move on the queen.",
+        ru: 'Пешка перекрыла ферзю дорогу к f7 и напала на него, а пешку e5 защищает конь c6: даром её не взять, и белым придётся потратить на него ещё один ход.',
       },
     },
     {
