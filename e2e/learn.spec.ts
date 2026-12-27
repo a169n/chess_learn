@@ -1,5 +1,5 @@
 import { readdir } from 'node:fs/promises';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import { clickMove, drawnPieces, openPage, square, watch } from './helpers';
 
 // The course map and the lesson player, on the model lesson, the-rook. Nothing here depends
@@ -248,6 +248,121 @@ test('the board and the buttons keep their places whatever is said', async ({ pa
   await clickMove(page, 'b6', 'g6');
   await expect(feedback(page)).toContainText('Correct!');
   expect(await places()).toEqual(start);
+});
+
+/** Opens the-rook with its first `steps` steps done. */
+async function openRookAt(page: Page, steps: number) {
+  await openPage(page, ROOK);
+  await page.evaluate(
+    (stepIndex) =>
+      new Promise<void>((resolve, reject) => {
+        const opening = indexedDB.open('chess-learn');
+        opening.onerror = () => reject(opening.error);
+        opening.onsuccess = () => {
+          const database = opening.result;
+          const saving = database.transaction('lessons', 'readwrite');
+          saving.objectStore('lessons').put({
+            lessonId: 'the-rook',
+            stepIndex,
+            completed: false,
+            mistakes: 0,
+            updatedAt: 1,
+          });
+          saving.oncomplete = () => {
+            database.close();
+            resolve();
+          };
+        };
+      }),
+    steps,
+  );
+  await page.reload();
+  await expect(count(page)).toHaveText(`Step ${steps + 1} of 9`);
+}
+
+for (const [name, width, height] of [
+  ['a phone with the bars of its browser', 390, 664],
+  ['a phone held sideways', 844, 390],
+  ['a tablet', 768, 1024],
+  ['a low window with the panel at the side', 900, 420],
+] as const) {
+  test(`the answers stay in view above what is said to them: ${name}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await openRookAt(page, 2);
+    const answers = page.getByRole('group', { name: 'Answers' }).getByRole('button');
+    const last = answers.last();
+    await last.scrollIntoViewIfNeeded();
+    // Clear of the buttons that stand at the bottom of the window.
+    await last.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+
+    /** The part of the window, or of the panel, between its top and what is said. */
+    const inView = async (element: Locator) => {
+      const box = (await element.boundingBox())!;
+      const dock = (await feedback(page).boundingBox())!;
+      const top = width >= 900 ? (await count(page).boundingBox())!.y : 0;
+      return box.y >= top && box.y + box.height <= dock.y && dock.y + dock.height <= height;
+    };
+    await page.getByRole('button', { name: 'One move' }).click();
+    await expect(feedback(page)).toContainText('Not this one.');
+    for (const answer of await answers.all()) {
+      await expect.poll(() => inView(answer)).toBe(true);
+    }
+
+    await page.getByRole('button', { name: 'Two moves' }).click();
+    await expect(feedback(page)).toContainText('Correct!');
+    await expect.poll(() => inView(page.locator('[data-answer="right"]'))).toBe(true);
+  });
+}
+
+test('a sign says that the text goes on under the buttons', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await openPage(page, ROOK);
+  const sign = page.getByTestId('more-below');
+  await expect(sign).toHaveCSS('opacity', '1');
+  await page.getByText('About this lesson').scrollIntoViewIfNeeded();
+  await expect(sign).toHaveCSS('opacity', '0');
+});
+
+test('the line above the board and the text under it stand where the board stands', async ({
+  page,
+}) => {
+  for (const [width, height] of [
+    [900, 768],
+    [1024, 768],
+    [1100, 768],
+    [1280, 800],
+    [1600, 1000],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await openPage(page, ROOK);
+    const left = async (selector: string) =>
+      page.locator(selector).evaluate((element) => element.getBoundingClientRect().left);
+    const board = await left('[data-testid="board"]');
+    expect(board).toBeGreaterThanOrEqual(16);
+    for (const part of ['[data-lesson-bar]', '.about h2']) {
+      expect(Math.abs((await left(part)) - board), `${part} at ${width}`).toBeLessThanOrEqual(1);
+    }
+  }
+});
+
+test('a wrong move made with the keyboard gives the piece back to it', async ({ page }) => {
+  await openRookAt(page, 7);
+  const focused = () =>
+    page.evaluate(
+      () => document.activeElement?.closest('[data-square]')?.getAttribute('data-square') ?? null,
+    );
+  await square(page, 'e1').getByRole('button').focus();
+  await page.keyboard.press('Space');
+  // The drag library hears the keys a moment after the piece is up.
+  await page.waitForTimeout(150);
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Space');
+  await expect(feedback(page)).toContainText('The rook stopped one square short');
+  await expect.poll(focused).toBe('e4');
+  await expect.poll(focused).toBe('e1');
+  // And it stays there once the board has come to rest.
+  await page.waitForTimeout(600);
+  expect(await focused()).toBe('e1');
 });
 
 for (const path of ['./en/learn/', './ru/learn/', ROOK, './ru/learn/the-rook/']) {

@@ -5,15 +5,16 @@ import type { SavedLesson } from './player';
 let saving: Promise<void> = Promise.resolve();
 
 /**
- * Saves where the learner is in a lesson. Saves are made one after the other. A lesson that
- * is done stays done: the row is read first, so that the same lesson, open in another tab
- * and not finished there, cannot undo it.
+ * Saves where the learner is in a lesson. Saves are made one after the other. The row is
+ * read first: when the lesson was finished in another tab, or is further on there, this page
+ * is out of date and leaves the row alone. (Only a lesson that is done can be begun again,
+ * and it stays `completed` then: a lesson that is not done never goes back by itself.)
  */
 export function saveLesson(lessonId: string, now: SavedLesson): Promise<void> {
   saving = saving.then(async () => {
-    const before = now.completed ? undefined : await db.lessons.get(lessonId);
-    const completed = now.completed || before?.completed === true;
-    await db.lessons.put({ lessonId, ...now, completed, updatedAt: Date.now() });
+    const there = now.completed ? undefined : await db.lessons.get(lessonId);
+    if (there && (there.completed || there.stepIndex > now.stepIndex)) return;
+    await db.lessons.put({ lessonId, ...now, updatedAt: Date.now() });
   });
   return saving;
 }

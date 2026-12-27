@@ -8,6 +8,7 @@ import { freeDests, pieceAt, turnOf, type Square } from '@/chess';
 import type { Step } from '@/content/lessons/schema';
 import { useI18n } from '@/i18n/react';
 import { cx } from '@/lib/cx';
+import { FocusKeeper } from './FocusKeeper';
 import type { LessonAction, StepState } from './player';
 import { nextSquare } from './squares';
 import styles from './StepBoard.module.css';
@@ -48,22 +49,24 @@ export function StepBoard({ task, step, act }: StepBoardProps) {
   // A learner who is quicker than the wrong move goes back need not wait for it: the press
   // takes it back first and then picks up what it was meant for.
   const takeBack = () => act({ type: 'return' });
+  // In a `collect` step the piece goes back to where it began.
+  const goesBackTo = step.before && (step.before.piece ?? step.lastMove?.from ?? null);
 
   switch (task.type) {
     case 'move':
     case 'line': {
       const side = turnOf(step.fen) === 'w' ? 'white' : 'black';
       return (
-        <div onPointerDownCapture={takeBack}>
+        <FocusKeeper goesBackTo={goesBackTo} onPointerDownCapture={takeBack}>
           <Board {...shown} movable={isReady ? side : 'none'} onMove={onMove} promotion="ask" />
-        </div>
+        </FocusKeeper>
       );
     }
     case 'collect': {
       const color = step.piece && pieceAt(step.fen, step.piece)?.color;
       const dests = new Map(step.piece ? [[step.piece, freeDests(step.fen, step.piece)]] : []);
       return (
-        <div onPointerDownCapture={takeBack}>
+        <FocusKeeper goesBackTo={goesBackTo} onPointerDownCapture={takeBack}>
           <Board
             {...shown}
             movable={isReady && color ? (color === 'w' ? 'white' : 'black') : 'none'}
@@ -71,7 +74,7 @@ export function StepBoard({ task, step, act }: StepBoardProps) {
             onMove={onMove}
             promotion="never"
           />
-        </div>
+        </FocusKeeper>
       );
     }
     case 'select':
@@ -138,6 +141,8 @@ function SelectBoard({ shown, step, orientation, onToggle }: SelectBoardProps) {
   const words = t.learn.player.squares;
   const helpId = useId();
   const [cursor, setCursor] = useState<Square | null>(null);
+  // The square whose mark was just taken off with the keyboard.
+  const [cleared, setCleared] = useState<Square | null>(null);
   const last = useRef<Square>(orientation === 'white' ? 'e4' : 'e5');
   const isOpen = step.phase === 'ready';
 
@@ -153,7 +158,10 @@ function SelectBoard({ shown, step, orientation, onToggle }: SelectBoardProps) {
     if (event.key === ' ' || event.key === 'Enter') {
       event.preventDefault();
       if (cursor === null) setCursor(last.current);
-      else if (!event.repeat) onToggle(cursor);
+      else if (!event.repeat) {
+        setCleared(step.picked.includes(cursor) ? cursor : null);
+        onToggle(cursor);
+      }
       return;
     }
     const to = nextSquare(cursor ?? last.current, event.key, orientation);
@@ -163,12 +171,14 @@ function SelectBoard({ shown, step, orientation, onToggle }: SelectBoardProps) {
     const next = cursor === null ? last.current : to;
     last.current = next;
     setCursor(next);
+    setCleared(null);
   }
 
   let state = '';
   if (cursor !== null) {
     if (step.wrongSquares.includes(cursor)) state = `, ${words.wrong}`;
     else if (step.picked.includes(cursor)) state = `, ${words.picked}`;
+    else if (cleared === cursor) state = `, ${words.cleared}`;
   }
 
   const markers = { ...shown.markers };

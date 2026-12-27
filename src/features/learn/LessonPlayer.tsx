@@ -4,7 +4,7 @@
 // in the same place in every step, its text follows, and the buttons stay at the bottom of
 // the window with whatever was just said above them (scroll.ts). A text of another length
 // so never moves the board or the buttons.
-import { Check, ChevronLeft, Lightbulb, Star, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, Lightbulb, Star, X } from 'lucide-react';
 import {
   useEffect,
   useLayoutEffect,
@@ -31,9 +31,13 @@ import {
   type SavedLesson,
   type StepState,
 } from './player';
-import { showFeedback, showFirstStep, showStep } from './scroll';
+import { showAnswers, showFeedback, showFirstStep, showStep } from './scroll';
 import { StepBoard } from './StepBoard';
 import { useLesson } from './useLesson';
+import { useMoreBelow } from './useMoreBelow';
+
+/** Two presses closer than this may be one double click, in ms: the browsers' own measure. */
+const DOUBLE_CLICK_MS = 500;
 
 export interface NextLesson {
   id: string;
@@ -96,15 +100,18 @@ function StepScreen({ state, step, isOpening, act }: StepScreenProps) {
     }
   }, [index, isOpening]);
 
-  const asksAgain = task.type === 'choice' && step.phase === 'ready';
   useEffect(() => {
     if (step.said === 0 || !screen.current || !content.current || !dock.current) return;
-    showFeedback(
-      { layout: screen.current, content: content.current, dock: dock.current },
-      // A wrong answer leaves the other answers to choose from: they stay in view.
-      asksAgain,
-    );
-  }, [step.said, asksAgain]);
+    const parts = { layout: screen.current, content: content.current, dock: dock.current };
+    // A wrong answer leaves the other answers to choose from, and the right one is what the
+    // explanation is about: they stay in view.
+    const answers = content.current.querySelectorAll('[data-answer]');
+    if (answers.length === 0) return showFeedback(parts);
+    const right = content.current.querySelector('[data-answer="right"]');
+    showAnswers(parts, right ?? answers[0], right ?? answers[answers.length - 1]);
+  }, [step.said]);
+
+  const isMoreBelow = useMoreBelow(content, dock, index);
 
   // "Check" and "Continue" are one button: there is only ever one next thing to do, and the
   // focus of the keyboard stays on it.
@@ -112,10 +119,17 @@ function StepScreen({ state, step, isOpening, act }: StepScreenProps) {
   const asksCheck =
     task.type === 'select' && step.phase !== 'solved' && !(mayGoOn && step.picked.length === 0);
 
-  function goOn(event: MouseEvent): void {
-    // The second half of a double click on "Check" must not skip what is said to it.
-    if (task.type === 'select' && event.detail > 1) return;
-    act({ type: 'continue' });
+  // The squares that are marked have just been checked. The button waits for others and is
+  // not `disabled`: it would lose the focus.
+  const isChecked = asksCheck && step.checked;
+
+  // The second half of a double click must not skip what is said to "Check", nor a whole
+  // step. Someone who clicks quickly through a lesson is let through all the same.
+  const pressedAt = useRef(-Infinity);
+  function handleMain(event: MouseEvent): void {
+    if (event.detail > 1 && event.timeStamp - pressedAt.current < DOUBLE_CLICK_MS) return;
+    pressedAt.current = event.timeStamp;
+    act({ type: asksCheck ? 'check' : 'continue' });
   }
 
   return (
@@ -156,6 +170,13 @@ function StepScreen({ state, step, isOpening, act }: StepScreenProps) {
             </div>
 
             <div ref={dock} className={styles.dock}>
+              <div
+                className={cx(styles.more, isMoreBelow && styles.isMore)}
+                aria-hidden="true"
+                data-testid="more-below"
+              >
+                <ChevronDown />
+              </div>
               <FeedbackLine step={step} />
               <div className={styles.buttons}>
                 <IconButton
@@ -181,8 +202,9 @@ function StepScreen({ state, step, isOpening, act }: StepScreenProps) {
                 <Button
                   variant="primary"
                   className={styles.main}
-                  disabled={asksCheck ? !canCheck(step) : !mayGoOn}
-                  onClick={asksCheck ? () => act({ type: 'check' }) : goOn}
+                  disabled={asksCheck ? !canCheck(step) && !isChecked : !mayGoOn}
+                  aria-disabled={isChecked || undefined}
+                  onClick={handleMain}
                   onKeyDown={keepSinglePress}
                 >
                   {asksCheck ? words.check : t.common.actions.continue}
@@ -271,6 +293,7 @@ function Options({ task, step, act }: OptionsProps) {
             key={place}
             type="button"
             className={cx(styles.option, isRight && styles.isRight, isWrong && styles.isWrong)}
+            data-answer={isRight ? 'right' : isWrong ? 'wrong' : 'open'}
             // Not `disabled`: the option that was just chosen would lose the focus.
             aria-disabled={isSolved || isWrong || undefined}
             onClick={() => act({ type: 'choose', option: place })}

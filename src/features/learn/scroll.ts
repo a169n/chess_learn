@@ -1,8 +1,10 @@
 // Where the page stands on a phone. There the board is as wide as the window and the text of
 // the step follows under it, so that not all of it fits under the header of the site. The
 // page is then scrolled down to one place, the same in every step (`restingPlace`): the
-// board moves at most once in a lesson, whatever the lengths of its texts. From 900 px wide
-// (BoardLayout) everything is in view and nothing is scrolled.
+// board moves at most once in a lesson, whatever the lengths of its texts. Only the answers
+// of a question go before that: where they do not fit under the board, the page follows
+// them down (`showAnswers`). From 900 px wide (BoardLayout) the page is never scrolled; a
+// text that is longer than the panel scrolls inside it.
 
 const WIDE = '(min-width: 900px)';
 
@@ -39,6 +41,20 @@ export function scrollForStep(at: {
 }): number {
   const isAllInView = at.need <= at.scroll + at.view;
   return at.scroll <= at.rest && isAllInView ? at.scroll : at.rest;
+}
+
+/**
+ * How far to scroll so that a part between `top` and `bottom` is in view, in a window or a
+ * box with room for `room` px: never up, down no further than needed, and where the part is
+ * taller than the room, to its beginning.
+ */
+export function scrollToShow(at: {
+  scroll: number;
+  room: number;
+  top: number;
+  bottom: number;
+}): number {
+  return Math.max(at.scroll, Math.min(at.top, at.bottom - at.room));
 }
 
 /** The parts of the screen that matter here. */
@@ -99,13 +115,33 @@ export function showFirstStep(parts: StepParts): void {
   if (hidden > 0 && hidden <= rest) scrollPage(rest, false);
 }
 
+/** The space that is left above and below an answer, in px. */
+const ANSWER_GAP = 8;
+
 /**
- * Brings what was just said, and the buttons under it, into view; with `keepText` also the
- * text that it would cover.
+ * Keeps answers of a question in view, from the `first` to the `last`, above what was just
+ * said to one of them. The page, or on a wide screen the panel, goes down when it has to
+ * and never up: the learner has found the answers and goes on from there.
  */
-export function showFeedback(parts: StepParts, keepText: boolean): void {
+export function showAnswers({ content, dock }: StepParts, first: Element, last: Element): void {
+  const wide = isWide();
+  const box = wide ? content.parentElement : null;
+  if (wide && !box) return;
+  const from = box ? box.getBoundingClientRect().top : 0;
+  const scroll = box ? box.scrollTop : window.scrollY;
+  const to = scrollToShow({
+    scroll,
+    room: box ? box.clientHeight : window.innerHeight - dock.offsetHeight,
+    top: Math.floor(first.getBoundingClientRect().top - from + scroll - ANSWER_GAP),
+    bottom: Math.ceil(last.getBoundingClientRect().bottom - from + scroll + ANSWER_GAP),
+  });
+  if (box) box.scrollTop = to;
+  else scrollPage(to, true);
+}
+
+/** Brings what was just said, and the buttons under it, into view. */
+export function showFeedback(parts: StepParts): void {
   if (isWide()) return;
-  if (keepText) return showStep(parts);
   const hidden = Math.ceil(parts.dock.getBoundingClientRect().bottom - window.innerHeight);
   if (hidden > 0) scrollPage(Math.max(window.scrollY + hidden, restOf(parts)), true);
 }

@@ -28,6 +28,7 @@ export type Remark =
   | 'outOfMoves'
   | 'nowhereToGo'
   | 'wrongSquares'
+  | 'wrongAndMissing'
   | 'missingSquares'
   | 'otherAnswer';
 
@@ -353,12 +354,11 @@ function check(state: LessonState, step: StepState): LessonState {
   if (wrongSquares.length === 0 && !isMissing) {
     return solve(state, step, { wrongSquares, checked: true }, task.success, 'promote');
   }
-  return fail(
-    state,
-    step,
-    { wrongSquares, checked: true },
-    { say: wrongSquares.length > 0 ? 'wrongSquares' : 'missingSquares' },
-  );
+  // Who is told only of the wrong squares takes them off, checks again and has made a
+  // second mistake: what is missing is said at once.
+  const say =
+    wrongSquares.length === 0 ? 'missingSquares' : isMissing ? 'wrongAndMissing' : 'wrongSquares';
+  return fail(state, step, { wrongSquares, checked: true }, { say });
 }
 
 /** Whether there is a selection to check that has not been checked yet. */

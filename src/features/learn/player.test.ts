@@ -321,6 +321,15 @@ describe('select', () => {
     expect(stepOf(after(fixed, check)).phase).toBe('solved');
   });
 
+  test('wrong squares and missing ones at once: both are said', () => {
+    const state = after(lessonOf(SELECT), toggle('b3'), toggle('b2'), check);
+    expect(stepOf(state)).toMatchObject({
+      wrongSquares: ['b2'],
+      feedback: { tone: 'wrong', say: 'wrongAndMissing' },
+    });
+    expect(state.mistakes).toBe(1);
+  });
+
   test('squares that are missing are a mistake with words of its own', () => {
     const state = after(lessonOf(SELECT), toggle('b3'), check);
     expect(stepOf(state).feedback).toEqual({ tone: 'wrong', say: 'missingSquares' });

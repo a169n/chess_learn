@@ -53,6 +53,10 @@ export const learn = {
       outOfMoves: ['Out of moves.', 'Some stars are left. Try again from the start.'],
       nowhereToGo: ['No way on.', 'Some stars are left. Try again from the start.'],
       wrongSquares: ['Not quite.', 'Take the marks off the squares with a cross and check again.'],
+      wrongAndMissing: [
+        'Not quite.',
+        'Take the marks off the squares with a cross. Some squares are still missing too.',
+      ],
       missingSquares: ['Almost!', 'These squares are right, but some are still missing.'],
       otherAnswer: ['Not this one.', 'Think again.'],
     },

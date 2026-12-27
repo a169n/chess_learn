@@ -35,10 +35,30 @@ describe('saveLesson', () => {
     expect((await db.lessons.get('one'))?.stepIndex).toBe(4);
   });
 
-  test('a lesson that is done stays done, whatever another tab says', async () => {
+  test('a page that is out of date leaves a lesson alone that was finished elsewhere', async () => {
     await saveLesson('one', { stepIndex: 5, completed: true, mistakes: 0 });
     await saveLesson('one', { stepIndex: 2, completed: false, mistakes: 3 });
-    expect(await db.lessons.get('one')).toMatchObject({ stepIndex: 2, completed: true });
+    expect(await db.lessons.get('one')).toMatchObject({
+      stepIndex: 5,
+      completed: true,
+      mistakes: 0,
+    });
+  });
+
+  test('nor does it take a lesson back that is further on elsewhere', async () => {
+    await saveLesson('one', { stepIndex: 4, completed: false, mistakes: 1 });
+    await saveLesson('one', { stepIndex: 2, completed: false, mistakes: 0 });
+    expect(await db.lessons.get('one')).toMatchObject({ stepIndex: 4, mistakes: 1 });
+  });
+
+  test('a finished lesson that is taken again begins again', async () => {
+    await saveLesson('one', { stepIndex: 5, completed: true, mistakes: 3 });
+    await saveLesson('one', { stepIndex: 1, completed: true, mistakes: 0 });
+    expect(await db.lessons.get('one')).toMatchObject({
+      stepIndex: 1,
+      completed: true,
+      mistakes: 0,
+    });
   });
 });
 

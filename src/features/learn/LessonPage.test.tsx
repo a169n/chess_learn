@@ -98,6 +98,23 @@ describe('LessonPage', () => {
     expect(screen.getByTestId('step-text')).toHaveFocus();
   });
 
+  test('a double click on Continue goes on by one step', async () => {
+    await open(lessonOf([EXPLAIN, EXPLAIN, EXPLAIN, CHOICE]));
+    await userEvent.dblClick(screen.getByRole('button', { name: 'Continue' }));
+    expect(screen.getByTestId('step-count')).toHaveTextContent('Step 2 of 4');
+    // Clicks that are one by one count one by one, however close they are.
+    await press('Continue');
+    expect(screen.getByTestId('step-count')).toHaveTextContent('Step 3 of 4');
+  });
+
+  test('a double click on Check does not skip what is said to it', async () => {
+    await open(lessonOf([SELECT, EXPLAIN]));
+    await click('b3');
+    await click('c2');
+    await userEvent.dblClick(screen.getByRole('button', { name: 'Check' }));
+    expect(feedback()).toHaveTextContent('Correct! Both.');
+  });
+
   test('Russian text is shown with its short words tied', async () => {
     await open(lessonOf([EXPLAIN]), { lang: 'ru' });
     expect(screen.getByTestId('step-text').textContent).toContain('Конь и\u00A0слон в\u00A0углу.');
@@ -137,6 +154,29 @@ describe('LessonPage', () => {
     await click('a8');
     expect(feedback()).toHaveTextContent('Correct! That is mate.');
     expect(toneOf('a8')).toBe('correct');
+  });
+
+  test('a wrong move that goes back gives the keyboard its piece back', async () => {
+    await open(lessonOf([LINE]));
+    const piece = (name: string) => square(name).querySelector<HTMLElement>('[role="button"]');
+    await click('a1');
+    await click('a7');
+    piece('a7')?.focus();
+    expect(piece('a7')).toHaveFocus();
+    await waitFor(() => expect(fen()).toMatch(/R7 w/), { timeout: 3000 });
+    await waitFor(() => expect(piece('a1')).toHaveFocus());
+  });
+
+  test('a wrong move that goes back leaves the focus alone where it is elsewhere', async () => {
+    await open(lessonOf([EXPLAIN, LINE]));
+    await press('Continue');
+    await click('a1');
+    await click('a7');
+    const back = screen.getByRole('button', { name: 'Back' });
+    back.focus();
+    await waitFor(() => expect(fen()).toMatch(/R7 w/), { timeout: 3000 });
+    await act(() => new Promise((done) => setTimeout(done, 50)));
+    expect(back).toHaveFocus();
   });
 
   test('a learner in a hurry need not wait for a wrong move to go back', async () => {
@@ -214,7 +254,13 @@ describe('LessonPage', () => {
     await press('Check');
     expect(toneOf('a1')).toBe('wrong');
     expect(toneOf('b3')).toBe('target');
-    expect(screen.getByRole('button', { name: 'Check' })).toBeDisabled();
+    expect(feedback()).toHaveTextContent('Some squares are still missing too.');
+    // It cannot be pressed again, and it keeps the focus.
+    const check = screen.getByRole('button', { name: 'Check' });
+    expect(check).toHaveAttribute('aria-disabled', 'true');
+    expect(check).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(async () => expect((await db.lessons.get('made-up'))?.mistakes).toBe(1));
 
     await press('Hint');
     expect(feedback()).toHaveTextContent('Hint: Two and one.');
@@ -239,6 +285,12 @@ describe('LessonPage', () => {
     }
     expect(screen.getByTestId('cursor')).toHaveTextContent('b3, empty, marked');
     expect(toneOf('b3')).toBe('target');
+    // A mark that is taken off is news too; it is not said again on the way back.
+    fireEvent.keyDown(board, { key: ' ' });
+    expect(screen.getByTestId('cursor')).toHaveTextContent('b3, empty, cleared');
+    fireEvent.keyDown(board, { key: 'ArrowUp' });
+    fireEvent.keyDown(board, { key: 'ArrowDown' });
+    expect(screen.getByTestId('cursor').textContent).toBe('b3, empty');
   });
 
   test('the end: stars, the next lesson, puzzles on the theme, the course', async () => {
