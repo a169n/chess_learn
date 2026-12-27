@@ -121,14 +121,14 @@ A defender that cannot be captured can often be chased away, best of all by a pa
         {
           move: 'Bf3',
           text: {
-            en: 'The bishop attacks the knight too, but the knight need not move: Black has time to defend the bishop on d4 again with the rook.',
-            ru: 'Слон тоже напал на коня, но коню уходить не обязательно: чёрные успеют ещё раз защитить слона d4 ладьёй.',
+            en: 'The bishop attacks the knight, but the knight need not move: Black has time to defend the bishop on d4 again with the rook.',
+            ru: 'Слон напал на коня, но уходить коню не обязательно: чёрные успеют ещё раз защитить слона d4 ладьёй.',
           },
         },
       ],
       hint: {
-        en: 'The bishop on d4 has one defender. You cannot capture it, but something cheap can attack it.',
-        ru: 'У слона d4 один защитник. Взять его нечем, но на него можно напасть чем-нибудь недорогим.',
+        en: 'The bishop on d4 has one defender. You cannot capture that defender, but something cheap can attack it.',
+        ru: 'У слона d4 один защитник. Взять этого защитника нечем, но на него можно напасть чем-нибудь недорогим.',
       },
       success: {
         en: 'The pawn attacks the knight, and wherever the knight goes it no longer defends the bishop, so Black must lose one of the two.',
@@ -144,7 +144,7 @@ A defender that cannot be captured can often be chased away, best of all by a pa
 White gives up the bishop with check: Bxf7+. The king has no other move, so it must capture the bishop and step away from the queen. Now nothing defends her: Qxd8.
 
 Luring a defender away from what it guards is called **deflection**.`,
-        ru: `Белый ферзь нападает на чёрного, а защищает того только король. Короля взять нельзя, зато его можно отвлечь.
+        ru: `Белый ферзь нападает на чёрного, которого защищает только король. Короля взять нельзя, зато его можно отвлечь.
 
 Белые отдают слона с шахом: С:f7+. Другого хода у короля нет: он вынужден взять слона и отойти от ферзя. Теперь ферзя никто не защищает: Ф:d8.
 
@@ -170,10 +170,10 @@ Luring a defender away from what it guards is called **deflection**.`,
       moves: ['Rh8+', 'Kxh8', 'Qxf8+'],
       hint: {
         en: 'Your queen attacks the black queen, and only the king defends her. Lure the king away.',
-        ru: 'Ваш ферзь нападает на чёрного, а защищает того только король. Отвлеките короля.',
+        ru: 'Ваш ферзь нападает на чёрного, которого защищает только король. Отвлеките короля.',
       },
       success: {
-        en: 'The king had no other move than to capture the rook, and that left the queen without a defender.',
+        en: "Capturing the rook was the king's only move, and it left the queen without a defender.",
         ru: 'Король был вынужден взять ладью, других ходов у него не было, и ферзь остался без защиты.',
       },
     },
