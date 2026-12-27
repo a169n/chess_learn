@@ -21,7 +21,7 @@ export const settings: typeof en = {
     theme: 'Цвет доски',
     themes: { wood: 'Дерево', green: 'Зелёный', brown: 'Коричневый', blue: 'Синий', grey: 'Серый' },
     pieces: 'Фигуры',
-    pieceSets: { standard: 'Стандартные', kaneo: 'Kaneo', classic: 'Классика' },
+    pieceSets: { standard: 'Обычные', kaneo: 'Kaneo', classic: 'Классика' },
     coordinates: 'Буквы и\u00A0цифры на доске',
     legalMoves: 'Показывать возможные ходы',
     animation: 'Движение фигур',
