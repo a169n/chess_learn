@@ -59,30 +59,57 @@ export function usePreview(): PreviewState {
   return { position, play, reset, showSpeed };
 }
 
+/** The preview as a card of its own, for a window with room beside the settings. */
 export function Preview({ preview }: { preview: PreviewState }) {
   const { t } = useI18n();
-  const words = t.settings.preview;
-  const { position, play, reset } = preview;
-
   return (
-    <Card
-      title={words.title}
-      actions={
-        <IconButton label={words.reset} onClick={reset} disabled={position === START}>
-          <RotateCcw />
-        </IconButton>
-      }
-    >
-      <div className={styles.board} data-testid="settings-preview">
-        <Board fen={position.fen} movable="both" onMove={play} lastMove={position.lastMove} />
-      </div>
-      <p className={styles.hint}>{words.hint}</p>
-      <p className={styles.notation}>
-        <span className={styles.label}>{words.notation}</span>{' '}
-        <span className={styles.moves} data-testid="notation-sample">
-          <MoveText san="Nf3" /> · <MoveText san="Bb5+" /> · <MoveText san="Qxd5" />
-        </span>
-      </p>
+    <Card title={t.settings.preview.title} actions={<ResetButton preview={preview} />}>
+      <PreviewSquares preview={preview} />
+      <p className={styles.hint}>{t.settings.preview.hint}</p>
     </Card>
+  );
+}
+
+/** The preview without a card, to stand among the settings it shows. */
+export function PreviewBoard({ preview }: { preview: PreviewState }) {
+  const { t } = useI18n();
+  return (
+    <div>
+      <PreviewSquares preview={preview} />
+      <div className={styles.foot}>
+        <p className={styles.hint}>{t.settings.preview.hint}</p>
+        <ResetButton preview={preview} />
+      </div>
+    </div>
+  );
+}
+
+function PreviewSquares({ preview: { position, play } }: { preview: PreviewState }) {
+  return (
+    <div className={styles.board} data-testid="settings-preview">
+      <Board fen={position.fen} movable="both" onMove={play} lastMove={position.lastMove} />
+    </div>
+  );
+}
+
+function ResetButton({ preview: { position, reset } }: { preview: PreviewState }) {
+  const { t } = useI18n();
+  return (
+    <IconButton label={t.settings.preview.reset} onClick={reset} disabled={position === START}>
+      <RotateCcw />
+    </IconButton>
+  );
+}
+
+/** A few moves, written in the chosen notation. */
+export function NotationSample() {
+  const { t } = useI18n();
+  return (
+    <p className={styles.notation}>
+      <span className={styles.label}>{t.settings.preview.notation}</span>{' '}
+      <span className={styles.moves} data-testid="notation-sample">
+        <MoveText san="Nf3" /> · <MoveText san="Bb5+" /> · <MoveText san="Qxd5" />
+      </span>
+    </p>
   );
 }

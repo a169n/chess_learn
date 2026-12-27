@@ -95,6 +95,37 @@ describe('the preview', () => {
     expect(pieceOn('e5')).toBeNull();
   });
 
+  test.each([
+    ['wide', true],
+    ['narrow', false],
+  ])(
+    'in a %s window it stands where it is in view while the board is set up',
+    async (_, isWide) => {
+      vi.spyOn(window, 'matchMedia').mockImplementation(
+        () =>
+          ({
+            matches: isWide,
+            addEventListener: () => {},
+            removeEventListener: () => {},
+          }) as unknown as MediaQueryList,
+      );
+      open();
+      expect(screen.getAllByTestId('settings-preview')).toHaveLength(1);
+      const card = (title: string) =>
+        screen.getByRole('heading', { name: title }).closest('section')!;
+      // Beside the settings, or among them: after the pictures and before the switches.
+      expect(card(t.board.title).contains(board())).toBe(!isWide);
+      const isBefore = (one: Element, other: Element) =>
+        Boolean(one.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING);
+      expect(isBefore(board(), screen.getByRole('switch', { name: t.board.coordinates }))).toBe(
+        true,
+      );
+      expect(isBefore(screen.getByRole('radio', { name: 'Classic' }), board())).toBe(!isWide);
+      // The sample of the notation is beside its list in both.
+      expect(card(t.moves.title)).toContainElement(screen.getByTestId('notation-sample'));
+    },
+  );
+
   test('a new speed is shown with a move', async () => {
     updateSettings({ animation: 'fast' });
     open();

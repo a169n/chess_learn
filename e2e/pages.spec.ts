@@ -110,6 +110,21 @@ test.describe('home page', () => {
     await expect(board.locator('.queen')).toHaveCSS('opacity', '0');
   });
 
+  test('the answer moves nothing but the pieces', async ({ page }) => {
+    await page.goto('./en/');
+    await page.evaluate(() => document.fonts.ready);
+    const places = () =>
+      page.evaluate(() =>
+        ['h1', '.main-action', '.promise', '.hero-board'].map((part) =>
+          Math.round(document.querySelector(part)!.getBoundingClientRect().top + scrollY),
+        ),
+      );
+    const before = await places();
+    await page.getByText('Show the answer').click();
+    await expect(page.getByText(/the rook mates on d8/)).toBeVisible();
+    expect(await places()).toEqual(before);
+  });
+
   test('a new visitor gets no "continue"; a learner who comes back does', async ({ page }) => {
     await page.goto('./en/');
     const title = page.getByRole('heading', { name: 'Pick up where you left off' });
@@ -131,6 +146,13 @@ test.describe('home page', () => {
     await expect(
       main.getByRole('link', { name: /You – Computer \(level 3\), 1–0/ }),
     ).toHaveAttribute('href', '/chess_learn/en/review/?game=g1');
+
+    // The first button of the page now leads to the same lesson.
+    const nextLesson = await main.getByRole('link', { name: /^Next lesson/ }).getAttribute('href');
+    const first = main.getByRole('link').first();
+    await expect(first).toHaveText('Continue learning');
+    await expect(first).toHaveAttribute('href', nextLesson!);
+    await expect(main.getByRole('link', { name: 'Start the first lesson' })).toHaveCount(0);
     expect(await fitsTheWindow(page)).toBe(true);
   });
 
@@ -153,6 +175,10 @@ test.describe('home page', () => {
     await page.evaluate(() => document.fonts.ready);
     const place = () => cards.evaluate((heading) => heading.getBoundingClientRect().top);
     await expect(title).toHaveCount(0);
+    // The right button is there from the start, too.
+    const button = page.getByRole('main').getByRole('link').first();
+    await expect(button).toHaveText('Continue learning');
+    await expect(button).toHaveAttribute('href', /\/en\/learn\/[a-z-]+\/$/);
     const before = await place();
     letGo();
     await expect(title).toBeVisible();
@@ -189,6 +215,28 @@ test.describe('settings', () => {
     await page.reload();
     await expect(page.getByRole('radio', { name: 'Brown' })).toBeChecked();
     await expect.poll(() => colourOf(page, 'a1')).toContain(BROWN_DARK);
+  });
+
+  test('the preview is in view beside the setting it shows, also in a low window', async ({
+    page,
+  }) => {
+    for (const viewport of [
+      { width: 390, height: 664 }, // a phone with the bars of its browser
+      { width: 915, height: 412 }, // a phone held sideways
+      { width: 1280, height: 800 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await open(page);
+      await page.getByRole('switch', { name: /Letters and numbers/ }).focus();
+      const list = page.getByRole('combobox', { name: 'Piece movement' });
+      await list.evaluate((element) => element.scrollIntoView({ block: 'end' }));
+      await expect(list).toBeInViewport({ ratio: 1 });
+      await expect(preview(page)).toBeInViewport({ ratio: 1 });
+      const notation = page.getByRole('combobox', { name: 'Move notation' });
+      await notation.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+      await expect(page.getByTestId('notation-sample')).toBeInViewport({ ratio: 1 });
+      expect(await fitsTheWindow(page)).toBe(true);
+    }
   });
 
   test('a piece moves on the preview board', async ({ page }) => {
@@ -393,6 +441,35 @@ test.describe('for search engines and messengers', () => {
     expect(pages.filter((page) => page.includes('/dev/'))).toEqual([]);
     expect(map).toContain('hreflang="ru"');
   });
+});
+
+test.describe('in a low window', () => {
+  // Large phones held sideways, with and without the bars of the browser.
+  for (const viewport of [
+    { width: 915, height: 412 },
+    { width: 932, height: 360 },
+  ]) {
+    test.describe(`${viewport.width} × ${viewport.height}`, () => {
+      test.use({ viewport });
+
+      test('the home page of a learner who comes back keeps its board', async ({ page }) => {
+        await saveWork(page);
+        for (const lang of LANGS) {
+          // Twice: the second visit keeps a place free for what there is to go on with.
+          for (let visit = 1; visit <= 2; visit += 1) {
+            await page.goto(`./${lang}/`);
+            const main = page.getByRole('main');
+            await expect(main.locator('a[href$="?game=g1"]')).toBeVisible();
+            const board = await main.locator('.hero-board [role="img"]').boundingBox();
+            expect(board!.width).toBeGreaterThanOrEqual(240);
+            await expect(page.getByRole('heading', { level: 1 })).toBeInViewport({ ratio: 1 });
+            await expect(main.getByRole('link').first()).toBeInViewport({ ratio: 1 });
+            expect(await fitsTheWindow(page)).toBe(true);
+          }
+        }
+      });
+    });
+  }
 });
 
 test.describe('at 360 px wide', () => {

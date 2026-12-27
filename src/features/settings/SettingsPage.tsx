@@ -12,9 +12,10 @@ import { useSettings, type Settings } from '@/storage';
 import { AppShell, Card, Select, Slider, Toggle } from '@/ui';
 import { Choices } from './Choices';
 import { DataCard } from './DataCard';
-import { Preview, usePreview } from './Preview';
+import { NotationSample, Preview, PreviewBoard, usePreview } from './Preview';
 import { canSave } from './savedData';
 import styles from './SettingsPage.module.css';
+import { useIsWide } from './useIsWide';
 import { useSample } from './useSample';
 
 export function SettingsPage({ lang }: { lang: Lang }) {
@@ -32,6 +33,7 @@ function SettingsScreen() {
   const preview = usePreview();
   const playSample = useSample();
   const [saves] = useState(canSave);
+  const isWide = useIsWide();
 
   return (
     <div className={styles.page}>
@@ -45,9 +47,11 @@ function SettingsScreen() {
         <Languages />
       </div>
 
-      <div className={styles.preview}>
-        <Preview preview={preview} />
-      </div>
+      {isWide && (
+        <div className={styles.preview}>
+          <Preview preview={preview} />
+        </div>
+      )}
 
       <div className={styles.sections}>
         <Card title={words.board.title}>
@@ -71,6 +75,7 @@ function SettingsScreen() {
               ))}
               onChange={(pieceSet) => update({ pieceSet })}
             />
+            {!isWide && <PreviewBoard preview={preview} />}
             <Toggle
               label={words.board.coordinates}
               checked={settings.showCoordinates}
@@ -121,12 +126,15 @@ function SettingsScreen() {
 
         <Card title={words.moves.title}>
           <div className={styles.rows}>
-            <Select
-              label={words.moves.notation}
-              value={settings.notation}
-              options={optionsOf(words.moves.notations)}
-              onChange={(notation) => update({ notation })}
-            />
+            <div>
+              <Select
+                label={words.moves.notation}
+                value={settings.notation}
+                options={optionsOf(words.moves.notations)}
+                onChange={(notation) => update({ notation })}
+              />
+              <NotationSample />
+            </div>
             <Hinted hint={words.moves.autoQueenHint}>
               <Toggle
                 label={words.moves.autoQueen}

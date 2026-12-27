@@ -1,5 +1,5 @@
-/* On a phone: the languages, the preview, the settings. On a wide screen the settings stand
-   at the left and the preview stays in view at the right. */
+/* On a phone: the languages and the settings, with the preview among those of the board. On a
+   wide screen (useIsWide.ts) the preview stays in view at the right of the settings. */
 .page {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

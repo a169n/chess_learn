@@ -175,7 +175,8 @@ const promises = [t.free.pay, t.free.ads, t.free.account];
   .board {
     grid-area: board;
     width: 100%;
-    max-width: 520px;
+    /* All of it fits the window, also on a small phone held sideways. */
+    max-width: clamp(260px, 100vh - 80px, 520px);
     margin: var(--space-6) auto 0;
   }
 
@@ -260,6 +261,7 @@ const promises = [t.free.pay, t.free.ads, t.free.account];
     }
 
     .board {
+      max-width: none;
       margin-top: 0;
     }
 
@@ -300,8 +302,8 @@ const promises = [t.free.pay, t.free.ads, t.free.account];
   :global(html[data-continue]) .continue {
     --count: 1;
     min-height: calc(
-      var(--continue-top) + var(--continue-title) + var(--count) * (var(--continue-item) + var(--continue-gap)) -
-        var(--continue-gap)
+      var(--continue-top) + var(--continue-title) + var(--count) *
+        (var(--continue-item) + var(--continue-gap)) - var(--continue-gap)
     );
   }
 
