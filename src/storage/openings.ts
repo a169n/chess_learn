@@ -31,7 +31,7 @@ const DAYS = [1, 3, 7, 16, 35, 90];
 export const lineKey = (opening: string, line: string): string => `${opening}/${line}`;
 
 /** The first moment of the day that is `days` after that of `time`, by the learner's clock. */
-function dayAfter(time: number, days: number): number {
+export function dayAfter(time: number, days: number): number {
   const day = new Date(time);
   return new Date(day.getFullYear(), day.getMonth(), day.getDate() + days).getTime();
 }

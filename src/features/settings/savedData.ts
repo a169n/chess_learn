@@ -1,6 +1,13 @@
 // What the settings page does with everything that is saved: a file to keep, reading such a
 // file, and starting afresh. The contents of a backup are checked in src/storage/backup.ts.
-import { db, DEFAULT_SETTINGS, exportBackup, replaceOpeningRows, updateSettings } from '@/storage';
+import {
+  db,
+  DEFAULT_SETTINGS,
+  exportBackup,
+  replaceMistakes,
+  replaceOpeningRows,
+  updateSettings,
+} from '@/storage';
 
 /** 'tai-chess-2026-12-27.json', by the learner's own clock. A file is known by what is in it, so
     the older ones, 'chess-learn-….json', load as well. */
@@ -42,10 +49,11 @@ export function readBackupFile(text: string): object | null {
 }
 
 /** Whether something would be lost if what is saved were replaced: lessons, puzzles,
-    games, openings or an analysis. */
+    games, openings, mistakes or an analysis. */
 export async function hasSavedWork(): Promise<boolean> {
-  const { lessons, puzzleAttempts, games, analysis, openings } = await exportBackup();
-  return !!analysis || !!openings || lessons.length + puzzleAttempts.length + games.length > 0;
+  const { lessons, puzzleAttempts, games, analysis, openings, mistakes } = await exportBackup();
+  if (analysis || openings || mistakes) return true;
+  return lessons.length + puzzleAttempts.length + games.length > 0;
 }
 
 /** The language is chosen by the links and the header, and is no part of what is saved. */
@@ -66,6 +74,7 @@ export async function resetEverything(): Promise<void> {
   await db.clear();
   updateSettings(DEFAULT_SETTINGS);
   replaceOpeningRows([]);
+  replaceMistakes(null);
   try {
     removeOurKeys(localStorage);
     removeOurKeys(sessionStorage);

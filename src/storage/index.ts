@@ -1,5 +1,5 @@
-// Everything the site keeps in the learner's browser: settings, the last analysis and the
-// openings in localStorage, and saved data in IndexedDB. Both work from memory where the browser offers no storage.
+// Everything the site keeps in the learner's browser: settings, the last analysis, the
+// openings and the learner's mistakes in localStorage, and saved data in IndexedDB. Both work from memory where the browser offers no storage.
 export {
   ANIMATION_MS,
   DEFAULT_SETTINGS,
@@ -33,6 +33,26 @@ export {
   useOpeningRows,
 } from './openings';
 export type { OpeningProgress } from './openings';
+
+export {
+  isLearnt,
+  isWaiting,
+  lookedKey,
+  mistakeBook,
+  noteGame,
+  noteTry,
+  putAway,
+  replaceMistakes,
+  useMistakes,
+} from './mistakes';
+export type {
+  FoundMistake,
+  Mistake,
+  MistakeBook,
+  MistakeGoal,
+  MistakePlace,
+  MistakePuzzle,
+} from './mistakes';
 
 export { exportBackup, importBackup } from './backup';
 export type { Backup } from './backup';

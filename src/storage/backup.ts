@@ -1,6 +1,6 @@
 // A backup is everything the site has saved in this browser, as one object that can be
-// written to a file as JSON: the settings, lesson progress, puzzle results, games, the openings and
-// the last analysis.
+// written to a file as JSON: the settings, lesson progress, puzzle results, games, the openings,
+// the learner's own mistakes and the last analysis.
 // Cached reviews are left out, because they can be worked out again.
 import {
   readSavedData,
@@ -11,6 +11,13 @@ import {
   type StoredGame,
 } from './db';
 import { analysisFrom, replaceAnalysis, savedAnalysis, type SavedAnalysis } from './lastAnalysis';
+import {
+  mistakeBook,
+  mistakesFrom,
+  replaceMistakes,
+  toStoredMistakes,
+  type StoredMistakes,
+} from './mistakes';
 import { openingRowFrom, openingRows, replaceOpeningRows, type OpeningProgress } from './openings';
 import {
   getSettings,
@@ -33,12 +40,15 @@ export interface Backup {
   analysis?: SavedAnalysis;
   /** The lines of openings that were learnt. Not there when there are none, or in an older file. */
   openings?: OpeningProgress[];
+  /** The learner's own mistakes as puzzles. Not there when there are none, or in an older file. */
+  mistakes?: StoredMistakes;
 }
 
 export async function exportBackup(): Promise<Backup> {
   const saved = await readSavedData();
   const analysis = savedAnalysis('browser');
   const openings = Object.values(openingRows());
+  const mistakes = mistakeBook();
   return {
     app: 'chess-learn',
     version: 1,
@@ -47,6 +57,9 @@ export async function exportBackup(): Promise<Backup> {
     ...saved,
     ...(analysis && { analysis }),
     ...(openings.length > 0 && { openings }),
+    ...(mistakes.rows.length + mistakes.looked.length > 0 && {
+      mistakes: toStoredMistakes(mistakes),
+    }),
   };
 }
 
@@ -64,6 +77,7 @@ export async function importBackup(
   updateSettings(backup.settings);
   replaceAnalysis(backup.analysis ?? null);
   replaceOpeningRows(backup.openings ?? []);
+  replaceMistakes(mistakesFrom(backup.mistakes));
   return { ok: true };
 }
 
@@ -209,6 +223,8 @@ function backupFrom(data: unknown): Backup | null {
   if (analysis === null) return null;
   const openings = data.openings === undefined ? [] : listFrom(data.openings, openingRowFrom);
   if (!openings) return null;
+  const mistakes = data.mistakes === undefined ? undefined : mistakesFrom(data.mistakes, true);
+  if (mistakes === null) return null;
   return {
     app: 'chess-learn',
     version: 1,
@@ -222,5 +238,6 @@ function backupFrom(data: unknown): Backup | null {
     games,
     ...(analysis && { analysis }),
     ...(openings.length > 0 && { openings }),
+    ...(mistakes && { mistakes: toStoredMistakes(mistakes) }),
   };
 }

@@ -1,0 +1,646 @@
+[
+  {
+    "name": "find win n",
+    "start": "1r3B2/2k5/4Rb2/p7/Pp1pR1PP/8/4nP2/5K2 b - - 6 46",
+    "moves": ["b8f8", "e6e8", "e2c3"],
+    "fenBefore": "5r2/2k5/4Rb2/p7/Pp1pR1PP/8/4nP2/5K2 w - - 0 47",
+    "winBefore": 73.4,
+    "winAfter": 30.9,
+    "allowsMate": false,
+    "answer": "f8e8 e4e8 d4d3 g4g5 e2c3 f1e1 b4b3 e1d2",
+    "afterNext": "e8f8",
+    "lines": {
+      "6 5r2/2k5/4Rb2/p7/Pp1pR1PP/8/4nP2/5K2 w - - 0 47": [
+        [254, "e4e2 b4b3 e2b2 f6h4 e6e5 c7c6 b2b3 f8f2 f1g1 f2a2"],
+        [246, "f1e2 b4b3 e2d3 f6h8 e4e1 f8f3 d3e4 f3f2 e1b1"],
+        [0, "e6f6 f8f6 f1e2 b4b3 e4d4 f6f4 d4f4 b3b2 f4f7 c7c8"],
+        [0, "g4g5 e2c3 e6f6 c3e4 f6f8 b4b3 f8f7 c7c6 f7f8 c6c7"],
+        [-128, "e6e7 f6e7 e4e7 c7d6 e7e2 f8f4 e2e8 f4g4 h4h5 d6d5"],
+        [-145, "e6a6 d4d3 e4e6 f6d8 a6a7 c7b8 a7d7 e2c3 d7d3 c3a4"]
+      ]
+    },
+    "gives": {
+      "id": "5r2/2k5/4Rb2/p7/Pp1pR1PP/8/4nP2/5K2 w - -",
+      "ask": "find",
+      "fen": "1r3B2/2k5/4Rb2/p7/Pp1pR1PP/8/4nP2/5K2 b - - 6 46",
+      "goal": { "kind": "win", "piece": "n" },
+      "moves": ["b8f8", "e4e2"],
+      "rest": [],
+      "right": ["e4e2", "f1e2"],
+      "near": [],
+      "played": "e6e8",
+      "reply": "f8e8"
+    }
+  },
+  {
+    "name": "find win q",
+    "start": "2r5/1p6/4b1kp/3qppPB/1bP1N2P/4P3/P1N3P1/1R3RK1 b - - 3 33",
+    "moves": ["g6h5", "e4c3", "d5c6"],
+    "fenBefore": "2r5/1p6/4b2p/3qppPk/1bP1N2P/4P3/P1N3P1/1R3RK1 w - - 0 34",
+    "winBefore": 92.5,
+    "winAfter": 16.8,
+    "allowsMate": false,
+    "answer": "d5d3 b1b4 d3c2 b4b6 c8c6 b6c6 b7c6 g2g4",
+    "afterNext": "c2b4",
+    "lines": {
+      "6 2r5/1p6/4b2p/3qppPk/1bP1N2P/4P3/P1N3P1/1R3RK1 w - - 0 34": [
+        [749, "c4d5 f5e4 d5e6 b4d6 b1b7 h6g5 e6e7 c8e8 f1f8 e8e7"],
+        [679, "e4f6 h5h4 c4d5 c8c2 b1b4 h4g5 d5e6 g5f6 b4b7 f6e6"],
+        [600, "e4g3 h5g4 c4d5 b4e7 c2b4 e6d7 g5h6 g4g3"],
+        [462, "g2g4 h5g4 c4d5 c8c2 d5e6 f5e4 f1f2 c2d2 f2g2 d2g2"],
+        [-300, "c2d4 d5e4 d4e6 h6g5 b1b4 e4e3 g1h2 c8c6"],
+        [-334, "f1f4 d5d3 b1b4 d3c2 b4b7 e5f4 e4f6 h5h4"]
+      ]
+    },
+    "gives": {
+      "id": "2r5/1p6/4b2p/3qppPk/1bP1N2P/4P3/P1N3P1/1R3RK1 w - -",
+      "ask": "find",
+      "fen": "2r5/1p6/4b1kp/3qppPB/1bP1N2P/4P3/P1N3P1/1R3RK1 b - - 3 33",
+      "goal": { "kind": "win", "piece": "q" },
+      "moves": ["g6h5", "c4d5"],
+      "rest": [],
+      "right": ["c4d5", "e4f6", "e4g3"],
+      "near": ["g2g4"],
+      "played": "e4c3",
+      "reply": "d5d3"
+    }
+  },
+  {
+    "name": "find mate",
+    "start": "r1b2r2/4k1p1/npp3BP/p2p3q/P5P1/R3Bp2/1PPQ1P2/4K3 w - - 0 27",
+    "moves": ["e3b6", "h5h6", "a3d3"],
+    "fenBefore": "r1b2r2/4k1p1/nBp3BP/p2p3q/P5P1/R4p2/1PPQ1P2/4K3 b - - 0 27",
+    "winBefore": 100,
+    "winAfter": 81,
+    "allowsMate": false,
+    "answer": "a3e3 c8e6 g6d3 a6b4 e1d1",
+    "afterNext": "h6h1",
+    "lines": {
+      "6 r1b2r2/4k1p1/nBp3BP/p2p3q/P5P1/R4p2/1PPQ1P2/4K3 b - - 0 27": [
+        ["#-1", "h5h1"],
+        [-436, "h5g6 h6g7 g6g7 b6d4 g7h7 a3e3 c8e6 d2a5"],
+        [-382, "h5h6 a3e3 c8e6 g6h5 e7d7 d2a5 f8b8 c2c4 b8b7 b6d4"],
+        [-293, "h5g4 a3e3 c8e6 d2d3 e7d7 h6g7"],
+        [-98, "h5h4 a3e3 e7d7 d2d4 h4h6 g6f5 f8f5 g4f5 a8b8 e3f3"],
+        [99, "h5h2 d2g5 f8f6 a3e3 c8e6"]
+      ]
+    },
+    "gives": {
+      "id": "r1b2r2/4k1p1/nBp3BP/p2p3q/P5P1/R4p2/1PPQ1P2/4K3 b - -",
+      "ask": "find",
+      "fen": "r1b2r2/4k1p1/npp3BP/p2p3q/P5P1/R3Bp2/1PPQ1P2/4K3 w - - 0 27",
+      "goal": { "kind": "mate", "moves": 1 },
+      "moves": ["e3b6", "h5h1"],
+      "rest": [],
+      "right": ["h5h1"],
+      "near": [],
+      "played": "h5h6",
+      "reply": "a3e3"
+    }
+  },
+  {
+    "name": "find exchange",
+    "start": "rnq1kbnr/pbppp1pp/1p6/5p2/2PP3P/P6R/1P2PPP1/RNBQKBN1 w Qkq - 0 6",
+    "moves": ["h3f3", "d7d6", "h4h5"],
+    "fenBefore": "rnq1kbnr/pbppp1pp/1p6/5p2/2PP3P/P4R2/1P2PPP1/RNBQKBN1 b Qkq - 1 6",
+    "winBefore": 53.9,
+    "winAfter": 40.4,
+    "allowsMate": false,
+    "answer": "d4d5 e7e5 b1c3 g8f6 g1h3 f8e7",
+    "afterNext": "b7f3",
+    "lines": {
+      "6 rnq1kbnr/pbppp1pp/1p6/5p2/2PP3P/P4R2/1P2PPP1/RNBQKBN1 b Qkq - 1 6": [
+        [-24, "b7f3 g1f3 g7g6 c1g5"],
+        [50, "g7g6 d4d5 g8f6 c1d2 f8g7 b1c3"],
+        [66, "e7e6 d4d5 g8f6 h4h5 f6h5 e2e4 h5f6 e4f5 e6d5 c4d5"],
+        [94, "d7d6 d4d5 g7g6 g1h3 b8d7 b1c3 g8f6 h3g5 f8h6 g5e6"],
+        [109, "c7c5 d4d5 g7g6 b1c3 g8f6 e2e4 f5e4"],
+        [116, "g8f6 f3f5 e7e6 f5g5 f6e4 g5e5 f8d6 e5e4 b7e4 b1c3"]
+      ]
+    },
+    "gives": {
+      "id": "rnq1kbnr/pbppp1pp/1p6/5p2/2PP3P/P4R2/1P2PPP1/RNBQKBN1 b Qkq -",
+      "ask": "find",
+      "fen": "rnq1kbnr/pbppp1pp/1p6/5p2/2PP3P/P6R/1P2PPP1/RNBQKBN1 w Qkq - 0 6",
+      "goal": { "kind": "exchange" },
+      "moves": ["h3f3", "b7f3"],
+      "rest": [],
+      "right": ["b7f3"],
+      "near": ["g7g6", "e7e6"],
+      "played": "d7d6",
+      "reply": "d4d5"
+    }
+  },
+  {
+    "name": "find promote",
+    "start": "1r3k1r/8/2p5/3p1PPp/1pPPp1n1/7B/p2PQP2/2BK2NR w - - 0 37",
+    "moves": ["h1h2", "b8a8", "c4d5"],
+    "fenBefore": "1r3k1r/8/2p5/3p1PPp/1pPPp1n1/7B/p2PQP1R/2BK2N1 b - - 1 37",
+    "winBefore": 75.9,
+    "winAfter": 24.7,
+    "allowsMate": false,
+    "answer": "c1b2 a2a1q b2a1 a8a1 d1c2 h8g8 h3g4 b4b3",
+    "afterNext": "a2a1q",
+    "lines": {
+      "6 1r3k1r/8/2p5/3p1PPp/1pPPp1n1/7B/p2PQP1R/2BK2N1 b - - 1 37": [
+        [27, "a2a1q h3g4 b4b3 e2e3 b3b2 g1e2 b2b1q e3f4 h8h7 g5g6"],
+        [285, "h8h7 h3g4 a2a1q g5g6 h7g7 h2h5 b4b3 f5f6 b3b2"],
+        [313, "b4b3 c1b2 b8a8 b2a1 b3b2 a1b2 h8h7 h3g4 h7b7 b2a1"],
+        [364, "a2a1r d2d3 g4h2 e2b2 b8a8 b2b4 f8g8 b4e7 h2g4 e7e6"],
+        [364, "e4e3 h3g4 a2a1q d2e3 b4b3 e2b2 a1a2 b2a3 f8g8"],
+        [365, "b8a8 c1b2 a2a1q b2a1 a8a1 d1c2 h8h7 h3g4 h7a7 c4d5"]
+      ]
+    },
+    "gives": {
+      "id": "1r3k1r/8/2p5/3p1PPp/1pPPp1n1/7B/p2PQP1R/2BK2N1 b - -",
+      "ask": "find",
+      "fen": "1r3k1r/8/2p5/3p1PPp/1pPPp1n1/7B/p2PQP2/2BK2NR w - - 0 37",
+      "goal": { "kind": "promote" },
+      "moves": ["h1h2", "a2a1q"],
+      "rest": [],
+      "right": ["a2a1q"],
+      "near": [],
+      "played": "b8a8",
+      "reply": "c1b2"
+    }
+  },
+  {
+    "name": "find save n",
+    "start": "3r1r2/1bpq1pbk/1p1pn1pp/p3p3/P1P1P2N/1PNPB2P/1RQ2P2/4KBR1 b - - 9 20",
+    "moves": ["d7e7", "g1h1", "e7h4"],
+    "fenBefore": "3r1r2/1bp1qpbk/1p1pn1pp/p3p3/P1P1P2N/1PNPB2P/1RQ2P2/4KBR1 w - - 10 21",
+    "winBefore": 68.2,
+    "winAfter": 14.9,
+    "allowsMate": false,
+    "answer": "e7h4 e1d1 h6h5 f2f3 g7h6 e3f2",
+    "afterNext": "h1g1",
+    "lines": {
+      "6 3r1r2/1bp1qpbk/1p1pn1pp/p3p3/P1P1P2N/1PNPB2P/1RQ2P2/4KBR1 w - - 10 21": [
+        [168, "h4f3 f7f5 c2d1 e7f6 c3d5 f6f7 e4f5 g6f5"],
+        [104, "h4g2 f7f5 e4f5 g6f5 c3d5 e7f7 g2h4 c7c6 d5b6 d6d5"],
+        [-95, "h4f5 g6f5 c3d5 b7d5 c4d5 f5f4 d5e6 f4e3 f2e3 f7e6"],
+        [-133, "h4g6 f7g6 c3d5 b7d5 c4d5 e6d4 e3d4 e5d4 c2e2 h6h5"],
+        [-221, "b3b4 a5b4 h4g6 f7g6 c3d5 e7f7 b2b4 e6d4 e3d4 e5d4"],
+        [-267, "g1g4 h6h5 h4g6 f7g6 g4g1 g7h6 c2e2 e7h4 e3h6 h7h6"]
+      ],
+      "1 3r1r2/1bp1qpbk/1p1pn1pp/p3p3/P1P1P2N/1PNPB2P/1RQ2P2/4KBR1 b - - 10 21": [
+        [-457, "e7h4 g1g4 h4e7 c3d5 e7e8 f1e2 f7f5 e4f5 g6f5"]
+      ]
+    },
+    "gives": {
+      "id": "3r1r2/1bp1qpbk/1p1pn1pp/p3p3/P1P1P2N/1PNPB2P/1RQ2P2/4KBR1 w - -",
+      "ask": "find",
+      "fen": "3r1r2/1bpq1pbk/1p1pn1pp/p3p3/P1P1P2N/1PNPB2P/1RQ2P2/4KBR1 b - - 9 20",
+      "goal": { "kind": "save", "piece": "n", "square": "h4", "many": false },
+      "moves": ["d7e7", "h4f3"],
+      "rest": [],
+      "right": ["h4f3"],
+      "near": ["h4g2"],
+      "played": "g1h1",
+      "reply": "e7h4"
+    }
+  },
+  {
+    "name": "find save r many",
+    "start": "rn1qk2r/pp1b1p2/3pp1pp/2pn4/1PP5/P3PN1P/1b1PBPP1/RNQ1R1K1 w kq - 0 13",
+    "moves": ["c1b2", "e6e5", "c4d5"],
+    "fenBefore": "rn1qk2r/pp1b1p2/3pp1pp/2pn4/1PP5/P3PN1P/1Q1PBPP1/RN2R1K1 b kq - 0 13",
+    "winBefore": 33.8,
+    "winAfter": 6.2,
+    "allowsMate": false,
+    "answer": "c4d5 e8g8 d2d3 d7h3 g2h3 c5c4 d3c4 e5e4",
+    "afterNext": "e8g8",
+    "lines": {
+      "6 rn1qk2r/pp1b1p2/3pp1pp/2pn4/1PP5/P3PN1P/1Q1PBPP1/RN2R1K1 b kq - 0 13": [
+        [188, "d5f6 b4c5 d6c5 b1c3 e8g8 b2b7"],
+        [312, "d8f6 d2d4 d5b6 b1d2 b6a4 b2b3 f6e7 b4b5 a4b6 a3a4"],
+        [626, "e8g8 c4d5 e6d5 b1c3 d7e6 d2d4 c5c4 b2d2 g8g7"],
+        [722, "d5e3 b2h8 e8e7 h8d8 e7d8 d2e3 c5b4 a3b4 b8c6 f3d4"],
+        [724, "e6e5 c4d5 c5c4 e2c4 d7h3 c4f1 h3g4 f3h2"],
+        [739, "d5c3 b1c3 e6e5 d2d4 d7h3 g2h3 b8c6 b4c5"]
+      ],
+      "1 rn1qk2r/pp1b1p2/3pp1pp/2pn4/1PP5/P3PN1P/1Q1PBPP1/RN2R1K1 w kq - 0 13": [
+        [889, "b2h8 e8e7 h8d8 e7d8 c4d5 e6d5 b1c3"]
+      ]
+    },
+    "gives": {
+      "id": "rn1qk2r/pp1b1p2/3pp1pp/2pn4/1PP5/P3PN1P/1Q1PBPP1/RN2R1K1 b kq -",
+      "ask": "find",
+      "fen": "rn1qk2r/pp1b1p2/3pp1pp/2pn4/1PP5/P3PN1P/1b1PBPP1/RNQ1R1K1 w kq - 0 13",
+      "goal": { "kind": "save", "piece": "r", "square": "h8", "many": true },
+      "moves": ["c1b2", "d5f6"],
+      "rest": [],
+      "right": ["d5f6"],
+      "near": ["d8f6"],
+      "played": "e6e5",
+      "reply": "c4d5"
+    }
+  },
+  {
+    "name": "find stop-mate",
+    "start": "3r4/8/p1k4p/1P4p1/3rp3/5pPP/2P2P2/R1B1KR2 b - - 0 36",
+    "moves": ["c6c7", "a1a4", "d4d1"],
+    "fenBefore": "3r4/2k5/p6p/1P4p1/3rp3/5pPP/2P2P2/R1B1KR2 w - - 1 37",
+    "winBefore": 78.3,
+    "winAfter": 0,
+    "allowsMate": true,
+    "answer": "d4d1",
+    "afterNext": "",
+    "lines": {
+      "6 3r4/2k5/p6p/1P4p1/3rp3/5pPP/2P2P2/R1B1KR2 w - - 1 37": [
+        [421, "c1e3 d4c4 b5a6 c4c2 f1h1 d8d3 a6a7 c2e2 e1f1 e2a2"],
+        [309, "b5b6 c7b7 c1e3 d4c4 a1d1 d8c8 d1d7 b7b8 e1d1 c4c2"],
+        [26, "c1a3 d4d2 f1h1 d2e2 e1f1 e4e3 f2e3 d8d2 a3b4 e2f2"],
+        [0, "c1b2 d4d2 b2e5 c7c8 f1h1 d2e2 e1f1 d8d2 h1h2 a6b5"],
+        [-29, "c1g5 h6g5 b5a6 d4d2 f1h1 d2e2 e1f1 d8d2 h1h2 e4e3"],
+        [-217, "c1f4 g5f4 g3f4 a6b5 f1g1 d4d2 g1g6 d2c2 g6e6 c2e2"]
+      ],
+      "1 3r4/2k5/p6p/1P4p1/3rp3/5pPP/2P2P2/R1B1KR2 b - - 1 37": [["#-1", "d4d1"]]
+    },
+    "gives": {
+      "id": "3r4/2k5/p6p/1P4p1/3rp3/5pPP/2P2P2/R1B1KR2 w - -",
+      "ask": "find",
+      "fen": "3r4/8/p1k4p/1P4p1/3rp3/5pPP/2P2P2/R1B1KR2 b - - 0 36",
+      "goal": { "kind": "stop-mate" },
+      "moves": ["c6c7", "c1e3"],
+      "rest": [],
+      "right": ["c1e3"],
+      "near": ["b5b6"],
+      "played": "a1a4",
+      "reply": "d4d1"
+    }
+  },
+  {
+    "name": "find piece",
+    "start": "1r2k2r/p1q2pp1/1p1bpn2/P1p4p/2P5/1R1P1PPP/2nB1PB1/1NQR2K1 b - - 4 20",
+    "moves": ["f6d7", "h3h4", "b8c8"],
+    "fenBefore": "1r2k2r/p1qn1pp1/1p1bp3/P1p4p/2P5/1R1P1PPP/2nB1PB1/1NQR2K1 w - - 5 21",
+    "winBefore": 89.6,
+    "winAfter": 24.1,
+    "allowsMate": false,
+    "answer": "c2d4 c1b2 d4b3 b2b3 b6a5 b3a4 d6e5 d2a5",
+    "afterNext": "c1c2",
+    "lines": {
+      "6 1r2k2r/p1qn1pp1/1p1bp3/P1p4p/2P5/1R1P1PPP/2nB1PB1/1NQR2K1 w - - 5 21": [
+        [645, "c1c2 h5h4 f3f4 h4g3 f2g3 b6a5 b3b8 d7b8 c2a4 e8f8"],
+        [516, "a5b6 c2d4 b6c7 b8c8 f3f4 h5h4 g3g4 d4b3 c1c3"],
+        [40, "b1c3 c2d4 a5b6 a7b6 b3a3 d7e5 c3b5 d4e2 g1f1 e2c1"],
+        [8, "b1a3 c2d4 a3b5 d4e2 g1f1 e2c1 b5c7 d6c7 d1c1 b6a5"],
+        [5, "b3b2 c2d4 a5b6 b8b6 b1c3 d7e5"],
+        [-1, "d2c3 c2d4 c3d4 c5d4 a5b6 b8b6 b3b6 c7b6 b1d2 d6b4"]
+      ]
+    },
+    "gives": {
+      "id": "1r2k2r/p1qn1pp1/1p1bp3/P1p4p/2P5/1R1P1PPP/2nB1PB1/1NQR2K1 w - -",
+      "ask": "find",
+      "fen": "1r2k2r/p1q2pp1/1p1bpn2/P1p4p/2P5/1R1P1PPP/2nB1PB1/1NQR2K1 b - - 4 20",
+      "goal": { "kind": "piece" },
+      "moves": ["f6d7", "c1c2"],
+      "rest": [],
+      "right": ["c1c2", "a5b6"],
+      "near": [],
+      "played": "h3h4",
+      "reply": "c2d4"
+    }
+  },
+  {
+    "name": "punish win n",
+    "start": "1rn2k2/1p3p1p/1r1p2p1/2pPp2n/p1P1P2P/N4P2/PP1KN3/1R4R1 w - - 1 31",
+    "moves": ["e2g3", "g6g5", "g3h5"],
+    "fenBefore": "1rn2k2/1p3p1p/1r1p2p1/2pPp2n/p1P1P2P/N4PN1/PP1K4/1R4R1 b - - 2 31",
+    "winBefore": 56.5,
+    "winAfter": 11.2,
+    "allowsMate": false,
+    "answer": "g3h5 g5h4 d2c1 b6b4 b2b3 a4b3 a2b3",
+    "afterNext": "g5h4",
+    "lines": {
+      "6 1rn2k2/1p3p1p/1r1p2p1/2pPp2n/p1P1P2P/N4PN1/PP1K4/1R4R1 b - - 2 31": [
+        [-82, "h5f4 h4h5 b6b4 h5g6 h7g6 g1h1 f8g7 b2b3 a4b3 a2b3"],
+        [-70, "h5g3 g1g3 b6b4 d2c3 b8a8 a3b5 f8e7 b5c7 a8b8"],
+        [-48, "h5f6 h4h5 c8a7 h5g6 f7g6"],
+        [21, "h5g7 h4h5 g7e8 a3b5 c8e7 h5g6 f7g6 g3e2"],
+        [32, "h7h6 g3h5 g6h5 a3b5 c8e7 g1g3 e7g6 b1g1 f8e7 g3g6"],
+        [48, "f7f6 g3h5 g6h5 a3b5 c8e7 f3f4 e5f4"]
+      ],
+      "1 1rn2k2/1p3p1p/1r1p2p1/2pPp2n/p1P1P2P/N4PN1/PP1K4/1R4R1 w - - 2 31": [
+        [166, "g3h5 g6h5 g1g5 c8e7 g5h5 h7h6 h5h6 f8g7 h6h5 g7g6"]
+      ],
+      "6 1rn2k2/1p3p1p/1r1p4/2pPp1pn/p1P1P2P/N4PN1/PP1K4/1R4R1 w - - 0 32": [
+        [576, "g3h5 g5h4 d2c3 c8e7 a3b5 e7g6"],
+        [237, "h4g5 h5g3 g1g3 c8e7 a3b5 e7g6 g3h3 f8g7 b1h1 b8h8"],
+        [94, "g3e2 g5h4 g1h1 h5g3 h1h4 g3e2 d2e2 c8e7 h4h7 f8g8"],
+        [86, "g3f5 g5h4 f5h4 c8e7 a3b5 b6a6 g1g5"],
+        [75, "d2c2 h5g3 g1g3 g5h4 g3h3 c8e7 h3h4 f8g7 b1h1 b8h8"],
+        [75, "a3b5 h5g3 g1g3 g5h4 g3h3 c8e7 h3h4 f8g7 b1h1 b8h8"]
+      ]
+    },
+    "gives": {
+      "id": "1rn2k2/1p3p1p/1r1p4/2pPp1pn/p1P1P2P/N4PN1/PP1K4/1R4R1 w - -",
+      "ask": "punish",
+      "fen": "1rn2k2/1p3p1p/1r1p2p1/2pPp2n/p1P1P2P/N4PN1/PP1K4/1R4R1 b - - 2 31",
+      "goal": { "kind": "win", "piece": "n" },
+      "moves": ["g6g5", "g3h5"],
+      "rest": [],
+      "right": ["g3h5"],
+      "near": [],
+      "played": "g3h5",
+      "reply": "g5h4"
+    }
+  },
+  {
+    "name": "punish win q",
+    "start": "1r4nr/3p1k1p/2b1p3/p3qp1P/1pp5/3PP3/1P3QB1/1R2K2R w - - 0 29",
+    "moves": ["b1a1", "e5b2", "f2b2"],
+    "fenBefore": "1r4nr/3p1k1p/2b1p3/p3qp1P/1pp5/3PP3/1P3QB1/R3K2R b - - 1 29",
+    "winBefore": 94.8,
+    "winAfter": 49.2,
+    "allowsMate": false,
+    "answer": "f2b2 c4c3 b2e2 c6g2 e2g2 g8f6 h5h6 h8g8",
+    "afterNext": "c4c3",
+    "lines": {
+      "6 1r4nr/3p1k1p/2b1p3/p3qp1P/1pp5/3PP3/1P3QB1/R3K2R b - - 1 29": [
+        [-858, "c6g2 d3d4 e5d5 h1g1 g8f6 f2g2 h8g8 g2d5 f6d5 g1g8"],
+        [-772, "g8f6 g2c6 c4d3 c6d7 f6d7 f2f4 h8g8 f4e5 d7e5 a1a5"],
+        [-753, "c4d3 g2c6 d7c6 f2f4 e5f4 e3f4 g8e7 h1g1"],
+        [-655, "e5c7 e3e4 c4d3 e4f5 c7e5 e1d1 e5e2 f2e2 d3e2 d1e2"],
+        [-651, "e5d6 e3e4 g8f6 a1a5 c4d3 e4e5 c6g2 e5d6 g2h1 a5f5"],
+        [-625, "g8h6 d3d4 e5d6 g2c6 d6c6 f2h4 h8g8 e3e4 c6e4 h4e4"]
+      ],
+      "6 1r4nr/3p1k1p/2b1p3/p4p1P/1pp5/3PP3/1q3QB1/R3K2R w - - 0 30": [
+        [20, "f2b2 c4c3 b2c2 c6g2 c2g2 g8f6 h5h6 h8g8 g2c2 g8g3"],
+        [-1017, "f2e2 b2e2 e1e2 c4d3 e2d3 c6g2 a1a5 g2h1"],
+        [-1018, "f2d2 b2d2 e1d2 c6g2 h1g1"],
+        [-1023, "g2c6 b2a1 e1e2 a1b2 e2f1 b2f2 f1f2 g8f6"],
+        [-1076, "a1d1 b2f2 e1f2 c6g2 f2g2"],
+        [-1179, "a1a5 b2b1 e1d2 c4c3 d2e2 b1c2 e2f1 c6g2 f1g2 c2f2"]
+      ]
+    },
+    "gives": {
+      "id": "1r4nr/3p1k1p/2b1p3/p4p1P/1pp5/3PP3/1q3QB1/R3K2R w - -",
+      "ask": "punish",
+      "fen": "1r4nr/3p1k1p/2b1p3/p3qp1P/1pp5/3PP3/1P3QB1/R3K2R b - - 1 29",
+      "goal": { "kind": "win", "piece": "q" },
+      "moves": ["e5b2", "f2b2"],
+      "rest": [],
+      "right": ["f2b2"],
+      "near": [],
+      "played": "f2b2",
+      "reply": "c4c3"
+    }
+  },
+  {
+    "name": "punish mate",
+    "start": "1r2k3/2Q3p1/P1prB2q/4p2p/R3PPnP/1PNP4/K2p4/8 b - - 2 42",
+    "moves": ["d2d1q", "e6g4", "d1b3"],
+    "fenBefore": "1r2k3/2Q3p1/P1prB2q/4p2p/R3PPnP/1PNP4/K7/3q4 w - - 0 43",
+    "winBefore": 87.7,
+    "winAfter": 0,
+    "allowsMate": true,
+    "answer": "d1b3 a2a1 b3b2",
+    "afterNext": "a2a1",
+    "lines": {
+      "6 1r2k3/2Q3p1/P1prB2q/4p2p/R3PPnP/1PNP4/K7/3q4 w - - 0 43": [
+        [610, "c3d1 h6e6 c7b8 d6d8 a6a7 e6c8 b8c8 d8c8 a7a8q c8a8"],
+        [591, "c7f7 e8d8 c3d1 h6e6 a6a7 e6f7 a7b8q d8e7 d1e3 d6d8"],
+        [576, "e6f7 e8f8 c7b8 f8f7 c3d1 h6f4 b8d6 f4d2 d1b2 g4e3"],
+        [502, "c7b8 d6d8 e6f7 e8f7 b8c7 f7g6 c3d1 h6f4 d1b2"],
+        [470, "e6d7 d6d7 c7b8 d7d8 b8d8 e8d8 c3d1 h6h8 a6a7 d8e7"],
+        [0, "a6a7 d1d2 a2a3 d2c1 a3a2 c1c2 a2a3"]
+      ],
+      "6 1r2k3/2Q3p1/P1pr3q/4p2p/R3PPBP/1PNP4/K7/3q4 b - - 0 43": [
+        ["#-2", "d1b3 a2a1 b3b2"],
+        ["#-4", "d1c2 a2a1 c2c3 a1a2 c3b3 a2a1 b3a4"],
+        ["#-6", "d1d2 a2a3 d2c1 a3a2 c1c2 a2a1 c2c3 a1a2 c3b3 a2a1"],
+        [-9, "d1g4 c7b8 d6d8 a6a7 g4c8 b8e5 e8f8 a7a8q c8a8 a4a8"],
+        [0, "d1d3 c7b8 d6d8 a6a7 d3d2 a2b1 h5g4 b8e5 e8f7 a7a8q"],
+        [132, "d1c1 c7b8 d6d8 a6a7 c1d2 a2a3 d2c3 b8d8 e8d8 a7a8q"]
+      ],
+      "2 1r2k3/2Q3p1/P1pr3q/4p2p/R3PPBP/1qNP4/8/K7 b - - 1 44": [
+        ["#-1", "b3b2"],
+        ["#-2", "b3c3 a1a2 c3b2"]
+      ]
+    },
+    "gives": {
+      "id": "1r2k3/2Q3p1/P1pr3q/4p2p/R3PPBP/1PNP4/K7/3q4 b - -",
+      "ask": "punish",
+      "fen": "1r2k3/2Q3p1/P1prB2q/4p2p/R3PPnP/1PNP4/K7/3q4 w - - 0 43",
+      "goal": { "kind": "mate", "moves": 2 },
+      "moves": ["e6g4", "d1b3"],
+      "rest": ["a2a1", "b3b2"],
+      "right": ["d1b3"],
+      "near": ["d1c2", "d1d2"],
+      "played": "d1b3",
+      "reply": "a2a1"
+    }
+  },
+  {
+    "name": "no: lost before",
+    "start": "r3kb1r/2pq1pp1/bp2p3/pN1pn1Q1/P6p/2NP3P/1PPB1PP1/R4RK1 b kq - 1 18",
+    "moves": ["f7f6", "d2f4", "a6b5"],
+    "fenBefore": "r3kb1r/2pq2p1/bp2pp2/pN1pn1Q1/P6p/2NP3P/1PPB1PP1/R4RK1 w kq - 0 19",
+    "winBefore": 22.8,
+    "winAfter": 8.3,
+    "allowsMate": false,
+    "answer": "e8f7 f4e5 f6g5 a1e1 f7g8 b5d4",
+    "afterNext": "f4e5",
+    "lines": {},
+    "gives": "lost before"
+  },
+  {
+    "name": "no: won anyway",
+    "start": "5k2/2r5/3rp1P1/p2p1q2/p2P4/7p/1P2N3/2R3K1 w - - 1 45",
+    "moves": ["c1f1", "e6e5", "f1a1"],
+    "fenBefore": "5k2/2r5/3rp1P1/p2p1q2/p2P4/7p/1P2N3/5RK1 b - - 2 45",
+    "winBefore": 97.5,
+    "winAfter": 87.4,
+    "allowsMate": false,
+    "answer": "f1f5 f8g8 f5e5 d6g6 g1h2 c7c2 e5e8 g8g7",
+    "afterNext": "d6g6",
+    "lines": {},
+    "gives": "won anyway"
+  },
+  {
+    "name": "no: many / many",
+    "start": "r3kb1r/1pqb2pp/3p1n1n/p1p1pp2/P1N1P3/1P1P2PP/1BP1NP2/R2QKB1R b KQkq - 1 11",
+    "moves": ["a8d8", "b2c1", "d7c8"],
+    "fenBefore": "3rkb1r/1pqb2pp/3p1n1n/p1p1pp2/P1N1P3/1P1P2PP/1BP1NP2/R2QKB1R w KQk - 2 12",
+    "winBefore": 67.4,
+    "winAfter": 55.4,
+    "allowsMate": false,
+    "answer": "f5e4 d3e4 f6e4 f1g2 d7c6 c1h6 g7h6 e1g1",
+    "afterNext": "f1g2",
+    "lines": {
+      "6 3rkb1r/1pqb2pp/3p1n1n/p1p1pp2/P1N1P3/1P1P2PP/1BP1NP2/R2QKB1R w KQk - 2 12": [
+        [212, "f1g2 f8e7 f2f4 h6f7 e1g1 f5e4 d3e4 e8g8 e2c3 e5f4"],
+        [205, "f2f4 f5e4 f4e5 d6e5 b2e5 c7c6 f1g2 f8e7 e1g1 h6f7"],
+        [188, "e2c3 g7g6 f1g2 f8g7 d1d2 e8g8 e1c1 d7c6 h1e1 h6f7"],
+        [137, "c4e3 d7c6 e2c3 g7g6 f1g2 f8g7 d1e2 f5f4 g3f4 e5f4"],
+        [126, "g3g4 f5g4 d1d2 h6f7 h3g4 d7g4 e1c1 g7g6 f2f4 f8g7"],
+        [112, "f2f3 h6f7 d1d2 f8e7 e2c3 d7c6 e1c1 d6d5 e4d5 f6d5"]
+      ],
+      "6 3rkb1r/1pqb2pp/3p1n1n/p1p1pp2/P1N1P3/1P1P2PP/2P1NP2/R1BQKB1R b KQk - 3 12": [
+        [31, "d7c6 c1d2 b7b6 f1g2 f5e4 d3e4 f6e4 d2h6 g7h6 d1d3"],
+        [56, "f5e4 d3e4 f6e4 c1h6 g7h6 f1g2 d7c6 e1g1 d6d5 g2e4"],
+        [94, "d6d5 e4d5 f6d5 f1g2 d7c6 c1d2 d5b4 g2c6 b4c6 e1g1"],
+        [98, "g7g6 f1g2 f8g7 e2c3 d7c6 c3b5 c6b5 a4b5 b7b6 e1g1"],
+        [108, "h6f7 f1g2 g7g6 e2c3 f8g7 c3b5 c7b8 c4a5 e8g8 a5c4"],
+        [134, "b7b6 c1h6 g7h6 f1g2 f8g7 e1g1 e8g8 c4e3 g8h8 e3f5"]
+      ]
+    },
+    "gives": "many / many"
+  },
+  {
+    "name": "no: quiet / quiet",
+    "start": "r2q1rk1/1pp3b1/p1n3p1/4pp1p/1P4bP/5N2/P1PPNPP1/1RBQK2R w K - 0 14",
+    "moves": ["b4b5", "c6a7", "f3g5"],
+    "fenBefore": "r2q1rk1/1pp3b1/p1n3p1/1P2pp1p/6bP/5N2/P1PPNPP1/1RBQK2R b K - 0 14",
+    "winBefore": 77,
+    "winAfter": 52.3,
+    "allowsMate": false,
+    "answer": "f3g5 a6b5",
+    "afterNext": "g4e2",
+    "lines": {
+      "6 r2q1rk1/1pp3b1/p1n3p1/1P2pp1p/6bP/5N2/P1PPNPP1/1RBQK2R b K - 0 14": [
+        [-327, "e5e4 f3h2 g4e2 d1e2 a6b5 b1b5 d8h4 g2g3"],
+        [-312, "a6b5 f3g5 g4e2 d1e2 c6d4 e2d1 d8d5 e1g1 a8a2 c2c3"],
+        [-279, "g4f3 g2f3 a6b5 b1b5 b7b6 a2a3 g8h7 d2d3 d8d7 c2c3"],
+        [-126, "c6a7 b5a6 g4f3 g2f3 b7a6 h1g1 g8h7 d2d3 a7c6"],
+        [-95, "c6e7 f3g5 f5f4 f2f3 g4c8 b5b6 e7f5 c1a3 f8e8 g2g4"],
+        [-67, "c6a5 f3g5 f5f4 b5a6 a8a6 f2f3 g4e6 a2a4 e6a2"]
+      ],
+      "6 r2q1rk1/npp3b1/p5p1/1P2pp1p/6bP/5N2/P1PPNPP1/1RBQK2R w K - 1 15": [
+        [-30, "f3g5 g4e2 d1e2 a6b5 a2a4 d8d5 a4b5 d5g2"],
+        [-69, "b5a6 g4f3 g2f3 b7b6 f3f4"],
+        [-163, "c2c4 e5e4 f3g5 d8d3 b1b3 d3c4 f2f3 e4f3 g2f3 a7b5"],
+        [-163, "a2a4 d8d5 c2c4 d5c4 d2d3 c4d5 b5a6 g4f3 g2f3 b7a6"],
+        [-173, "c1a3 g4f3 g2f3 f8f7 b5a6 a7c6 b1b7 a8a6 b7b3 g8h7"],
+        [-175, "b5b6 g4f3 b6c7 d8c7 g2f3 b7b5 d2d3"]
+      ]
+    },
+    "gives": "quiet / quiet"
+  },
+  {
+    "name": "no: late / quiet",
+    "start": "7r/1p3k2/2qbbN1p/P3ppP1/2P4P/4PB2/P2N2P1/1R2K2R w K - 3 27",
+    "moves": ["e1g1", "c6a4", "f6e4"],
+    "fenBefore": "7r/1p3k2/2qbbN1p/P3ppP1/2P4P/4PB2/P2N2P1/1R3RK1 b - - 4 27",
+    "winBefore": 29.9,
+    "winAfter": 12.4,
+    "allowsMate": false,
+    "answer": "b1b7 d6e7 f6d5 h8e8 f3h5 f7f8 h5e8 a4e8",
+    "afterNext": "d6b4",
+    "lines": {
+      "6 7r/1p3k2/2qbbN1p/P3ppP1/2P4P/4PB2/P2N2P1/1R3RK1 b - - 4 27": [
+        [170, "c6c5 b1b7 d6c7 d2e4 f5e4 f3g4 f7e7 g5g6 h8b8 g4e6"],
+        [313, "e5e4 f3e4 d6h2 g1h1 h6g5 b1b7 c6b7 e4b7 h8h4"],
+        [407, "c6c8 b1b7 d6c7 a5a6 h6g5 f6d5 e6d5 f3d5 f7f6 a6a7"],
+        [412, "c6a6 b1b7 d6e7 b7b6 a6a7 f3d5 e6d5 f6d5 e7c5 f1f5"],
+        [518, "d6c5 f3c6 c5e3 g1h1 h6g5 f6h7 b7c6 d2f3"],
+        [525, "c6c7 b1b7 h6g5 b7c7 d6c7 f6d5 c7d8 h4g5 f7g6 d2b3"]
+      ],
+      "2 7r/1R3k2/3bbN1p/P1q1ppP1/2P4P/4PB2/P2N2P1/5RK1 b - - 0 28": [
+        [162, "d6c7 d2e4 f5e4 f3g4 f7e7 g4e6 c5e3 g1h1 e7e6 b7c7"],
+        [251, "d6e7 f6d5 e6d5 f3d5 f7g6 d2f3 e7d6 h4h5 g6h5 g5g6"]
+      ],
+      "6 7r/1p3k2/3bbN1p/P3ppP1/q1P4P/4PB2/P2N2P1/1R3RK1 w - - 5 28": [
+        [536, "b1b7 d6e7 f6d5 e6d5 f3d5 f7e8 f1f5 h8f8 f5f8 e8f8"],
+        [337, "f3h5 f7e7 b1b7 e7d8 g5g6 d8c8 b7b5 h8d8 g6g7 a4c2"],
+        [261, "d2e4 d6b4 f6d5 e6d5 c4d5"],
+        [225, "f3e4 h6g5 e4f5 e6f5 f6e4 f7g6"],
+        [225, "f3g4 h6g5 g4f5 e6f5 f6e4 f7g6 b1b6 f5e4 b6d6 g6g7"],
+        [200, "g2g4 h6g5 g4f5 e6c8 f6e4 d6b4 e4g5 f7f8 d2e4 h8h4"]
+      ]
+    },
+    "gives": "late / quiet"
+  },
+  {
+    "name": "no: pawns / quiet",
+    "start": "rnq1r1k1/3npb1p/p1p2ppb/3p4/pPPPP3/5P1N/1B1NB1PP/R1Q1KR2 b - - 0 21",
+    "moves": ["e7e5", "f3f4", "a4a3"],
+    "fenBefore": "rnq1r1k1/3n1b1p/p1p2ppb/3pp3/pPPPP3/5P1N/1B1NB1PP/R1Q1KR2 w - - 0 22",
+    "winBefore": 38.9,
+    "winAfter": 27.3,
+    "allowsMate": false,
+    "answer": "e5d4 h3f2 a6a5 b4b5 d5c4 e2c4 c6b5 c4b5",
+    "afterNext": "a1a3",
+    "lines": {
+      "6 rnq1r1k1/3n1b1p/p1p2ppb/3pp3/pPPPP3/5P1N/1B1NB1PP/R1Q1KR2 w - - 0 22": [
+        [-132, "d4e5 a6a5 a1a4 b8a6 a4a5 a6b4 a5a8 c8a8 f3f4 f6e5"],
+        [-143, "a1a4 e5d4 h3f2 d5e4 f2g4 h6g7 d2e4 c6c5 e1f2 b8c6"],
+        [-212, "c4c5 a6a5 a1a4 b8a6 b4a5 h6e3 d4e5 c8b8 a4a3 d5d4"],
+        [-216, "h3f2 e5d4 a1a4 d5e4 f2g4 h6g7 d2e4 c6c5 g4h6 g7h6"],
+        [-260, "g2g4 e5d4 g4g5 f6g5 h3f2 h6g7 a1a4 d5e4 f2e4 c6c5"],
+        [-269, "f3f4 e5d4 c4d5 c6d5 c1c8 e8c8 a1a4 d7b6 a4a1 b8c6"]
+      ],
+      "6 rnq1r1k1/3n1b1p/p1p2ppb/3pp3/pPPPPP2/7N/1B1NB1PP/R1Q1KR2 b - - 0 22": [
+        [-258, "e5d4 h3f2 h6f8 a1a4 d7b6 a4a3 b6c4 e2c4 d5c4 b2d4"],
+        [-174, "e5f4 h3f4 a6a5 c4d5 a5b4 d2c4 c6d5 c4d6 c8c1 a1c1"],
+        [-169, "a6a5 b4b5 e5d4 c4d5 c6d5 c1c8 e8c8 b2d4 h6f8 f4f5"],
+        [-148, "a4a3 a1a3 e5d4 e1f2 d5e4 b2d4 c6c5 b4c5 d7c5 f2g1"],
+        [-63, "c8b7 d4e5 b7b4 b2c3 b4b6 a1b1 b6d8 e5f6 d5e4 g2g4"],
+        [-60, "c8d8 d4e5 a6a5 e4d5 c6d5"]
+      ]
+    },
+    "gives": "pawns / quiet"
+  },
+  {
+    "name": "no: played well / quiet",
+    "start": "8/3k4/4p1n1/8/p5PP/P3P3/4P1K1/8 w - - 0 34",
+    "moves": ["g2h3", "d7d6", "h4h5"],
+    "fenBefore": "8/3k4/4p1n1/8/p5PP/P3P2K/4P3/8 b - - 1 34",
+    "winBefore": 67.5,
+    "winAfter": 54.3,
+    "allowsMate": false,
+    "answer": "g4g5 d6e7 h4h5 g6e5 g5g6 e7f6 h3h4 e5c4",
+    "afterNext": "g6e5",
+    "lines": {
+      "6 8/3k4/4p1n1/8/p5PP/P3P2K/4P3/8 b - - 1 34": [
+        [-141, "d7e8 h4h5 g6e5 e3e4"],
+        [-127, "g6e5 h4h5 d7e7 g4g5 e5c4 h5h6 e7f7 h6h7"],
+        [-127, "d7e7 h4h5 g6e5 h3h4 e5c4 h4g5"],
+        [-110, "d7d8 h4h5 g6e5 g4g5 d8e7 e3e4 e5c4"],
+        [-106, "d7d6 g4g5 g6e5 h3g3 d6e7 g3f4 e5c4 f4e4 c4a3 e4d3"],
+        [-52, "g6h8 g4g5 d7e7 h4h5 h8f7 h3h4 f7e5 h5h6 e7f7 h4h5"]
+      ],
+      "6 8/8/3kp1n1/8/p5PP/P3P2K/4P3/8 w - - 2 35": [
+        [-101, "h4h5 g6e5 h5h6 d6e7 h6h7 e5f7 h3g3 e7f6 g3f4 f6g7"],
+        [-179, "h3g3 d6e7 g3f3 g6e5 f3e4 e5c4 e4d4 c4a3 d4c3 e7f6"],
+        [-278, "g4g5 g6e5 e3e4 d6e7 h3g3 e7f7 g3f4 e5c4 f4f3 c4a3"],
+        [-302, "e3e4 g6e5 h3g3 e5c4 g3f4 d6e7 g4g5 e7f7 f4f3 c4a3"],
+        [-361, "h3g2 g6h4 g2f2 h4g6 f2e1 g6e5 g4g5 e5c4 e1d1 d6e7"],
+        [-396, "h3h2 g6h4 h2h3 h4g6 h3g3 g6e5 g3f4 e5c4 f4g5 c4a3"]
+      ]
+    },
+    "gives": "played well / quiet"
+  },
+  {
+    "name": "no: many / lost",
+    "start": "r7/1p4R1/4b2p/3Np1Pk/1bP2p1P/4P3/P1N3P1/1R4K1 b - - 3 38",
+    "moves": ["a8f8", "g7e7", "b4c5"],
+    "fenBefore": "5r2/1p4R1/4b2p/3Np1Pk/1bP2p1P/4P3/P1N3P1/1R4K1 w - - 4 39",
+    "winBefore": 94.8,
+    "winAfter": 81,
+    "allowsMate": false,
+    "answer": "b4e7 d5e7 f4f3 g2f3 f8f3 g5h6 h5h6 b1b6",
+    "afterNext": "e7e6",
+    "lines": {
+      "6 5r2/1p4R1/4b2p/3Np1Pk/1bP2p1P/4P3/P1N3P1/1R4K1 w - - 4 39": [
+        [804, "c2b4 f4f3 b1f1 h6g5 h4g5 e6g4"],
+        [764, "b1b4 h5h4 e3f4 e6f5 c2e1 f5e4 d5f6 e5f4 f6e4"],
+        [724, "d5f6 h5h4 b1b4 h6g5 g7h7 h4g3 f6e4 g3g4"],
+        [697, "g7h7 h5g4 c2b4 e6f5 h7g7 f5b1 g5h6 g4h4"],
+        [696, "d5b4 e6c4 e3f4 e5f4 c2d4 f8h8 g5g6"],
+        [628, "d5f4 f8f4 e3f4 b4c5 g1h2 e6f5 b1d1 f5c2 d1d5"]
+      ],
+      "6 5r2/1p2R3/4b2p/3Np1Pk/1bP2p1P/4P3/P1N3P1/1R4K1 b - - 5 39": [
+        [413, "b4e7 d5e7 f4f3 g2f3 f8f3 g5h6 f3f7 e7d5 h5h6 b1f1"],
+        [660, "e6d5 b1b4 d5c6 e7e5 f4f3 g5h6 h5g6"],
+        [718, "e6g4 c2b4 f4f3 d5f6 h5h4 e7e5 h4g3 f6g4"],
+        [731, "b4c5 e7e6 h5h4 b1f1 h4h5 e6e5 f4e3 f1f8 e3e2 g1h2"],
+        [754, "e6f5 b1b4 f4f3 e7e5 f5c2 g5h6 h5h4"],
+        [790, "h6g5 c2b4 e6f5 b1f1 g5h4 e3f4 e5f4 d5f4 h5g5"]
+      ]
+    },
+    "gives": "many / lost"
+  }
+]
