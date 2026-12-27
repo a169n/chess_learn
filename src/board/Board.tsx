@@ -113,7 +113,10 @@ export interface BoardProps {
   badges?: Partial<Record<Square, Label>>;
   /** Anything else to draw on a square, under the piece: a star to collect, a number. */
   markers?: Partial<Record<Square, ReactNode>>;
-  /** Called for every click or tap on a square, whether or not a piece can be moved. */
+  /**
+   * Called for every click or tap on a square, whether or not a piece can be moved. A
+   * finger that swipes over the board, or scrolls the page from it, does not tap.
+   */
   onSquareClick?: (square: Square) => void;
   /** Whether the learner can mark squares and draw arrows with the right mouse button. Default true. */
   userDrawing?: boolean;
@@ -349,14 +352,20 @@ export function Board({
 
       const wanted = refocus.current;
       if (!wanted) return;
-      // The focus is given only while it is nowhere: the learner may have gone on.
+      if (performance.now() > wanted.until) {
+        refocus.current = null;
+        return;
+      }
+      // The focus is given once the piece is there and the focus is nowhere: what had it
+      // has gone with the old piece. Where it is elsewhere, the learner has moved on.
       const focused = document.activeElement;
       const free = !focused || focused === document.body || !focused.isConnected;
-      if (performance.now() > wanted.until) refocus.current = null;
-      else if (free) {
-        element
-          .querySelector<HTMLElement>(`[data-square="${wanted.square}"] [role="button"]`)
-          ?.focus({ preventScroll: true });
+      const piece = element.querySelector<HTMLElement>(
+        `[data-square="${wanted.square}"] [role="button"]`,
+      );
+      if (free && piece) {
+        piece.focus({ preventScroll: true });
+        refocus.current = null;
       }
     };
     tidy.current = sync;
