@@ -9,7 +9,7 @@ export { Button, type ButtonProps, LinkButton, type LinkButtonProps } from './Bu
 export { Card, type CardProps } from './Card';
 export { IconButton, type IconButtonProps } from './IconButton';
 export { Modal, type ModalProps } from './Modal';
-export { EASE, play } from './motion';
+export { EASE, hurry, play } from './motion';
 export { flash, glow, setUp, shakeHead, shine, type Stop, tipKing } from './onBoard';
 export { ProgressBar, type ProgressBarProps } from './ProgressBar';
 export { Select, type SelectProps } from './Select';

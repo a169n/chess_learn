@@ -68,6 +68,11 @@ export interface TrainerOptions {
   hasReturned?: () => boolean;
 }
 
+function areSame(one: PuzzleProfile | null, other: PuzzleProfile): boolean {
+  const names = Object.keys(other) as (keyof PuzzleProfile)[];
+  return one !== null && names.every((name) => one[name] === other[name]);
+}
+
 export function createTrainer({
   onMove,
   pick = async (from) => nextPuzzle({ index: await loadPuzzleIndex(), ...from }),
@@ -141,6 +146,18 @@ export function createTrainer({
     }
   }
 
+  /** The figures as they are saved. When they are the ones that are shown, that is no news. */
+  function show(puzzle: Puzzle, profile: PuzzleProfile, change: number | null): void {
+    const isOnBoard = state.solver?.puzzle === puzzle;
+    if (areSame(state.profile, profile) && (!isOnBoard || state.change === change)) return;
+    if (isOnBoard) {
+      set({ profile, change });
+      keep();
+    } else {
+      set({ profile });
+    }
+  }
+
   async function record(puzzle: Puzzle, result: PuzzleResult): Promise<void> {
     // Read again: another tab may have changed the figures, or have had this very puzzle.
     const [saved, earlier] = await Promise.all([
@@ -148,16 +165,11 @@ export function createTrainer({
       db.puzzles.attempt(puzzle.id),
     ]);
     if (earlier) {
-      set({ profile: saved });
+      show(puzzle, saved, null);
       return;
     }
     const { profile, attempt, change } = recordResult(saved, puzzle, result, now());
-    if (state.solver?.puzzle === puzzle) {
-      set({ profile, change });
-      keep();
-    } else {
-      set({ profile });
-    }
+    show(puzzle, profile, change);
     await Promise.all([db.puzzles.saveProfile(profile), db.puzzles.putAttempt(attempt)]);
   }
 
@@ -176,16 +188,19 @@ export function createTrainer({
       void pickPuzzle();
     },
     dispatch(event) {
-      const { status, solver } = state;
+      const { status, solver, profile } = state;
       if (status !== 'ready' || !solver) return false;
       const after = solve(solver, event);
       if (after === solver) return false;
-      set({ solver: after });
+      const result = solver.result ? null : after.result;
+      // What the result brings comes with it, so that the first thing Tai says about it is the
+      // right one: a new level is not known only after a look into the storage.
+      const brings = result && profile && recordResult(profile, after.puzzle, result, now());
+      set({ solver: after, ...(brings && { profile: brings.profile, change: brings.change }) });
       keep();
       const move = movePlayed(solver, after);
       if (move) onMove?.(move);
-      const { result } = after;
-      if (result && !solver.result) saving = saving.then(() => record(after.puzzle, result));
+      if (result) saving = saving.then(() => record(after.puzzle, result));
       return true;
     },
     next() {

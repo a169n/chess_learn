@@ -62,6 +62,19 @@ export function eased(frames: Keyframe[], easing?: string, flow = 'linear'): Key
   return frames.map((frame) => ({ easing: easing ?? own, ...frame }));
 }
 
+/**
+ * Brings an animation to its end within `ms`, by the way that is left: something else has begun.
+ * One that still waits for its turn does not wait any more.
+ */
+export function hurry(animation: Animation | null | undefined, ms = 140): void {
+  if (!animation?.effect || animation.playState !== 'running') return;
+  const { delay = 0, endTime } = animation.effect.getComputedTiming();
+  const now = Math.max(delay, Number(animation.currentTime ?? 0));
+  if (now !== animation.currentTime && now === delay) animation.currentTime = now;
+  const left = Number(endTime) - now;
+  if (left > ms) animation.updatePlaybackRate(left / ms);
+}
+
 /** Ends an animation that `play` was given an id for. */
 export function stop(element: Element, id: string): void {
   for (const animation of element.getAnimations?.() ?? []) {

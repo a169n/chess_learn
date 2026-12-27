@@ -120,6 +120,7 @@ describe('statusText', () => {
       ...end,
       text: 'New rank: tai, the second year!',
       rank: 'tai',
+      called: { name: 'tai', years: 'the second year' },
     });
     expect(after(50)).toMatchObject({ rank: 'qunan' });
     expect(after(6)).toEqual({ ...end, text: t.status.solvedText });

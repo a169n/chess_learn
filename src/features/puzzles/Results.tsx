@@ -62,7 +62,7 @@ export function Results({ profile, ...clock }: { profile: PuzzleProfile | null }
             level={level + 1}
             isNext
             isKnown={profile !== null}
-            turnsAfter={WHEN.shield + wait}
+            turnsAfter={WHEN.solved.shield + wait}
           />
         </div>
       </div>

@@ -6,7 +6,6 @@
 }
 
 .main {
-  position: relative;
   display: flex;
   align-items: center;
   gap: var(--space-4);
@@ -14,6 +13,7 @@
 }
 
 .rating {
+  position: relative;
   font-size: 1.75rem;
   font-weight: 800;
   line-height: 34px;
@@ -46,12 +46,17 @@
   transform-origin: 50% 90%;
 }
 
-/* What the rating has won or lost, for the moment in which it counts (useFigures.ts). */
+/* What the rating has won or lost, for the moment in which it counts (useFigures.ts): at its
+   shoulder, over the gap before the flame, which is narrow at the top. */
 .rise {
   position: absolute;
+  top: -2px;
+  left: calc(100% + 1px);
   color: var(--accent-hover);
-  font-size: 1.1875rem;
+  font-size: 0.6875rem;
   font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   pointer-events: none;

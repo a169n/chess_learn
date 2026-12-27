@@ -17,6 +17,8 @@ export interface StatusText {
   tone: 'plain' | 'right' | 'wrong';
   /** The rank that the puzzle has brought: its picture stands in the place of the sign. */
   rank?: Rank;
+  /** What that rank is called, to stand beside the picture while it is large. */
+  called?: { name: string; years: string };
 }
 
 /** How Tai feels about it. */
@@ -82,8 +84,8 @@ export function statusText(
       const rank = level === null ? null : rankAtLevel(level);
       const solved = { sign: 'right', title: t.solved, tone: 'right' } as const;
       if (rank) {
-        const { name, years } = brand.ranks[rank];
-        return { ...solved, text: brand.rank.reached(name, years), rank };
+        const called = brand.ranks[rank];
+        return { ...solved, text: brand.rank.reached(called.name, called.years), rank, called };
       }
       if (level !== null) return { ...solved, text: t.levelReached(level) };
       return { ...solved, text: solver.result?.hinted ? t.solvedWithHint : t.solvedText };

@@ -159,6 +159,28 @@
   color: #a82923;
 }
 
+/* What the new rank is called, beside its picture while that is large (useBubble.ts). */
+.called {
+  position: absolute;
+  z-index: 2;
+  inset-block: 0;
+  right: 6px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  font-size: var(--bubble-text);
+  line-height: 1.25;
+  pointer-events: none;
+}
+
+.called > b {
+  font-size: calc(var(--bubble-title) * 1.2);
+}
+
+.called > b::first-letter {
+  text-transform: uppercase;
+}
+
 /* The light behind the picture of a new rank, while it is large (useBubble.ts). */
 .rays {
   position: absolute;

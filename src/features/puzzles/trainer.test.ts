@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { DEFAULT_PUZZLE_PROFILE, db } from '@/storage';
+import { levelReached } from './level';
 import type { Puzzle, PuzzleSource } from './puzzleData';
 import { type Kept, keepPuzzle, keptPuzzle } from './session';
 import { fenToSolve, positionOf } from './solver';
@@ -126,6 +127,20 @@ describe('the result', () => {
       ratingAfter: 816,
       at: 77,
     });
+  });
+
+  test('what it brings is there with it, and saving it is no news', async () => {
+    await db.puzzles.saveProfile({ rating: 800, solved: 4, failed: 0, streak: 4, bestStreak: 4 });
+    const made = await solving(serve(puzzle('a')));
+    const heard = vi.fn();
+    made.subscribe(heard);
+    made.dispatch({ type: 'move', move: RIGHT });
+    // The bubble names a new level at once, and never says anything else first.
+    expect(made.getState()).toMatchObject({ change: 16, profile: { rating: 816, solved: 5 } });
+    expect(levelReached(made.getState())).toBe(2);
+    await settle();
+    expect(await db.puzzles.profile()).toMatchObject({ rating: 816, solved: 5 });
+    expect(heard).toHaveBeenCalledOnce();
   });
 
   test('a hint halves the gain', async () => {

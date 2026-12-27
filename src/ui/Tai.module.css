@@ -3,6 +3,9 @@
   flex: none;
   width: auto;
   aspect-ratio: 108 / 120;
+  /* The ears may reach over the upper edge for a moment; the hoodie is cut off at the lower one. */
+  overflow: visible;
+  clip-path: inset(-12% 0 0);
   /* Tai breathes from the ground up. */
   transform-origin: 50% 100%;
 }

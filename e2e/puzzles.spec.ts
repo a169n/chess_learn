@@ -660,6 +660,57 @@ test.describe('movement', () => {
     expect(await fitsTheWindow(page)).toBe(true);
   });
 
+  test('a new rank is the first thing that is said, with its name beside the picture', async ({
+    page,
+  }) => {
+    await open(page);
+    await almostTai(page);
+    await page.reload();
+    await expect(status(page)).toContainText(TASK);
+    // Everything the bubble says from now on, as a screen reader hears it.
+    await page.evaluate(() => {
+      const own = window as unknown as { heard: string[]; names: string[] };
+      own.heard = [];
+      own.names = [];
+      const said = document.querySelector('[data-testid="status"]')!;
+      new MutationObserver(() => {
+        const text = said.querySelector('[data-words="text"]')?.textContent ?? '';
+        if (own.heard.at(-1) !== text) own.heard.push(text);
+        const name = said.querySelector('span[aria-hidden] > b')?.parentElement?.textContent;
+        if (name) own.names.push(name);
+      }).observe(said, { subtree: true, childList: true, characterData: true });
+    });
+    await solveTwoMoves(page);
+    await expect(figure(page, 'Rating')).toHaveText(/^87[2-4]$/);
+    const { heard, names } = await page.evaluate(() => {
+      const own = window as unknown as { heard: string[]; names: string[] };
+      return { heard: own.heard, names: own.names };
+    });
+    // Nothing comes between the task and the news.
+    expect(heard.at(-2)).toContain('Find the next move.');
+    expect(heard.at(-1)).toBe('New rank: tai, the second year!');
+    expect(names[0]).toBe('taithe second year');
+    // It goes with the picture.
+    await expect(status(page).locator('span[aria-hidden] > b')).toHaveCount(0);
+  });
+
+  test('the figures of a puzzle do not go on over the next one', async ({ page }) => {
+    await open(page);
+    await solveTwoMoves(page);
+    // The page presses by itself: from here a press may come when all is over.
+    const before = await page.evaluate(async () => {
+      const name = 'Next puzzle';
+      const next = () =>
+        [...document.querySelectorAll('button')].find((each) => each.textContent?.includes(name));
+      while (!next()) await new Promise((resolve) => requestAnimationFrame(resolve));
+      next()!.click();
+      return document.querySelector('[data-testid="stats"] dd')!.textContent;
+    });
+    expect(before).toMatch(/^81[67]$/);
+    await expect(status(page)).toContainText('Black to move');
+    await expect(page.getByTestId('stats').locator('span[aria-hidden]')).toHaveCount(0);
+  });
+
   test('"Next puzzle" does not wait for the moment of a new rank', async ({ page }) => {
     await open(page);
     await almostTai(page);

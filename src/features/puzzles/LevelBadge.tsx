@@ -4,8 +4,9 @@
 // on its other side.
 import { useLayoutEffect, useRef } from 'react';
 import { cx } from '@/lib/cx';
-import { EASE, play } from '@/ui';
+import { EASE, hurry, play } from '@/ui';
 import styles from './LevelBadge.module.css';
+import { untilOvertaken } from './overtake';
 
 /** The size of the figures, by how many there are. */
 const FIGURES = [0, 21, 18, 14];
@@ -43,11 +44,22 @@ export function LevelBadge({ level, isNext = false, isKnown, turnsAfter }: Level
       if (letters) letters.nodeValue = String(number);
     };
     show(last);
+    let isHurried = false;
+    let back: Animation | null = null;
+    const forget = untilOvertaken(() => {
+      isHurried = true;
+      hurry(away, 70);
+      hurry(back);
+    });
     away.onfinish = () => {
       show(level);
-      play(badge.current, [turned(-90), turned(0)], { duration: 260, easing: EASE.settle });
+      back = play(badge.current, [turned(-90), turned(0)], {
+        duration: isHurried ? 110 : 260,
+        easing: EASE.settle,
+      });
     };
     return () => {
+      forget();
       away.onfinish = null;
       away.cancel();
       show(before.current ?? level);

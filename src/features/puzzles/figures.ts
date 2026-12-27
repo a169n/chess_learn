@@ -1,9 +1,15 @@
 // How the learner's figures go from one value to the next, as plain figures.
 
-/** When each of them moves after a result, in ms: one after the other, once the board is still. */
-export const WHEN = { rating: 260, flame: 620, bar: 760, shield: 1180 };
-/** A new rank has the stage first. */
-export const AFTER_RANK = 1000;
+/**
+ * When each of them moves after the learner's move, in ms: one after the other, once the piece has
+ * arrived (0.2 s) and the board has answered. A ring of light takes longer than a shaken head.
+ */
+export const WHEN = {
+  solved: { rating: 800, flame: 1080, bar: 1180, shield: 1580 },
+  failed: { rating: 620, flame: 900 },
+};
+/** A new rank has the stage first: see `rankComes` in useBubble.ts. */
+export const AFTER_RANK = 900;
 
 export const COUNT_MS = 480;
 

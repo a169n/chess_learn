@@ -1,8 +1,9 @@
 // The learner's figures on their way from one value to the next. The new value stands in the page
 // at once, for whoever reads it there; these hooks show the way to it. Each gives a ref for the
 // element that moves. `null` is a value that is not known yet: what comes after it is no news.
+// `wait` is how much later than usual they move. A press brings all of them to their end.
 import { type RefObject, useLayoutEffect, useRef } from 'react';
-import { EASE, play, useMoves } from '@/ui';
+import { EASE, hurry, play, useMoves } from '@/ui';
 import {
   COUNT_MS,
   countAt,
@@ -13,36 +14,38 @@ import {
   type Way,
   WHEN,
 } from './figures';
+import { untilOvertaken } from './overtake';
 import styles from './Results.module.css';
 
-/** Where the figures in a line end. */
-function endOf(line: HTMLElement): number {
-  const last = line.lastElementChild as HTMLElement | null;
-  return last ? last.offsetLeft + last.offsetWidth : 0;
-}
-
-/** Shows the change for a moment at the end of the line that a figure stands in, for the eyes alone. */
-function rise(line: HTMLElement, left: number, change: number, delay: number): void {
+/**
+ * Shows the change for a moment at the upper right corner of a figure, for the eyes alone: small,
+ * so that it has room there before the next one. Returns the way to end it soon.
+ */
+function rise(figure: HTMLElement, change: number, delay: number): () => void {
   const note = document.createElement('span');
   note.className = change < 0 ? `${styles.rise} ${styles.fall}` : styles.rise;
   note.setAttribute('aria-hidden', 'true');
   note.textContent = signed(change);
-  note.style.left = `${left + 14}px`;
-  line.append(note);
+  figure.append(note);
   // What is lost sinks.
   const way = change < 0 ? -1 : 1;
   const shown = play(
     note,
     [
-      { transform: `translateY(${way * 9}px)`, opacity: 0 },
+      { transform: `translateY(${way * 6}px)`, opacity: 0 },
       { transform: 'translateY(0)', opacity: 1, offset: 0.2 },
       { transform: 'translateY(0)', opacity: 1, offset: 0.7 },
-      { transform: `translateY(${way * -7}px)`, opacity: 0 },
+      { transform: `translateY(${way * -4}px)`, opacity: 0 },
     ],
-    { duration: 1300, delay, fill: 'both' },
+    { duration: 1200, delay, fill: 'both' },
   );
   if (!shown) note.remove();
   else shown.onfinish = shown.oncancel = () => note.remove();
+  return () => {
+    // One that has not come yet does not come for the blink of an eye.
+    if (Number(shown?.currentTime ?? 0) < delay) note.remove();
+    else hurry(shown);
+  };
 }
 
 /** The rating counts, and by how much it has changed rises beside it. */
@@ -68,12 +71,10 @@ export function useRating(rating: number | null, wait: number): RefObject<HTMLEl
       seen.current = number;
       letters.nodeValue = String(number);
     };
-    // The number may get another digit on the way: the longer one counts.
-    const line = element.current?.closest('dl');
-    const end = line ? endOf(line) : 0;
     show(from);
-    const delay = WHEN.rating + wait;
-    if (last !== rating && line) rise(line, Math.max(end, endOf(line)), rating - last, delay);
+    const delay = (rating < last ? WHEN.failed : WHEN.solved).rating + wait;
+    const figure = element.current?.parentElement;
+    const endNote = last !== rating && figure ? rise(figure, rating - last, delay) : null;
     const start = performance.now() + delay;
     let frame = 0;
     const tick = (now: number) => {
@@ -84,12 +85,30 @@ export function useRating(rating: number | null, wait: number): RefObject<HTMLEl
     const timer = window.setTimeout(() => {
       frame = requestAnimationFrame(tick);
     }, delay);
-    return () => {
+    const stop = () => {
       window.clearTimeout(timer);
       cancelAnimationFrame(frame);
     };
+    const forget = untilOvertaken(() => {
+      stop();
+      show(rating);
+      endNote?.();
+    });
+    return () => {
+      forget();
+      stop();
+    };
   }, [rating, wait, isMoving]);
   return element;
+}
+
+/** What a press hurries. Returns the way to stop it. */
+function untilOver(animation: Animation | null): () => void {
+  const forget = untilOvertaken(() => hurry(animation));
+  return () => {
+    forget();
+    animation?.cancel();
+  };
 }
 
 /** The flame lights up, grows with a long streak and goes out. */
@@ -104,7 +123,7 @@ export function useFlame(streak: number | null, wait: number): RefObject<SVGSVGE
     if (!does || !element || last === null || streak === null) return;
     const size = flameSize(streak);
     // A flame that is lit is there with the number beside it; one that burns waits for its turn.
-    const delay = does === 'lights' ? 0 : WHEN.flame + wait;
+    const delay = does === 'lights' ? 0 : WHEN.solved.flame + wait;
     if (does === 'dies') {
       // It sinks into itself, over the outline that is there from now on.
       const old = element.cloneNode(true) as SVGSVGElement;
@@ -116,11 +135,11 @@ export function useFlame(streak: number | null, wait: number): RefObject<SVGSVGE
           { transform: `scale(${flameSize(last)})`, opacity: 1 },
           { transform: 'scale(0.7, 0.35)', opacity: 0 },
         ],
-        { duration: 420, delay: WHEN.rating, easing: 'ease-in', fill: 'both' },
+        { duration: 420, delay: WHEN.failed.flame, easing: 'ease-in', fill: 'both' },
       );
       if (!sinks) old.remove();
       else sinks.onfinish = sinks.oncancel = () => old.remove();
-      return () => sinks?.cancel();
+      return untilOver(sinks);
     }
     const over = does === 'burns' ? 1.1 : 1.3;
     const from = does === 'lights' ? 'scale(0.6, 0.3)' : `scale(${flameSize(last)})`;
@@ -133,7 +152,7 @@ export function useFlame(streak: number | null, wait: number): RefObject<SVGSVGE
       ],
       { duration: does === 'burns' ? 260 : 420, delay, fill: 'backwards', easing: EASE.both },
     );
-    return () => burns?.cancel();
+    return untilOver(burns);
   }, [streak, wait]);
   return flame;
 }
@@ -154,10 +173,10 @@ export function useWay(
     const isUp = now.level > last.level;
     const fills = play(fill.current, fillFrames(last, now), {
       duration: isUp ? 620 : 420,
-      delay: WHEN.bar + wait,
+      delay: WHEN.solved.bar + wait,
       fill: 'backwards',
     });
-    return () => fills?.cancel();
+    return untilOver(fills);
   }, [level, part, wait]);
   return fill;
 }

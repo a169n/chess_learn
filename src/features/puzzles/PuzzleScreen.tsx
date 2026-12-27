@@ -22,6 +22,7 @@ import { puzzlesUrl } from './address';
 import { Bar } from './Bar';
 import { AFTER_RANK, WHEN } from './figures';
 import { LevelBadge } from './LevelBadge';
+import { overtake } from './overtake';
 import type { PuzzleSource } from './puzzleData';
 import styles from './PuzzleScreen.module.css';
 import { Results } from './Results';
@@ -132,6 +133,7 @@ export function PuzzleScreen({ state, trainer, source, watch }: PuzzleScreenProp
 
   function act(event: SolverEvent): boolean {
     hasActed.current = true;
+    overtake();
     if (event.type === 'retry') begins.current = true;
     return trainer.dispatch(event);
   }
@@ -152,6 +154,7 @@ export function PuzzleScreen({ state, trainer, source, watch }: PuzzleScreenProp
   }
   function next(): void {
     hasActed.current = true;
+    overtake();
     begins.current = true;
     trainer.next();
   }
@@ -184,7 +187,7 @@ export function PuzzleScreen({ state, trainer, source, watch }: PuzzleScreenProp
           <LevelBadge
             level={level}
             isKnown={profile !== null}
-            turnsAfter={WHEN.shield + 240 + (isRank ? AFTER_RANK : 0)}
+            turnsAfter={WHEN.solved.shield + 240 + (isRank ? AFTER_RANK : 0)}
           />
           <span className="visually-hidden">{words.level(level)}</span>
         </span>

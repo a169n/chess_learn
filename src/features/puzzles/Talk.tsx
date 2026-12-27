@@ -51,20 +51,21 @@ export function Talk({ said, change, headingRef, isGreat, tai }: TalkProps) {
         ) : (
           <Sign sign={said.sign} />
         )}
-        <p className={styles.title} ref={headingRef} tabIndex={-1} data-words="">
+        <p className={styles.title} ref={headingRef} tabIndex={-1} data-words="title">
           {said.title}
         </p>
         {change !== null && (
           <p
             className={cx(styles.change, change > 0 && styles.up, change < 0 && styles.down)}
             data-testid="change"
+            data-words="change"
           >
             <span className="visually-hidden">{t.puzzles.stats.change} </span>
             {signed(change)}
           </p>
         )}
         {said.text && (
-          <p className={styles.text} data-words="">
+          <p className={styles.text} data-words="text">
             {said.text}
           </p>
         )}
