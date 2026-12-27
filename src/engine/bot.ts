@@ -7,6 +7,10 @@
 // perfect moves with a disaster in between. Levels 6 and 7 use the engine's own limit on
 // its strength, whose lowest setting is 1320; level 8 is the engine without a limit.
 //
+// The levels were set against each other: in matches of 12 to 32 games each of the levels 4
+// to 7 lost to the next one (13 of 32, 4 of 14, 3 of 12). `uciElo` is the engine's own scale,
+// not the rating shown to the learner.
+//
 // It is not part of '@/engine' (index.ts): import it from '@/engine/bot'.
 import type { Engine } from './engine';
 import { scoreWinPercent, toWhite } from './score';
@@ -78,14 +82,14 @@ export const BOT_LEVELS: BotLevel[] = [
   {
     level: 5,
     approxRating: 1300,
-    depth: 8,
+    depth: 6,
     multipv: 5,
-    temperature: 5,
-    randomMove: 0.02,
+    temperature: 7,
+    randomMove: 0.03,
     mateBlindness: 0,
   },
-  { level: 6, approxRating: 1700, movetime: 400, uciElo: 1700, ...ENGINE_CHOICE },
-  { level: 7, approxRating: 2100, movetime: 600, uciElo: 2100, ...ENGINE_CHOICE },
+  { level: 6, approxRating: 1700, movetime: 400, uciElo: 2000, ...ENGINE_CHOICE },
+  { level: 7, approxRating: 2100, movetime: 600, uciElo: 2400, ...ENGINE_CHOICE },
   { level: 8, approxRating: 3000, depth: 18, movetime: 2000, ...ENGINE_CHOICE },
 ];
 

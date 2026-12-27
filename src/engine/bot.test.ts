@@ -101,10 +101,10 @@ describe('BOT_LEVELS', () => {
       {
         level: 5,
         approxRating: 1300,
-        depth: 8,
+        depth: 6,
         multipv: 5,
-        temperature: 5,
-        randomMove: 0.02,
+        temperature: 7,
+        randomMove: 0.03,
         mateBlindness: 0,
       },
       {
@@ -115,7 +115,7 @@ describe('BOT_LEVELS', () => {
         temperature: 0,
         randomMove: 0,
         mateBlindness: 0,
-        uciElo: 1700,
+        uciElo: 2000,
       },
       {
         level: 7,
@@ -125,7 +125,7 @@ describe('BOT_LEVELS', () => {
         temperature: 0,
         randomMove: 0,
         mateBlindness: 0,
-        uciElo: 2100,
+        uciElo: 2400,
       },
       {
         level: 8,
@@ -304,12 +304,12 @@ describe('botMove', () => {
     expect(await botMove(engine, START, ['e2e4', 'g1f3'], BOT_LEVELS[6])).toBe('g1f3');
     expect(sent).toEqual([
       'setoption name UCI_LimitStrength value true',
-      'setoption name UCI_Elo value 1700',
+      'setoption name UCI_Elo value 2000',
       'setoption name MultiPV value 1',
       `position fen ${START}`,
       'go movetime 400',
       'setoption name UCI_LimitStrength value true',
-      'setoption name UCI_Elo value 2100',
+      'setoption name UCI_Elo value 2400',
       'setoption name MultiPV value 1',
       `position fen ${START}`,
       'go movetime 600',
