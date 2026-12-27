@@ -1,30 +1,20 @@
-// The lessons of the course, as the site uses them. Other modules import from
-// '@/content/lessons', not from the files here. (validate.ts is for the tests and for
-// `npm run lessons:check`; the site does not need it.)
+// Every lesson of the course, loaded: for code that runs while the site is built (the
+// frontmatter of an Astro page) and for tests.
 //
-// Every file in ./data is a lesson: adding a lesson is adding its file. They are all
-// loaded here, so a page that imports this module carries every lesson. A lesson page
-// that needs one lesson in the browser gets it from its Astro page as a prop.
+// Every file in ./data is a lesson: adding a lesson is adding its file. All of them are
+// loaded here, and a bundler cannot leave them out again. Whatever imports this module
+// carries the whole course, also when it takes one function or one type from it
+// (`import { type Lesson } from` keeps the import). So nothing that runs in the browser
+// imports it, and it exports nothing but what needs every lesson. A component such as
+// the lesson player gets
+//   - its lesson from the Astro page, as a prop;
+//   - the types of a lesson from './schema';
+//   - `parseText` and `plainText` from './text';
+//   - `UNITS` and `LESSON_ORDER` from './curriculum'.
+// (validate.ts is for the tests and for `npm run lessons:check`; the site does not need
+// it.)
 import { groupByUnit, inTeachingOrder } from './curriculum';
 import type { Lesson, Unit } from './schema';
-
-export { LESSON_ORDER, UNITS } from './curriculum';
-export type { LessonOutline } from './curriculum';
-export type {
-  ChoiceStep,
-  CollectStep,
-  ExplainStep,
-  Lesson,
-  LessonBoard,
-  LineStep,
-  MoveStep,
-  SelectStep,
-  Step,
-  Text,
-  Unit,
-} from './schema';
-export { parseText, plainText } from './text';
-export type { TextRun } from './text';
 
 const files = import.meta.glob<{ lesson?: Lesson }>(['./data/*.ts', '!./data/*.test.ts'], {
   eager: true,

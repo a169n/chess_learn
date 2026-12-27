@@ -4,6 +4,9 @@
 // else is edited to add one. docs/lessons/writing-guide.md says how lessons are written
 // and what each of them teaches, data/the-rook.ts is the model to copy, and
 // `LESSONS=<id> npm run lessons:check` checks a lesson (validate.ts has the rules).
+//
+// This file holds types only. Every module takes the types of a lesson from here, the
+// lesson player too: './index' loads every lesson and is not for the browser.
 import type { Square } from '@/chess';
 
 /**

@@ -4,6 +4,9 @@
 //
 // The titles here are lesson texts like any other: typed with ordinary spaces and shown
 // through `parseText`.
+//
+// This file holds the outline and no lesson, so a script for the browser may import it
+// (for the number of lessons, say). The lessons themselves are loaded by './index'.
 import type { Text, Unit } from './schema';
 
 /** What is fixed about a lesson before it is written. */

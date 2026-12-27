@@ -1,6 +1,9 @@
 // How a lesson text is shown. A text is plain words with two marks an author may type:
 // **bold** around a term and a blank line between paragraphs. The lesson player draws
 // the runs this file returns; it never puts a text into the page as HTML.
+//
+// The player imports this file itself ('@/content/lessons/text'): it is small and
+// brings no lesson with it, where './index' brings them all.
 import type { Lang } from '@/i18n/config';
 import { tieShortWords } from '@/lib/typography';
 

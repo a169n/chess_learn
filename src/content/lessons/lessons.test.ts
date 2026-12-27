@@ -228,6 +228,22 @@ describe('the lessons that are written', () => {
     },
   );
 
+  test('the index has what needs every lesson, and nothing a script for the browser takes', async () => {
+    // Whatever imports the index loads every lesson with it, and a bundler cannot leave
+    // them out again: a lesson player that took `parseText` or even one type from it
+    // would carry the whole course. So those live elsewhere: the types in './schema',
+    // the texts in './text', the outline in './curriculum'.
+    expect(Object.keys(await import('./index')).sort()).toEqual([
+      'LESSONS',
+      'getLesson',
+      'lessonsByUnit',
+      'nextLesson',
+    ]);
+    // @ts-expect-error The index exports no type: `npm run check` fails here when one comes back.
+    const fromIndex: import('./index').Lesson | undefined = undefined;
+    expect(fromIndex).toBeUndefined();
+  });
+
   test('LESSONS holds every one of them once, in teaching order', () => {
     const inOrder = LESSON_ORDER.map((lesson) => lesson.id).filter((id) => names.includes(id));
     expect(LESSONS.map((lesson) => lesson.id)).toEqual(inOrder);
