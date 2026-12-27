@@ -68,17 +68,6 @@ describe('mates', () => {
     // Rxa8 is checkmate and takes a rook.
     expect(
       facts(
-        '1. Kf2 h6',
-        'r5k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1',
-        [[win(20), 'a8a1 f2e3 a1b1 e3e4']],
-        [[win(97), 'a1a8 g8h7 a8b8 h7g6']],
-      ),
-    ).toEqual([
-      { kind: 'hangs-piece', piece: 'r', square: 'a8', capturedBy: 'Rxa8+' },
-      { kind: 'missed-capture', piece: 'r', san: 'Rxa1' },
-    ]);
-    expect(
-      facts(
         '1. Kf2',
         'r5k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1',
         [[mate(1), 'a1a8']],
@@ -182,6 +171,20 @@ describe('a capture that was missed', () => {
         [[win(70), 'd5f6 e1e2 e8e7 e2e3']],
       ),
     ).toEqual([{ kind: 'missed-capture', piece: 'n', san: 'Rxd5' }]);
+  });
+
+  test('a piece that is lost is named before it', () => {
+    expect(
+      facts(
+        '1. Kf2 h6',
+        'r5k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1',
+        [[win(20), 'a8a1 f2e3 a1b1 e3e4']],
+        [[win(97), 'a1a8 g8h7 a8b8 h7g6']],
+      ),
+    ).toEqual([
+      { kind: 'hangs-piece', piece: 'r', square: 'a8', capturedBy: 'Rxa8+' },
+      { kind: 'missed-capture', piece: 'r', san: 'Rxa1' },
+    ]);
   });
 
   test('not when the piece is only traded', () => {
