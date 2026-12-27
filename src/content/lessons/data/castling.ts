@@ -22,7 +22,7 @@ export const lesson: Lesson = {
         en: `**Castling** is a special move: the only one in which two of your pieces move at once. The king goes two squares towards a rook, and that rook jumps over the king and lands right next to it.
 
 Here the king goes to g1 (the arrow) and the rook lands on f1 (the marked square). With the nearer rook it is called **short castling**, with the farther one **long castling**.`,
-        ru: `**Рокировка** — особый ход: только при нём ходят сразу две ваши фигуры. Король идёт на два поля в сторону ладьи, а ладья перепрыгивает через короля и встаёт рядом с ним.
+        ru: `**Рокировка** — особый ход: единственный, в котором участвуют сразу две ваши фигуры. Король идёт на два поля в сторону ладьи, а та перепрыгивает через короля и встаёт рядом с ним.
 
 Здесь король идёт на g1 (стрелка), а ладья встаёт на f1 (отмеченное поле). Рокировку с той ладьёй, что стоит ближе к королю, называют **короткой**, с дальней ладьёй — **длинной**.`,
       },
@@ -48,7 +48,7 @@ Here the king goes to g1 (the arrow) and the rook lands on f1 (the marked square
           move: 'Rf1',
           text: {
             en: 'That moves only the rook, but castling is a single move that you make with the king: two squares towards the rook.',
-            ru: 'Так пойдёт одна ладья, а рокировка — это один ход, и делают его королём: на два поля в сторону ладьи.',
+            ru: 'Пошла только ладья, а рокировка — это один ход, и делают его королём: на два поля в сторону ладьи.',
           },
         },
         {
@@ -64,7 +64,7 @@ Here the king goes to g1 (the arrow) and the rook lands on f1 (the marked square
         ru: 'Отсчитайте от короля два поля в сторону ладьи.',
       },
       success: {
-        en: 'Behind three pawns on g1 the king is far safer than in the centre, and the rook has left its corner and defends f2: that is why players castle in almost every game.',
+        en: 'On g1, behind three pawns, the king is far safer than in the centre, and the rook has left its corner and defends f2: that is why players castle in almost every game.',
         ru: 'На g1, за тремя пешками, королю гораздо спокойнее, чем в центре, а ладья вышла из угла и защитила пешку f2: вот почему рокировку делают почти в каждой партии.',
       },
     },
@@ -104,7 +104,7 @@ Here the king goes to g1 (the arrow) and the rook lands on f1 (the marked square
           move: 'O-O',
           text: {
             en: 'That was short castling; to castle long, the king goes the other way, two squares towards the rook on a8.',
-            ru: 'Это короткая рокировка, а при длинной король идёт в другую сторону: на два поля к ладье a8.',
+            ru: 'Это короткая рокировка, а при длинной король идёт в другую сторону: на два поля в сторону ладьи a8.',
           },
         },
         {
@@ -137,12 +137,12 @@ Here the king goes to g1 (the arrow) and the rook lands on f1 (the marked square
       text: {
         en: `Castling is not always allowed. First of all, two things must be true.
 
-The king and the rook you castle with have not moved earlier in the game. If a piece moves and later comes back to its starting square, the right to castle with it is still lost. But if only one rook has moved, you may castle with the other.
+The king and the rook you castle with have not moved earlier in the game. If either of them moves and later comes back to its starting square, the right to castle with that rook is still lost. But if only one rook has moved, you may castle with the other.
 
 No piece stands between the king and that rook, neither yours nor your opponent's.`,
         ru: `Рокировка возможна не всегда. Прежде всего нужны два условия.
 
-Ни король, ни ладья, с которой вы рокируете, ещё не ходили в этой партии. Если фигура сделала ход, а потом вернулась на своё поле, право на рокировку с ней всё равно потеряно. Но если ходила только одна ладья, можно рокировать с другой.
+Ни король, ни ладья, с которой вы рокируете, ещё не ходили в этой партии. Если одна из этих фигур сделала ход, а потом вернулась на своё поле, право на рокировку с этой ладьёй всё равно потеряно. Но если ходила только одна ладья, можно рокировать с другой.
 
 Между королём и этой ладьёй нет других фигур — ни своих, ни чужих.`,
       },
@@ -250,7 +250,7 @@ So, on the side where you castle, only the marked squares matter: where the king
       // castling, and d1, which the king would cross on the other side. Level after it.
       board: { fen: '2rr2k1/p4ppp/1p2pn2/3q4/5B2/2P3P1/PPQ2P1P/R3K2R w KQ - 0 1' },
       prompt: {
-        en: 'You play White. The black queen attacks your rook on h1. With one move save the rook and make your king safe.',
+        en: 'You play White. The black queen attacks your rook on h1. In one move, save the rook and make your king safe.',
         ru: 'Вы играете белыми. Чёрный ферзь напал на вашу ладью h1. Одним ходом спасите ладью и уведите короля в безопасное место.',
       },
       accept: ['O-O'],
@@ -272,7 +272,7 @@ So, on the side where you castle, only the marked squares matter: where the king
         {
           move: 'f3',
           text: {
-            en: 'The pawn blocks the line of the queen, but nothing defends it: the queen captures it and attacks the rook again.',
+            en: "The pawn blocks the queen's line, but nothing defends it: the queen captures it and attacks the rook again.",
             ru: 'Пешка закрыла ладью, но сама не защищена: ферзь возьмёт её и снова нападёт на ладью.',
           },
         },
@@ -282,8 +282,8 @@ So, on the side where you castle, only the marked squares matter: where the king
         ru: 'Есть ход, который сразу уводит ладью из угла, а короля — из центра. Проверьте, в какую сторону его разрешают правила.',
       },
       success: {
-        en: "Short castling was allowed, because the rook may be attacked and the king's squares e1, f1 and g1 were safe, but in long castling the king would have crossed d1, which the queen attacks.",
-        ru: 'Короткая рокировка была возможна: ладье можно стоять под боем, а поля короля e1, f1 и g1 безопасны, но при длинной король прошёл бы через d1, которое держит под боем ферзь.',
+        en: "Short castling was allowed, because the rook may be attacked and the king's squares e1, f1 and g1 were safe; in long castling the king would have crossed d1, which the queen attacks.",
+        ru: 'Короткая рокировка была возможна, потому что ладья может быть под боем, а поля короля e1, f1 и g1 безопасны; при длинной король прошёл бы через d1, а это поле держит под боем ферзь.',
       },
     },
   ],
