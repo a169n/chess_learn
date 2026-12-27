@@ -88,21 +88,21 @@ Russian copy addresses the reader as «вы» (lowercase), uses «ё», and uses
 - "Next key moment" jumps between mistakes.
 - Results are cached in the browser.
 
-Labels *(own names and icons, Claude's call)*:
+Labels *(own names and icons, Claude's call; brighter colours with white signs since 27 December 2026, at the owner's request)*. The signs are drawn, not set in a font (`src/board/signs.ts`); `superb` is a cut gem, the others are discs:
 
 | Key | English | Russian | Glyph | Colour |
 |---|---|---|---|---|
-| `superb` | Superb | Блестящий ход | !! | `#26a69a` |
-| `strong` | Strong | Сильный ход | ! | `#4f8fd0` |
-| `best` | Best | Лучший ход | ★ | `#7fb347` |
-| `excellent` | Excellent | Отличный ход | ✓ | `#8fbf5a` |
-| `good` | Good | Хороший ход | ✓ | `#9bb08a` |
-| `theory` | Theory | Теория | book | `#a98a62` |
-| `forced` | Forced | Единственный ход | → | `#8c8a86` |
-| `inaccuracy` | Inaccuracy | Неточность | ?! | `#e8b93a` |
-| `mistake` | Mistake | Ошибка | ? | `#e8923a` |
-| `blunder` | Blunder | Зевок | ?? | `#d64541` |
-| `missed` | Missed chance | Упущенная возможность | × | `#e06c5a` |
+| `superb` | Superb | Блестящий ход | !! on a gem | `#0fc4b4` |
+| `strong` | Strong | Сильный ход | ! | `#3489ec` |
+| `best` | Best | Лучший ход | ★ | `#63b52f` |
+| `excellent` | Excellent | Отличный ход | ✓✓ | `#63b52f` |
+| `good` | Good | Хороший ход | ✓ | `#8fc451` |
+| `theory` | Theory | Теория | book | `#c28e54` |
+| `forced` | Forced | Единственный ход | → | `#7f91a7` |
+| `inaccuracy` | Inaccuracy | Неточность | ?! | `#fcc419` |
+| `mistake` | Mistake | Ошибка | ? | `#f98b1c` |
+| `blunder` | Blunder | Зевок | ?? | `#ea2f2c` |
+| `missed` | Missed chance | Упущенная возможность | × | `#fa7260` |
 
 Rules, with win percentage from the Lichess formula `50 + 50 × (2 / (1 + exp(−0.00368208 × cp)) − 1)`, cp capped at ±1000, mate as 100 or 0, measured from the mover's side; `loss = winBefore − winAfter`:
 
@@ -148,6 +148,7 @@ Look and behaviour *(values from third-party reproductions, tuned by eye; own co
 - Promotion picker on the promotion square (queen, knight, rook, bishop, cancel), unless "promote to queen automatically" is on.
 - Sounds per event (move, capture, castle, check, promotion, game end, illegal move), synthesised with Web Audio in version 1 *(Claude's call: no sound files to license)*.
 - Pieces: "Standard", the default: Kaneo by Kadagaden (CC BY 4.0) with a softer outline and an own king with a cross. "Kaneo" is that set unchanged; "Classic" is the library's built-in set. The piece set is swappable.
+- When the game is over a mark stands at the upper right corner of each king's square, half outside it: a white crown on green for the winner, the reason on red for the loser (# mate, flag resigned, clock out of time, 0 where the game does not say), ½ on grey at both kings of a draw.
 - Evaluation bar beside the board; label badge at the top-right corner of the destination square.
 
 ## 7. Architecture

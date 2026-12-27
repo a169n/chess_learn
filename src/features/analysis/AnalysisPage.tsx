@@ -33,7 +33,7 @@ import {
   type BoardArrow,
   type BoardMove,
 } from '@/board';
-import { GameTree, materialBalance, START_FEN, turnOf } from '@/chess';
+import { endingAt, GameTree, materialBalance, START_FEN, turnOf } from '@/chess';
 import type { Lang } from '@/i18n/config';
 import { openingName } from '@/i18n/openingName';
 import { siteName } from '@/i18n/playerNames';
@@ -137,6 +137,7 @@ function AnalysisScreen() {
 
   const position = useMemo(() => describePosition(game.tree, game.currentId), [game]);
   const result = useMemo(() => resultAt(linesFen), [linesFen]);
+  const ending = useMemo(() => endingAt(game.tree, game.currentId), [game]);
   const opening = useOpening(game);
 
   const play = useCallback(
@@ -278,6 +279,7 @@ function AnalysisScreen() {
             onMove={play}
             lastMove={game.lastMove}
             arrows={arrows}
+            ending={ending}
           />
         }
         side={

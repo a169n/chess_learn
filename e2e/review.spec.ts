@@ -84,6 +84,12 @@ test('a pasted game is analysed, and its errors are explained', async ({ page, b
   // The badge stands on the square the move went to, and in the move list.
   await expect(square(page, 'f6').locator('[data-badge="blunder"]')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Move 3, Black: Nf6, Blunder' })).toBeVisible();
+  // At the last move the kings say how the game ended.
+  const crown = page.getByRole('img', { name: 'White wins' });
+  await expect(crown).toHaveCount(0);
+  await page.getByRole('button', { name: 'To the end' }).click();
+  await expect(square(page, 'e1').getByRole('img', { name: 'White wins' })).toBeVisible();
+  await expect(square(page, 'e8').getByRole('img', { name: 'Black is checkmated' })).toBeVisible();
   await fitsTheWindow(page);
   expect(problems).toEqual([]);
 });

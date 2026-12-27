@@ -66,7 +66,7 @@ Tasks 1 to 5 are merged. Where this plan and the code differ, the code wins: rea
 - `applyMove(fen, text)` reads SAN strictly but takes `+`, `#`, `!` and `?` as optional. To require SAN exactly as chess.js writes it, compare `applyMove(fen, san)?.san` with the text.
 - `positionStatus(fen).legalMoveCount` counts a promotion four times; `legalDests` lists the promotion square once. A list of legal UCI moves needs the four suffixes where `isPromotion` is true.
 - `GameTree` is changed in place and notifies nobody. `get(id)` throws for an unknown or removed id: move the current id to the parent before `remove`. `TreeNode.ply` counts half-moves from the start of the game.
-- `LABELS.theory.glyph` is the word `book`, not a character: that label is drawn with a book icon.
+- `LABELS` has the colour of each label and whether it is an error. The signs are drawings in `src/board/signs.ts`, shown by `<LabelBadge>`.
 - `loadOpeningBook()` fetches `data/openings.json` (550 kB, about 100 kB compressed) and rejects with `Error('openings-unavailable')`.
 
 **Engine (`@/engine`)**
@@ -105,6 +105,7 @@ Everything comes from `@/board` (`src/board/index.ts`); the comment on each prop
 - `promotion`: `'setting'` (default: asks, or takes a queen where the auto-queen setting says so), `'ask'` (always asks: lesson steps and puzzles), `'never'` (a drill in which the pawn stays a pawn: `collect` steps).
 - The board plays only the `illegal` sound, for a piece dropped where it cannot go. Every other sound is its owner's: `playSound(soundFor(moveResult))`, `playSound('end')`.
 - A board with `movable="none"` lets a phone scroll the page from it; `onSquareClick` fires for taps, not for swipes.
+- `ending` puts the marks of a finished game at the kings. It comes from `endingAt(tree, id)` (`@/chess`, `ending.ts`): what the board says, and at the last move of the main line what the tags Result and Termination say. A screen that changes a loaded game takes both tags out of date with it (`keepResultTrue`).
 - `markers` draws anything on a square, under the piece (the stars of a lesson).
 
 **Layout**

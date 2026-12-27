@@ -32,15 +32,15 @@
 .mark > svg {
   width: 74%;
   height: 74%;
-  stroke-width: 3.5;
+  stroke-width: 4;
 }
 
 .correct {
-  background: #3f7d1c;
+  background: var(--sign-right);
 }
 
 .wrong {
-  background: #b3261e;
+  background: var(--sign-wrong);
 }
 
 @keyframes appear {

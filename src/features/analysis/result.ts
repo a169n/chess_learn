@@ -7,7 +7,7 @@ const WRITTEN = { white: '1-0', black: '0-1', draw: '1/2-1/2' };
 /**
  * Makes a change to a game and returns what the change returns. A game that was loaded
  * brings its result with it (the Result tag, which `toPgn` writes). Once its main line is
- * another, that result is no longer true: it becomes what the last position says, and '*'
+ * another, that result is no longer true, nor is the reason for it (the Termination tag). It becomes what the last position says, and '*'
  * where the game is not over there.
  */
 export function keepResultTrue<T>(tree: GameTree, change: () => T): T {
@@ -20,6 +20,7 @@ export function keepResultTrue<T>(tree: GameTree, change: () => T): T {
     const result = resultAt(last.fen);
     // New tags: the game that Restore brings back keeps the old ones.
     tree.headers = { ...tree.headers, Result: result ? WRITTEN[result] : '*' };
+    delete tree.headers.Termination;
   }
   return changed;
 }

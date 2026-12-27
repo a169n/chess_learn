@@ -1,5 +1,5 @@
 /* A disc as wide as --badge-size says (LabelBadge.tsx), 20px where nothing says it. The
-   glyph grows and shrinks with the disc. */
+   sign, a drawing of the same size, grows and shrinks with the disc. */
 .badge {
   --size: var(--badge-size, 20px);
 
@@ -10,36 +10,23 @@
   width: var(--size);
   height: var(--size);
   border-radius: 50%;
-  font-size: calc(var(--size) * 0.58);
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.04em;
   vertical-align: middle;
   -webkit-user-select: none;
   user-select: none;
 }
 
-.badge > svg:not(.gem) {
-  width: 62%;
-  height: 62%;
-  stroke-width: 2.5;
+.badge > svg {
+  flex: none;
+  width: 100%;
+  height: 100%;
 }
 
 /* A brilliant move: the stone fills the place of the disc and a little more, because its
    corners are empty. */
 .badge > .gem {
-  flex: none;
-  width: 116%;
-  height: 116%;
+  width: 114%;
+  height: 114%;
   overflow: visible;
-}
-
-/* On the board the stone may lie on a square of its own colour. */
-.rim {
-  fill: none;
-  stroke: rgb(28 27 25 / 0.55);
-  stroke-width: 1.8;
-  stroke-linejoin: round;
 }
 
 /* A ray of light goes over the stone once. Its resting place is outside. */

@@ -51,12 +51,12 @@
   background: var(--text-faint);
 }
 
-/* A ring in the colour of the ground keeps dots apart that lie close together. */
+/* A white ring keeps dots apart that lie close together, and stands out from the dark ground. */
 .dot {
   position: absolute;
   width: 10px;
   height: 10px;
-  border: 1.5px solid #1f1d1b;
+  border: 1.5px solid #fff;
   border-radius: 50%;
   translate: -50% -50%;
   pointer-events: none;

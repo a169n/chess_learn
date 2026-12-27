@@ -136,7 +136,8 @@
 }
 
 /* What lies on a square, from the bottom up: texture, highlight, tone, check, coordinates, marker,
-   move hint, the piece, badge. Every layer but the piece lets a press through to the square. */
+   move hint, the piece, badge, the mark of the end of the game. Every layer but the piece lets a
+   press through to the square. */
 .texture,
 .highlight,
 .tone,
@@ -266,9 +267,34 @@
   pointer-events: none;
 }
 
+/* A soft shadow and no rim. The filter follows the shape: one of the badges is a gem. */
 .badge > * {
-  /* A rim: the disc of a label may have the colour of the square it lies on. */
-  box-shadow:
-    0 0 0 1px rgb(28 27 25 / 0.7),
-    0 1px 3px rgb(0 0 0 / 0.45);
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.42));
+}
+
+/* Where the king itself made the last move, the mark of the end has that corner. */
+.besideEnd {
+  right: auto;
+  left: 3%;
+}
+
+/* The mark at a king when the game is over: 37% of the square wide, with its middle just
+   inside the corner, so that about half of it is outside the square. At the edges of the board
+   it stays on the board. */
+.end {
+  position: absolute;
+  z-index: 13;
+  top: -13.5%;
+  right: -13.5%;
+  width: 37%;
+  height: 37%;
+  pointer-events: none;
+}
+
+.atRightEdge {
+  right: 0;
+}
+
+.atTopEdge {
+  top: 0;
 }

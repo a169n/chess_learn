@@ -37,12 +37,17 @@
 
 /*
  * Helpers built on the tokens above, so that every screen uses the same sizes.
- * They add no colour of their own apart from Tai's coat, and black for shadows and the modal
- * backdrop.
+ * They add no colour of their own apart from Tai's coat, the discs of right and wrong, and black
+ * for shadows and the modal backdrop.
  */
 :root {
   /* The colour of Tai's coat, light enough to be read on --bg: the second half of the slogan. */
   --coat: #e6b071;
+
+  /* The discs of right and wrong, and of the winner and the loser, under a white sign: the
+     colours of the labels `best` and `blunder` (src/chess/labels.ts). */
+  --sign-right: #63b52f;
+  --sign-wrong: #ea2f2c;
 
   --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
 

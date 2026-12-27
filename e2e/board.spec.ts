@@ -2374,9 +2374,10 @@ test.describe('labels', () => {
       expect(badge.height).toBe(20);
       expect(badge.radius).toBe('50%');
     }
-    // Superb is teal and a blunder red, as the design says.
-    expect(badges[0].color).toBe('rgb(38, 166, 154)');
-    expect(badges[9].color).toBe('rgb(214, 69, 65)');
+    // Strong is blue and a blunder red, as the design says. Superb is a gem, without a disc.
+    expect(badges[0].color).toBe('rgba(0, 0, 0, 0)');
+    expect(badges[1].color).toBe('rgb(52, 137, 236)');
+    expect(badges[9].color).toBe('rgb(234, 47, 44)');
 
     // In the move list the first move is "superb" and the second "strong", each with its badge.
     await expect(listedMoves(page).nth(0).getByRole('img', { name: 'Superb' })).toBeVisible();
@@ -2412,6 +2413,29 @@ test.describe('on a phone', () => {
     expect(
       await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight),
     ).toBe(true);
+
+  test('when the game is over a mark stands on the corner of each king, and stays on the board', async ({
+    page,
+  }) => {
+    // White is mated on e1; the winner's king is at the upper edge, on e8.
+    await openPage(page, withFen(WHITE_IS_MATED));
+    const lost = page.getByRole('img', { name: 'White is checkmated' });
+    const won = page.getByRole('img', { name: 'Black wins' });
+    await expect(lost).toBeVisible();
+    await expect(won).toBeVisible();
+
+    const e1 = (await square(page, 'e1').boundingBox())!;
+    const e8 = (await square(page, 'e8').boundingBox())!;
+    // Once it has come to its full size.
+    await expect
+      .poll(async () => (await lost.boundingBox())!.width / e1.width)
+      .toBeCloseTo(0.37, 2);
+    const mark = (await lost.boundingBox())!;
+    // Its middle is just inside the corner of the square.
+    expect(mark.x + mark.width / 2).toBeCloseTo(e1.x + e1.width * 0.95, 0);
+    expect(mark.y + mark.height / 2).toBeCloseTo(e1.y + e1.height * 0.05, 0);
+    expect((await won.boundingBox())!.y).toBeGreaterThanOrEqual(e8.y - 0.5);
+  });
 
     await square(page, 'e2').tap();
     await expect(square(page, 'e4').locator('[data-hint="move"]')).toBeVisible();

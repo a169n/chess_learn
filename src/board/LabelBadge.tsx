@@ -1,13 +1,14 @@
-// The badge of a review label: a disc in the colour of the label with its glyph on it, and a
-// cut gem for a brilliant move.
+// The badge of a review label: a disc in the colour of the label with a white sign on it, and
+// a cut gem for a brilliant move.
 // It stands beside a move in a move list, in the corner of a square of the board, and
 // wherever else a screen speaks of a label.
-import { BookOpen } from 'lucide-react';
 import { useId } from 'react';
 import type { CSSProperties } from 'react';
 import { LABELS, type Label } from '@/chess';
 import { useI18n } from '@/i18n/react';
 import styles from './LabelBadge.module.css';
+import { SignPaths } from './SignPaths';
+import { GEM_MARKS, LABEL_SIGNS } from './signs';
 
 export interface LabelBadgeProps {
   label: Label;
@@ -22,7 +23,7 @@ export interface LabelBadgeProps {
 }
 
 /** The outline of a cut stone seen from the side: table, crown, girdle and pavilion. */
-const GEM = 'M6.6 2.5h10.800L22.700 9 12 22.300 1.300 9z';
+const GEM = 'M6 2.3h12L23 9 12 22.7 1 9z';
 
 /**
  * The mark of a brilliant move, our own drawing: a cut gem with the two exclamation marks of
@@ -32,27 +33,20 @@ function Gem({ color, gleams }: { color: string; gleams: boolean }) {
   const clip = useId();
   return (
     <svg className={styles.gem} viewBox="0 0 24 24" aria-hidden="true">
-      <path className={styles.rim} d={GEM} />
-      <path d={GEM} fill={color} />
+      <path d={GEM} fill={color} stroke={color} strokeWidth="0.8" strokeLinejoin="round" />
       <g fill="#fff">
-        <path d="M6.600 2.500h10.800L15.800 9H8.200z" opacity="0.42" />
-        <path d="M6.600 2.500L8.200 9H1.300z" opacity="0.18" />
-        <path d="M1.300 9h6.900L12 22.300z" opacity="0.3" />
+        <path d="M6 2.3h12L16.4 9H7.6z" opacity="0.2" />
+        <path d="M1 9h6.6L12 22.7z" opacity="0.13" />
       </g>
-      <path d="M22.700 9h-6.900L12 22.300z" fill="#0b3f39" opacity="0.28" />
-      <g fill="#10201e">
-        <path d="M7.800 4.300h3.100l-.6 7.900H8.400z" />
-        <path d="M13.100 4.300h3.100l-.6 7.900h-1.900z" />
-        <circle cx="9.350" cy="14.500" r="1.550" />
-        <circle cx="14.650" cy="14.500" r="1.550" />
-      </g>
+      <path d="M23 9h-6.6L12 22.7z" fill="#00594f" opacity="0.22" />
+      <path d={GEM_MARKS} fill="#fff" />
       {gleams && (
         <>
           <clipPath id={clip}>
             <path d={GEM} />
           </clipPath>
           <g clipPath={`url(#${clip})`}>
-            <path className={styles.gleam} d="M-9 -2h4.500l-7 28h-4.500z" fill="#fff" />
+            <path className={styles.gleam} d="M-9 -2h4.5l-7 28h-4.5z" fill="#fff" />
           </g>
         </>
       )}
@@ -62,15 +56,12 @@ function Gem({ color, gleams }: { color: string; gleams: boolean }) {
 
 /**
  * A round badge for a label. The name of the label, in the language of the page, is its
- * name for screen readers, so the glyph itself is never read out.
+ * name for screen readers.
  */
 export function LabelBadge({ label, size, gleams = false }: LabelBadgeProps) {
   const { t } = useI18n();
-  const { glyph, color } = LABELS[label];
-  // Dark on every disc but the red one: white is lost on the yellow and the green ones.
-  const ink = label === 'blunder' ? '#fff' : '#1c1b19';
-  const isGem = label === 'superb';
-  const style: CSSProperties = isGem ? {} : { backgroundColor: color, color: ink };
+  const { color } = LABELS[label];
+  const style: CSSProperties = label === 'superb' ? {} : { backgroundColor: color };
   if (size !== undefined) (style as Record<string, string>)['--badge-size'] = `${size}px`;
 
   return (
@@ -78,16 +69,15 @@ export function LabelBadge({ label, size, gleams = false }: LabelBadgeProps) {
       className={styles.badge}
       role="img"
       aria-label={t.board.labels[label]}
-      data-shape={isGem ? 'gem' : undefined}
+      data-shape={label === 'superb' ? 'gem' : undefined}
       style={style}
     >
-      {isGem ? (
+      {label === 'superb' ? (
         <Gem color={color} gleams={gleams} />
-      ) : // The glyph of `theory` is the word "book": there is no character for it.
-      glyph === 'book' ? (
-        <BookOpen aria-hidden="true" />
       ) : (
-        glyph
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <SignPaths sign={LABEL_SIGNS[label]} />
+        </svg>
       )}
     </span>
   );
