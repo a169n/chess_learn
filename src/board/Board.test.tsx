@@ -1156,6 +1156,77 @@ describe('Board: the Tab key', () => {
   });
 });
 
+describe('Board: the focus', () => {
+  // A browser gives the focus to a piece that is pressed with the mouse, and draws the
+  // ring of the keyboard round whatever has the focus when a key is pressed next. The
+  // arrow keys step through a game, so a piece that kept the focus of a click would get
+  // that ring on a square nobody chose.
+  const button = (name: Square) => square(name).querySelector<HTMLElement>('[role="button"]')!;
+
+  test('a piece that is clicked with the mouse does not keep the focus', async () => {
+    renderBoard({ movable: 'both' });
+
+    await click('e2');
+
+    expect(selectedSquares()).toEqual(['e2']);
+    expect(button('e2')).not.toHaveFocus();
+    expect(document.body).toHaveFocus();
+  });
+
+  test('nor does a piece that cannot be moved, on a board that is only shown', async () => {
+    renderBoard();
+
+    await click('d8');
+
+    expect(button('d8')).not.toHaveFocus();
+    expect(document.body).toHaveFocus();
+  });
+
+  test('a piece the keyboard has reached keeps the focus', () => {
+    renderBoard({ movable: 'both' });
+
+    act(() => button('e2').focus());
+
+    expect(button('e2')).toHaveFocus();
+  });
+
+  test('a press of the mouse on the piece that has the focus takes it away', async () => {
+    renderBoard({ movable: 'both' });
+    act(() => button('e2').focus());
+
+    await click('e2');
+
+    expect(button('e2')).not.toHaveFocus();
+  });
+
+  test('a press of the mouse elsewhere on the board takes it away as well', async () => {
+    renderBoard({ movable: 'both' });
+    act(() => button('e2').focus());
+
+    await click('g1');
+
+    expect(selectedSquares()).toEqual(['g1']);
+    expect(document.body).toHaveFocus();
+  });
+
+  test('a click on the board takes the focus from a field beside it, as a click anywhere does', async () => {
+    render(
+      <AppShell lang="en">
+        <input aria-label="A field beside the board" />
+        <Board fen={START_FEN} movable="both" />
+      </AppShell>,
+    );
+    const field = screen.getByRole('textbox');
+    act(() => field.focus());
+
+    // The browser moves the focus to the piece; the board only takes it off the piece.
+    await click('e2');
+
+    expect(field).not.toHaveFocus();
+    expect(document.body).toHaveFocus();
+  });
+});
+
 describe('Board: several on one page', () => {
   test('two boards keep their squares and their pieces apart', async () => {
     const onMoveFirst = vi.fn();

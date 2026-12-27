@@ -19,6 +19,7 @@ import {
   useState,
   useSyncExternalStore,
   type CSSProperties,
+  type FocusEvent,
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
@@ -198,6 +199,11 @@ function watchReducedMotion(onChange: () => void): () => void {
   return () => query?.removeEventListener('change', onChange);
 }
 
+/** Whether an element is a piece on its square: the part of it that takes the focus. */
+function isPiece(element: unknown): element is HTMLElement {
+  return element instanceof HTMLElement && element.matches('[data-square] [role="button"]');
+}
+
 /** Whether the board is where it was on the screen when the finger went down: nothing was scrolled. */
 function stoodStill(board: HTMLElement, began: Touching): boolean {
   const { left, top } = board.getBoundingClientRect();
@@ -276,6 +282,8 @@ export function Board({
   // The finger that is on the board, or 'several' from the moment a second one comes down
   // until all of them are up again.
   const touching = useRef<Touching | 'several' | null>(null);
+  // True while the browser deals with a press of the mouse on the board: see `handlePress`.
+  const pressing = useRef(false);
 
   // The library makes every piece a stop of the Tab key, also the pieces that cannot be
   // moved: 32 stops between the header and whatever follows the board. Only the pieces it
@@ -460,6 +468,27 @@ export function Board({
    */
   function handleKeyDown(event: KeyboardEvent): void {
     if (carrying.current && event.key.startsWith('Arrow')) event.preventDefault();
+  }
+
+  /**
+   * A browser gives the focus to what is pressed with the mouse, and draws the ring of
+   * the keyboard round whatever has the focus when a key is pressed next. The arrow keys
+   * step through a game: a piece that kept the focus of a click would then get that ring,
+   * on a square nobody chose. So a press of the mouse on the board leaves the focus on
+   * none of its pieces: on the one that had it, and on the one the browser gives it to
+   * in answer to the press (`handleFocus`). The keyboard is how a piece gets the focus.
+   */
+  function handlePress(): void {
+    pressing.current = true;
+    window.setTimeout(() => {
+      pressing.current = false;
+    }, 0);
+    const focused = document.activeElement;
+    if (isPiece(focused) && root.current?.contains(focused)) focused.blur();
+  }
+
+  function handleFocus(event: FocusEvent): void {
+    if (pressing.current && isPiece(event.target)) event.target.blur();
   }
 
   function handleTouchStart(event: TouchEvent<HTMLDivElement>): void {
@@ -682,6 +711,8 @@ export function Board({
       role="group"
       aria-label={t.board.name}
       onKeyDown={handleKeyDown}
+      onMouseDownCapture={handlePress}
+      onFocus={handleFocus}
       onTouchStartCapture={handleTouchStart}
       onTouchEndCapture={handleTouchEnd}
       onTouchCancelCapture={() => {

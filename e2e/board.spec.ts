@@ -52,6 +52,9 @@ const pieceOn = (page: Page, name: string) => square(page, name).locator('[data-
 const selected = (page: Page) => page.getByTestId('board').locator('[data-selected]');
 const hints = (page: Page) => page.getByTestId('board').locator('[data-hint]');
 const arrows = (page: Page) => page.getByTestId('board').locator('svg path[marker-end]');
+/** The pieces that show the ring of the keyboard focus. */
+const focusRings = (page: Page) =>
+  page.getByTestId('board').locator('[role="button"]:focus-visible');
 
 const moveList = (page: Page) => page.getByRole('group', { name: 'Moves' });
 const listedMoves = (page: Page) => moveList(page).getByRole('button');
@@ -479,6 +482,66 @@ test.describe('with the keyboard', () => {
     // Sixteen white pieces, then the page goes on with the first control of the panel.
     for (let i = 0; i < 16; i++) await page.keyboard.press('Tab');
     await expect(engineSwitch(page)).toBeFocused();
+  });
+
+  test('the Tab key draws a ring round the piece it stops at', async ({ page }) => {
+    await openPage(page, boardPage());
+    await page.getByRole('link', { name: 'Settings' }).focus();
+
+    await page.keyboard.press('Tab');
+
+    await expect(focusRings(page)).toHaveCount(1);
+    await expect(square(page, 'a2').getByRole('button')).toHaveCSS('outline-style', 'solid');
+    // A press of the mouse on the board takes the ring away again.
+    await square(page, 'd5').click();
+    await expect(focusRings(page)).toHaveCount(0);
+  });
+
+  test('a piece that was pressed with the mouse gets no ring from the key that is pressed next', async ({
+    page,
+  }) => {
+    const AFTER_E4_D5 = 'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2';
+    await openPage(page, boardPage());
+    await clickMove(page, 'e2', 'e4');
+    await clickMove(page, 'd7', 'd5');
+
+    // A capture by two clicks: the second click lands on a piece that stays on its square.
+    await clickMove(page, 'e4', 'd5');
+    await expect(page.getByTestId('fen')).toHaveText(/3P4/);
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.getByTestId('fen')).toHaveText(AFTER_E4_D5);
+    await expect(focusRings(page)).toHaveCount(0);
+
+    // A piece that is picked up and put down again.
+    await square(page, 'g1').click();
+    await square(page, 'g1').click();
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.getByTestId('fen')).toHaveText(AFTER_E4);
+    await expect(focusRings(page)).toHaveCount(0);
+
+    // A piece of the side that is not to move.
+    await square(page, 'd1').click();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByTestId('fen')).toHaveText(AFTER_E4_D5);
+    await expect(focusRings(page)).toHaveCount(0);
+    // Nothing on the board has the focus: the keys are the page's.
+    expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('BODY');
+  });
+
+  test('nor does a piece of a board that is only shown', async ({ page }) => {
+    await openPage(page, boardPage('?movable=none'));
+
+    await square(page, 'd8').click();
+    await page.keyboard.press('ArrowRight');
+    await expect(focusRings(page)).toHaveCount(0);
+
+    // The key after the click still does its work: F turns the board round.
+    await page.keyboard.press('f');
+    await expect(page.getByTestId('board').locator('[data-square]').first()).toHaveAttribute(
+      'data-square',
+      'h1',
+    );
+    await expect(focusRings(page)).toHaveCount(0);
   });
 
   test('the Tab key passes over a board that is only shown', async ({ page }) => {
