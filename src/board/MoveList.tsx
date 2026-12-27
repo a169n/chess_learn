@@ -6,19 +6,11 @@
 // The moves are written as the notation setting says (see MoveText.tsx): with figurines
 // the piece is drawn from the piece set of the settings, in front of the rest of the move.
 import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
-import {
-  formatSan,
-  moveNumberLabel,
-  type GameTree,
-  type Label,
-  type NotationStyle,
-  type TreeNode,
-} from '@/chess';
+import { moveNumberLabel, type GameTree, type Label, type TreeNode } from '@/chess';
 import { useI18n } from '@/i18n/react';
-import { useSettings } from '@/storage';
 import { LabelBadge } from './LabelBadge';
 import styles from './MoveList.module.css';
-import { MoveText } from './MoveText';
+import { MoveText, spaced, useMoveName } from './MoveText';
 
 export interface MoveListProps {
   /** The game. It is changed in place, so the list reads it afresh every time it is drawn. */
@@ -61,21 +53,17 @@ interface Drawing {
   currentMove: RefObject<HTMLButtonElement | null>;
   onSelect: (id: string) => void;
   labels: Map<string, Label> | undefined;
-  /** The letters a screen reader gets in the name of a move: figurines cannot be read out. */
-  spoken: Exclude<NotationStyle, 'figurine'>;
-  t: ReturnType<typeof useI18n>['t'];
+  /** The name of a move for screen readers. */
+  nameOf: (ply: number, san: string) => string;
+  /** The name of a label. */
+  labelNames: Record<Label, string>;
 }
 
 function Move({ node, drawing }: { node: TreeNode; drawing: Drawing }) {
-  const { t, labels, currentId } = drawing;
   const san = node.move?.san ?? '';
-  const label = labels?.get(node.id);
-  const current = node.id === currentId;
-  const name = t.board.moves.move(
-    Math.ceil(node.ply / 2),
-    node.ply % 2 === 1 ? 'w' : 'b',
-    formatSan(san, drawing.spoken),
-  );
+  const label = drawing.labels?.get(node.id);
+  const current = node.id === drawing.currentId;
+  const name = drawing.nameOf(node.ply, san);
 
   return (
     <button
@@ -83,7 +71,7 @@ function Move({ node, drawing }: { node: TreeNode; drawing: Drawing }) {
       ref={current ? drawing.currentMove : undefined}
       className={styles.move}
       aria-current={current ? 'true' : undefined}
-      aria-label={label ? `${name}, ${t.board.labels[label]}` : name}
+      aria-label={label ? `${name}, ${drawing.labelNames[label]}` : name}
       onClick={() => drawing.onSelect(node.id)}
     >
       <span className={styles.text}>
@@ -117,11 +105,6 @@ function Rows({ tree, drawing }: { tree: GameTree; drawing: Drawing }) {
   ));
 }
 
-/** Everything in the list of parts, with one space between each two of them. */
-function spaced(parts: ReactNode[]): ReactNode[] {
-  return parts.flatMap((part, index) => (index === 0 ? [part] : [' ', part]));
-}
-
 /** All the moves as running text, the variations in parentheses. */
 function Tree({ tree, drawing }: { tree: GameTree; drawing: Drawing }) {
   /** A move, behind its number where it needs one: every move by White, and Black's after a break. */
@@ -136,9 +119,13 @@ function Tree({ tree, drawing }: { tree: GameTree; drawing: Drawing }) {
     </span>
   );
 
-  /** The moves that follow `from`, with every variation along the way. */
-  const line = (from: TreeNode, numbered: boolean): ReactNode[] => {
+  /**
+   * The moves that follow `from`, with every variation along the way. `numberFirst` says
+   * whether the first of them carries its number whichever side plays it.
+   */
+  const line = (from: TreeNode, numberFirst: boolean): ReactNode[] => {
     const parts: ReactNode[] = [];
+    let numbered = numberFirst;
     let at = from;
     while (at.children.length > 0) {
       const [mainId, ...others] = at.children;
@@ -172,8 +159,8 @@ function Tree({ tree, drawing }: { tree: GameTree; drawing: Drawing }) {
  * keeps the current move in view inside that box, and never scrolls the page.
  */
 export function MoveList({ tree, currentId, onSelect, labels, mode = 'mainline' }: MoveListProps) {
-  const { lang, t } = useI18n();
-  const [{ notation }] = useSettings();
+  const { t } = useI18n();
+  const nameOf = useMoveName();
   const currentMove = useRef<HTMLButtonElement>(null);
 
   useLayoutEffect(() => {
@@ -185,8 +172,8 @@ export function MoveList({ tree, currentId, onSelect, labels, mode = 'mainline' 
     currentMove,
     onSelect,
     labels,
-    spoken: notation === 'figurine' ? (lang === 'ru' ? 'russian' : 'latin') : notation,
-    t,
+    nameOf,
+    labelNames: t.board.labels,
   };
 
   return (

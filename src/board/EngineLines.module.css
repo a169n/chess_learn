@@ -108,16 +108,19 @@
 }
 
 /* As in the move list: the button is as tall as the row, and what shows on hover is a
-   smaller box round the letters. The box is drawn with a shadow, so that it takes no room. */
+   smaller box round the letters. The box is a layer of its own behind the letters, so
+   that it takes no room in the line. */
 button.move {
   position: relative;
   padding: 0 1px;
+  isolation: isolate;
   touch-action: manipulation;
 }
 
 button.move::before {
   content: '';
   position: absolute;
+  z-index: -1;
   inset: calc((var(--line-height) - 24px) / 2) -2px;
   border-radius: var(--radius-sm);
   transition: background-color var(--transition);

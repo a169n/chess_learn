@@ -4,13 +4,12 @@
 // to be written the way the notation setting says. A click on a move asks the owner to
 // play the line up to that move.
 import { useMemo, type ReactNode } from 'react';
-import { applyMove, formatSan, moveNumberLabel, turnOf } from '@/chess';
+import { applyMove, moveNumberLabel, turnOf } from '@/chess';
 import { formatScore, scoreWinPercent, type LiveAnalysis } from '@/engine';
 import { useI18n } from '@/i18n/react';
-import { useSettings } from '@/storage';
 import { Spinner } from '@/ui';
 import styles from './EngineLines.module.css';
-import { MoveText } from './MoveText';
+import { MoveText, spaced, useMoveName } from './MoveText';
 
 export interface EngineLinesProps {
   /** What `useAnalysis` returns. */
@@ -61,11 +60,6 @@ function playThrough(fen: string, pv: string[], limit: number): LineMove[] {
   return moves;
 }
 
-/** Everything in the list of parts, with one space between each two of them. */
-function spaced(parts: ReactNode[]): ReactNode[] {
-  return parts.flatMap((part, index) => (index === 0 ? [part] : [' ', part]));
-}
-
 /**
  * The list keeps its height: every line is one row, cut off where the room ends, and the
  * rows for lines that have not arrived yet are there from the start.
@@ -77,10 +71,8 @@ export function EngineLines({
   maxMoves = 8,
   multipv = 1,
 }: EngineLinesProps) {
-  const { lang, t } = useI18n();
-  const [{ notation }] = useSettings();
-  // The letters a screen reader gets: figurines cannot be read out.
-  const spoken = notation === 'figurine' ? (lang === 'ru' ? 'russian' : 'latin') : notation;
+  const { t } = useI18n();
+  const nameOf = useMoveName();
 
   const { status, depth, lines } = analysis;
   const rows = useMemo(
@@ -96,6 +88,32 @@ export function EngineLines({
   // The engine is done and has no line: the position has no legal move.
   else if (status === 'done' && lines.length === 0) said = t.board.engine.gameOver;
   else said = t.board.engine.depth(depth);
+
+  /** The moves of a line, each behind its number where it needs one: the first, and every move by White. */
+  const written = (moves: LineMove[]): ReactNode[] =>
+    moves.map((move, index) => (
+      <span key={index}>
+        {(index === 0 || move.ply % 2 === 1) && (
+          <>
+            <span className={styles.number}>{moveNumberLabel(move.ply)}</span>{' '}
+          </>
+        )}
+        {onPlay ? (
+          <button
+            type="button"
+            className={styles.move}
+            aria-label={nameOf(move.ply, move.san)}
+            onClick={() => onPlay(moves.slice(0, index + 1).map(({ uci }) => uci))}
+          >
+            <MoveText san={move.san} />
+          </button>
+        ) : (
+          <span className={styles.move}>
+            <MoveText san={move.san} />
+          </span>
+        )}
+      </span>
+    ));
 
   return (
     <div className={styles.engine} role="group" aria-label={t.board.engine.name}>
@@ -117,40 +135,10 @@ export function EngineLines({
               >
                 {formatScore(line.score)}
               </span>{' '}
-              <span className={styles.moves}>
-                {spaced(
-                  moves.map((move, index) => {
-                    const written = <MoveText san={move.san} />;
-                    return (
-                      <span className={styles.item} key={index}>
-                        {(index === 0 || move.ply % 2 === 1) && (
-                          <>
-                            <span className={styles.number}>{moveNumberLabel(move.ply)}</span>{' '}
-                          </>
-                        )}
-                        {onPlay ? (
-                          <button
-                            type="button"
-                            className={styles.move}
-                            aria-label={t.board.moves.move(
-                              Math.ceil(move.ply / 2),
-                              move.ply % 2 === 1 ? 'w' : 'b',
-                              formatSan(move.san, spoken),
-                            )}
-                            onClick={() => onPlay(moves.slice(0, index + 1).map(({ uci }) => uci))}
-                          >
-                            {written}
-                          </button>
-                        ) : (
-                          <span className={styles.move}>{written}</span>
-                        )}
-                      </span>
-                    );
-                  }),
-                )}
-              </span>
+              <span className={styles.moves}>{spaced(written(moves))}</span>
             </li>
           ))}
+          {/* The rows that wait for their lines. */}
           {Array.from({ length: Math.max(0, multipv - rows.length) }, (_, index) => (
             <li
               className={styles.empty}

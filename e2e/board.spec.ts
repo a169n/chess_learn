@@ -1048,34 +1048,54 @@ test.describe('the engine', () => {
     return requests;
   }
 
-  for (const [what, query] of [
-    ['a board without kings whose pieces move freely', `?fen=${LONE_ROOK}&dests=free`],
-    ['a board that is not a legal position', `?fen=${LONE_ROOK}`],
-  ]) {
-    test(`the engine stays off for a position that is not legal: ${what}`, async ({
+  /** Opens a board the engine must never see and tries everything to start the engine there. */
+  async function engineStaysOff(page: Page, baseURL: string | undefined, query: string) {
+    const problems = watch(page, baseURL);
+    const requests = engineRequests(page);
+    await openPage(page, boardPage(query));
+
+    await expect(engineSwitch(page)).toBeDisabled();
+    await expect(engineSwitch(page)).not.toBeChecked();
+    // Not by force either, and not by moving a piece.
+    await engineSwitch(page).click({ force: true });
+    await clickMove(page, 'd4', 'd8');
+
+    await expect(engineSwitch(page)).not.toBeChecked();
+    await expect(engineLines(page).getByText('The engine is off')).toBeVisible();
+    await expect(page.getByTestId('board-eval')).toHaveCount(0);
+    await expect(page.getByTestId('note')).toContainText('engine');
+    await page.waitForTimeout(500);
+    expect(page.workers()).toHaveLength(0);
+    expect(requests).toEqual([]);
+    expect(problems).toEqual([]);
+  }
+
+  test('the engine stays off for a position that is not legal', async ({ page, baseURL }) => {
+    // A board without kings whose pieces move freely: the rook does go to d8.
+    await engineStaysOff(page, baseURL, `?fen=${LONE_ROOK}&dests=free`);
+    await expect(page.getByTestId('fen')).toHaveText(/^3R4\//);
+  });
+
+  test('the engine stays off for a board that is not a legal position and cannot be moved', async ({
+    page,
+    baseURL,
+  }) => {
+    await engineStaysOff(page, baseURL, `?fen=${LONE_ROOK}`);
+    await expect(page.getByTestId('fen')).toHaveText(LONE_ROOK);
+  });
+
+  test('the engine stays off for a legal position whose pieces move freely', async ({
+    page,
+    baseURL,
+  }) => {
+    // The first free move can lead anywhere: a king can be taken.
+    await engineStaysOff(
       page,
       baseURL,
-    }) => {
-      const problems = watch(page, baseURL);
-      const requests = engineRequests(page);
-      await openPage(page, boardPage(query));
-
-      await expect(engineSwitch(page)).toBeDisabled();
-      await expect(engineSwitch(page)).not.toBeChecked();
-      // Not by force either.
-      await engineSwitch(page).click({ force: true });
-      await clickMove(page, 'd4', 'd8');
-
-      await expect(engineSwitch(page)).not.toBeChecked();
-      await expect(engineLines(page).getByText('The engine is off')).toBeVisible();
-      await expect(page.getByTestId('board-eval')).toHaveCount(0);
-      await expect(page.getByTestId('note')).toContainText('engine');
-      await page.waitForTimeout(500);
-      expect(page.workers()).toHaveLength(0);
-      expect(requests).toEqual([]);
-      expect(problems).toEqual([]);
-    });
-  }
+      `?fen=${encodeURIComponent('4k3/8/8/8/3R4/8/8/4K3 w - - 0 1')}&dests=free`,
+    );
+    await expect(page.getByTestId('fen')).toHaveText(/^3Rk3\//);
+  });
 
   test('nothing starts the engine until it is switched on', async ({ page }) => {
     const requests = engineRequests(page);
