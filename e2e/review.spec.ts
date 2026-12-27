@@ -5,6 +5,7 @@ import {
   clickMove,
   drag,
   fenOf,
+  movesOfTai,
   openPgnTab,
   recordedSites,
   square,
@@ -651,18 +652,7 @@ test('Tai is still at once when the learner goes on, and moves for nobody who do
   await page.goto('./en/review/');
   await paste(page, SCHOLARS_MATE);
   await reportReady(page);
-  const moving = () =>
-    page
-      .getByTestId('coach-tai')
-      .getByTestId('tai')
-      .evaluate(
-        (tai) =>
-          tai.getAnimations({ subtree: true }).filter(({ playState, effect }) => {
-            const { duration } = effect!.getComputedTiming();
-            // A blink or a breath may come at any time.
-            return playState === 'running' && Number(duration) > 500 && Number(duration) < 1500;
-          }).length,
-      );
+  const moving = () => movesOfTai(page.getByTestId('coach-tai').getByTestId('tai'));
   await page.getByRole('button', { name: 'Next key moment' }).click();
   await expect(page.getByTestId('coach-label')).toHaveText('Blunder');
   await expect.poll(moving).toBeGreaterThan(2);

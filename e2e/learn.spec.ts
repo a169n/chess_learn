@@ -7,6 +7,7 @@ import {
   openPage,
   square,
   switchLanguage,
+  underTai,
   watch,
 } from './helpers';
 import { puzzles as en } from '../src/i18n/en/puzzles';
@@ -331,6 +332,29 @@ for (const [name, width, height] of [
     await expect.poll(() => inView(page.locator('[data-answer="right"]'))).toBe(true);
   });
 }
+
+test('Tai comes with an answer and covers no word of it', async ({ page }) => {
+  await openRookAt(page, 2);
+  const tai = page.getByTestId('answer-tai');
+  await expect(tai).toHaveCount(0);
+  await page.getByRole('button', { name: 'One move' }).click();
+  await expect(tai.getByTestId('tai')).toHaveAttribute('data-mood', /doubtful|sorry/);
+  await expect.poll(() => underTai(tai)).toEqual([]);
+  await page.getByRole('button', { name: 'Two moves' }).click();
+  await expect(tai.getByTestId('tai')).toHaveAttribute('data-mood', /pleased|proud/);
+  for (const [width, height] of [
+    [320, 568],
+    [390, 664],
+    [844, 390],
+    [1280, 800],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(() => underTai(tai), `${width}x${height}`).toEqual([]);
+  }
+  // It goes with the answer.
+  await next(page).click();
+  await expect(tai).toHaveCount(0);
+});
 
 test('"Hint" stands in the middle of its button where that has no lamp', async ({ page }) => {
   await page.setViewportSize({ width: 667, height: 375 });

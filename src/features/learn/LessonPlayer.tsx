@@ -20,7 +20,8 @@ import { plainText, textIn } from '@/content/lessons/text';
 import { useI18n } from '@/i18n/react';
 import { cx } from '@/lib/cx';
 import { localePath } from '@/lib/paths';
-import { Button, IconButton, LinkButton, ProgressBar, useMoves } from '@/ui';
+import { Button, ComingTai, IconButton, LinkButton, ProgressBar, useMoves } from '@/ui';
+import { feltAtAnswer } from './feels';
 import styles from './LessonPlayer.module.css';
 import { LessonResult } from './LessonResult';
 import { LessonText } from './LessonText';
@@ -216,7 +217,7 @@ function StepScreen({ state, step, next, isOpening, act }: StepScreenProps) {
               </div>
             </div>
 
-            <div ref={dock} className={styles.dock}>
+            <div ref={dock} className={styles.dock} data-dock="">
               <div
                 className={cx(styles.more, isMoreBelow && styles.isMore)}
                 aria-hidden="true"
@@ -224,7 +225,7 @@ function StepScreen({ state, step, next, isOpening, act }: StepScreenProps) {
               >
                 <ChevronDown />
               </div>
-              <FeedbackLine step={step} />
+              <FeedbackLine step={step} index={index} />
               <div className={styles.buttons}>
                 <IconButton
                   label={t.common.actions.back}
@@ -292,22 +293,32 @@ function keepSinglePress(event: KeyboardEvent): void {
 const FEEDBACK_ICONS = { right: Check, wrong: X, hint: Lightbulb };
 
 /** The feedback line. It is there from the start, so that a screen reader hears what comes into it. */
-function FeedbackLine({ step }: { step: StepState }) {
+function FeedbackLine({ step, index }: { step: StepState; index: number }) {
   const { t } = useI18n();
   const words = t.learn.player;
   const { feedback } = step;
   const Icon = feedback && FEEDBACK_ICONS[feedback.tone];
+  const line = useRef<HTMLDivElement>(null);
   return (
-    <div role="status" data-testid="feedback">
+    <div role="status" data-testid="feedback" ref={line}>
       {feedback && Icon && (
         <div
           key={step.said}
           className={cx(styles.feedback, styles[feedback.tone])}
           data-tone={feedback.tone}
         >
-          <span className={styles.sign}>
-            <Icon aria-hidden="true" />
-          </span>
+          {/* Tai comes with the answer and stands behind the edge of its box. */}
+          <div className={styles.coach}>
+            <ComingTai
+              {...feltAtAnswer(feedback.tone, index, step.said)}
+              words={() => line.current}
+              square={step.mark?.square}
+              data-testid="answer-tai"
+            />
+            <span className={styles.sign}>
+              <Icon aria-hidden="true" />
+            </span>
+          </div>
           <div className={styles.said}>
             {feedback.text && <LessonText text={feedback.text} lead={words[feedback.tone]} />}
             {feedback.say && (

@@ -226,3 +226,56 @@ export function offCentre(button: Locator): Promise<number> {
     return Math.abs((text.left + text.right) / 2 - (box.left + box.right) / 2);
   });
 }
+
+/**
+ * What stands under Tai: every word, line by line, every control and the board. A text that goes on
+ * under the dock of a phone is not there. `tai`: the element that PeekingTai draws.
+ */
+export function underTai(tai: Locator): Promise<string[]> {
+  return tai.evaluate((element) => {
+    if (element.hasAttribute('data-away')) return [];
+    const own = element.getBoundingClientRect();
+    const dock = element.closest('[data-dock]');
+    // What lies behind a window of its own is behind Tai as well.
+    const page = element.closest('[role="dialog"]') ?? document.body;
+    const top = dock?.getBoundingClientRect().top ?? Infinity;
+    const isUnder = (box: DOMRect, inside: Element) => {
+      let bottom = dock?.contains(inside) ? box.bottom : Math.min(box.bottom, top);
+      // Nor is a text that goes on below the edge of a box that scrolls.
+      for (let around: Element | null = inside; around; around = around.parentElement) {
+        if (getComputedStyle(around).overflowY !== 'auto') continue;
+        bottom = Math.min(bottom, around.getBoundingClientRect().bottom);
+      }
+      const wide = Math.min(own.right, box.right) - Math.max(own.left, box.left);
+      const high = Math.min(own.bottom, bottom) - Math.max(own.top, box.top);
+      // The lines of a text are taller than its letters.
+      return box.width > 1 && wide > 1 && high > 4;
+    };
+    const found: string[] = [];
+    const walker = document.createTreeWalker(page, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const text = walker.currentNode;
+      const parent = text.parentElement!;
+      if (!text.textContent?.trim() || parent.closest('.visually-hidden, script, style')) continue;
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      const lines = [...range.getClientRects()];
+      if (lines.some((line) => isUnder(line, parent))) found.push(text.textContent);
+    }
+    for (const each of page.querySelectorAll('button, a, [data-testid="board"]')) {
+      if (isUnder(each.getBoundingClientRect(), each)) found.push(each.outerHTML.slice(0, 80));
+    }
+    return found;
+  });
+}
+
+/** How many movements of Tai are under way. A blink or a breath may come at any time. */
+export function movesOfTai(tai: Locator): Promise<number> {
+  return tai.evaluate(
+    (svg) =>
+      svg.getAnimations({ subtree: true }).filter(({ playState, effect }) => {
+        const duration = Number(effect!.getComputedTiming().duration);
+        return playState === 'running' && duration > 500 && duration < 1500;
+      }).length,
+  );
+}
