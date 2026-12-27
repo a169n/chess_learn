@@ -21,6 +21,17 @@ export interface EngineTransport {
   terminate(): void;
 }
 
+/** A program of one instruction with a vector: the engine is made of many of them. */
+const VECTORS = [
+  0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15,
+  253, 98, 11,
+];
+
+/** Whether this browser can run the engine at all. Safari can from version 16.4. */
+export function engineRuns(): boolean {
+  return typeof WebAssembly === 'object' && WebAssembly.validate(new Uint8Array(VECTORS));
+}
+
 /**
  * Runs the engine in a Web Worker, which is how the site uses it. `url` is the engine script;
  * by default the one in `public/engine/`. The script fetches its `.wasm` file from beside
@@ -29,6 +40,8 @@ export interface EngineTransport {
 export function createWorkerTransport(
   url: string = withBase('engine/stockfish-19-lite-single.js'),
 ): EngineTransport {
+  // Such a browser says nothing when the engine does not start: it would be waited for.
+  if (!engineRuns()) throw new Error('This browser cannot run the chess engine');
   const worker = new Worker(url);
   let lineListener: ((line: string) => void) | null = null;
   let progressListener: (() => void) | null = null;

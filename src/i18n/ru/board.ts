@@ -20,9 +20,19 @@ export const board: typeof en = {
   carry: {
     instructions:
       'Нажмите пробел, чтобы взять фигуру. Стрелки переносят её на одно поле за нажатие. Пробел ставит фигуру, Escape возвращает её на место.',
-    pickedUp: (piece) => `Взята фигура: ${piece}.`,
+    pickedUp: (piece) => `Выбрана фигура: ${piece[0].toLowerCase()}${piece.slice(1)}.`,
     putBack: (square) => `Фигура возвращена на ${square}.`,
     notAllowed: (square) => `Так пойти нельзя. Фигура возвращена на ${square}.`,
+  },
+  spoken: {
+    moves: (piece, from, to, takes) => `${piece} с\u00A0${from} ${takes ? 'берёт ' : ''}на ${to}`,
+    castles: {
+      short: (color) => `${color === 'w' ? 'Белые' : 'Чёрные'}: короткая рокировка`,
+      long: (color) => `${color === 'w' ? 'Белые' : 'Чёрные'}: длинная рокировка`,
+    },
+    becomes: (piece) => `превращение: ${piece}`,
+    check: 'шах',
+    mate: 'мат',
   },
   promotion: {
     title: 'Превращение пешки',
@@ -52,7 +62,7 @@ export const board: typeof en = {
   },
   evaluation: 'Оценка',
   engine: {
-    name: 'Линии движка',
+    name: 'Варианты движка',
     off: 'Движок выключен',
     loading: 'Движок загружается…',
     depth: (depth) => `Глубина ${depth}`,

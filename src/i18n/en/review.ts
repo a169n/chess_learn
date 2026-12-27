@@ -3,12 +3,15 @@ import { plural } from '../plural';
 
 const SIDE: Record<Color, string> = { w: 'White', b: 'Black' };
 
+/** Whose moves are reviewed: `you` where they are known to be the learner's own. */
+type Whose = Color | 'both' | 'you';
+
 /** Strings of the game review page. What it says about a move is in `explain`. */
 export const review = {
   title: 'Game review',
   description:
-    'Free, unlimited game review: paste a PGN or import a game from Lichess or Chess.com, see your accuracy, and learn from every mistake in plain words.',
-  lead: 'The engine looks at every move, shows where the game turned and explains why. It is free, with no limit on the number of games.',
+    'Free, unlimited game review: paste a PGN or import a game from Lichess or Chess.com, see your accuracy, and find a better move for every mistake.',
+  lead: 'The engine looks at every move, shows where the game turned and which move was better. It is free, with no limit on the number of games.',
 
   /** The names of the players where a game does not give them. */
   unknownPlayer: SIDE,
@@ -34,6 +37,8 @@ export const review = {
     label: 'The moves of the game (PGN)',
     placeholder: '1. e4 e5 2. Nf3 Nc6 3. Bb5 …',
     file: 'Open a .pgn file',
+    /** Under the field: what a PGN is. */
+    help: 'A PGN is a game written down as text. You can copy it on any chess site.',
     submit: 'Review the game',
     several: (n: number) => `This PGN holds ${n} games. Choose one:`,
     errors: {
@@ -108,8 +113,10 @@ export const review = {
     another: 'Another game',
     openInAnalysis: 'Open in analysis',
     tabs: { summary: 'Summary', moves: 'Moves' },
-    youAre: 'You are',
-    side: { w: 'White', b: 'Black', both: 'Both' },
+    side: SIDE,
+    /** Before three buttons: whose mistakes the review stops at. */
+    whoseMistakes: 'Show mistakes of',
+    whose: { ...SIDE, both: 'Both' },
     accuracy: 'Accuracy',
     result: 'Result',
     opening: 'Opening',
@@ -129,10 +136,25 @@ export const review = {
     name: 'About this move',
     start: 'Start of the game',
     /** What waits for the learner: `n` errors of the side that is reviewed. */
-    moments: (n: number) =>
-      n === 0
-        ? 'No mistakes were found here. Step through the moves to see what was good.'
-        : `${n} key ${plural('en', n, { one: 'moment is', other: 'moments are' })} worth a look. Go to the first one, or step through the moves.`,
+    moments: (n: number, whose: Whose) => {
+      if (n === 0) {
+        const none = {
+          you: 'You made no mistakes.',
+          w: 'White made no mistakes.',
+          b: 'Black made no mistakes.',
+          both: 'No mistakes were found here.',
+        };
+        return `${none[whose]} Step through the moves to see what was good.`;
+      }
+      const key = `${n} key ${plural('en', n, { one: 'moment', other: 'moments' })}`;
+      const found = {
+        you: `You have ${key} to look at.`,
+        w: `White has ${key} to look at.`,
+        b: `Black has ${key} to look at.`,
+        both: `The game has ${key} to look at.`,
+      };
+      return `${found[whose]} Go to the first one, or step through the moves.`;
+    },
     showLine: 'Show the better line',
     tryAgain: 'Try again',
     next: 'Next key moment',

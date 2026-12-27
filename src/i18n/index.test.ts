@@ -75,6 +75,14 @@ function strings(value: unknown, path = ''): [path: string, text: string][] {
 }
 
 describe('dictionaries', () => {
+  test('no text has a letter for which one more font file would be loaded', () => {
+    // The non-breaking hyphen is in none of the files that every page loads: 104 kB for a dash.
+    for (const lang of LOCALES) {
+      const found = strings(getDict(lang)).filter(([, text]) => text.includes('\u2011'));
+      expect(found).toEqual([]);
+    }
+  });
+
   test('each language has its own navigation labels', () => {
     expect(getDict('ru').common.nav.learn).not.toBe(getDict('en').common.nav.learn);
   });

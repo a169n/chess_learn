@@ -21,6 +21,7 @@ export const learn: typeof en = {
     done: (done, all) => `Пройдено уроков: ${done} из ${all}`,
     first: 'Начните отсюда',
     next: 'Следующий урок',
+    begun: 'Начатый урок',
     start: 'Начать',
     allDone: 'Вы прошли все уроки. Отличная работа!',
     toPuzzles: 'Решать задачи',
@@ -35,8 +36,6 @@ export const learn: typeof en = {
   player: {
     toCourse: 'Все уроки',
     about: 'Об этом уроке',
-    needsScripts:
-      'Для упражнений нужен JavaScript. Включите его в\u00A0браузере и\u00A0обновите страницу.',
     step: (step, all) => `Шаг ${step} из ${all}`,
     progress: 'Прогресс урока',
     check: 'Проверить',

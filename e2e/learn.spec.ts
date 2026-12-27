@@ -1,6 +1,8 @@
 import { readdir } from 'node:fs/promises';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { clickMove, drawnPieces, openPage, square, watch } from './helpers';
+import { puzzles as en } from '../src/i18n/en/puzzles';
+import { puzzles as ru } from '../src/i18n/ru/puzzles';
 
 // The course map and the lesson player, on the model lesson, the-rook. Nothing here depends
 // on which other lessons there are. Every step type with every field it can have is tested
@@ -230,7 +232,10 @@ test('no script that a lesson page loads holds a text of a lesson', async ({ pag
     collect(lesson.steps);
   }
   expect(texts.length).toBeGreaterThan(10);
-  expect(texts.filter((text) => code.includes(text))).toEqual([]);
+  // A lesson may be called what its puzzles are called, and those names are in every script.
+  const themes = [en, ru].flatMap(({ themes }) => Object.values(themes).map(({ name }) => name));
+  const found = texts.filter((text) => code.includes(text) && !themes.includes(text));
+  expect(found).toEqual([]);
 });
 
 test('the board and the buttons keep their places whatever is said', async ({ page }) => {

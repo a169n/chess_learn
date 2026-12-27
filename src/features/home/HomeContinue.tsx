@@ -1,12 +1,15 @@
 // "Pick up where you left off" on the home page: the next lesson, the puzzle rating and the
-// last game, of what there is in the browser. A new visitor has nothing, and sees nothing.
+// last game or the one that is not finished, of what there is in the browser. A new visitor has nothing, and sees nothing.
 import { ChevronRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { Lang } from '@/i18n/config';
+import type { Dict } from '@/i18n';
+import { playerNames } from '@/i18n/playerNames';
 import { useI18n } from '@/i18n/react';
+import { levelInPlay } from '@/lib/currentGame';
 import { cx } from '@/lib/cx';
 import { localePath } from '@/lib/paths';
-import { db } from '@/storage';
+import { db, learnerOf, outcomeFor, type StoredGame } from '@/storage';
 import { AppShell } from '@/ui';
 import {
   continueFrom,
@@ -40,16 +43,16 @@ function Continue({ lessons }: { lessons: HomeLesson[] }) {
   if (!shown || countOf(shown.items) === 0) return null;
 
   const words = t.home.continue;
-  const { lesson, rating, game } = shown.items;
+  const { lesson, rating, inPlay, game } = shown.items;
   return (
     <section className={cx(styles.section, shown.isNew && styles.arrives)}>
       <h2 className={styles.title}>{words.title}</h2>
       <ul className={styles.items} role="list">
         {lesson && (
           <Item
-            href={localePath(lang, `learn/${lesson.id}`)}
-            label={words.lesson}
-            text={lesson.title}
+            href={localePath(lang, `learn/${lesson.lesson.id}`)}
+            label={lesson.isBegun ? words.lessonBegun : words.lesson}
+            text={lesson.lesson.title}
           />
         )}
         {rating !== null && (
@@ -59,16 +62,32 @@ function Continue({ lessons }: { lessons: HomeLesson[] }) {
             text={words.rating(rating)}
           />
         )}
+        {inPlay !== null && (
+          <Item
+            href={localePath(lang, 'play')}
+            label={words.inPlay}
+            text={t.play.players.against(inPlay)}
+          />
+        )}
         {game && (
           <Item
             href={`${localePath(lang, 'review')}?game=${encodeURIComponent(game.id)}`}
             label={words.game}
-            text={words.players(game.white, game.black, scoreText(game.result))}
+            text={gameText(game, t)}
           />
         )}
       </ul>
     </section>
   );
+}
+
+/** Who played and how it ended: in words where the game says which side the learner had. */
+function gameText(game: StoredGame, t: Dict): string {
+  const { players } = playerNames(game, t);
+  const learner = learnerOf(game);
+  if (learner) return `${players}: ${t.home.continue.outcome[outcomeFor(game.result, learner)]}`;
+  const score = scoreText(game.result);
+  return score ? `${players}, ${score}` : players;
 }
 
 function Item({ href, label, text }: { href: string; label: string; text: string }) {
@@ -109,11 +128,16 @@ function useContinueItems(lessons: HomeLesson[]): Shown | null {
         db.games.list(),
       ]);
       if (isGone) return;
-      const items = continueFrom(lessons, { lessons: saved, profile, games });
+      const items = continueFrom(lessons, {
+        lessons: saved,
+        profile,
+        games,
+        inPlay: levelInPlay(),
+      });
       const count = countOf(items);
       const stage = stageOf(lessons, saved);
-      const next = items.lesson && localePath(lang, `learn/${items.lesson.id}`);
-      rememberHome({ count, stage, lesson: items.lesson?.id ?? null });
+      const next = items.lesson?.lesson.id ?? null;
+      rememberHome({ count, stage, lesson: next });
 
       // The rest of the page follows two attributes of <html> (see HomePage.astro). A place
       // kept free for the list now gets its right size. Where none was kept, none is made: it
@@ -122,7 +146,11 @@ function useContinueItems(lessons: HomeLesson[]): Shown | null {
       const isNew = page.continue === undefined;
       if (count === 0) delete page.continue;
       else if (!isNew) page.continue = String(count);
-      if (next) document.getElementById(NEXT_LINK_ID)?.setAttribute('href', next);
+      if (next) {
+        document
+          .getElementById(NEXT_LINK_ID)
+          ?.setAttribute('href', localePath(lang, `learn/${next}`));
+      }
       if (stage === 'new') delete page.course;
       else page.course = stage;
 

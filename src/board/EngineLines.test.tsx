@@ -318,7 +318,7 @@ describe('EngineLines: what the engine is doing', () => {
 
   test('speaks Russian on a Russian page', () => {
     const { update } = renderLines({ analysis: OFF }, 'ru');
-    expect(screen.getByRole('group', { name: 'Линии движка' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Варианты движка' })).toBeInTheDocument();
     expect(screen.getByText('Движок выключен')).toBeVisible();
 
     update({ analysis: LOADING });

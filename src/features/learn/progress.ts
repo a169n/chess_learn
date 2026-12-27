@@ -1,4 +1,5 @@
 // What the learner has done of the course: saving a lesson, and what the course map says of it.
+import { nextLesson, type NextLesson } from '@/lib/nextLesson';
 import { db, type LessonProgress } from '@/storage';
 import type { SavedLesson } from './player';
 
@@ -33,8 +34,8 @@ export interface CourseProgress<T> {
   done: number;
   /** Whether the learner has begun any lesson. */
   begun: boolean;
-  /** The first lesson that is not done; null when all are. */
-  next: T | null;
+  /** The lesson to go on with; null when all are done. */
+  next: NextLesson<T> | null;
 }
 
 /** How far the learner is in these lessons, which come in teaching order. */
@@ -47,6 +48,6 @@ export function courseProgress<T extends { id: string }>(
   return {
     done: lessons.filter(isDone).length,
     begun: lessons.some(({ id }) => rows.has(id)),
-    next: lessons.find((lesson) => !isDone(lesson)) ?? null,
+    next: nextLesson(lessons, saved),
   };
 }

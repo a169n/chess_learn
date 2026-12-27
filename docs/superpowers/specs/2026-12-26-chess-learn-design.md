@@ -82,7 +82,7 @@ Russian copy addresses the reader as «вы» (lowercase), uses «ё», and uses
 
 - Input: paste PGN, upload a `.pgn` file, a Lichess username, a Chess.com username, or a game played on this site.
 - The engine evaluates every position (a pool of workers, two lines per position). Depth setting: fast 10, standard 14, deep 18.
-- Output: accuracy for both sides, counts per label, opening name, an evaluation graph, the move list with a badge per move, the board with the badge on the destination square and an arrow for the better move, and a sentence explaining the current move.
+- Output: accuracy for both sides, counts per label, opening name, an evaluation graph, the move list with a badge per move, the board with the badge on the destination square and an arrow for the better move, and a sentence explaining the current move. At an error of the side under review the better move and its arrow are shown once the learner asks for the better line or has found a good move: before that it is a question.
 - For each inaccuracy, mistake, blunder or missed chance: "Show the better line" and "Try again" (the learner looks for a better move; a try is accepted when it loses at most 4 win-percentage points against the best move).
 - "Next key moment" jumps between mistakes.
 - Results are cached in the browser.
@@ -108,13 +108,13 @@ Rules, with win percentage from the Lichess formula `50 + 50 × (2 / (1 + exp(�
 - `theory`: the position after the move is in the opening book.
 - `forced`: the mover had exactly one legal move.
 - `best`: the move is the engine's first choice (or `loss ≤ 0.5`).
-- `excellent`: `loss ≤ 2`. `good`: `loss ≤ 5`. `inaccuracy`: `loss ≤ 10`. `mistake`: `loss ≤ 20`. `blunder`: above 20.
+- `excellent`: `loss ≤ 2`. `good`: `loss ≤ 5`. `inaccuracy`: `loss ≤ 10`. `mistake`: `loss ≤ 20`. `blunder`: above 20. An `inaccuracy` that lets in a mate or leaves a piece to be taken for nothing is a `mistake`: in a bad position the figures alone would call it slight.
 - `missed`: `loss > 10`, `winBefore ≥ 60` and `winAfter ≥ 40` (a clear advantage let slip without becoming worse). Takes precedence over `mistake` and `blunder`.
 - `strong`: the move is the engine's first choice, the second line is at least 10 points worse, it is not a recapture on the square just captured on, and `winBefore ≤ 97`. Takes precedence over `best`.
 - `superb`: the move is the engine's first choice (or `loss ≤ 0.5`), `loss ≤ 2`, the move gives up at least 2 points of material by static exchange on the destination square or along the engine line within two plies, `winAfter ≥ 50` and `winBefore ≤ 95` (in a won game, throwing material away is no sacrifice). Takes precedence over `strong` and `best`.
 - Move accuracy: `103.1668100711649 × exp(−0.04354415386753951 × loss) − 3.166924740191411`, clamped to 0..100. Game accuracy per side: the mean of the volatility-weighted mean and the harmonic mean of that side's move accuracies (window = plies / 10 clamped to 2..8).
 
-Explanations are rule-based and built from facts the engine line confirms, never free text from a model. Version 1 facts, in priority order: allows checkmate in N; missed checkmate in N; leaves a piece undefended and it is captured; loses material after a named reply; missed a capture that wins material; otherwise "X was better" with the evaluation change. Each fact renders through templates in both languages; Russian templates use case forms of piece names.
+Explanations are rule-based and built from facts the engine line confirms, never free text from a model. Version 1 facts, in priority order: allows checkmate in N; missed checkmate in N; leaves a piece undefended and it is captured; loses material after a named reply, or with the move after it; missed a capture that wins material, or a piece won with the second move of the best line; otherwise "X was better" with the evaluation change. Each fact renders through templates in both languages; Russian templates use case forms of piece names.
 
 ### 5.5 Analysis
 
@@ -138,9 +138,9 @@ Language; board colours (wood, green, brown, blue, grey); piece set (Standard, K
 Look and behaviour *(values from third-party reproductions, tuned by eye; own code and art)*:
 
 - Wooden board by default *(asked for by the owner, with a picture)*: light `#caa972`, dark `#82573a`, with a grain drawn by `scripts/build-wood.mjs`. Other themes, flat: green `#ebecd0` / `#779556`, brown `#f0d9b5` / `#b58863`, blue `#dee3e6` / `#8ca2ad`, grey `#e6e6e6` / `#a0a0a0`.
-- Coordinates inside the board: rank digits top-left, file letters bottom-right, in the opposite square colour.
+- Coordinates inside the board: rank digits top-left, file letters bottom-right, in the opposite square colour. On wood, whose two colours are close, they are `#4a2c17` on light and `#f7e8c8` on dark squares, and on a marked square of any theme `#2e1c0f`.
 - Last move and selected square: `rgba(255, 255, 0, 0.5)` overlay. King in check: red radial glow.
-- Legal moves: a dot `rgba(0, 0, 0, 0.14)` one third of the square; a ring on capturable pieces.
+- Legal moves: a dot `rgba(0, 0, 0, 0.14)` one third of the square; a ring on capturable pieces. On wood, whose grain hides them, `rgba(0, 0, 0, 0.4)`.
 - Click-to-move and drag both work; moves animate in 200 ms by default.
 - Right-click marks a square, right-drag draws an arrow: orange `rgb(255, 170, 0)` by default, green with Shift, red with Ctrl, blue with Alt, all at 0.8 opacity. A left click clears them.
 - Promotion picker on the promotion square (queen, knight, rook, bishop, cancel), unless "promote to queen automatically" is on.

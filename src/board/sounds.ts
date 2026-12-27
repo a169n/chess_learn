@@ -26,12 +26,19 @@ export function soundFor(move: MoveResult): SoundKind {
 
 // A browser lets a page make sound only once the visitor has pressed a key or a button on
 // it. Asking for sound earlier gets silence and a warning in the console, so the module
-// waits for the first such event before it makes its audio context.
+// waits for such an event before it makes its audio context. It makes it then and there:
+// Safari on an iPhone starts one only inside the event, and the first sound may be that of a
+// move the computer makes a moment later.
 const GESTURES = ['keydown', 'mousedown', 'pointerup', 'touchend'] as const;
 let touched = false;
 
 function onGesture(): void {
   touched = true;
+  const { sound, volume } = getSettings();
+  const ctx = sound && volume > 0 ? audioContext() : null;
+  if (ctx && ctx.state !== 'running') void ctx.resume().catch(() => {});
+  // Not every one of these events is good enough for every browser: the next one tries again.
+  if (ctx && ctx.state !== 'running') return;
   for (const type of GESTURES) window.removeEventListener(type, onGesture, true);
 }
 
@@ -46,6 +53,9 @@ function hasBeenTouched(): boolean {
   // page before this module was loaded.
   return touched || navigator.userActivation?.hasBeenActive === true;
 }
+
+/** A sound later than this after its move is not played, in milliseconds. */
+const LATEST_MS = 200;
 
 let context: AudioContext | null = null;
 /** True once the browser has no Web Audio or has refused to start it: then it is not asked again. */
@@ -186,14 +196,25 @@ export function playSound(kind: SoundKind): void {
   if (!sound || volume <= 0 || !hasBeenTouched()) return;
   const ctx = audioContext();
   if (!ctx) return;
-  try {
-    // A context that the browser has put to sleep (a tab in the background, a phone call).
-    if (ctx.state !== 'running') void ctx.resume().catch(() => {});
-    const out = ctx.createGain();
-    out.gain.value = volume;
-    out.connect(ctx.destination);
-    SOUNDS[kind]({ ctx, out }, ctx.currentTime + 0.005);
-  } catch {
-    // A sound that cannot be played is not worth an error on the page.
-  }
+  const start = () => {
+    try {
+      const out = ctx.createGain();
+      out.gain.value = volume;
+      out.connect(ctx.destination);
+      SOUNDS[kind]({ ctx, out }, ctx.currentTime + 0.005);
+    } catch {
+      // A sound that cannot be played is not worth an error on the page.
+    }
+  };
+  if (ctx.state === 'running') return start();
+  // A context that the browser has put to sleep (a tab in the background, a phone call). The
+  // clock of the context stands still until it wakes: a sound put into it now would wait
+  // there and be heard together with the next one. One that comes late is left out.
+  const asked = performance.now();
+  void ctx.resume().then(
+    () => {
+      if (performance.now() - asked < LATEST_MS) start();
+    },
+    () => {},
+  );
 }

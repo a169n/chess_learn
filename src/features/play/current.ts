@@ -1,9 +1,8 @@
 // The game in progress, kept so that it survives a reload of the page. Every tab of the
 // site reads the same one.
+import { CURRENT_GAME_KEY as KEY } from '@/lib/currentGame';
 import { readGame, writeGame, type CurrentGame } from './game';
 import { readText, watchText, writeText } from './store';
-
-const KEY = 'cl.play.current';
 
 export function loadCurrent(): CurrentGame | null {
   return readGame(readText(KEY));

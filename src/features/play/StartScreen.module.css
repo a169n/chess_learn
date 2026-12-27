@@ -151,6 +151,7 @@
   display: grid;
   width: 36px;
   height: 36px;
+  border-radius: var(--radius-sm);
   place-items: center;
 }
 

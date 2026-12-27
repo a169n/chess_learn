@@ -57,7 +57,7 @@ test('a reset removes everything the site has saved, but not the language', asyn
   localStorage.setItem('cl.home.v1', '1');
   localStorage.setItem('cl.lang', 'ru');
   localStorage.setItem('another-site', 'kept');
-  sessionStorage.setItem('cl.analysis.pgn', '1. e4');
+  sessionStorage.setItem('cl.analysis.handed', '1. e4');
 
   await resetEverything();
 
@@ -67,5 +67,5 @@ test('a reset removes everything the site has saved, but not the language', asyn
   expect(localStorage.getItem('cl.home.v1')).toBeNull();
   expect(localStorage.getItem('cl.lang')).toBe('ru');
   expect(localStorage.getItem('another-site')).toBe('kept');
-  expect(sessionStorage.getItem('cl.analysis.pgn')).toBeNull();
+  expect(sessionStorage.getItem('cl.analysis.handed')).toBeNull();
 });

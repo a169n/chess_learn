@@ -47,6 +47,8 @@ describe('boardView of the game', () => {
     expect(view.badges).toEqual({ g5: 'blunder' });
     expect(view.arrows).toEqual([{ from: 'b8', to: 'c6', tone: 'best' }]);
     expect(view.score).toEqual(win(95));
+    // Unless the learner is to look for it.
+    expect(boardView(review, 3, { kind: 'game' }, true)).toEqual({ ...view, arrows: [] });
   });
 });
 

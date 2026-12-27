@@ -73,6 +73,16 @@ ships the third-party works listed here, each under its own licence.
 - **Licence:** [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (Creative Commons
   Attribution 4.0 International).
 
+## Libraries
+
+- **What:** the libraries whose code is part of the scripts of the site: React, react-chessboard and
+  what it is built on, chess.js, idb, Lucide, Astro and others, under the MIT, BSD, ISC and 0BSD
+  licences.
+- **Files:** [`public/licenses.txt`](public/licenses.txt) names each with its version and gives its
+  licence in full. The site serves it as `licenses.txt`; `scripts/build-licenses.mjs` writes it.
+- **Pieces:** "Classic", the third piece set the learner can choose, is the one that react-chessboard
+  (MIT) brings with it.
+
 ## Font: Inter
 
 - **What:** [Inter](https://rsms.me/inter/), the typeface of the site, as the variable font files

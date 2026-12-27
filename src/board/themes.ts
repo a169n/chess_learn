@@ -10,6 +10,13 @@ export interface BoardTheme {
   light: string;
   dark: string;
   /**
+   * The colours of the coordinates on a light and on a dark square. Without them they have
+   * the colour of the squares of the other kind.
+   */
+  coords?: { onLight: string; onDark: string };
+  /** The dots and rings where a piece can go; faint where the squares are plain and light. */
+  hint?: string;
+  /**
    * Pictures that cover the squares: each a sheet of 4 by 4 pieces, of which a square shows
    * one. The two colours above are what they come to, and what is seen until they are loaded.
    */
@@ -21,6 +28,9 @@ export const BOARD_THEMES: Record<Settings['boardTheme'], BoardTheme> = {
   wood: {
     light: '#caa972',
     dark: '#82573a',
+    // The two woods are close to each other, and the grain hides what is faint on them.
+    coords: { onLight: '#4a2c17', onDark: '#f7e8c8' },
+    hint: 'rgba(0, 0, 0, 0.4)',
     // Drawn by scripts/build-wood.mjs.
     texture: {
       light: withBase('boards/wood-light.webp'),
@@ -47,6 +57,17 @@ export function squareTexture(theme: BoardTheme, square: Square): CSSProperties 
     backgroundImage: `url("${(file + rank) % 2 === 0 ? theme.texture.dark : theme.texture.light}")`,
     backgroundPosition: `${((piece % 4) * 100) / 3}% ${(Math.floor(piece / 4) * 100) / 3}%`,
     backgroundSize: '400% 400%',
+  };
+}
+
+/** The colours of a theme for the styles of a board (Board.module.css, HeroBoard.astro). */
+export function themeColors({ light, dark, coords, hint }: BoardTheme): Record<string, string> {
+  return {
+    '--board-light': light,
+    '--board-dark': dark,
+    '--coord-on-light': coords?.onLight ?? dark,
+    '--coord-on-dark': coords?.onDark ?? light,
+    '--board-hint': hint ?? 'rgba(0, 0, 0, 0.14)',
   };
 }
 

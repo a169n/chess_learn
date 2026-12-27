@@ -135,6 +135,7 @@ function SettingsScreen() {
                 onChange={(notation) => update({ notation })}
               />
               <NotationSample />
+              <p className={styles.hint}>{words.moves.notationHint}</p>
             </div>
             <Hinted hint={words.moves.autoQueenHint}>
               <Toggle

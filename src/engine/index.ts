@@ -3,7 +3,7 @@
 export { parseBestMove, parseInfo } from './uci';
 export type { InfoLine, Score } from './uci';
 export { formatScore, moveAccuracy, scoreWinPercent, toWhite, winPercent } from './score';
-export { createWorkerTransport } from './transport';
+export { createWorkerTransport, engineRuns } from './transport';
 export type { EngineTransport } from './transport';
 export { DEFAULT_DEPTH, Engine, isAbortError } from './engine';
 export type { AnalyseOptions, AnalysisResult, SearchLimits } from './engine';

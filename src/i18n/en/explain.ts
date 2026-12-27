@@ -12,6 +12,9 @@ const PIECE: Record<PieceSymbol, string> = {
   p: 'pawn',
 };
 
+/** There are many pawns, and seldom more than one piece that can be meant. */
+const thePiece = (piece: PieceSymbol) => `${piece === 'p' ? 'a' : 'the'} ${PIECE[piece]}`;
+
 const percent = (value: number) => `${Math.round(value)}%`;
 
 /** `White’s winning chances fell from 62% to 48%.` */
@@ -23,9 +26,13 @@ const OTHER: Record<Color, Color> = { w: 'b', b: 'w' };
 const mateIn = (n: number) =>
   `checkmate in ${n} ${plural('en', n, { one: 'move', other: 'moves' })}`;
 
-/** `checkmate in 1 move: Qxf7#`, `checkmate in 3 moves, starting with Qg7+` */
-const mateWith = (n: number, san: string) =>
-  n === 1 ? `${mateIn(n)}: ${san}` : `${mateIn(n)}, starting with ${san}`;
+/** `checkmate in 1 move: Qxf7#`, `checkmate in 3 moves, starting with Qg7+`; null: no move is named. */
+const mateWith = (n: number, san: string | null) =>
+  san === null
+    ? mateIn(n)
+    : n === 1
+      ? `${mateIn(n)}: ${san}`
+      : `${mateIn(n)}, starting with ${san}`;
 
 /**
  * What the game review says about a move: whole sentences, put together in `src/review/explain.ts`.
@@ -44,7 +51,7 @@ export const explain = {
   theory: 'A known opening move.',
   forced: 'This was the only legal move.',
   superb: (color: Color) =>
-    `The sacrifice works: ${SIDE[color]} offers material and keeps the winning chances.`,
+    `The sacrifice works: ${SIDE[color]} gives up material and still keeps the better chances.`,
   strong: 'The best move, and every other move is clearly worse.',
   best: 'The best move in this position.',
   asGoodAsBest: (san: string) => `As good as the engine’s first choice, ${san}.`,
@@ -70,15 +77,25 @@ export const explain = {
   /** `color` is the side that can now give checkmate. */
   allowsMate: (color: Color, n: number) => `${SIDE[color]} can now give ${mateIn(n)}.`,
   /** `color` is the side that had the checkmate. */
-  missedMate: (color: Color, n: number, san: string) => `${SIDE[color]} had ${mateWith(n, san)}.`,
+  missedMate: (color: Color, n: number, san: string | null) =>
+    `${SIDE[color]} had ${mateWith(n, san)}.`,
   /** `played` is the move that is explained, `reply` the one that takes the piece. */
   hangsPiece: (played: string, piece: PieceSymbol, square: Square, reply: string) =>
     `After ${played} the ${PIECE[piece]} on ${square} is undefended, and ${reply} wins it.`,
   /** `color` made the move and loses the piece. */
   losesMaterial: (color: Color, played: string, piece: PieceSymbol, reply: string) =>
-    `After ${played} ${SIDE[OTHER[color]]} replies ${reply}: ${SIDE[color]} loses the ${PIECE[piece]} and does not get enough for it.`,
-  missedCapture: (color: Color, piece: PieceSymbol, san: string) =>
-    `${SIDE[color]} missed a chance to take the ${PIECE[piece]}: ${san} was winning material.`,
+    `After ${played} ${SIDE[OTHER[color]]} replies ${reply}: ${SIDE[color]} loses ${thePiece(piece)} and does not get enough for it.`,
+  /** `color` replies `reply` and takes the piece with its next move. */
+  losesNext: (color: Color, played: string, reply: string, piece: PieceSymbol, then: string) =>
+    `After ${played} ${SIDE[color]} replies ${reply} and then takes the ${PIECE[piece]}: ${then}.`,
+  /** `color` could have won the piece in two moves. */
+  missedWin: (color: Color, piece: PieceSymbol, san: string, then: string) =>
+    `${SIDE[color]} could have won the ${PIECE[piece]}: ${san}, and then ${then}.`,
+  /** The same without the moves: the learner may want to look for them. */
+  couldWin: (color: Color, piece: PieceSymbol) =>
+    `${SIDE[color]} could have won the ${PIECE[piece]}.`,
+  missedCapture: (color: Color, piece: PieceSymbol, san: string | null) =>
+    `${SIDE[color]} missed a chance to take ${thePiece(piece)}${san === null ? '.' : `: ${san} was winning material.`}`,
   betterMove: (san: string) => `The better move was ${san}.`,
   /** The played move took on the same square, with another piece. */
   betterToTakeWith: (piece: PieceSymbol, san: string) =>

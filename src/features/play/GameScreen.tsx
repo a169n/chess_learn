@@ -12,9 +12,11 @@ import {
   PlayerBar,
   playSound,
   soundFor,
+  spokenMove,
   type BoardArrow,
 } from '@/board';
 import { materialBalance, type GameTree } from '@/chess';
+import { engineRuns } from '@/engine';
 import { BOT_LEVELS } from '@/engine/bot';
 import { useI18n } from '@/i18n/react';
 import { localePath } from '@/lib/paths';
@@ -22,7 +24,15 @@ import { Button, LinkButton, Modal } from '@/ui';
 import type { Side } from './choices';
 import { clearCurrent } from './current';
 import type { EngineKeeper } from './engineKeeper';
-import { otherSide, playersOf, resultFor, type CurrentGame, type Outcome } from './game';
+import {
+  liveNode,
+  otherSide,
+  playersOf,
+  resultFor,
+  sideOf,
+  type CurrentGame,
+  type Outcome,
+} from './game';
 import styles from './GameScreen.module.css';
 import { useComputerGame, type GameOrigin } from './useComputerGame';
 
@@ -85,6 +95,9 @@ export function GameScreen({
     return () => window.clearTimeout(timer);
   }, [ended]);
 
+  const last = liveNode(game.tree).move;
+  const reply = last && sideOf(last.color) !== learner ? last : null;
+
   const reason = useReason(outcome, learner);
   const result = outcome && t.play.result[resultFor(outcome, learner).result];
 
@@ -109,7 +122,7 @@ export function GameScreen({
 
   let status = play.inCheck ? t.play.status.check : t.play.status.yourMove;
   if (outcome) status = `${result}. ${reason}`;
-  else if (play.failed) status = t.play.status.failed;
+  else if (play.failed) status = engineRuns() ? t.play.status.failed : t.common.oldBrowser;
   else if (!play.atLive) status = t.play.status.earlier;
   else if (play.computersTurn) status = t.play.status.thinking;
   else if (hint) status = t.play.status.hint(hint.from, hint.to, hint.piece);
@@ -215,6 +228,11 @@ export function GameScreen({
               )}
             </div>
 
+            {/* The computer's move, for whoever cannot see it on the board. */}
+            <p className="visually-hidden" role="status" data-testid="spoken">
+              {reply && spokenMove(reply, t)}
+            </p>
+
             <Moves tree={game.tree} currentId={game.currentId} onSelect={game.goTo} />
 
             <div className={styles.nav}>
@@ -292,7 +310,15 @@ export function GameScreen({
 
       <Modal
         open={resultOpen && outcome !== null}
-        onClose={() => setResultOpen(false)}
+        onClose={() => {
+          setResultOpen(false);
+          // "Resign", where the focus would go back to, is gone with the game.
+          window.setTimeout(() => {
+            if (document.activeElement === document.body) {
+              heading.current?.focus({ preventScroll: true });
+            }
+          });
+        }}
         title={result}
         actions={afterGame(false)}
       >

@@ -22,6 +22,10 @@ export const common: typeof en = {
     solution: 'Решение',
     continue: 'Продолжить',
   },
+  oldBrowser:
+    'Для шахматного движка нужен более новый браузер. На iPhone\u00A0— iOS\u00A016.4 или новее.',
+  needsScripts:
+    'Для этой страницы нужен JavaScript. Включите его в\u00A0браузере и\u00A0обновите страницу.',
   loading: 'Загрузка…',
   error: 'Что-то пошло не так',
   header: {

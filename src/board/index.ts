@@ -3,6 +3,9 @@
 export { Board } from './Board';
 export type { ArrowTone, BoardArrow, BoardMove, BoardProps, SquareTone } from './Board';
 
+export { BoardFallback } from './BoardFallback';
+export type { BoardFallbackProps } from './BoardFallback';
+
 export { BoardLayout } from './BoardLayout';
 export type { BoardLayoutProps } from './BoardLayout';
 
@@ -24,7 +27,7 @@ export type { MoveListProps } from './MoveList';
 export { MoveText } from './MoveText';
 export type { MoveTextProps } from './MoveText';
 
-export { PIECE_CODES, PieceIcon, boardPieces, pieceImage } from './pieces';
+export { PIECE_CODES, PieceIcon, boardPieces, loadPieces, pieceImage } from './pieces';
 export type { PieceCode, PieceIconProps, PieceSet } from './pieces';
 
 export { PlayerBar } from './PlayerBar';
@@ -36,8 +39,11 @@ export type { PromotionPickerProps, PromotionPiece } from './PromotionPicker';
 export { playSound, soundFor } from './sounds';
 export type { SoundKind } from './sounds';
 
-export { ARROW_COLORS, BOARD_THEMES, TONE_COLORS, squareTexture } from './themes';
+export { ARROW_COLORS, BOARD_THEMES, TONE_COLORS, squareTexture, themeColors } from './themes';
 export type { BoardTheme } from './themes';
+
+export { spokenMove } from './spokenMove';
+export type { SpokenMove } from './spokenMove';
 
 export { useGameTree } from './useGameTree';
 export type { GameTreeState } from './useGameTree';

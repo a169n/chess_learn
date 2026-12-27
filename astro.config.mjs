@@ -24,5 +24,8 @@ export default defineConfig({
     // By default it would move to the next free port, and the end-to-end tests would then wait
     // three minutes for a server that is listening somewhere else (see playwright.config.ts).
     preview: { strictPort: true },
+    // As old as the browsers the site still looks right in. Without it `(max-width: 899px)` is
+    // written as `(width<=899px)`, which an iPhone understands only from iOS 16.4.
+    build: { cssTarget: 'safari16' },
   },
 });

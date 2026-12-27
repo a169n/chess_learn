@@ -25,17 +25,30 @@ export function playLine(fen: string, uciMoves: string[], plies: number): MoveRe
 /** The moves of a position's best line, played once however often they are asked for. */
 const played = new WeakMap<PositionEval, MoveResult[]>();
 
-/** How much of a line the review looks at. */
+/** How much of a line the reader is shown. */
 export const LINE_PLIES = 6;
 
-/** The first `plies` moves, at most `LINE_PLIES`, of the engine's best line at a position. */
+/** How much of a line is read: enough to see a row of captures to its end. */
+export const READ_PLIES = 12;
+
+/** The first `plies` moves, at most `READ_PLIES`, of the engine's best line at a position. */
 export function bestLine(evaluation: PositionEval, plies: number): MoveResult[] {
   let line = played.get(evaluation);
   if (!line) {
-    line = playLine(evaluation.fen, evaluation.lines[0]?.pv ?? [], LINE_PLIES);
+    line = playLine(evaluation.fen, evaluation.lines[0]?.pv ?? [], READ_PLIES);
     played.set(evaluation, line);
   }
   return line.slice(0, plies);
+}
+
+/**
+ * The first `plies` moves of a line and the captures that go on behind them. Material is
+ * counted only where the captures have come to an end: in the middle of them it says nothing.
+ */
+export function untilQuiet(line: MoveResult[], plies: number): MoveResult[] {
+  let end = Math.min(plies, line.length);
+  while (end > 0 && end < line.length && line[end - 1].isCapture && line[end].isCapture) end += 1;
+  return line.slice(0, end);
 }
 
 /**

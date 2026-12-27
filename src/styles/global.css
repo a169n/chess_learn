@@ -215,6 +215,12 @@ textarea {
   outline: none;
 }
 
+/* A heading takes the focus only when a page gives it: another view begins there. It is
+   nothing to press, and with a ring it would look like an empty field. */
+:where(h1, h2)[tabindex='-1']:focus-visible {
+  outline: none;
+}
+
 /* ---------- Layout and helper classes ---------- */
 
 /* A centred column for pages of text or cards. Board screens use BoardLayout instead. */

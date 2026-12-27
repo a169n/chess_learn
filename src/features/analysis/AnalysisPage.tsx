@@ -34,7 +34,9 @@ import {
 import { GameTree, materialBalance, START_FEN, turnOf } from '@/chess';
 import type { Lang } from '@/i18n/config';
 import { openingName } from '@/i18n/openingName';
+import { siteName } from '@/i18n/playerNames';
 import { useI18n } from '@/i18n/react';
+import { forgetHandedGame } from '@/lib/handOver';
 import { useSettings, type Settings } from '@/storage';
 import { AppShell, Button, IconButton, Modal, Toggle, useToast } from '@/ui';
 import styles from './AnalysisPage.module.css';
@@ -50,7 +52,7 @@ import {
   unpackGame,
   type PackedGame,
 } from './saved';
-import { forgetHandedPgn, readStart } from './start';
+import { readStart } from './start';
 import { useOpening } from './useOpening';
 import { useSteadyAnalysis } from './useSteadyAnalysis';
 
@@ -103,7 +105,7 @@ function AnalysisScreen() {
   /** A text the browser did not let the page copy, for the learner to copy by hand. */
   const [toCopy, setToCopy] = useState<string | null>(null);
 
-  useEffect(forgetHandedPgn, []);
+  useEffect(forgetHandedGame, []);
   useEffect(() => {
     const save = () =>
       saveScreen({ game: packGame(game.tree, game.currentId), orientation, asked });
@@ -218,7 +220,7 @@ function AnalysisScreen() {
     const name = game.tree.headers[color === 'white' ? 'White' : 'Black']?.trim();
     return (
       <PlayerBar
-        name={name && name !== '?' ? name : t.board.player[color]}
+        name={name && name !== '?' ? siteName(name, t) : t.board.player[color]}
         color={color}
         advantage={color === 'white' ? balance : -balance}
         active={toMove === (color === 'white' ? 'w' : 'b')}

@@ -1,4 +1,5 @@
 // What the home page offers a learner who comes back, from what is saved in the browser.
+import { nextLesson, type NextLesson } from '@/lib/nextLesson';
 import type { LessonProgress, PuzzleProfile, StoredGame } from '@/storage';
 
 /** What the home page knows of a lesson; the title is ready to be shown. */
@@ -12,32 +13,29 @@ export interface SavedWork {
   profile: PuzzleProfile;
   /** Newest first, as `db.games.list()` gives them. */
   games: StoredGame[];
+  /** The level of the game against the computer that is not finished; null without one. */
+  inPlay: number | null;
 }
 
 /** Each is null when there is nothing of its kind to go on with. */
 export interface ContinueItems {
-  lesson: HomeLesson | null;
+  lesson: NextLesson<HomeLesson> | null;
   /** The puzzle rating, as a whole number. */
   rating: number | null;
+  /** The level of the game to be played on. It comes in the place of the last finished one. */
+  inPlay: number | null;
   game: StoredGame | null;
 }
 
-/**
- * The lesson is the one that "Continue" on the course map leads to: the first that is not
- * done. `course` is every lesson on the site, in teaching order.
- */
+/** `course` is every lesson on the site, in teaching order. */
 export function continueFrom(course: HomeLesson[], saved: SavedWork): ContinueItems {
-  const { lessons, profile, games } = saved;
+  const { lessons, profile, games, inPlay } = saved;
   return {
-    lesson: stageOf(course, lessons) === 'begun' ? firstNotDone(course, lessons)! : null,
+    lesson: stageOf(course, lessons) === 'begun' ? nextLesson(course, lessons) : null,
     rating: profile.solved + profile.failed > 0 ? Math.round(profile.rating) : null,
-    game: games[0] ?? null,
+    inPlay,
+    game: inPlay === null ? (games[0] ?? null) : null,
   };
-}
-
-function firstNotDone(course: HomeLesson[], lessons: LessonProgress[]): HomeLesson | undefined {
-  const done = new Set(lessons.filter((row) => row.completed).map((row) => row.lessonId));
-  return course.find(({ id }) => !done.has(id));
 }
 
 /** Decides where the first button of the page leads: `new` to the first lesson, `begun` to
@@ -47,7 +45,7 @@ export type CourseStage = 'new' | 'begun' | 'done';
 export function stageOf(course: HomeLesson[], lessons: LessonProgress[]): CourseStage {
   const isBegun = course.some(({ id }) => lessons.some((row) => row.lessonId === id));
   if (!isBegun) return 'new';
-  return firstNotDone(course, lessons) ? 'begun' : 'done';
+  return nextLesson(course, lessons) ? 'begun' : 'done';
 }
 
 export function countOf(items: ContinueItems): number {

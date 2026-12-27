@@ -89,7 +89,7 @@ export function Bar({ state, look, act, next, lead, moveFocus }: BarProps) {
       ref={shows === 'wrong' ? leadButton : undefined}
       onClick={retry}
     >
-      {t.common.actions.retry}
+      {words.again}
     </BarButton>
   );
 

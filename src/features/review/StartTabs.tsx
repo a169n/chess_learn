@@ -6,7 +6,7 @@ import type { ReactNode, SubmitEvent } from 'react';
 import { useI18n } from '@/i18n/react';
 import { isAbortError } from '@/engine';
 import { localePath } from '@/lib/paths';
-import { db, useSettings } from '@/storage';
+import { db, learnerOf, useSettings } from '@/storage';
 import type { Settings, StoredGame } from '@/storage';
 import { Button, Card, LinkButton, Select, Spinner, Tabs } from '@/ui';
 import { GameList } from './GameList';
@@ -14,7 +14,6 @@ import {
   dayOf,
   dayText,
   decodePgn,
-  learnerOf,
   momentText,
   moveCountOf,
   readPgnText,
@@ -98,11 +97,15 @@ function PasteTab({ onChoose }: { onChoose: Choose }) {
         rows={8}
         value={text}
         placeholder={words.placeholder}
+        aria-describedby={`${field}-help`}
         spellCheck={false}
         autoCapitalize="off"
         autoCorrect="off"
         onChange={(event) => change(event.target.value)}
       />
+      <p className={styles.note} id={`${field}-help`}>
+        {words.help}
+      </p>
       {problem && <Problem>{words.errors[problem]}</Problem>}
       <div className={styles.buttons}>
         <Button type="submit" variant="primary">
@@ -317,7 +320,7 @@ function MyGamesTab({ shown, onChoose }: { shown: boolean; onChoose: Choose }) {
   return <GameList label={words.name} items={items} onChoose={(index) => onChoose(games[index])} />;
 }
 
-const TABS: Tab[] = ['paste', 'lichess', 'chesscom', 'mine'];
+const TABS: Tab[] = ['mine', 'paste', 'lichess', 'chesscom'];
 const DEPTHS: Settings['reviewDepth'][] = ['fast', 'standard', 'deep'];
 
 export function StartTabs({
@@ -334,7 +337,14 @@ export function StartTabs({
   const { t } = useI18n();
   const words = t.review;
   const [{ reviewDepth }, updateSettings] = useSettings();
-  const [tab, setTab] = useState<Tab>('paste');
+  // Whoever has games here finds them first. Until that is known no panel is seen.
+  const [chosen, setTab] = useState<Tab | null>(null);
+  useEffect(() => {
+    void db.games
+      .list()
+      .then((games) => setTab((before) => before ?? (games.length > 0 ? 'mine' : 'paste')));
+  }, []);
+  const tab = chosen ?? 'paste';
   const top = useRef<HTMLDivElement>(null);
   // A game chosen far down a list may turn out to be unreadable: that is said at the top.
   useEffect(() => {
@@ -360,7 +370,7 @@ export function StartTabs({
           active={tab}
           onChange={(id) => setTab(id as Tab)}
         />
-        <div className={styles.panels}>
+        <div className={styles.panels} data-pending={chosen === null ? '' : undefined}>
           {panel('paste', <PasteTab onChoose={onChoose} />)}
           {(['lichess', 'chesscom'] as const).map((site) => (
             <div key={site}>

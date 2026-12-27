@@ -59,6 +59,7 @@ import {
   ARROW_COLORS,
   BOARD_THEMES,
   squareTexture,
+  themeColors,
   DRAWING_OPACITY,
   drawingTone,
   TONE_COLORS,
@@ -194,6 +195,8 @@ const ARROW_OPTIONS: NonNullable<ChessboardOptions['arrowOptions']> = {
   activeOpacity: 0.6,
   arrowWidthDenominator: 5.5,
   arrowStartOffset: 0.3,
+  // Arrows that meet on a square end at the edge of its piece: that piece is what they are about.
+  sameTargetArrowLengthReducerDenominator: 2.2,
 };
 
 /**
@@ -987,7 +990,14 @@ export function Board({
         {isCheck && <span className={styles.check} />}
         {(showRank || showFile) && (
           <span
-            className={cx(styles.coords, light ? styles.onLight : styles.onDark)}
+            className={cx(
+              styles.coords,
+              isSelected || isLastMove || tone || mark
+                ? styles.onMarked
+                : light
+                  ? styles.onLight
+                  : styles.onDark,
+            )}
             aria-hidden="true"
           >
             {showRank && (
@@ -1040,6 +1050,9 @@ export function Board({
       // Keeps the library's stacking order (a sliding piece above the squares, the arrows
       // above the pieces) inside the board, away from the rest of the page.
       isolation: 'isolate',
+      // Eight equal columns, whatever is on the squares: the library's own ones grow with a
+      // picture that is too wide, as one that has not loaded is.
+      gridTemplateColumns: 'repeat(8, minmax(0, 1fr))',
       borderRadius: 'var(--board-radius, 4px)',
     },
     lightSquareStyle: { backgroundColor: theme.light },
@@ -1098,8 +1111,6 @@ export function Board({
     squareRenderer: ({ square, children }) => renderSquare(square, children),
   };
 
-  const colors = { '--board-light': theme.light, '--board-dark': theme.dark } as CSSProperties;
-
   return (
     <div
       className={cx(
@@ -1109,7 +1120,7 @@ export function Board({
         keyCarry && styles.byKeys,
       )}
       ref={root}
-      style={colors}
+      style={themeColors(theme) as CSSProperties}
       data-carried-by={keyCarry ? 'keys' : undefined}
       role="group"
       aria-label={t.board.name}

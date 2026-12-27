@@ -28,18 +28,23 @@ function betterTaker({ san, uci, best, fenBefore }: MoveReview): PieceSymbol | n
  *
  * Moves are written in `notation`, by default as the reader's settings say. A component
  * passes `settings.notation` from `useSettings`, so that it is drawn again when that changes.
+ *
+ * `hidesBetter`: of an error it says what went wrong and not which move was better, so that
+ * the learner can look for it.
  */
 export function explain(
   move: MoveReview,
   lang: Lang,
   notation: NotationStyle = getSettings().notation,
+  { hidesBetter = false }: { hidesBetter?: boolean } = {},
 ): string {
   const t = getDict(lang).explain;
   const opponent: Color = move.color === 'w' ? 'b' : 'w';
   const text = (san: string) => formatSan(san, notation);
 
-  /** Names the best move. */
+  /** Names the best move; nothing where it is hidden. */
   const better = (san: string): string => {
+    if (hidesBetter) return '';
     const taker = betterTaker(move);
     return taker ? t.betterToTakeWith(taker, text(san)) : t.betterMove(text(san));
   };
@@ -49,16 +54,24 @@ export function explain(
       case 'allows-mate':
         return t.allowsMate(opponent, fact.n);
       case 'missed-mate':
-        return t.missedMate(move.color, fact.n, text(fact.san));
+        return t.missedMate(move.color, fact.n, hidesBetter ? null : text(fact.san));
       case 'hangs-piece':
         return t.hangsPiece(text(move.san), fact.piece, fact.square, text(fact.capturedBy));
       case 'loses-material':
         return t.losesMaterial(move.color, text(move.san), fact.piece, text(fact.after));
+      case 'loses-next':
+        return t.losesNext(opponent, text(move.san), text(fact.after), fact.piece, text(fact.then));
+      case 'missed-win':
+        return hidesBetter
+          ? t.couldWin(move.color, fact.piece)
+          : t.missedWin(move.color, fact.piece, text(fact.san), text(fact.then));
       case 'missed-capture':
-        return t.missedCapture(move.color, fact.piece, text(fact.san));
+        return t.missedCapture(move.color, fact.piece, hidesBetter ? null : text(fact.san));
       case 'better-move':
         // The figures first: said after the better move they would seem to be its doing.
-        return `${t.chances(move.color, move.winBefore, move.winAfter)} ${better(fact.san)}`;
+        return [t.chances(move.color, move.winBefore, move.winAfter), better(fact.san)]
+          .filter(Boolean)
+          .join(' ');
     }
   };
 
@@ -104,7 +117,7 @@ export function explain(
           }
         }
         // What the move gives away has cost next to nothing: only what was missed is named.
-        const missed = facts.find(({ kind }) => kind === 'missed-capture');
+        const missed = facts.find(({ kind }) => kind === 'missed-capture' || kind === 'missed-win');
         if (missed) return [t.good, sentence(missed)];
         return [
           t.goodThough(move.color, move.winBefore, move.winAfter),
@@ -121,7 +134,7 @@ export function explain(
       }
     }
   };
-  return sentences().join(' ');
+  return sentences().filter(Boolean).join(' ');
 }
 
 /**

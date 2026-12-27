@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { answerSearches, stubEngineWorker, type EngineWorkerStub } from '@/engine/testing';
 import type { Lang } from '@/i18n/config';
+import { handedGame } from '@/lib/handOver';
 import { DEFAULT_SETTINGS, db, updateSettings } from '@/storage';
 import { ReviewPage } from './ReviewPage';
 
@@ -134,6 +135,15 @@ describe('the report', () => {
     expect(button('Next key moment')).toBeDisabled();
   });
 
+  test('names the better move of a key moment only once the learner asks for it', async () => {
+    await review();
+    await press('Next key moment');
+    expect(said()).not.toContain('The better move was');
+    await press('Show the better line');
+    await press('Back to the game');
+    expect(said()).toContain('The better move was Nc6');
+  });
+
   test('plays the better line and comes back', async () => {
     await review();
     await press('Next key moment');
@@ -150,7 +160,7 @@ describe('the report', () => {
   test('the side of the learner turns the board and is remembered', async () => {
     await review();
     await press('White');
-    expect(said()).toContain('No mistakes were found');
+    expect(said()).toContain('White made no mistakes');
     expect(screen.queryByRole('button', { name: 'Next key moment' })).toBeNull();
     await press('Black');
     expect(screen.getByTestId('board-below')).toHaveTextContent('Boris');
@@ -162,8 +172,10 @@ describe('the report', () => {
   test('hands the game over to the analysis page', async () => {
     const assign = vi.spyOn(window.location, 'assign').mockImplementation(() => undefined);
     await review();
+    await press('Black');
+    await press('Next key moment');
     await press('Open in analysis');
-    expect(sessionStorage.getItem('cl.analysis.pgn')).toBe(PGN);
+    expect(handedGame()).toEqual({ pgn: PGN, at: 4, orientation: 'black' });
     expect(assign).toHaveBeenCalledWith('/en/analysis/');
     assign.mockRestore();
   });
@@ -230,6 +242,7 @@ describe('the address', () => {
     await waitFor(() => expect(window.history.state).toEqual({ ply: 5 }));
     // A game that is chosen anew begins at its start.
     await press('Another game');
+    await userEvent.click(screen.getByRole('tab', { name: 'Paste PGN' }));
     await paste(PGN);
     await screen.findByTestId('coach');
     expect(fen()).toContain('PPPPPPPP/RNBQKBNR w');
@@ -344,14 +357,14 @@ test('saved games without a date say when they were added and how long they are'
     createdAt: createdAt + 120_000,
   });
   open();
-  await userEvent.click(screen.getByRole('tab', { name: 'My games' }));
+  // There are games: they are shown first.
   const rows = await within(await screen.findByRole('list', { name: 'Saved games' })).findAllByRole(
     'button',
   );
   expect(rows.map((row) => row.textContent.replaceAll('\u00A0', ' '))).toEqual([
-    'White – Black9 Mar 2024 · PGNUnfinished',
-    'White – Blackadded 5 Jan, 14:06 · 1 move · PGNUnfinished',
-    'White – Blackadded 5 Jan, 14:05 · 2 moves · PGNUnfinished',
+    'White – Black9 Mar 2024 · PGN',
+    'White – Blackadded 5 Jan, 14:06 · 1 move · PGN',
+    'White – Blackadded 5 Jan, 14:05 · 2 moves · PGN',
   ]);
 });
 

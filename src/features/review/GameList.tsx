@@ -3,11 +3,11 @@
 import { useState } from 'react';
 import type { Color } from '@/chess';
 import { useI18n } from '@/i18n/react';
+import { outcomeFor } from '@/storage';
+import type { Outcome } from '@/storage';
 import { Badge, Button } from '@/ui';
 import type { BadgeProps } from '@/ui';
 import styles from './GameList.module.css';
-import { outcomeFor } from './games';
-import type { Outcome } from './games';
 import { usePlayers } from './usePlayers';
 
 export interface GameItem {
@@ -59,7 +59,8 @@ function Row({ item, onChoose }: { item: GameItem; onChoose: () => void }) {
       {outcome ? (
         <Badge tone={TONES[outcome]}>{words.outcome[outcome]}</Badge>
       ) : (
-        <Badge>{result === '*' ? words.outcome.unfinished : ended}</Badge>
+        // Without a result: it may be unfinished, or whoever wrote it down left it out.
+        result !== '*' && <Badge>{ended}</Badge>
       )}
     </button>
   );

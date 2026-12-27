@@ -8,7 +8,7 @@ import { factsOf } from './facts';
 import { labelOf } from './label';
 import { LINE_PLIES, bestLine, exchangeGain, givenUp } from './lines';
 import { whiteWinAt } from './positions';
-import type { GameReview, MoveReview, PositionEval } from './types';
+import type { Fact, GameReview, MoveReview, PositionEval } from './types';
 
 /** What a sacrifice gives up at least, in pawns. */
 const SACRIFICE = 2;
@@ -24,6 +24,14 @@ function isSacrifice(move: MoveResult, after: PositionEval): boolean {
   const line = bestLine(after, 2);
   return line.length === 2 && givenUp([move, ...line], move.color) >= SACRIFICE;
 }
+
+/**
+ * In a position that is bad already little can be lost, and the figures call the loss of a
+ * whole piece an inaccuracy. A mate that is let in and a piece that is given away are at
+ * least a mistake: a learner has to see them.
+ */
+const isPlainError = (fact: Fact) =>
+  fact.kind === 'allows-mate' || (fact.kind === 'hangs-piece' && fact.piece !== 'p');
 
 /** How many moves there are; it only matters here whether it is exactly one. */
 function countMoves(fen: string, move: MoveResult): number {
@@ -78,7 +86,7 @@ export function classifyGame(
     const previous = game.moves[i - 1];
     inTheory = inTheory && book !== null && book.isBook(move.fen);
 
-    const label = labelOf({
+    const figured = labelOf({
       inTheory,
       legalMoves: countMoves(before.fen, move),
       isFirstChoice: best?.uci === move.uci,
@@ -88,13 +96,14 @@ export function classifyGame(
       isRecapture: move.isCapture && previous?.isCapture === true && previous.to === move.to,
       givesUpMaterial: () => isSacrifice(move, after),
     });
-    counts[move.color][label] += 1;
-
     // Of a move that is as good as the best one there is nothing to explain away.
     const explained =
-      LABELS[label].isError || label === 'good' || label === 'excellent'
+      LABELS[figured].isError || figured === 'good' || figured === 'excellent'
         ? factsOf(move, before, after)
         : [];
+    const label = figured === 'inaccuracy' && explained.some(isPlainError) ? 'mistake' : figured;
+    counts[move.color][label] += 1;
+
     return {
       ply: startPly + i + 1,
       color: move.color,

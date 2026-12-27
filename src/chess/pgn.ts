@@ -4,7 +4,7 @@
 //
 // '@/chess' offers `splitPgn` and `parseGame`. `readGame` also keeps the comments, for the
 // game tree in tree.ts.
-import { loadChess, normalizeFen, START_FEN, toMoveResult } from './rules';
+import { loadChess, normalizeFen, positionStatus, START_FEN, toMoveResult } from './rules';
 import type { MoveResult } from './types';
 
 type Token =
@@ -167,6 +167,13 @@ export interface GameRecord {
   result: string;
 }
 
+/** The result where mate or stalemate has ended the game; else '*'. */
+function resultOnBoard(fen: string): string {
+  const { isCheckmate, isStalemate, turn } = positionStatus(fen);
+  if (isCheckmate) return turn === 'w' ? '0-1' : '1-0';
+  return isStalemate ? '1/2-1/2' : '*';
+}
+
 function joinComments(earlier: string | undefined, text: string): string | undefined {
   const comment = [earlier, text.replace(/\s+/g, ' ').trim()].filter(Boolean).join(' ');
   return comment || undefined;
@@ -223,7 +230,8 @@ export function readGame(pgn: string): GameRecord | null {
   // The Result tag and the end of the moves should agree; where they do not, a real
   // result counts for more than '*', which only says the game is unfinished.
   const tagged = headers.Result === undefined ? null : resultOf(headers.Result);
-  const result = tagged && tagged !== '*' ? tagged : (marker ?? tagged ?? '*');
+  const written = tagged && tagged !== '*' ? tagged : (marker ?? tagged ?? '*');
+  const result = written === '*' ? resultOnBoard(moves.at(-1)?.move.fen ?? startFen) : written;
   return { headers, startFen, comment: comments[0], moves, result };
 }
 

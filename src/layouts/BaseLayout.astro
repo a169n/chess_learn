@@ -32,9 +32,11 @@ interface Props {
   path: string;
   /** Ask search engines to leave the page out (pages for developers). */
   noindex?: boolean;
+  /** The page does nothing without scripts: say so to a browser that runs none. */
+  needsScripts?: boolean;
 }
 
-const { lang, title, description, path, noindex = false } = Astro.props;
+const { lang, title, description, path, noindex = false, needsScripts = false } = Astro.props;
 const t = getDict(lang).common;
 
 const fullTitle = title.includes(SITE.name) ? title : `${title} · ${SITE.name}`;
@@ -94,6 +96,16 @@ const OG_LOCALES: Record<Lang, string> = { en: 'en_US', ru: 'ru_RU' };
     </a>
     <Header lang={lang} path={path} />
     <main id="main">
+      {needsScripts && (
+        <noscript>
+          <p class="no-scripts">{t.needsScripts}</p>
+          <style is:inline>
+            [data-loading] {
+              display: none;
+            }
+          </style>
+        </noscript>
+      )}
       <slot />
     </main>
     <Footer lang={lang} />
@@ -110,6 +122,11 @@ const OG_LOCALES: Record<Lang, string> = { en: 'en_US', ru: 'ru_RU' };
   main {
     flex: 1 0 auto;
     min-width: 0;
+  }
+
+  .no-scripts {
+    padding: var(--space-3) var(--space-4);
+    background: var(--surface-2);
   }
 
   /* Hidden until the Tab key reaches it; then the first thing on the page. */

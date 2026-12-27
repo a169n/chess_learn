@@ -7,7 +7,8 @@ export const play: typeof en = {
   setup: {
     level: 'Уровень',
     newcomer: 'Только учитесь играть? Начните с\u00A0первого уровня.',
-    rating: (rating) => `прибл. ${rating}`,
+    rating: (rating) => `рейтинг ~${rating}`,
+    ratingNote: 'Чем выше рейтинг, тем сильнее играет компьютер.',
     color: 'Ваш цвет',
     white: 'Белые',
     black: 'Чёрные',
@@ -30,6 +31,7 @@ export const play: typeof en = {
   players: {
     you: 'Вы',
     computer: (level) => `Компьютер (уровень ${level})`,
+    against: (level) => `Вы против компьютера (уровень ${level})`,
   },
   status: {
     yourMove: 'Ваш ход',

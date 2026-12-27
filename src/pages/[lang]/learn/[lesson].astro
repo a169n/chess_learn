@@ -33,7 +33,13 @@ const following = nextLesson(lesson.id);
 const next = following ? { id: following.id, title: following.title } : null;
 ---
 
-<BaseLayout lang={lang} title={title} description={summary} path={`learn/${lesson.id}`}>
+<BaseLayout
+  lang={lang}
+  title={title}
+  description={summary}
+  path={`learn/${lesson.id}`}
+  needsScripts
+>
   <div class="lesson">
     <div class="bar" data-lesson-bar>
       <a class="course" href={localePath(lang, 'learn')} aria-label={t.toCourse}>
@@ -42,9 +48,6 @@ const next = following ? { id: following.id, title: following.title } : null;
       </a>
       <h1>{title}</h1>
     </div>
-    <noscript>
-      <p class="notice">{t.needsScripts}</p>
-    </noscript>
     <LessonPage lang={lang} lesson={lesson} next={next} client:only="react">
       <LessonSkeleton slot="fallback" />
     </LessonPage>
@@ -98,11 +101,6 @@ const next = following ? { id: following.id, title: following.title } : null;
     min-width: 0;
     font-size: 1.0625rem;
     line-height: 1.15;
-  }
-
-  .notice {
-    padding: var(--space-3) var(--space-4);
-    background: var(--surface-2);
   }
 
   .about {

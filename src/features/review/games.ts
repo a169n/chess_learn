@@ -4,6 +4,7 @@
 import { hashEpd, parseGame, splitPgn } from '@/chess';
 import type { Color } from '@/chess';
 import type { Lang } from '@/i18n/config';
+import { learnerOf } from '@/storage';
 import type { StoredGame } from '@/storage';
 import { pgnTag } from './imports';
 import type { ImportedGame } from './imports';
@@ -103,26 +104,11 @@ export function storedFromImport(game: ImportedGame, now: number): StoredGame {
   return { id, pgn, white, black, result, source, createdAt: now, ...(meta && { meta }) };
 }
 
-/** The side the learner had, where the game says so. The play page writes it the same way. */
-export function learnerOf(game: StoredGame): Color | null {
-  if (game.meta?.learner === 'white') return 'w';
-  return game.meta?.learner === 'black' ? 'b' : null;
-}
-
 /** Whose moves the review of a game is about: as it was last chosen, or the learner's own. */
 export function sideOfReview(game: StoredGame): ReviewSide {
   const chosen = game.meta?.reviewSide;
   if (chosen === 'w' || chosen === 'b' || chosen === 'both') return chosen;
   return learnerOf(game) ?? 'both';
-}
-
-export type Outcome = 'won' | 'lost' | 'draw' | 'unfinished';
-
-/** How a game ended for one side. */
-export function outcomeFor(result: string, side: Color): Outcome {
-  if (result === '1/2-1/2') return 'draw';
-  if (result !== '1-0' && result !== '0-1') return 'unfinished';
-  return (result === '1-0') === (side === 'w') ? 'won' : 'lost';
 }
 
 const LOCALE: Record<Lang, string> = { en: 'en-GB', ru: 'ru-RU' };

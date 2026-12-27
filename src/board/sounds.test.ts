@@ -148,9 +148,11 @@ describe('playSound', () => {
   }
 
   beforeEach(() => {
-    FakeAudioContext.made = [];
     vi.stubGlobal('AudioContext', FakeAudioContext);
     localStorage.clear();
+    // The modules of earlier tests still wait for the first touch: they have it here.
+    touchThePage();
+    FakeAudioContext.made = [];
   });
 
   afterEach(() => {
@@ -168,6 +170,35 @@ describe('playSound', () => {
     playSound('move');
     expect(FakeAudioContext.made).toHaveLength(1);
     expect(FakeAudioContext.made[0].startedCount).toBeGreaterThan(0);
+  });
+
+  test('an iPhone starts a context only inside a touch: it is made and started there', async () => {
+    let inTouch = false;
+    class PhoneContext extends FakeAudioContext {
+      override state: 'suspended' | 'running' = 'suspended';
+      override resume = vi.fn(() => {
+        if (!inTouch) return new Promise<void>(() => {});
+        this.state = 'running';
+        return Promise.resolve();
+      });
+    }
+    vi.stubGlobal('AudioContext', PhoneContext);
+    const { playSound } = await freshModule();
+    inTouch = true;
+    touchThePage();
+    inTouch = false;
+
+    // The computer moves first.
+    playSound('move');
+    expect(FakeAudioContext.made[0].startedCount).toBeGreaterThan(0);
+
+    // Asleep again, the context stands still: a sound put into it would be heard later.
+    const [context] = FakeAudioContext.made;
+    const before = context.startedCount;
+    context.state = 'suspended';
+    playSound('move');
+    await Promise.resolve();
+    expect(context.startedCount).toBe(before);
   });
 
   test.each(['keydown', 'mousedown', 'pointerup', 'touchend'])(

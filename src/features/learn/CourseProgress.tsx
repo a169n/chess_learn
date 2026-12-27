@@ -90,8 +90,10 @@ function ContinuePanel({ lessons, saved, isPending = false }: ContinuePanelProps
       <div className={styles.text}>
         {next ? (
           <>
-            <p className={styles.label}>{begun ? words.next : words.first}</p>
-            <p className={styles.title}>{next.title}</p>
+            <p className={styles.label}>
+              {next.isBegun ? words.begun : begun ? words.next : words.first}
+            </p>
+            <p className={styles.title}>{next.lesson.title}</p>
           </>
         ) : (
           <p className={styles.title}>{words.allDone}</p>
@@ -101,7 +103,7 @@ function ContinuePanel({ lessons, saved, isPending = false }: ContinuePanelProps
         className={styles.button}
         variant="primary"
         size="lg"
-        href={next ? localePath(lang, `learn/${next.id}`) : localePath(lang, 'puzzles')}
+        href={next ? localePath(lang, `learn/${next.lesson.id}`) : localePath(lang, 'puzzles')}
       >
         {next ? (begun ? t.common.actions.continue : words.start) : words.toPuzzles}
         <ChevronRight aria-hidden="true" />

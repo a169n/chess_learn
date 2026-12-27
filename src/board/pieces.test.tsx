@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, test } from 'vitest';
 import { boardPieces, PIECE_CODES, PieceIcon, pieceImage } from './pieces';
 
@@ -55,6 +55,17 @@ describe('PieceIcon', () => {
     const { container } = render(<PieceIcon piece="wP" set="kaneo" className="figurine" />);
 
     expect(container.firstElementChild).toHaveClass('figurine');
+  });
+});
+
+describe('a picture that does not load', () => {
+  test('is drawn by the classic set until the connection is back', () => {
+    render(<PieceIcon piece="wN" set="standard" label="White knight" />);
+    const drawn = () => screen.getByRole('img', { name: 'White knight' });
+    fireEvent.error(drawn());
+    expect(drawn().querySelector('svg')).not.toBeNull();
+    fireEvent.online(window);
+    expect(drawn()).toHaveAttribute('src', '/pieces/standard/wN.svg');
   });
 });
 

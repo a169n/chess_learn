@@ -6,7 +6,16 @@
 // have the screen to themselves, with the button in view.
 import { Dices } from 'lucide-react';
 import { useEffect, useRef } from 'react';
-import { Board, BoardLayout, EvalBar, PieceIcon, PlayerBar } from '@/board';
+import {
+  Board,
+  BOARD_THEMES,
+  BoardLayout,
+  EvalBar,
+  loadPieces,
+  PieceIcon,
+  PlayerBar,
+  squareTexture,
+} from '@/board';
 import { START_FEN } from '@/chess';
 import { BOT_LEVELS } from '@/engine/bot';
 import { useI18n } from '@/i18n/react';
@@ -29,13 +38,17 @@ export interface StartScreenProps {
 
 export function StartScreen({ choices, onChange, onStart, focus }: StartScreenProps) {
   const { t } = useI18n();
-  const [{ pieceSet }] = useSettings();
+  const [{ pieceSet, boardTheme }] = useSettings();
+  const theme = BOARD_THEMES[boardTheme];
   const wide = useWideWindow();
   const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     if (focus) heading.current?.focus({ preventScroll: true });
   }, [focus]);
+
+  // On a phone the board comes only after "Start": its pictures are fetched before.
+  useEffect(() => loadPieces(pieceSet), [pieceSet]);
 
   const form = (
     <form
@@ -78,7 +91,9 @@ export function StartScreen({ choices, onChange, onStart, focus }: StartScreenPr
               </label>
             ))}
           </div>
-          <p className={styles.note}>{t.play.setup.newcomer}</p>
+          <p className={styles.note}>
+            {t.play.setup.newcomer} {t.play.setup.ratingNote}
+          </p>
         </fieldset>
 
         <fieldset className={styles.group}>
@@ -94,13 +109,20 @@ export function StartScreen({ choices, onChange, onStart, focus }: StartScreenPr
                   checked={choices.color === color}
                   onChange={() => onChange({ ...choices, color })}
                 />
-                <span className={styles.icon} aria-hidden="true">
-                  {color === 'random' ? (
+                {color === 'random' ? (
+                  <span className={styles.icon} aria-hidden="true">
                     <Dices />
-                  ) : (
+                  </span>
+                ) : (
+                  // On a square of the board: the black king does not show on the tile itself.
+                  <span
+                    className={styles.icon}
+                    aria-hidden="true"
+                    style={{ backgroundColor: theme.light, ...squareTexture(theme, 'e2') }}
+                  >
                     <PieceIcon piece={color === 'white' ? 'wK' : 'bK'} set={pieceSet} />
-                  )}
-                </span>
+                  </span>
+                )}
                 <span className={styles.name}>{t.play.setup[color]}</span>
               </label>
             ))}

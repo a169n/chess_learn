@@ -1,4 +1,5 @@
 ---
+import { BoardFallback } from '@/board';
 import { PlayPage } from '@/features/play/PlayPage';
 import { getDict, langStaticPaths } from '@/i18n';
 import type { Lang } from '@/i18n/config';
@@ -11,9 +12,11 @@ interface Props {
 }
 
 const { lang } = Astro.props;
-const t = getDict(lang).play;
+const { play: t, common } = getDict(lang);
 ---
 
-<BaseLayout lang={lang} title={t.title} description={t.description} path="play">
-  <PlayPage lang={lang} client:only="react" />
+<BaseLayout lang={lang} title={t.title} description={t.description} path="play" needsScripts>
+  <PlayPage lang={lang} client:only="react">
+    <BoardFallback slot="fallback" title={t.title} text={common.loading} narrow="alone" />
+  </PlayPage>
 </BaseLayout>

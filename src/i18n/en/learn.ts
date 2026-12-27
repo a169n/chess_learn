@@ -25,6 +25,8 @@ export const learn = {
     /** Above the title of the lesson to go on with. */
     first: 'Begin here',
     next: 'Next lesson',
+    /** In place of `next` when it was begun and is not done. */
+    begun: 'Lesson in progress',
     start: 'Start',
     allDone: 'You have done every lesson. Well played!',
     toPuzzles: 'Practise with puzzles',
@@ -38,8 +40,6 @@ export const learn = {
   player: {
     toCourse: 'All lessons',
     about: 'About this lesson',
-    needsScripts:
-      'The exercises need JavaScript. Switch it on in your browser and reload the page.',
     step: (step: number, all: number) => `Step ${step} of ${all}`,
     progress: 'Lesson progress',
     check: 'Check',

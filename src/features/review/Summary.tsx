@@ -17,6 +17,7 @@ import { usePlayers } from './usePlayers';
 const SIDES: ReviewSide[] = ['w', 'b', 'both'];
 const COLORS: Color[] = ['w', 'b'];
 const ALL_LABELS = Object.keys(LABELS) as Label[];
+const ERRORS: Label[] = ['blunder', 'mistake', 'missed', 'inaccuracy'];
 
 export interface SummaryProps {
   game: OpenGame;
@@ -39,9 +40,10 @@ export function Summary({ game, review, side, onSide }: SummaryProps) {
     const digits = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
     return `${review.accuracy[color].toLocaleString(lang, digits)}%`;
   };
-  // Errors are listed also where there are none: that is worth knowing. Other labels only
-  // where someone earned them.
-  const rows = ALL_LABELS.filter(
+  // The errors first, the worst at the top: in a low window the rest has to be scrolled to.
+  // They are listed also where there are none: that is worth knowing. Other labels only where
+  // someone earned them.
+  const rows = [...ERRORS, ...ALL_LABELS.filter((label) => !LABELS[label].isError)].filter(
     (label) => LABELS[label].isError || counts.w[label] + counts.b[label] > 0,
   );
 
@@ -67,20 +69,17 @@ export function Summary({ game, review, side, onSide }: SummaryProps) {
       <div className={styles.players}>
         {player('w')}
         <span className={styles.result}>
-          <span className="visually-hidden">{words.result}: </span>
-          {result === '1/2-1/2' ? '½–½' : result === '*' ? '–' : result.replace('-', '–')}
+          {result !== '*' && (
+            <>
+              <span className="visually-hidden">{words.result}: </span>
+              {result === '1/2-1/2' ? '½–½' : result.replace('-', '–')}
+            </>
+          )}
         </span>
         {player('b')}
       </div>
-      {opening && (
-        <p className={styles.opening}>
-          <span className={styles.caption}>{words.opening}:</span> {openingName(opening.name, lang)}{' '}
-          ({opening.eco})
-        </p>
-      )}
-
-      <div className={styles.side} role="group" aria-label={words.youAre}>
-        <span className={styles.caption}>{words.youAre}</span>
+      <div className={styles.side} role="group" aria-label={words.whoseMistakes}>
+        <span className={styles.caption}>{words.whoseMistakes}</span>
         <span className={styles.choices}>
           {SIDES.map((choice) => (
             <Button
@@ -89,7 +88,7 @@ export function Summary({ game, review, side, onSide }: SummaryProps) {
               aria-pressed={side === choice}
               onClick={() => onSide(choice)}
             >
-              {words.side[choice]}
+              {words.whose[choice]}
             </Button>
           ))}
         </span>
@@ -127,6 +126,13 @@ export function Summary({ game, review, side, onSide }: SummaryProps) {
           ))}
         </tbody>
       </table>
+
+      {opening && (
+        <p className={styles.opening}>
+          <span className={styles.caption}>{words.opening}:</span> {openingName(opening.name, lang)}{' '}
+          ({opening.eco})
+        </p>
+      )}
 
       <dl className={styles.facts}>
         {date && (

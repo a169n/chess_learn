@@ -91,7 +91,7 @@ test('the same in Russian', async ({ page, baseURL }) => {
   await page.getByRole('button', { name: 'Следующий ключевой момент' }).click();
   await expect(page.getByTestId('coach-label')).toHaveText('Зевок');
   await expect(page.getByTestId('coach-text')).toContainText(
-    /Теперь белые могут поставить мат в.1.ход\. Лучше было .*\./,
+    /Теперь белые могут поставить мат в.1.ход\.$/,
   );
   await fitsTheWindow(page);
   expect(problems).toEqual([]);
@@ -117,6 +117,8 @@ test('the better line, a move tried again, and the way through the game', async 
   await expect(page.getByTestId('fen')).toHaveText(BEFORE_ERROR);
   await page.getByRole('button', { name: 'Back to the game' }).click();
   await expect(page.getByTestId('fen')).toHaveText(AFTER_ERROR);
+  // Now that it has been seen, the better move is named.
+  await expect(page.getByTestId('coach-text')).toContainText('The better move was');
 
   // A move that leaves f7 to its fate is no better than the one from the game.
   await page.getByRole('button', { name: 'Try again' }).click();

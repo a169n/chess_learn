@@ -1,4 +1,4 @@
-import { act, configure, render, screen, waitFor, within } from '@testing-library/react';
+import { act, configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { getDict } from '@/i18n';
@@ -118,7 +118,7 @@ describe('PuzzlesPage', () => {
     );
     expect(screen.getByRole('link', { name: words.actions.analyse })).toHaveAttribute(
       'href',
-      `/en/analysis/?fen=${encodeURIComponent(TO_SOLVE)}`,
+      `/en/analysis/?${new URLSearchParams({ fen: TO_SOLVE })}`,
     );
   });
 
@@ -138,13 +138,13 @@ describe('PuzzlesPage', () => {
     );
   });
 
-  test('a wrong move fails the puzzle; Retry takes it back and counts no more', async () => {
+  test('a wrong move fails the puzzle; another try takes it back and counts no more', async () => {
     await opened();
     await move('a1', 'a7');
     expect(status()).toHaveTextContent(words.status.wrong);
     expect(square('a7').querySelector('[data-tone="wrong"]')).not.toBeNull();
     await waitFor(() => expect(screen.getByTestId('change')).toHaveTextContent('\u221216'));
-    await press(common.actions.retry);
+    await press(words.actions.again);
     expect(fen()).toBe(TO_SOLVE);
     expect(status()).toHaveTextContent(`${TASK} ${words.status.practice}`);
     await move('a1', 'a8');
@@ -153,16 +153,32 @@ describe('PuzzlesPage', () => {
     expect(figure(words.stats.solved)).toBe('0');
   });
 
+  test('a touch on the board takes the wrong move back, but not the second tap of a double one', async () => {
+    await opened();
+    // The opponent's move is told to whoever cannot see it.
+    expect(screen.getByTestId('spoken')).toHaveTextContent('Black king from g8 to h8.');
+    await move('a1', 'a7');
+    await says(words.status.wrong);
+    fireEvent.pointerDown(square('a1'), { button: 0 });
+    expect(fen()).not.toBe(TO_SOLVE);
+    await new Promise((resolve) => setTimeout(resolve, 550));
+    // The same touch picks the rook up.
+    await userEvent.click(square('a1'));
+    expect(fen()).toBe(TO_SOLVE);
+    await userEvent.click(square('a8'));
+    await says(words.status.solvedLate);
+  });
+
   test('the change of the rating is not shown again in a practice try', async () => {
     await opened();
     await move('a1', 'a8');
     await waitFor(() => expect(screen.getByTestId('change')).toHaveTextContent('+16'));
-    await press(common.actions.retry);
+    await press(words.actions.again);
     await says(words.status.practice);
     await move('a1', 'a7');
     expect(status()).toHaveTextContent(words.status.wrong);
     expect(screen.queryByTestId('change')).toBeNull();
-    await press(common.actions.retry);
+    await press(words.actions.again);
     await move('a1', 'a8');
     expect(status()).toHaveTextContent(words.status.solvedLate);
     expect(screen.queryByTestId('change')).toBeNull();
@@ -188,7 +204,7 @@ describe('PuzzlesPage', () => {
     await userEvent.keyboard('{Shift}');
     expect(next).not.toHaveAttribute('data-quiet-focus');
 
-    await press(common.actions.retry);
+    await press(words.actions.again);
     await press(common.actions.hint);
     await new Promise((resolve) => setTimeout(resolve, 450));
     button(common.actions.solution).focus();
@@ -233,8 +249,13 @@ describe('PuzzlesPage', () => {
     const names = within(screen.getByTestId('bar'))
       .getAllByRole('button')
       .map((one) => one.textContent);
-    const { retry, solution } = common.actions;
-    expect(names).toEqual([retry, solution, words.actions.back, words.actions.forward]);
+    const { solution } = common.actions;
+    expect(names).toEqual([
+      words.actions.again,
+      solution,
+      words.actions.back,
+      words.actions.forward,
+    ]);
     await press(solution);
     await says(words.status.shown);
   });
@@ -245,7 +266,7 @@ describe('PuzzlesPage', () => {
     expect(mood()).toBe('thinking');
     await move('a1', 'a7');
     expect(mood()).toBe('sorry');
-    await press(common.actions.retry);
+    await press(words.actions.again);
     await move('a1', 'a8');
     expect(mood()).toBe('pleased');
   });
@@ -333,7 +354,7 @@ describe('Back and Forward', () => {
     expect(square('a1').querySelector('[data-tone="hint"]')).not.toBeNull();
     await move('a1', 'a7');
     await userEvent.click(back());
-    await press(common.actions.retry);
+    await press(words.actions.again);
     expect(fen()).toBe(TO_SOLVE);
     expect(forward()).toBeDisabled();
     await move('a1', 'a7');
@@ -375,7 +396,7 @@ describe('the clock', () => {
     await wait(1200);
     expect(time()).toBe(end);
     // Another try is not timed; another puzzle begins at 0.
-    await press(common.actions.retry);
+    await press(words.actions.again);
     await says(words.status.practice);
     await wait(1100);
     expect(time()).toBe(end);

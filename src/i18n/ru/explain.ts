@@ -32,8 +32,8 @@ const mateIn = (n: number) =>
   `мат в ${n}\u00A0${plural('ru', n, { one: 'ход', few: 'хода', many: 'ходов', other: 'хода' })}`;
 
 /** «мат в 1 ход: Фxf7#», «мат в 3 хода, начиная с Фg7+» */
-const mateWith = (n: number, san: string) =>
-  n === 1 ? `${mateIn(n)}: ${san}` : `${mateIn(n)}, начиная с ${san}`;
+const mateWith = (n: number, san: string | null) =>
+  san === null ? mateIn(n) : n === 1 ? `${mateIn(n)}: ${san}` : `${mateIn(n)}, начиная с ${san}`;
 
 /** «упали с 62% до 48%», but «упали со 100%»: the preposition goes with the number as it is read. */
 const dropped = (color: Color, from: number, to: number, verb = 'упали') =>
@@ -84,9 +84,21 @@ export const explain: typeof en = {
     tieShortWords(
       `После ${played} ${SIDE[OTHER[color]].nominative} отвечают ${reply}: ${SIDE[color].nominative} теряют ${PIECE_CASES[piece].accusative} без достаточной компенсации.`,
     ),
+  losesNext: (color, played, reply, piece, then) =>
+    tieShortWords(
+      `После ${played} ${SIDE[color].nominative} отвечают ${reply}, а следующим ходом забирают ${PIECE_CASES[piece].accusative}: ${then}.`,
+    ),
+  missedWin: (color, piece, san, then) =>
+    tieShortWords(
+      `${capital(SIDE[color].nominative)} могли выиграть ${PIECE_CASES[piece].accusative}: ${san}, а затем ${then}.`,
+    ),
+  couldWin: (color, piece) =>
+    tieShortWords(
+      `${capital(SIDE[color].nominative)} могли выиграть ${PIECE_CASES[piece].accusative}.`,
+    ),
   missedCapture: (color, piece, san) =>
     tieShortWords(
-      `${capital(SIDE[color].nominative)} упустили взятие ${PIECE_CASES[piece].genitive}: ход ${san} выигрывал материал.`,
+      `${capital(SIDE[color].nominative)} упустили взятие ${PIECE_CASES[piece].genitive}${san === null ? '.' : `: ход ${san} выигрывал материал.`}`,
     ),
   betterMove: (san) => tieShortWords(`Лучше было ${san}.`),
   betterToTakeWith: (piece, san) =>

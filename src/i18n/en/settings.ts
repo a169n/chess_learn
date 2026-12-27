@@ -57,6 +57,7 @@ export const settings = {
       latin: 'English letters (Nf3)',
       russian: 'Russian letters (Кf3)',
     } satisfies Record<Settings['notation'], string>,
+    notationHint: 'Lessons always use letters.',
     autoQueen: 'Always promote to a queen',
     autoQueenHint: 'Off: the board asks which piece you want. Lessons and puzzles always ask.',
   },

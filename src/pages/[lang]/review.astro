@@ -15,6 +15,23 @@ const { lang } = Astro.props;
 const t = getDict(lang).review;
 ---
 
-<BaseLayout lang={lang} title={t.title} description={t.description} path="review">
-  <ReviewPage lang={lang} client:only="react" />
+<BaseLayout lang={lang} title={t.title} description={t.description} path="review" needsScripts>
+  <ReviewPage lang={lang} client:only="react">
+    <div slot="fallback" class="container narrow">
+      <h1>{t.title}</h1>
+      <p class="lead">{t.lead}</p>
+    </div>
+  </ReviewPage>
 </BaseLayout>
+
+<style>
+  /* As high as a window until the page is there, so that the footer does not jump. */
+  .container {
+    min-height: 100vh;
+  }
+
+  .lead {
+    margin-top: var(--space-3);
+    color: var(--text-dim);
+  }
+</style>

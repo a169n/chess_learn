@@ -52,6 +52,7 @@ async function saveWork(page: Page) {
         result: '1-0',
         source: 'play',
         createdAt: 5,
+        meta: { level: 3, learner: 'white' },
       },
       'g1',
     );
@@ -136,7 +137,7 @@ test.describe('home page', () => {
     await page.reload();
     await expect(title).toBeVisible();
     const main = page.getByRole('main');
-    await expect(main.getByRole('link', { name: /^Next lesson/ })).toHaveAttribute(
+    await expect(main.getByRole('link', { name: /^Lesson in progress/ })).toHaveAttribute(
       'href',
       /^\/chess_learn\/en\/learn\/[a-z-]+\/$/,
     );
@@ -145,11 +146,13 @@ test.describe('home page', () => {
       '/chess_learn/en/puzzles/',
     );
     await expect(
-      main.getByRole('link', { name: /You – Computer \(level 3\), 1–0/ }),
+      main.getByRole('link', { name: /You against the computer \(level 3\): won/ }),
     ).toHaveAttribute('href', '/chess_learn/en/review/?game=g1');
 
     // The first button of the page now leads to the same lesson.
-    const nextLesson = await main.getByRole('link', { name: /^Next lesson/ }).getAttribute('href');
+    const nextLesson = await main
+      .getByRole('link', { name: /^Lesson in progress/ })
+      .getAttribute('href');
     const first = main.getByRole('link').first();
     await expect(first).toHaveText('Continue learning');
     await expect(first).toHaveAttribute('href', nextLesson!);

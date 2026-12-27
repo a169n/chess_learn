@@ -101,7 +101,7 @@ test('the first move plays itself, the right moves solve it, the rating rises, N
   await expect(lichess).toHaveAttribute('href', `https://lichess.org/training/${first}`);
   await expect(page.getByRole('link', { name: 'Analyse' })).toHaveAttribute(
     'href',
-    `/chess_learn/en/analysis/?fen=${encodeURIComponent(TO_SOLVE)}`,
+    `/chess_learn/en/analysis/?${new URLSearchParams({ fen: TO_SOLVE })}`,
   );
 
   await button(page, 'Next puzzle').click();
@@ -135,7 +135,7 @@ test('a wrong move shows the failure, and Solution plays the line', async ({ pag
 
   // Trying it again changes no figure.
   const rating = await figure(page, 'Rating').textContent();
-  await button(page, 'Retry').click();
+  await button(page, 'Try again').click();
   await expect(status(page)).toContainText('Can you find mate in two? This is just for practice.');
   await clickMove(page, 'e2', 'e8');
   await expect(status(page)).toContainText('White to move');
@@ -152,12 +152,12 @@ test('a practice try does not show the change of the rating again', async ({ pag
   await clickMove(page, 'a1', 'a8');
   await expect(change).toHaveText(/\+16$/);
 
-  await button(page, 'Retry').click();
+  await button(page, 'Try again').click();
   await expect(status(page)).toContainText('just for practice');
   await clickMove(page, 'a1', 'a7');
   await expect(status(page)).toContainText('Not the right move');
   await expect(change).toHaveCount(0);
-  await button(page, 'Retry').click();
+  await button(page, 'Try again').click();
   await clickMove(page, 'a1', 'a8');
   await expect(status(page)).toContainText('You found it');
   await expect(change).toHaveCount(0);
@@ -204,7 +204,7 @@ test('a double click presses no button that takes the place of another', async (
   await expect(status(page)).toContainText(TASK);
   await expect(page.locator('[data-tone="hint"]')).toHaveCount(0);
 
-  // "Solution" becomes "Retry", which would take the solution back.
+  // "Solution" becomes "Try again", which would take the solution back.
   await page.waitForTimeout(450);
   await button(page, 'Hint').click();
   await page.waitForTimeout(450);
@@ -294,7 +294,7 @@ test('the list of themes opens a theme, and "Back" goes back', async ({ page }) 
   await expect(page).toHaveURL(/\/en\/puzzles\/#themes$/);
   await expect(page.getByTestId('themes').getByRole('link')).toHaveCount(33);
 
-  await page.getByRole('link', { name: 'Fork' }).click();
+  await page.getByRole('link', { name: /^Fork/ }).click();
   await expect(page).toHaveURL(/\/en\/puzzles\/\?theme=fork$/);
   await expect(page.getByTestId('theme')).toContainText('Fork');
   await boardReady(page);
@@ -457,7 +457,7 @@ test.describe('layout', () => {
       await clickMove(page, 'a1', 'a7');
       await expect(status(page)).toContainText('Неверный ход');
       expect(await parts()).toEqual(before);
-      await button(page, 'Повторить').click();
+      await button(page, 'Ещё раз').click();
       await clickMove(page, 'a1', 'a8');
       await expect(button(page, 'Следующая задача')).toBeInViewport({ ratio: 1 });
       expect(await parts()).toEqual(before);
@@ -493,7 +493,7 @@ test.describe('layout', () => {
 
       await solveTwoMoves(page);
       await toTheEnd();
-      await page.getByTestId('about').getByRole('button', { name: 'Retry' }).click();
+      await page.getByTestId('about').getByRole('button', { name: 'Try again' }).click();
       await expect(status(page)).toContainText(TASK);
       await expect(status(page)).toBeInViewport({ ratio: 1 });
     });
@@ -531,7 +531,7 @@ test.describe('layout', () => {
         });
       });
     expect(await isInside()).toBe(true);
-    await page.getByTestId('about').getByRole('button', { name: 'Повторить' }).click();
+    await page.getByTestId('about').getByRole('button', { name: 'Ещё раз' }).click();
     await expect(status(page)).toContainText('Это просто тренировка.');
     expect(await isInside()).toBe(true);
   });

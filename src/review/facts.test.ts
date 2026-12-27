@@ -146,15 +146,51 @@ describe('a piece that is lost', () => {
     ]);
   });
 
-  test('not for a pawn', () => {
+  test('not a pawn, when the line is too short to say so', () => {
     expect(lost('1. Kf2', '3rk3/8/8/8/3P4/8/8/4K3 w - - 0 1', 'd8d4 f2e3 d4a4 e3e2')).toEqual([
       { kind: 'better-move', san: 'Ke2' },
     ]);
   });
 
-  test('not when the opponent takes only later in the line', () => {
-    expect(lost('1. Nd4', '3rk3/8/8/8/8/5N2/8/4K3 w - - 0 1', 'e8e7 e1e2 d8d4 e2e3')).toEqual([
-      { kind: 'better-move', san: 'Ke2' },
+  test('with the second move of the opponent', () => {
+    // 5.Nxf7 Qxg2: the queen attacks the rook in the corner.
+    expect(
+      facts(
+        '1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4 4. Nxe5 Qg5 5. Nxf7',
+        undefined,
+        [[win(46), 'c4f7 e8d8 e1g1 g5e5 c2c3 d4e6 d2d3 g7g6']],
+        [[win(13), 'g5g2 d2d3 g2h1 e1d2 h1h2 f7h8 d7d5 c4d5']],
+      ),
+    ).toEqual([{ kind: 'loses-next', piece: 'r', after: 'Qxg2', then: 'Qxh1+' }]);
+    // The rook is lost in the best line as well.
+    const anyway = 'd2d3 g5g2 h1f1 g2f1';
+    expect(
+      facts(
+        '1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4 4. Nxe5 Qg5 5. Nxf7',
+        undefined,
+        [[win(46), anyway]],
+        [[win(13), 'g5g2 d2d3 g2h1 e1d2']],
+      ),
+    ).toEqual([{ kind: 'better-move', san: 'd3' }]);
+  });
+
+  test('a row of captures is counted to its end', () => {
+    // Ten plies on, Black takes back on d8: until then the count would be level.
+    expect(
+      facts(
+        '1. Nf3 Na6 2. Nc3 Nf6 3. e4 d5 4. d3 dxe4 5. Ne5 exd3 6. Bg5 Be6 7. Qf3 d2+ 8. Bxd2 Bd5 9. Qxf6',
+        undefined,
+        [[win(63), 'f3f4 e7e6 f1a6 b7a6 e1c1 c7c6']],
+        [[win(11), 'e7f6 d2g5 f6e5 g5d8 a8d8 c3d5 d8d5 c2c3']],
+      ),
+    ).toEqual([{ kind: 'hangs-piece', piece: 'q', square: 'f6', capturedBy: 'exf6' }]);
+  });
+
+  test('a pawn, when it is still gone six plies later', () => {
+    const moves = '1. Kf2';
+    const fen = '3rk3/8/8/8/3P4/8/8/4K3 w - - 0 1';
+    expect(lost(moves, fen, 'd8d4 f2e3 d4a4 e3e2 a4a3 e2e1')).toEqual([
+      { kind: 'hangs-piece', piece: 'p', square: 'd4', capturedBy: 'Rxd4' },
     ]);
   });
 });
@@ -185,6 +221,18 @@ describe('a capture that was missed', () => {
       { kind: 'hangs-piece', piece: 'r', square: 'a8', capturedBy: 'Rxa8+' },
       { kind: 'missed-capture', piece: 'r', san: 'Rxa1' },
     ]);
+  });
+
+  test('with the second move of the best line', () => {
+    // A fork: Nc7+, and then the rook in the corner.
+    expect(
+      facts(
+        '1. h3',
+        'r3k3/8/8/1N6/8/8/7P/4K3 w - - 0 1',
+        [[win(80), 'b5c7 e8d7 c7a8 d7c8']],
+        [[win(20), 'a8a5 b5c3 e8e7 e1e2']],
+      ),
+    ).toEqual([{ kind: 'missed-win', piece: 'r', san: 'Nc7+', then: 'Nxa8' }]);
   });
 
   test('not when the piece is only traded', () => {

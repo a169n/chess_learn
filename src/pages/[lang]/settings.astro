@@ -14,7 +14,7 @@ const { lang } = Astro.props;
 const t = getDict(lang).settings;
 ---
 
-<BaseLayout lang={lang} title={t.title} description={t.description} path="settings">
+<BaseLayout lang={lang} title={t.title} description={t.description} path="settings" needsScripts>
   <div class="container">
     <h1>{t.title}</h1>
     <p class="lead">{t.lead}</p>
