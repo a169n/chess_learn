@@ -10,8 +10,8 @@ export const lesson: Lesson = {
   id: 'the-bishop',
   title: { en: 'The bishop', ru: 'Слон' },
   summary: {
-    en: 'The bishop moves along diagonals, any distance, on squares of one colour. It cannot jump and captures the way it moves.',
-    ru: 'Слон ходит по диагоналям на любое число полей, всегда по полям одного цвета. Не перепрыгивает, берёт так же, как ходит.',
+    en: 'The bishop moves along diagonals, any distance, on squares of one colour. It cannot jump, and it captures the way it moves.',
+    ru: 'Слон ходит по диагоналям на любое число полей, всегда по полям одного цвета. Перепрыгивать не умеет, берёт так же, как ходит.',
   },
   steps: [
     {
@@ -50,7 +50,7 @@ The bishop moves along a diagonal, forwards or backwards, as many squares as you
       },
       success: {
         en: 'The bishop went along one diagonal and then along another, and every square it stood on was dark.',
-        ru: 'Слон прошёл по одной диагонали, потом по другой — и всё время стоял только на чёрных полях.',
+        ru: 'Слон прошёл по одной диагонали, потом по другой — и всё время оставался на чёрных полях.',
       },
     },
     {
@@ -68,7 +68,7 @@ The bishop moves along a diagonal, forwards or backwards, as many squares as you
       answer: 2,
       explain: {
         en: 'It can never get there. The bishop stands on a dark square, and all the squares of its diagonals are dark. Wherever it goes, it lands on a dark square again, and c2 is light.',
-        ru: 'Никогда. Слон стоит на чёрном поле, а на его диагоналях все поля чёрные. Куда бы он ни пошёл, он снова окажется на чёрном поле, а поле c2 — белое.',
+        ru: 'Никогда. Слон стоит на чёрном поле, и на его диагоналях все поля тоже чёрные. Куда бы он ни пошёл, он снова окажется на чёрном поле, а поле c2 — белое.',
       },
     },
     {
@@ -77,12 +77,12 @@ The bishop moves along a diagonal, forwards or backwards, as many squares as you
       text: {
         en: `The squares of a diagonal all have one colour, so a bishop stays on squares of one colour for the whole game.
 
-Each side starts with two bishops, one on a light square and one on a dark square: the **light-squared bishop** and the **dark-squared bishop**. Here they are for White, on f1 and on c1.
+Each side starts with two bishops, one on a light square and one on a dark square: the **light-squared bishop** and the **dark-squared bishop**. Here are White's two bishops, on f1 and on c1.
 
-One bishop can reach only half of the squares on the board. Together the two bishops can reach every square.`,
+One bishop can reach only half of the squares on the board. Together the two can reach them all.`,
         ru: `На диагонали все поля одного цвета, поэтому слон всю партию ходит по полям одного цвета.
 
-У каждой стороны два слона: в начале партии один стоит на белом поле, другой — на чёрном. Их так и называют: **белопольный слон** и **чернопольный слон**. Здесь это слоны белых на f1 и на c1.
+У каждой стороны два слона: в начале партии один стоит на белом поле, другой — на чёрном. Их так и называют: **белопольный слон** и **чернопольный слон**. Здесь стоят два слона белых, на f1 и на c1.
 
 Одному слону доступна только половина полей доски. Вдвоём слоны достают до любого поля.`,
       },
@@ -124,7 +124,7 @@ One bishop can reach only half of the squares on the board. Together the two bis
 
 Its own pieces stop it: here the white pawn closes the way to g5 and h6.
 
-An enemy piece stops it too, but the bishop can capture it: it lands on the square of the black knight, and the knight is taken off the board. The bishop cannot go beyond that square in the same move.
+An enemy piece stops it too, but it can be captured: the bishop lands on the square of the black knight, and the knight is taken off the board. The bishop cannot go beyond that square in the same move.
 
 The marked squares are all the squares this bishop can move to.`,
         ru: `Как и ладья, слон не умеет перепрыгивать через другие фигуры и пешки.
@@ -151,11 +151,11 @@ The marked squares are all the squares this bishop can move to.`,
       answer: ['g6', 'h7', 'g4', 'h3', 'e4', 'e6', 'd7'],
       hint: {
         en: 'Follow each diagonal until something is in the way. The square of an enemy piece counts: the bishop can capture there.',
-        ru: 'Ведите слона по каждой диагонали, пока что-нибудь не встанет на пути. Поле чужой фигуры тоже считается: её можно взять.',
+        ru: 'Мысленно ведите слона по каждой диагонали, пока что-нибудь не встанет на пути. Поле чужой фигуры тоже считается: её можно взять.',
       },
       success: {
-        en: 'The white pawn stops the bishop on e4, and the black knight can be captured, so its square d7 counts, but the square behind it, c8, does not.',
-        ru: 'Перед белой пешкой слон останавливается на e4, а чёрного коня можно взять, поэтому поле d7 подходит, а поле c8 за ним — уже нет.',
+        en: 'The bishop stops on e4, just before the white pawn, and it can capture the black knight on d7 but cannot go on to c8.',
+        ru: 'Слон останавливается на e4, перед белой пешкой, а чёрного коня на d7 может взять, но дальше, на c8, уже не пройдёт.',
       },
     },
     {
@@ -184,7 +184,7 @@ The marked squares are all the squares this bishop can move to.`,
       },
       success: {
         en: "The bishop went back along the diagonal from h6 to c1 and landed on the rook's square, so the rook left the board.",
-        ru: 'Слон вернулся по диагонали с h6 на c1 и встал на поле ладьи, поэтому ладью сняли с доски.',
+        ru: 'Слон прошёл назад по диагонали с h6 на c1 и встал на поле ладьи, поэтому ладью сняли с доски.',
       },
     },
     {
@@ -201,8 +201,8 @@ The marked squares are all the squares this bishop can move to.`,
         ru: 'Соберите обе звезды за три хода.',
       },
       success: {
-        en: 'The bishop cannot jump over its own pawn on the way to c7, but it can capture the black pawn on the way to b6, and that opened the way to both stars.',
-        ru: 'Через свою пешку на пути к c7 слону не перепрыгнуть, зато чёрную пешку на пути к b6 можно взять — и после взятия путь к обеим звёздам открылся.',
+        en: 'The bishop could not jump over its own pawn on the way to c7, but it could capture the black pawn on the way to b6, and that opened the way to both stars.',
+        ru: 'Через свою пешку на пути к c7 слон перепрыгнуть не мог, зато взял чёрную пешку на пути к b6 — и путь к обеим звёздам открылся.',
       },
     },
     {
@@ -231,8 +231,8 @@ The marked squares are all the squares this bishop can move to.`,
         ru: 'Проследите диагонали каждого слона до самого конца. Слон не может взять фигуру, которая стоит сбоку от него или прячется за вашей пешкой.',
       },
       success: {
-        en: 'Only the rook on a7 stood on an open diagonal of one of your bishops: the knight on c3 is on none of their diagonals, and your own pawn on e4 shields the bishop on g6.',
-        ru: 'Только ладья a7 стояла на открытой диагонали вашего слона: конь c3 не стоит ни на одной диагонали ваших слонов, а слона g6 заслоняет ваша же пешка e4.',
+        en: "Only the rook on a7 stood on an open diagonal: the knight on c3 is on none of your bishops' diagonals, and your own pawn on e4 shields the bishop on g6.",
+        ru: 'Только ладья на a7 стояла на открытой диагонали: конь на c3 не стоит ни на одной диагонали ваших слонов, а слона на g6 заслоняет ваша же пешка на e4.',
       },
     },
   ],
