@@ -2,7 +2,7 @@
 // says; the board; the learner's results; the buttons. In a wide window the board stands at
 // the left and everything else beside it, in the same order.
 import { ChevronRight } from 'lucide-react';
-import { type PointerEvent, useCallback, useEffect, useMemo, useRef } from 'react';
+import { type PointerEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { flushSync } from 'react-dom';
 import {
   Board,
@@ -110,11 +110,12 @@ export function PuzzleScreen({ state, trainer, source, watch }: PuzzleScreenProp
   }, [status, phase, puzzle, moveFocus]);
 
   // Another puzzle, or another try, begins with what there is to do. On a low phone the learner
-  // has scrolled down to the buttons under the board: Tai comes back into view.
+  // has scrolled down to the buttons under the board: Tai comes back into view. That is settled
+  // before anything is painted: a phone may be turned in the moment after.
   const begins = useRef(false);
   const beganBeside = useRef(false);
   const start = useRef<HTMLDivElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!begins.current || status === 'loading') return;
     begins.current = false;
     beganBeside.current = isSideBySide();
