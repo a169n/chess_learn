@@ -5,3 +5,5 @@
 # Files in public/ are vendored or generated and are served exactly as they are.
 # No line-ending conversion: the engine files must stay byte-for-byte as published.
 public/** -text
+
+*.mp4 binary

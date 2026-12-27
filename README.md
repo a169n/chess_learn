@@ -12,6 +12,7 @@ _Tai_ (тай) is a Kazakh word: a horse that is past one year and not yet two. 
 round glasses, gives the puzzles and learns along with you. The site has nothing to do with Thai chess.
 
 - **Learn:** interactive lessons, from how the pieces move to first tactics and checkmates.
+- **Openings:** 22 of them for both colours, each move explained and then played from memory.
 - **Puzzles:** by theme and level, as many as you like, with ranks named after the ages of a horse.
 - **Play:** games against the computer at eight levels.
 - **Review:** the engine goes through a game move by move, and the site explains the mistakes in
@@ -22,6 +23,10 @@ The site is a set of static files. The chess engine runs in the visitor's browse
 saved there too. There is no server, no database and nothing to pay for hosting.
 
 The site is at <https://a169n.github.io/chess_learn/>.
+
+[![The film: Tai in round glasses at a chessboard](docs/promo/poster-ru.jpg)](docs/promo/tai-promo-ru-wide.mp4)
+
+A film of 28 seconds, in Russian; [the other versions](docs/promo/README.md).
 
 ## Run it on your computer
 
