@@ -76,8 +76,8 @@ Most games between beginners are decided like this: one player leaves a piece ha
         ru: 'Для каждой фигуры, на которую нападает ферзь, поищите чёрную фигуру или пешку, которая сможет взять в ответ.',
       },
       success: {
-        en: 'Nothing defended the knight on h5, so the queen captured it for nothing, and the material is level again.',
-        ru: 'Коня h5 никто не защищал, и ферзь взял его даром: материал снова равен.',
+        en: 'Nothing defended the knight on h5, so the queen captured it for nothing, and the forces are level again.',
+        ru: 'Коня h5 никто не защищал, и ферзь взял его даром: силы снова равны.',
       },
     },
     {
@@ -188,7 +188,7 @@ If there are more attackers than defenders, you usually win what stands on the s
           move: 'Rxd5',
           text: {
             en: 'After Rxd5 Nxd5, Nxd5 you have given a rook for two knights and are still behind: begin with your cheaper piece, the knight.',
-            ru: 'После Л:d5 К:d5, К:d5 вы отдали за двух коней ладью, и материала у вас всё ещё меньше: начните с более дешёвой фигуры, с коня.',
+            ru: 'После Л:d5 К:d5, К:d5 вы отдали за двух коней ладью, и по очкам вы всё ещё позади: начните с более дешёвой фигуры, с коня.',
           },
         },
       ],
@@ -197,8 +197,8 @@ If there are more attackers than defenders, you usually win what stands on the s
         ru: 'На коня d5 нападают две белые фигуры. А сколько чёрных его защищает? И какая из двух ваших фигур дешевле?',
       },
       success: {
-        en: 'Two attackers are stronger than one defender: after Nxd5 Nxd5, Rxd5 you have given one knight and captured two, and the material is level.',
-        ru: 'Два нападающих сильнее одного защитника: после К:d5 К:d5, Л:d5 вы отдали одного коня, а взяли двух, и материал сравнялся.',
+        en: 'Two attackers are stronger than one defender: after Nxd5 Nxd5, Rxd5 you have given one knight and captured two, and the forces are level.',
+        ru: 'Два нападающих сильнее одного защитника: после К:d5 К:d5, Л:d5 вы отдали одного коня, а взяли двух, и силы сравнялись.',
       },
     },
     {
@@ -207,7 +207,7 @@ If there are more attackers than defenders, you usually win what stands on the s
       // defends; the bishop on b5 hangs too, to the knight and to the bishop on e2.
       // Only the knight's capture keeps both white pieces: after Bxb5 the rook takes
       // on d4. White is a bishop down before the capture and level after it.
-      board: { fen: '3r2k1/pp2bppp/5n2/1b6/3N4/8/PP2BPPP/4R1K1 w - - 0 1' },
+      board: { fen: '3r2k1/pp2bppp/5n2/1b6/3N4/8/PP2BPPP/1R4K1 w - - 0 1' },
       prompt: {
         en: 'You play White. Find the best move.',
         ru: 'Вы играете белыми. Найдите лучший ход.',
@@ -224,15 +224,15 @@ If there are more attackers than defenders, you usually win what stands on the s
         {
           move: 'Nf3',
           text: {
-            en: 'The knight is safe now, but you forgot the second question: the bishop on b5 was hanging.',
-            ru: 'Конь теперь в безопасности, но вы забыли второй вопрос: слон b5 висел.',
+            en: 'The knight is safe now, but you forgot the second question: the bishop on b5 was hanging, and now it captures your bishop on e2.',
+            ru: 'Конь теперь в безопасности, но вы забыли второй вопрос: слон b5 висел, а теперь он сам возьмёт вашего слона e2.',
           },
         },
         {
           move: 'Nb3',
           text: {
-            en: 'The knight is safe now, but you forgot the second question: the bishop on b5 was hanging.',
-            ru: 'Конь теперь в безопасности, но вы забыли второй вопрос: слон b5 висел.',
+            en: 'The knight is safe now, but you forgot the second question: the bishop on b5 was hanging, and now it captures your bishop on e2.',
+            ru: 'Конь теперь в безопасности, но вы забыли второй вопрос: слон b5 висел, а теперь он сам возьмёт вашего слона e2.',
           },
         },
       ],
