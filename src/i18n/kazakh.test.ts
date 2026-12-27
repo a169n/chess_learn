@@ -12,7 +12,7 @@ import { kazakhLetterProblem, kazakhQuoteProblem } from './kazakhLetters';
  * The files of src/i18n/kk/ that still show the Russian words. Whoever translates one takes
  * its name off this list. When the list is empty, Kazakh is done.
  */
-const NOT_TRANSLATED = ['analysis', 'review', 'puzzles', 'explain', 'openings'];
+const NOT_TRANSLATED: string[] = [];
 
 const MARK = '// kk: not translated yet';
 const namespaces = Object.keys(getDict('kk')) as (keyof Dict)[];

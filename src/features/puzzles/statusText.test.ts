@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { puzzles as t } from '@/i18n/en/puzzles';
+import { puzzles as kk } from '@/i18n/kk/puzzles';
 import { puzzles as ru } from '@/i18n/ru/puzzles';
 import { tieShortWords } from '@/lib/typography';
 import type { Puzzle } from './puzzleData';
@@ -52,7 +53,7 @@ describe('statusText', () => {
     expect(after(step, first, step)).toMatchObject({ sign: 'w', text: t.status.goOn });
   });
 
-  test('says what there is to do, in both languages', () => {
+  test('says what there is to do, in every language', () => {
     const { goal } = t.status;
     expect(goal.mate(1)).toBe('Can you find mate in one?');
     expect(goal.mate(12)).toBe('Can you find mate in 12?');
@@ -62,6 +63,11 @@ describe('statusText', () => {
       'Сможете поставить мат в пять ходов?',
       'Сможете поставить мат в 11 ходов?',
       'Сможете поставить мат в 21 ход?',
+    ]);
+    expect([1, 2, 12].map((n) => kk.status.goal.mate(n).replaceAll('\u00A0', ' '))).toEqual([
+      'Бір жүрісте мат қоя аласыз ба?',
+      'Екі жүрісте мат қоя аласыз ба?',
+      '12 жүрісте мат қоя аласыз ба?',
     ]);
     // What a function puts together keeps its short words tied too.
     for (const text of [ru.status.goal.mate(2), ru.status.hint('e2'), ru.status.levelReached(3)]) {
@@ -77,6 +83,7 @@ describe('statusText', () => {
       statusText({ ...NOTHING, status: 'ready', solver }, words.status).text;
     expect(said(t)).toBe('Can you find a way to win a rook?');
     expect(said(ru)).toBe('Сможете выиграть ладью?');
+    expect(said(kk)).toBe('Қарсыластың турасын ұта аласыз ба?');
   });
 
   test('an earlier position is called one while the learner is to move', () => {

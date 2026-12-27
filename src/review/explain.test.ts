@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test } from 'vitest';
 import { applyMove, LABELS, type Label } from '@/chess';
 import { getDict } from '@/i18n';
 import { LOCALES, type Lang } from '@/i18n/config';
+import { kazakhLetterProblem } from '@/i18n/kazakhLetters';
 import { PIECE_CASES } from '@/i18n/ru/explain';
 import { DEFAULT_SETTINGS, updateSettings } from '@/storage';
 import { explain, explainTry } from './explain';
@@ -835,5 +836,324 @@ describe('what came of a move that was tried instead', () => {
         'en',
       ),
     ).toBe('Checkmate: the game is over.');
+  });
+});
+
+describe('in Kazakh', () => {
+  type Facts = MoveReview['facts'];
+  const kk = (changes: Partial<MoveReview>, options = {}) =>
+    explain(move(changes), 'kk', 'latin', options).replaceAll('\u00A0', ' ');
+
+  const facts: [facts: Facts, said: string][] = [
+    [[{ kind: 'allows-mate', n: 1 }], 'Енді қаралар 1 жүрісте мат қоя алады.'],
+    [[{ kind: 'missed-mate', n: 1, san: 'Qxf7#' }], 'Ақтар 1 жүрісте мат қоя алатын еді: Qxf7#.'],
+    [
+      [{ kind: 'missed-mate', n: 3, san: 'Qg7+' }],
+      'Ақтар 3 жүрісте мат қоя алатын еді: бірінші жүріс — Qg7+.',
+    ],
+    [
+      [{ kind: 'hangs-piece', piece: 'r', square: 'd4', capturedBy: 'Bxd4' }],
+      'a3 жүрісінен кейін d4 турасы қорғаусыз қалады: қарсылас оны Bxd4 жүрісімен алады.',
+    ],
+    [
+      [{ kind: 'hangs-piece', piece: 'n', square: 'e5', capturedBy: 'Rxe5' }],
+      'a3 жүрісінен кейін e5 шаршысындағы ат қорғаусыз қалады: қарсылас оны Rxe5 жүрісімен алады.',
+    ],
+    [
+      [{ kind: 'hangs-piece', piece: 'r', square: 'a8', capturedBy: 'Bxa8', why: 'attacked' }],
+      'a8 турасы шабуыл астында еді, a3 жүрісі оны құтқармайды: қарсылас оны Bxa8 жүрісімен алады.',
+    ],
+    [
+      [{ kind: 'hangs-piece', piece: 'b', square: 'c4', capturedBy: 'Rxc4', why: 'left' }],
+      'a3 жүрісінен кейін c4 пілі қорғаушысынан айырылады: қарсылас оны Rxc4 жүрісімен алады.',
+    ],
+    [
+      [{ kind: 'loses-material', piece: 'q', after: 'Bxd4' }],
+      'a3 жүрісінен кейін қаралардың жауабы — Bxd4: ақтар уәзірден айырылады, орнына аз алады.',
+    ],
+    [
+      [{ kind: 'loses-material', piece: 'p', after: 'Bxe4' }],
+      'a3 жүрісінен кейін қаралардың жауабы — Bxe4: ақтар сарбаздан айырылады.',
+    ],
+    [
+      [{ kind: 'loses-material', piece: 'n', after: 'dxe5', attackedOn: 'e5' }],
+      'e5 шаршысындағы ат шабуыл астында еді, a3 жүрісі оны құтқармайды: қарсылас оны dxe5 жүрісімен алады.',
+    ],
+    [
+      [{ kind: 'loses-next', piece: 'r', after: 'Qxg2', then: 'Qxh1+' }],
+      'a3 жүрісінен кейін қаралар алдымен Qxg2, содан кейін Qxh1+ жүрісімен ақ тураны алады.',
+    ],
+    [
+      [{ kind: 'loses-next', piece: 'r', after: 'Nc2+', then: 'Nxa1', isFork: true }],
+      'a3 жүрісінен кейін қаралар Nc2+ жүрісімен шанышқы жасап, келесі жүрісте ақ тураны алады: Nxa1.',
+    ],
+    [
+      [{ kind: 'loses-later', piece: 'p', n: 2, line: ['Nxd3', 'cxd3', 'Nxa5'] }],
+      'a3 жүрісінен кейін қаралар 2 жүрісте сарбаз ұтады: Nxd3 cxd3 Nxa5.',
+    ],
+    [
+      [{ kind: 'loses-later', piece: 'n', n: 1, line: ['fxe4'] }],
+      'a3 жүрісінен кейін қаралар ақ атты ұтады: fxe4.',
+    ],
+    [
+      [{ kind: 'loses-later', piece: null, n: 4, line: ['d5', 'e5', 'd4', 'Ne4', 'f5', 'Ng3'] }],
+      'a3 жүрісінен кейін қаралар 4 жүрісте материал ұтады: бірінші жүріс — d5.',
+    ],
+    [
+      [{ kind: 'lets-through', square: 'a4' }],
+      'a3 жүрісінен кейін a4 сарбазын шығынсыз тоқтату енді мүмкін емес.',
+    ],
+    [
+      [{ kind: 'missed-capture', piece: 'n', san: 'Rxd5' }],
+      'Ақтар қара атты алмай қалды: Rxd5 жүрісі материал ұтатын еді.',
+    ],
+    [
+      [{ kind: 'missed-capture', piece: 'p', san: 'Rxd5' }],
+      'Ақтар қара сарбазды алмай қалды: Rxd5.',
+    ],
+    [
+      [{ kind: 'missed-win', piece: 'n', san: 'Qa4+', then: 'Qxg4' }],
+      'Ақтар қара атты ұта алатын еді: алдымен Qa4+, содан кейін Qxg4.',
+    ],
+    [
+      [{ kind: 'missed-later', piece: 'r', n: 3, san: 'f3' }],
+      'Ақтар 3 жүрісте қара тураны ұта алатын еді: бірінші жүріс — f3.',
+    ],
+    [
+      [{ kind: 'missed-later', piece: null, n: 1, san: 'f3' }],
+      'Ақтар материал ұта алатын еді: f3.',
+    ],
+    [
+      [{ kind: 'missed-promotion', square: 'g5', san: 'h6' }],
+      'g5 сарбазы уәзірге айнала алатын еді: бірінші жүріс — h6.',
+    ],
+    [
+      [{ kind: 'loses-time', piece: 'n', after: 'd5' }],
+      'a3 жүрісінен кейін қаралар d5 жүрісімен ақ атқа шабуыл жасап, уақыт ұтады.',
+    ],
+    [
+      [{ kind: 'loses-time', piece: 'b', square: 'c4', after: 'd5' }],
+      'a3 жүрісінен кейін қаралар d5 жүрісімен c4 піліне шабуыл жасап, уақыт ұтады.',
+    ],
+    [
+      [{ kind: 'early-queen', after: 'Nc6' }],
+      'Уәзір ерте шықты: қаралар Nc6 жүрісімен оған шабуыл жасап, уақыт ұтады.',
+    ],
+    [
+      [{ kind: 'opens-king', after: 'Qh4+' }],
+      'a3 жүрісі ақтардың өз патшасына жол ашады: қаралар Qh4+ жүрісімен шах береді.',
+    ],
+    [[{ kind: 'no-castling' }], 'a3 жүрісінен кейін ақтар енді рокировка жасай алмайды.'],
+    [
+      [{ kind: 'no-castling', after: 'Qg3+' }],
+      'a3 жүрісінен кейін қаралар Qg3+ жүрісімен шах береді: патша шахтан қашып, рокировка жасай алмай қалады.',
+    ],
+    [
+      [{ kind: 'gets-pinned', piece: 'n', square: 'c3', after: 'Bb4' }],
+      'a3 жүрісінен кейін қаралар Bb4 жүрісімен c3 шаршысындағы атты байлайды: оның артында патша тұр.',
+    ],
+    [
+      [{ kind: 'same-piece', piece: 'b' }],
+      'Аттар мен пілдердің бәрі шықпай тұрып, сол піл қайта жүрді.',
+    ],
+    [
+      [{ kind: 'too-early', piece: 'r' }],
+      'Турамен жүруге әлі ерте: аттар мен пілдердің көбі орнынан шыққан жоқ.',
+    ],
+    [
+      [{ kind: 'edge-pawn' }],
+      'Шеткі сарбаздың жүрісі тасты өрістетпейді, орталықтан да орын алмайды.',
+    ],
+    [
+      [{ kind: 'edge-knight', square: 'h3', squares: 4 }],
+      'Тақтаның шетінде ат аз шаршыны бақылайды: h3 шаршысынан — 4 шаршыны ғана.',
+    ],
+  ];
+
+  test.each(facts)('%j', (given, said) => {
+    expect(kk({ facts: given, best: null })).toBe(said);
+  });
+
+  test('a better move, named and to be looked for', () => {
+    expect(kk({})).toBe('Ақтардың жеңу мүмкіндігі 62% еді, енді 48%. Бұдан Nf3 жүрісі жақсы еді.');
+    expect(kk({}, { hidesBetter: true })).toBe(
+      'Ақтардың жеңу мүмкіндігі 62% еді, енді 48%. Бұдан жақсы жүріс бар еді: соны өзіңіз тауып көріңіз.',
+    );
+  });
+
+  test('a chance that was missed is told without the move while that is hidden', () => {
+    const hidden = (...given: Facts) => kk({ facts: given }, { hidesBetter: true });
+    expect(hidden({ kind: 'missed-mate', n: 3, san: 'Qg7+' })).toBe(
+      'Ақтар 3 жүрісте мат қоя алатын еді.',
+    );
+    expect(hidden({ kind: 'missed-win', piece: 'n', san: 'Qa4+', then: 'Qxg4' })).toBe(
+      'Ақтар қара атты ұта алатын еді.',
+    );
+    expect(hidden({ kind: 'missed-capture', piece: 'q', san: 'Rxd5' })).toBe(
+      'Ақтар қара уәзірді алмай қалды.',
+    );
+    expect(hidden({ kind: 'missed-later', piece: 'r', n: 3, san: 'f3' })).toBe(
+      'Ақтар 3 жүрісте қара тураны ұта алатын еді.',
+    );
+    expect(hidden({ kind: 'missed-promotion', square: 'g5', san: 'h6' })).toBe(
+      'g5 сарбазы уәзірге айнала алатын еді.',
+    );
+  });
+
+  const deeds: [deed: Deed, said: string][] = [
+    [
+      { kind: 'saves', piece: 'n', square: 'f5', how: 'moves' },
+      'шабуыл астындағы атты алып кетеді',
+    ],
+    [{ kind: 'saves', piece: 'p', square: 'e5', how: 'defends' }, 'e5 сарбазын қорғайды'],
+    [{ kind: 'saves', piece: 'q', square: 'g5', how: 'other' }, 'g5 уәзірін құтқарады'],
+    [{ kind: 'takes', piece: 'p', square: 'f7' }, 'f7 сарбазын алады'],
+    [{ kind: 'takes-back', square: 'e4' }, 'e4 шаршысында жауап ретінде тас алады'],
+    [{ kind: 'trades', own: 'r', piece: 'r' }, 'тураларды айырбастайды'],
+    [{ kind: 'trades', own: 'b', piece: 'n' }, 'пілді атқа айырбастайды'],
+    [
+      { kind: 'attacks', targets: [{ piece: 'n', square: 'g5' }] },
+      'g5 шаршысындағы атқа шабуыл жасайды',
+    ],
+    [
+      {
+        kind: 'attacks',
+        targets: [
+          { piece: 'r', square: 'f7' },
+          { piece: 'p', square: 'h6' },
+        ],
+      },
+      'f7 турасына және h6 сарбазына қатар шабуыл жасайды',
+    ],
+    [{ kind: 'pins', piece: 'n', square: 'c6' }, 'c6 шаршысындағы атты байлайды'],
+    [{ kind: 'answers-check', how: 'king' }, 'патшаны шахтан алып кетеді'],
+    [{ kind: 'answers-check', how: 'cover' }, 'патшаны шахтан қалқалайды'],
+    [{ kind: 'develops' }, 'тасты өрістетеді'],
+    [{ kind: 'centre' }, 'орталыққа сарбаз қояды'],
+    [{ kind: 'controls', square: 'd5' }, 'd5 шаршысын сарбазбен бақылауға алады'],
+    [{ kind: 'opens-way', piece: 'q', square: 'd1' }, 'd1 уәзіріне жол ашады'],
+    [{ kind: 'pushes-passed', square: 'e7' }, 'өтетін сарбазбен алға жүреді'],
+    [{ kind: 'stops-pawn', square: 'g3' }, 'g3 шаршысындағы өтетін сарбазды тоқтатады'],
+    [{ kind: 'nears-pawn', square: 'a4' }, 'патшаны a4 шаршысындағы өтетін сарбазға жақындатады'],
+    [{ kind: 'king-to-centre' }, 'патшаны орталыққа жақындатады'],
+    [{ kind: 'rook-to-file', isOpen: true }, 'тураны ашық тік жолға қояды'],
+    [{ kind: 'rook-to-file', isOpen: false }, 'тураны өз сарбаздары жоқ тік жолға қояды'],
+    [{ kind: 'checks' }, 'шах береді'],
+    [
+      { kind: 'frees', piece: 'r', from: 2, to: 5 },
+      'тураға бұрынғы 2 шаршының орнына 5 шаршы ашады',
+    ],
+    [{ kind: 'prevents', san: 'dxe6' }, 'dxe6 жүрісіне жол бермейді'],
+    [{ kind: 'other-promotion', piece: 'q' }, 'сарбазды уәзірге айналдырады'],
+  ];
+
+  test.each(deeds)('%j', (deed, said) => {
+    expect(kk({ deeds: [deed] })).toBe(`Бұдан Nf3 жүрісі жақсы еді: ол ${said}.`);
+    expect(kk({ deeds: [deed] }, { hidesBetter: true })).toBe(
+      `Бұдан жақсы жүріс бар еді: ол ${said}.`,
+    );
+  });
+
+  test('two deeds, castling, and another piece to take with', () => {
+    const two: Deed[] = [{ kind: 'develops' }, { kind: 'checks' }];
+    expect(kk({ deeds: two })).toBe(
+      'Бұдан Nf3 жүрісі жақсы еді: ол тасты өрістетеді әрі шах береді.',
+    );
+    const castles: Deed[] = [{ kind: 'castles' }];
+    expect(kk({ deeds: castles })).toBe('Рокировка жасаған дұрыс еді: Nf3.');
+    expect(kk({ deeds: castles }, { hidesBetter: true })).toBe('Рокировка жасаған дұрыс еді.');
+    const taker = (isOtherKind: boolean): Partial<MoveReview> => ({
+      deeds: [{ kind: 'other-taker', piece: 'r', isOtherKind }],
+    });
+    expect(kk(taker(true))).toBe('Турамен алған дұрыс еді: Nf3.');
+    expect(kk(taker(false))).toBe('Басқа турамен алған дұрыс еді: Nf3.');
+    expect(kk(taker(true), { hidesBetter: true })).toBe('Басқа таспен алған дұрыс еді.');
+  });
+
+  const fine: [name: string, changes: Partial<MoveReview>, said: string][] = [
+    ['theory', { label: 'theory' }, 'Дебюттегі белгілі жүріс.'],
+    ['forced', { label: 'forced' }, 'Мұнда жүруге болатын жалғыз жүріс осы еді.'],
+    [
+      'superb',
+      { label: 'superb' },
+      'Құрбан ету өзін ақтайды: ақтар материал береді, бірақ мүмкіндігі бәрібір қаралардан жоғары.',
+    ],
+    ['strong', { label: 'strong' }, 'Үздік жүріс: қалған жүрістердің бәрі бұдан әлдеқайда нашар.'],
+    ['best', { label: 'best', uci: 'g1f3', san: 'Nf3' }, 'Осы позициядағы үздік жүріс.'],
+    ['as good', { label: 'best' }, 'Шахмат бағдарламасы таңдаған Nf3 жүрісінен кем емес.'],
+    [
+      'another mate',
+      { label: 'best', winBefore: 100, winAfter: 100 },
+      'Бұл жүріс те матқа апарады. Шахмат бағдарламасы Nf3 жүрісін таңдайды.',
+    ],
+    [
+      'mated anyway',
+      { label: 'best', winBefore: 0, winAfter: 0 },
+      'Маттан енді құтылу мүмкін емес. Шахмат бағдарламасы Nf3 жүрісін таңдайды.',
+    ],
+    [
+      'a dead draw',
+      { label: 'best', best: null },
+      'Бұл жүріс ештеңені өзгертпейді: екі жақта да мат қоюға жететін тас қалмады.',
+    ],
+    ['excellent', { label: 'excellent' }, 'Бұл жүріс үздік Nf3 жүрісінен сәл ғана кем.'],
+    [
+      'good',
+      { label: 'good', winAfter: 59 },
+      'Жақсы жүріс, бірақ ақтардың жеңу мүмкіндігі сәл азайды: 62% еді, енді 59%. Бұдан Nf3 жүрісі сәл жақсырақ еді.',
+    ],
+    [
+      'good, but there was a mate',
+      { label: 'good', facts: [{ kind: 'missed-mate', n: 2, san: 'Qg7+' }] },
+      'Ақтар әлі де жеңіп тұр, бірақ 2 жүрісте мат қоя алатын еді: бірінші жүріс — Qg7+.',
+    ],
+    [
+      'good, and mated: the game was lost',
+      { label: 'good', facts: [{ kind: 'allows-mate', n: 1 }] },
+      'Ақтар онсыз да жеңіліп жатқан еді, енді қаралар 1 жүрісте мат қоя алады. Бұдан Nf3 жүрісі жақсы еді.',
+    ],
+    ['checkmate', { label: 'strong', san: 'Qxf7#' }, 'Мат: партия аяқталды.'],
+    [
+      'stalemate',
+      { label: 'best', facts: [], fenAfter: '7k/5Q2/6K1/8/8/8/8/8 b - - 1 1' },
+      'Бұл — пат: қаралардың жүретін жүрісі жоқ, партия тең аяқталды.',
+    ],
+  ];
+
+  test.each(fine)('%s', (_name, changes, said) => {
+    expect(kk(changes)).toBe(said);
+  });
+
+  test('a move that was tried', () => {
+    const tried = (accepted: boolean, isBest: boolean, winAfter: number) =>
+      explainTry(
+        move(),
+        { move: applyMove(START, 'd4')!, accepted, isBest, winAfter, score: null, loss: 0 },
+        'kk',
+        'latin',
+      ).replaceAll('\u00A0', ' ');
+    expect(tried(true, true, 62.4)).toBe(
+      'Осы позицияда шахмат бағдарламасы да d4 жүрісін таңдайды.',
+    );
+    expect(tried(true, false, 62)).toBe('d4 жүрісі үздік Nf3 жүрісінен кем емес.');
+    expect(tried(true, false, 59.4)).toBe(
+      'd4 жүрісінен кейін ақтардың жеңу мүмкіндігі — 59%, ал үздік Nf3 жүрісінен кейін — 62%.',
+    );
+    expect(tried(false, false, 50.2)).toBe(
+      'd4 жүрісінен кейін ақтардың жеңу мүмкіндігі 62% емес, 50% болар еді.',
+    );
+  });
+
+  test('no ending is glued to a square, a move or a number, and every letter is Kazakh', () => {
+    const said = [
+      ...facts.map(([given]) => kk({ facts: given })),
+      ...deeds.map(([deed]) => kk({ deeds: [deed] })),
+      ...fine.map(([, changes]) => kk(changes)),
+    ];
+    for (const text of said) {
+      expect(text).not.toMatch(/[a-h][1-8][+#]?-?\p{Script=Cyrillic}|[\d%]-?\p{Script=Cyrillic}/u);
+      expect(kazakhLetterProblem(text)).toBeNull();
+      expect(text.split(/(?<=\.) /).length).toBeLessThanOrEqual(2);
+    }
   });
 });
