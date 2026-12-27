@@ -288,6 +288,34 @@ describe('the end of a game', () => {
     expect(await db.games.list()).toHaveLength(1);
   });
 
+  test('a game that ended as the page was closed is saved when it is opened again', async () => {
+    localStorage.setItem(
+      'cl.play.current',
+      JSON.stringify({
+        id: 'g7',
+        level: 2,
+        learner: 'black',
+        evalBar: false,
+        startedAt: 1,
+        hints: 3,
+        moves: ['f2f3', 'e7e5', 'g2g4', 'd8h4'],
+      }),
+    );
+    render(<PlayPage lang="en" />);
+    const result = await screen.findByRole('dialog', { name: 'You won' }, { timeout: 3000 });
+    expect(result).toHaveTextContent('You gave checkmate.');
+    expect(result).toHaveTextContent('Hints used: 3.');
+    expect((await db.games.get('g7'))?.result).toBe('0-1');
+    expect(localStorage.getItem('cl.play.current')).toBeNull();
+  });
+
+  test('there is nothing to resign before the first move of the learner', async () => {
+    await start();
+    expect(button('Resign')).toBeDisabled();
+    await press('New game');
+    expect(button('Start')).toBeInTheDocument();
+  });
+
   test('New game asks before it throws a game away', async () => {
     await startAndPlay();
     await press('New game');

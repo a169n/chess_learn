@@ -131,17 +131,18 @@ export function GameScreen({ initial, keeper, onRematch, onNewGame, focus }: Gam
     void play.whenSaved().finally(() => window.location.assign(reviewUrl));
   }
 
-  const afterGame = (
+  /** The dialog has no icons on them: with icons the three do not fit into one row in Russian. */
+  const afterGame = (icons: boolean) => (
     <>
-      <Button icon={<Plus />} onClick={onNewGame}>
+      <Button icon={icons && <Plus />} onClick={onNewGame}>
         {t.play.actions.newGame}
       </Button>
-      <Button icon={<RotateCcw />} onClick={onRematch}>
+      <Button icon={icons && <RotateCcw />} onClick={onRematch}>
         {t.play.actions.rematch}
       </Button>
       <LinkButton
         variant="primary"
-        icon={<ChartNoAxesColumn />}
+        icon={icons && <ChartNoAxesColumn />}
         href={reviewUrl}
         onClick={openReview}
       >
@@ -217,7 +218,7 @@ export function GameScreen({ initial, keeper, onRematch, onNewGame, focus }: Gam
             </div>
 
             {outcome ? (
-              <div className={styles.after}>{afterGame}</div>
+              <div className={styles.after}>{afterGame(true)}</div>
             ) : (
               <div className={styles.buttons}>
                 <Button
@@ -231,7 +232,12 @@ export function GameScreen({ initial, keeper, onRematch, onNewGame, focus }: Gam
                 <Button icon={<Undo2 />} onClick={play.takeBack} disabled={!play.canTakeBack}>
                   {t.play.actions.takeBack}
                 </Button>
-                <Button icon={<Flag />} onClick={() => setQuestion('resign')}>
+                {/* Before the learner's first move there is no game to give up. */}
+                <Button
+                  icon={<Flag />}
+                  onClick={() => setQuestion('resign')}
+                  disabled={!play.canTakeBack}
+                >
                   {t.play.actions.resign}
                 </Button>
                 <Button icon={<Plus />} onClick={newGame}>
@@ -275,7 +281,7 @@ export function GameScreen({ initial, keeper, onRematch, onNewGame, focus }: Gam
         open={resultOpen && outcome !== null}
         onClose={() => setResultOpen(false)}
         title={result}
-        actions={afterGame}
+        actions={afterGame(false)}
       >
         <p>{reason}</p>
         <p className={styles.facts}>
@@ -289,9 +295,27 @@ export function GameScreen({ initial, keeper, onRematch, onNewGame, focus }: Gam
 /** The moves of the game in a box that scrolls. */
 function Moves(props: { tree: GameTree; currentId: string; onSelect: (id: string) => void }) {
   const { t } = useI18n();
+  const box = useRef<HTMLDivElement>(null);
+
+  // `MoveList` brings the current move into view when it changes. A long game that is
+  // opened again is drawn before the board has got its size, and the box shrinks with the
+  // board afterwards: then the last move has to be brought back into view.
+  useEffect(() => {
+    const element = box.current;
+    if (!element || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => {
+      const move = element.querySelector('[aria-current="true"]')?.getBoundingClientRect();
+      if (!move) return;
+      const hidden = move.bottom - element.getBoundingClientRect().bottom;
+      if (hidden > 0) element.scrollTop += hidden + 8;
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
   const empty = props.tree.get(props.tree.rootId).children.length === 0;
   return (
-    <div className={styles.moves}>
+    <div className={styles.moves} ref={box}>
       {empty && <p className={styles.noMoves}>{t.play.noMoves}</p>}
       <MoveList {...props} mode="mainline" />
     </div>
