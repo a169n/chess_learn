@@ -119,7 +119,7 @@ If Black misses the threat, the queen captures on f7. The bishop defends the que
       },
       success: {
         en: "The pawn closes the queen's way to f7 and attacks the queen, and it works because the knight on c6 defends the pawn on e5: White has to spend another move on the queen.",
-        ru: 'Пешка перекрыла ферзю дорогу к f7 и напала на него, а пешку e5 защищает конь c6: даром её не взять, и белым придётся потратить на него ещё один ход.',
+        ru: 'Пешка перекрыла ферзю дорогу к f7 и напала на него, а пешку e5 защищает конь c6: даром её не взять, и белым придётся потратить на ферзя ещё один ход.',
       },
     },
     {
