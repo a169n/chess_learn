@@ -148,7 +148,7 @@ Look and behaviour *(values from third-party reproductions, tuned by eye; own co
 - Promotion picker on the promotion square (queen, knight, rook, bishop, cancel), unless "promote to queen automatically" is on.
 - Sounds per event (move, capture, castle, check, promotion, game end, illegal move), synthesised with Web Audio in version 1 *(Claude's call: no sound files to license)*.
 - Pieces: "Carved", the default since 27 December 2026: the shapes of the classic diagram as cream and charcoal wood, drawn by `scripts/build-pieces.mjs`. "Standard": Kaneo by Kadagaden (CC BY 4.0) with a softer outline and an own king with a cross. "Kaneo" is that set unchanged; "Classic" is the library's built-in set. The piece set is swappable.
-- When the game is over a mark stands at the upper right corner of each king's square, half outside it: a white crown on green for the winner, the reason on red for the loser (# mate, flag resigned, clock out of time, 0 where the game does not say), ½ on grey at both kings of a draw.
+- When the game is over a mark stands at the upper right corner of each king's square, half outside it: a white crown on green for the winner, the reason on red for the loser (# mate, flag resigned, clock out of time, a cross where the game does not say), ½ on grey at both kings of a draw.
 - Evaluation bar beside the board; label badge at the top-right corner of the destination square.
 
 ## 7. Architecture

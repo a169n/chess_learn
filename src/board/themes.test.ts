@@ -57,9 +57,11 @@ test('the wooden board marks the last move in amber, apart from every tone', () 
   // #c99c4e and #ab7932, the colours of the picture the board is made after.
   expect(distance(marked[0]!, [0xc9, 0x9c, 0x4e])).toBeLessThan(4);
   expect(distance(marked[1]!, [0xab, 0x79, 0x32])).toBeLessThan(4);
-  for (const tone of Object.values(TONE_COLORS)) {
+  // Of a hint this is the frame round its square, the others fill it (Board.module.css).
+  for (const [name, tone] of Object.entries(TONE_COLORS)) {
+    const opacity = name === 'hint' ? 0.95 : 0.8;
     [wood.light, wood.dark].forEach((color, i) => {
-      expect(distance(marked[i]!, over(tone, rgbOf(color), 0.8))).toBeGreaterThan(60);
+      expect(distance(marked[i]!, over(tone, rgbOf(color), opacity))).toBeGreaterThan(60);
     });
   }
   expect(themeColors(green)['--board-mark']).toBe('rgba(255, 255, 0, 0.5)');

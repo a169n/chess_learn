@@ -548,19 +548,19 @@ test.describe('dragging with the mouse', () => {
     const marks = page.getByTestId('board').locator('[data-mark]');
 
     await square(page, 'e4').click({ button: 'right' });
+    // Orange, with a frame: without it the mark looks much like the last move on wood.
     await expect(square(page, 'e4').locator('[data-mark]')).toHaveCSS(
-      'background-color',
-      'rgb(255, 170, 0)',
+      'box-shadow',
+      /rgb\(255, 170, 0\).*inset/,
     );
-    await expect(square(page, 'e4').locator('[data-mark]')).toHaveCSS('opacity', '0.8');
 
     await square(page, 'd5').click({ button: 'right', modifiers: ['Alt'] });
     await expect(marks).toHaveCount(2);
-    expect(
-      await square(page, 'd5')
-        .locator('[data-mark]')
-        .evaluate((element) => getComputedStyle(element).backgroundColor),
-    ).not.toBe('rgb(255, 170, 0)');
+    await expect(square(page, 'd5').locator('[data-mark]')).toHaveCSS('box-shadow', 'none');
+    await expect(square(page, 'd5').locator('[data-mark]')).toHaveCSS(
+      'background-color',
+      'rgb(60, 165, 240)',
+    );
 
     await square(page, 'e4').click({ button: 'right' });
     await expect(marks).toHaveCount(1);

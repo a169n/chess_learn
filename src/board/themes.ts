@@ -100,7 +100,7 @@ export const ARROW_COLORS: Record<ArrowTone, string> = {
   info: BLUE,
 };
 
-/** How solid arrows and marks are drawn. */
+/** How solid arrows are drawn. */
 export const DRAWING_OPACITY = 0.8;
 
 /** What a coloured square says: look here, go here, right, wrong. */
