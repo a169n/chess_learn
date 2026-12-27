@@ -251,6 +251,15 @@ function neighbour(square: Square, key: string, orientation: 'white' | 'black'):
   return `${String.fromCharCode(97 + file)}${rank}`;
 }
 
+/**
+ * Makes the library put a carried piece back, as Escape does. It has no function for that;
+ * it does it when the page is hidden, which it hears of on the window. (Others listen for
+ * that on the document, where this event does not come.)
+ */
+function giveUpCarry(): void {
+  window.dispatchEvent(new Event('visibilitychange'));
+}
+
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 
 function watchReducedMotion(onChange: () => void): () => void {
@@ -804,6 +813,15 @@ export function Board({
       for (const kind of kinds) window.removeEventListener(kind, handlePointer, true);
     };
   }, []);
+
+  // The library does not end a drag when its board leaves the page: a piece that was let go
+  // later would still be reported, and the keys would stay taken.
+  useEffect(
+    () => () => {
+      if (carried.current || holding.current !== null) giveUpCarry();
+    },
+    [],
+  );
 
   /**
    * A browser gives the focus to what is pressed with the mouse, and draws the ring of

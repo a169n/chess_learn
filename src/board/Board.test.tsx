@@ -1488,6 +1488,43 @@ describe('Board: what a screen reader is told about moving a piece', () => {
   });
 });
 
+describe('Board: a piece in the air when the board goes', () => {
+  // The library goes on with a drag whose board is no longer on the page: it listens on the
+  // document and on the window, and nobody tells it to stop.
+  const button = (name: Square) => square(name).querySelector<HTMLElement>('[role="button"]')!;
+  const later = () => act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+  /** The keys the page is left with: those that nobody has taken. */
+  const free = (...codes: string[]) =>
+    codes.filter((code) => fireEvent.keyDown(document.body, { code, key: code }));
+
+  test('one the keyboard carried takes no key of the page any more', async () => {
+    const onMove = vi.fn();
+    const { unmount } = renderBoard({ movable: 'both', onMove });
+    act(() => button('e2').focus());
+    fireEvent.keyDown(button('e2'), { code: 'Space', key: ' ' });
+    await later();
+    expect(screen.getByRole('group', { name: 'Chessboard' })).toHaveAttribute('data-carried-by');
+
+    unmount();
+
+    expect(free('ArrowDown', 'ArrowLeft', 'Space')).toEqual(['ArrowDown', 'ArrowLeft', 'Space']);
+    expect(onMove).not.toHaveBeenCalled();
+  });
+
+  test('one the mouse dragged is let go of', () => {
+    const { unmount } = renderBoard({ movable: 'both' });
+    const mouse = { pointerId: 1, isPrimary: true, button: 0 };
+    fireEvent.pointerDown(button('e2'), { ...mouse, clientX: 0, clientY: 0 });
+    fireEvent.pointerMove(document.body, { ...mouse, clientX: 20, clientY: 0 });
+    // While it follows the mouse the library allows no context menu.
+    expect(fireEvent.contextMenu(document.body)).toBe(false);
+
+    unmount();
+
+    expect(fireEvent.contextMenu(document.body)).toBe(true);
+  });
+});
+
 describe('Board: several on one page', () => {
   test('two boards keep their squares and their pieces apart', async () => {
     const onMoveFirst = vi.fn();
