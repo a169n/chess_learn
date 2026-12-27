@@ -24,12 +24,12 @@ export const lesson: Lesson = {
       text: {
         en: `The four squares in the middle of the board, d4, e4, d5 and e5, are called the **centre**.
 
-Almost every piece reaches more squares from the centre than from the edge, and it gets to any part of the board quickly. The side that holds the centre has more room for its pieces.
+Almost every piece reaches more squares from the centre than from the edge, and it gets to any part of the board quickly. The side that holds the centre usually has more room for its pieces.
 
 So the fight for the centre starts on the very first move.`,
         ru: `Четыре поля в середине доски — d4, e4, d5 и e5 — называются **центром**.
 
-Почти любая фигура достаёт из центра до большего числа полей, чем с края, и быстро попадает в любую часть доски. У того, кто владеет центром, больше простора для фигур.
+Почти любая фигура достаёт из центра до большего числа полей, чем с края, и быстро попадает в любую часть доски. У того, кто владеет центром, обычно больше простора для фигур.
 
 Поэтому борьба за центр начинается с самого первого хода.`,
       },
@@ -71,18 +71,18 @@ So the fight for the centre starts on the very first move.`,
       // Counted from 0: the last option.
       answer: 3,
       explain: {
-        en: 'It can move to 13 squares. From the centre the bishop looks along two long diagonals, in four directions; in the corner it has a single diagonal. The same is true of the knight, the queen and the king: in the centre a piece can do more.',
-        ru: 'На 13 полей. Из центра слон смотрит по двум длинным диагоналям, в четыре стороны, а в углу у него всего одна диагональ. То же верно для коня, ферзя и короля: в центре фигура может больше.',
+        en: 'It can move to 13 squares. From the centre the bishop looks along two long diagonals, in four directions; in the corner it has a single diagonal. The knight, the queen and the king reach more squares from the centre too. Only the rook has 14 from any square of an empty board.',
+        ru: 'На 13 полей. Из центра слон смотрит по двум длинным диагоналям, в четыре стороны, а в углу у него всего одна диагональ. Конь, ферзь и король из центра тоже достают до большего числа полей. Только у ладьи на пустой доске их всегда 14.',
       },
     },
     {
       type: 'explain',
       title: { en: 'Open with a centre pawn', ru: 'Начинайте центральной пешкой' },
       text: {
-        en: `The first moves of a game are called the **opening**. The best way to open is with a centre pawn: the e-pawn or the d-pawn, two squares forward.
+        en: `The first moves of a game are called the **opening**. The simplest good way to open is with a centre pawn: the e-pawn or the d-pawn, two squares forward.
 
 Look at what the move e4 does. The pawn itself stands in the centre. It attacks d5 and f5, so it can capture a black piece that comes there. And it has opened the way out for the bishop on f1 and for the queen.`,
-        ru: `Первые ходы партии называются **дебютом**. Лучше всего начинать его центральной пешкой — пешкой e или пешкой d, на два поля вперёд.
+        ru: `Первые ходы партии называются **дебютом**. Проще и надёжнее всего начинать его центральной пешкой — пешкой e или пешкой d, на два поля вперёд.
 
 Посмотрите, что даёт ход e4. Пешка сама встала в центр. Она держит под боем поля d5 и f5 и возьмёт чёрную фигуру, которая туда придёт. И ещё она открыла дорогу слону f1 и ферзю.`,
       },
@@ -180,16 +180,16 @@ Look at what the move e4 does. The pawn itself stands in the centre. It attacks 
       type: 'explain',
       title: { en: 'Aim your pieces at the centre', ru: 'Фигуры смотрят на центр' },
       text: {
-        en: `Pieces fight for the centre as well. They need not stand in it: it is enough to attack its squares. A piece that attacks a square is said to **control** it.
+        en: `Pieces fight for the centre as well. They need not stand in it: it is enough to attack its squares. To attack a square is to **control** it.
 
 Here the knight has come out to f3. It attacks the pawn on e5 and controls d4: two central squares at once. From h3 it would control none.
 
-So knights come out to f3 and c3 for White, to f6 and c6 for Black. Bishops aim at the centre from a distance.`,
-        ru: `За центр борются и фигуры. Стоять в центре им не обязательно: достаточно держать его поля под боем. Говорят, что фигура **контролирует** поле, которое держит под боем.
+So knights usually come out to f3 and c3 for White, to f6 and c6 for Black. Bishops aim at the centre from afar.`,
+        ru: `За центр борются и фигуры. Стоять в центре им не обязательно: достаточно держать его поля под боем. Держать поле под боем — значит **контролировать** его.
 
 Здесь конь вышел на f3. Он напал на пешку e5 и контролирует поле d4 — сразу два центральных поля. С поля h3 он не контролировал бы ни одного.
 
-Поэтому коней выводят поближе к центру: белых — на f3 и c3, чёрных — на f6 и c6. А слоны целятся в центр издалека.`,
+Поэтому белые обычно выводят коней на f3 и c3, а чёрные — на f6 и c6. Слоны же целятся в центр издалека.`,
       },
       board: {
         fen: 'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R',
