@@ -81,6 +81,20 @@ describe('EvalBar', () => {
     expect(bar().querySelector('[data-side]')).toHaveAttribute('data-side', side);
   });
 
+  test.each([
+    [cp(130), '+1.3', false],
+    [cp(-990), '-9.9', false],
+    [mate(-9), '-M9', false],
+    [cp(1240), '+12.4', true],
+    [cp(-1000), '-10.0', true],
+    [mate(-12), '-M12', true],
+  ] as const)('the number for %o, %s, is marked as a long one: %s', (score, text, long) => {
+    renderBar({ score });
+
+    // The styles set a long number smaller, so that it fits the width of the bar.
+    expect(screen.getByText(text).hasAttribute('data-long')).toBe(long);
+  });
+
   test('White is at the bottom unless the board is turned round', () => {
     const { rerender } = renderBar({ score: cp(130) });
     expect(bar()).toHaveAttribute('data-orientation', 'white');
@@ -106,6 +120,31 @@ describe('EvalBar', () => {
       </AppShell>,
     );
     expect(screen.getByRole('img', { name: 'Evaluation' })).toBeInTheDocument();
+  });
+
+  test.each([
+    ['white', '1-0', 100, 'white'],
+    ['black', '0-1', 0, 'black'],
+    ['draw', '½-½', 50, 'white'],
+  ] as const)(
+    'when the game is over and %s has it, the bar shows %s',
+    (result, text, share, side) => {
+      // The engine has nothing to say about a position without a move.
+      renderBar({ score: null, result });
+
+      expect(screen.getByText(text)).toBeVisible();
+      expect(whiteShare()).toBe(share);
+      expect(bar().querySelector('[data-side]')).toHaveAttribute('data-side', side);
+      expect(screen.getByRole('img', { name: `Evaluation: ${text}` })).toBeInTheDocument();
+    },
+  );
+
+  test('the result of a game that is over counts, not an evaluation that is still about', () => {
+    renderBar({ score: mate(1), result: 'white' });
+
+    expect(screen.getByText('1-0')).toBeVisible();
+    expect(screen.queryByText('M1')).toBeNull();
+    expect(whiteShare()).toBe(100);
   });
 
   test('is named in Russian on a Russian page', () => {

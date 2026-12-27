@@ -149,6 +149,15 @@ describe('EngineLines: a line', () => {
 });
 
 describe('EngineLines: the notation setting', () => {
+  test('draws a figurine from the piece set, as the move list does', () => {
+    renderLines();
+
+    const pictures = movesOf(rows()[0]).map(
+      (move) => move.querySelector('img')?.getAttribute('src')?.replace(/^.*\//, '') ?? null,
+    );
+    expect(pictures).toEqual([null, null, 'wN.svg']);
+  });
+
   test('writes Latin letters when the setting says so', () => {
     updateSettings({ notation: 'latin' });
     renderLines();

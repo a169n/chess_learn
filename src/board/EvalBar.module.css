@@ -4,12 +4,21 @@
   position: relative;
   flex: none;
   align-self: stretch;
-  width: 26px;
+  width: 28px;
   overflow: hidden;
-  border-radius: var(--radius-sm);
+  /* Its corners are those of the board beside it: square where the board reaches the
+     edges of the screen (BoardLayout sets --board-radius). */
+  border-radius: var(--board-radius, var(--radius-sm));
   background: #1b1a18;
   -webkit-user-select: none;
   user-select: none;
+}
+
+/* Beside a board that takes the whole width of a phone the bar is a little narrower. */
+@media (max-width: 899px) {
+  .bar {
+    width: 26px;
+  }
 }
 
 /* The middle of the bar: where the white part ends when the position is equal. */
@@ -42,7 +51,7 @@
   top: 0;
 }
 
-/* The number, at the end of the side that is better. */
+/* The number, at the end of the side that is better and on that side's colour. */
 .number {
   position: absolute;
   z-index: 1;
@@ -55,6 +64,11 @@
   letter-spacing: -0.03em;
   text-align: center;
   white-space: nowrap;
+}
+
+/* "+12.4" is wider than the bar at that size (EvalBar.tsx marks such numbers). */
+.number[data-long] {
+  font-size: 9px;
 }
 
 .number[data-side='white'] {

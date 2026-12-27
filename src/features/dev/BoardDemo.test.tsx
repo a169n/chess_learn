@@ -1,13 +1,34 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, test } from 'vitest';
+import {
+  answerSearches,
+  stubEngineWorker,
+  type EngineWorkerStub,
+  type FakeScript,
+} from '@/engine/testing';
 import { DEFAULT_SETTINGS, updateSettings } from '@/storage';
 import { BoardDemo } from './BoardDemo';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const AFTER_E4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
+const AFTER_E4_E5 = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2';
+/** Fool's mate: White is checkmated. */
+const WHITE_IS_MATED = 'rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3';
+/** White has a queen more than Black. */
+const QUEEN_UP = '4k3/8/8/8/8/8/8/3QK3 w - - 0 1';
+
+let stub: EngineWorkerStub | undefined;
+
+/** Replaces the browser's Worker with engines that follow `script`. */
+function engines(script?: FakeScript): EngineWorkerStub {
+  stub = stubEngineWorker(script);
+  return stub;
+}
 
 afterEach(() => {
+  stub?.restore();
+  stub = undefined;
   window.history.replaceState(null, '', window.location.pathname);
   updateSettings(DEFAULT_SETTINGS);
   localStorage.clear();
@@ -285,5 +306,390 @@ describe('BoardDemo', () => {
     render(<BoardDemo lang="ru" />);
 
     expect(screen.getByRole('group', { name: 'Шахматная доска' })).toBeInTheDocument();
+  });
+});
+
+/** Plays moves on the board, each by a click on the piece and one on the square it goes to. */
+async function play(...moves: [from: string, to: string][]) {
+  for (const [from, to] of moves) {
+    await click(from);
+    await click(to);
+  }
+}
+
+const moveList = () => screen.getByRole('group', { name: 'Moves' });
+/** The move list as one line of text. */
+const movesWritten = () => (moveList().textContent ?? '').replace(/\s+/g, ' ').trim();
+const button = (name: string) => screen.getByRole('button', { name });
+const engineSwitch = () => screen.getByRole('switch', { name: 'Engine' });
+const engineLines = () => screen.getByRole('group', { name: 'Engine lines' });
+
+describe('BoardDemo: the game', () => {
+  test('lists the moves as they are played', async () => {
+    updateSettings({ notation: 'latin' });
+    open();
+    expect(movesWritten()).toBe('');
+
+    await play(['e2', 'e4'], ['e7', 'e5'], ['g1', 'f3']);
+
+    expect(movesWritten()).toBe('1. e4 e5 2. Nf3');
+    expect(within(moveList()).getByRole('button', { current: true })).toHaveTextContent('Nf3');
+  });
+
+  test('a click on a move of the list shows the position after it', async () => {
+    open();
+    await play(['e2', 'e4'], ['e7', 'e5']);
+
+    await userEvent.click(within(moveList()).getByRole('button', { name: 'Move 1, White: e4' }));
+
+    expect(fen()).toBe(AFTER_E4);
+    expect(squaresWith('[data-last-move]')).toEqual(['e2', 'e4']);
+    // The game is still whole.
+    expect(within(moveList()).getAllByRole('button')).toHaveLength(2);
+  });
+
+  test('the buttons under the list step through the game', async () => {
+    open();
+    await play(['e2', 'e4'], ['e7', 'e5']);
+
+    await userEvent.click(button('Previous move'));
+    expect(fen()).toBe(AFTER_E4);
+    await userEvent.click(button('To the start'));
+    expect(fen()).toBe(START);
+    expect(button('Previous move')).toBeDisabled();
+    await userEvent.click(button('Next move'));
+    expect(fen()).toBe(AFTER_E4);
+    await userEvent.click(button('To the end'));
+    expect(fen()).toBe(AFTER_E4_E5);
+    expect(button('Next move')).toBeDisabled();
+  });
+
+  test('the arrow keys step through the game, and F turns the board', async () => {
+    open();
+    await play(['e2', 'e4'], ['e7', 'e5']);
+
+    fireEvent.keyDown(document.body, { key: 'ArrowLeft' });
+    expect(fen()).toBe(AFTER_E4);
+    fireEvent.keyDown(document.body, { key: 'ArrowUp' });
+    expect(fen()).toBe(START);
+    fireEvent.keyDown(document.body, { key: 'ArrowDown' });
+    expect(fen()).toBe(AFTER_E4_E5);
+
+    const first = () =>
+      screen.getByTestId('board').querySelector<HTMLElement>('[data-square]')?.dataset.square;
+    fireEvent.keyDown(document.body, { key: 'f' });
+    expect(first()).toBe('h1');
+  });
+
+  test('another move from an earlier position becomes a variation', async () => {
+    updateSettings({ notation: 'latin' });
+    open();
+    await play(['e2', 'e4'], ['e7', 'e5']);
+    await userEvent.click(button('Previous move'));
+
+    await play(['c7', 'c5']);
+
+    expect(movesWritten()).toBe('1. e4 e5 (1… c5)');
+    expect(fen()).toBe('rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2');
+  });
+
+  test('"Delete from here" removes the current move and what follows it', async () => {
+    updateSettings({ notation: 'latin' });
+    open();
+    await play(['e2', 'e4'], ['e7', 'e5'], ['g1', 'f3']);
+    await userEvent.click(button('Previous move'));
+
+    await userEvent.click(button('Delete from here'));
+
+    expect(movesWritten()).toBe('1. e4');
+    expect(fen()).toBe(AFTER_E4);
+    expect(within(moveList()).getByRole('button', { current: true })).toHaveTextContent('e4');
+  });
+
+  test('there is nothing to delete at the start of the game', async () => {
+    open();
+    expect(button('Delete from here')).toBeDisabled();
+
+    await play(['e2', 'e4']);
+    expect(button('Delete from here')).toBeEnabled();
+
+    await userEvent.click(button('To the start'));
+    expect(button('Delete from here')).toBeDisabled();
+  });
+
+  test('"Start again" empties the list', async () => {
+    open();
+    await play(['e2', 'e4'], ['e7', 'e5']);
+
+    await userEvent.click(button('Start again'));
+
+    expect(movesWritten()).toBe('');
+    expect(fen()).toBe(START);
+  });
+
+  test('a board whose pieces move freely has no game to list', async () => {
+    open(`?fen=${encodeURIComponent('8/8/8/8/3R4/8/8/8')}&dests=free`);
+    await play(['d4', 'd8']);
+
+    expect(screen.queryByRole('group', { name: 'Moves' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Delete from here' })).toBeNull();
+    // The board can still be turned round.
+    expect(button('Flip board')).toBeEnabled();
+    expect(button('Previous move')).toBeDisabled();
+  });
+});
+
+describe('BoardDemo: the way the moves are listed', () => {
+  test('with list=mainline the moves stand in rows, and variations are left out', async () => {
+    updateSettings({ notation: 'latin' });
+    open('?list=mainline');
+    await play(['e2', 'e4'], ['e7', 'e5'], ['g1', 'f3'], ['b8', 'c6']);
+    await userEvent.click(button('To the start'));
+    await play(['d2', 'd4']);
+
+    expect(movesWritten()).toBe('1. e4 e5 2. Nf3 Nc6');
+    expect(moveList().querySelectorAll('[data-row]')).toHaveLength(2);
+  });
+
+  test('any other value of list means the tree', async () => {
+    updateSettings({ notation: 'latin' });
+    open('?list=columns');
+    await play(['e2', 'e4']);
+    await userEvent.click(button('To the start'));
+    await play(['d2', 'd4']);
+
+    expect(movesWritten()).toBe('1. e4 (1. d4)');
+  });
+});
+
+describe('BoardDemo: the players', () => {
+  const above = () => screen.getByTestId('board-above');
+  const below = () => screen.getByTestId('board-below');
+
+  test('Black sits above the board and White below it, and they change places with the board', async () => {
+    open();
+    expect(within(above()).getByText('Black')).toBeVisible();
+    expect(within(above()).getByRole('img', { name: 'Black' })).toBeInTheDocument();
+    expect(within(below()).getByText('White')).toBeVisible();
+    expect(within(below()).getByRole('img', { name: 'White' })).toBeInTheDocument();
+
+    await userEvent.click(button('Flip board'));
+
+    expect(within(above()).getByText('White')).toBeVisible();
+    expect(within(below()).getByText('Black')).toBeVisible();
+  });
+
+  test('the player to move is marked, and the mark goes over with the move', async () => {
+    open();
+    expect(within(below()).getByText('to move')).toBeInTheDocument();
+    expect(within(above()).queryByText('to move')).toBeNull();
+
+    await play(['e2', 'e4']);
+
+    expect(within(above()).getByText('to move')).toBeInTheDocument();
+    expect(within(below()).queryByText('to move')).toBeNull();
+  });
+
+  test('nobody is to move when the game is over', () => {
+    open(`?fen=${encodeURIComponent(WHITE_IS_MATED)}`);
+
+    expect(screen.queryByText('to move')).toBeNull();
+  });
+
+  test('the side that has more material shows by how much', () => {
+    open(`?fen=${encodeURIComponent(QUEEN_UP)}`);
+
+    expect(within(below()).getByText('+9')).toBeVisible();
+    expect(within(above()).queryByText(/\+/)).toBeNull();
+  });
+
+  test('neither side shows a lead when the material is level', () => {
+    open();
+
+    expect(screen.queryByText(/^\+\d/)).toBeNull();
+  });
+});
+
+describe('BoardDemo: the engine', () => {
+  /** An engine that finds the same two lines in every position it is asked about. */
+  const TWO_LINES = answerSearches(() => [
+    'info depth 12 multipv 1 score cp 30 pv e2e4 e7e5 g1f3',
+    'bestmove e2e4 ponder e7e5',
+  ]);
+  const searched = () =>
+    (stub?.engines ?? []).flatMap((engine) =>
+      engine.sent.filter((command) => command.startsWith('position fen ')),
+    );
+
+  test('is off until it is switched on, and nothing starts it', async () => {
+    engines(TWO_LINES);
+    open();
+    await play(['e2', 'e4']);
+
+    expect(engineSwitch()).not.toBeChecked();
+    expect(within(engineLines()).getByText('The engine is off')).toBeVisible();
+    expect(screen.queryByTestId('board-eval')).toBeNull();
+    expect(stub?.engines).toHaveLength(0);
+  });
+
+  test('switched on, it analyses the position and shows its line, the depth and the evaluation', async () => {
+    engines(TWO_LINES);
+    open();
+
+    await userEvent.click(engineSwitch());
+
+    expect(await within(engineLines()).findByText('Depth 12')).toBeVisible();
+    expect(within(engineLines()).getByRole('listitem')).toHaveTextContent('+0.3 1. e4 e5 2. ♘f3');
+    expect(
+      within(screen.getByTestId('board-eval')).getByRole('img', { name: 'Evaluation: +0.3' }),
+    ).toBeInTheDocument();
+    expect(searched()).toEqual([`position fen ${START}`]);
+  });
+
+  test('gives the engine the position as the chess core writes it, not as it came', async () => {
+    engines(TWO_LINES);
+    // Without the counters, and with a right to castle that the pieces do not allow.
+    open(`?fen=${encodeURIComponent('4k3/8/8/8/8/8/8/4K2R w KQ')}`);
+
+    await userEvent.click(engineSwitch());
+
+    await waitFor(() =>
+      expect(searched()).toEqual(['position fen 4k3/8/8/8/8/8/8/4K2R w K - 0 1']),
+    );
+  });
+
+  test('follows the game: after a move it analyses the new position', async () => {
+    engines(TWO_LINES);
+    open();
+    await userEvent.click(engineSwitch());
+    await within(engineLines()).findByText('Depth 12');
+
+    await play(['e2', 'e4']);
+
+    await waitFor(() =>
+      expect(searched()).toEqual([`position fen ${START}`, `position fen ${AFTER_E4}`]),
+    );
+  });
+
+  test('a click on a move of the line plays the line up to that move', async () => {
+    updateSettings({ notation: 'latin' });
+    engines(TWO_LINES);
+    open();
+    await userEvent.click(engineSwitch());
+    await within(engineLines()).findByText('Depth 12');
+
+    await userEvent.click(within(engineLines()).getByRole('button', { name: 'Move 1, Black: e5' }));
+
+    expect(fen()).toBe(AFTER_E4_E5);
+    expect(movesWritten()).toBe('1. e4 e5');
+  });
+
+  test('switched off again, it stops and the evaluation bar goes away', async () => {
+    engines(TWO_LINES);
+    open();
+    await userEvent.click(engineSwitch());
+    await within(engineLines()).findByText('Depth 12');
+
+    await userEvent.click(engineSwitch());
+
+    expect(within(engineLines()).getByText('The engine is off')).toBeVisible();
+    expect(within(engineLines()).queryByRole('listitem')).toBeNull();
+    expect(screen.queryByTestId('board-eval')).toBeNull();
+    await waitFor(() => expect(stub?.engines[0].terminated).toBe(true));
+  });
+
+  test('asks for as many lines as the settings say, and keeps room for them', async () => {
+    updateSettings({ analysisLines: 3 });
+    engines(); // It never answers: the search goes on.
+    open();
+
+    await userEvent.click(engineSwitch());
+
+    await waitFor(() => expect(stub?.engines[0].sent).toContain('setoption name MultiPV value 3'));
+    expect(engineLines().querySelectorAll('[data-empty-row]')).toHaveLength(3);
+  });
+
+  test('the evaluation stays while the engine starts on the next position', async () => {
+    // It answers for the starting position and then says nothing more.
+    engines(
+      answerSearches((position) =>
+        position === START
+          ? ['info depth 12 multipv 1 score cp 30 pv e2e4 e7e5', 'bestmove e2e4']
+          : [],
+      ),
+    );
+    open();
+    await userEvent.click(engineSwitch());
+    await within(engineLines()).findByText('Depth 12');
+
+    await play(['e2', 'e4']);
+    await waitFor(() => expect(searched()).toContain(`position fen ${AFTER_E4}`));
+
+    // The lines of the old position are gone; the bar has not jumped back to the middle.
+    expect(within(engineLines()).queryByRole('listitem')).toBeNull();
+    expect(screen.getByRole('img', { name: 'Evaluation: +0.3' })).toBeInTheDocument();
+  });
+
+  test('where the game is over the bar shows the result and the lines say why there are none', async () => {
+    engines(answerSearches(() => ['bestmove (none)']));
+    open(`?fen=${encodeURIComponent(WHITE_IS_MATED)}`);
+
+    await userEvent.click(engineSwitch());
+
+    expect(
+      await within(engineLines()).findByText('The game is over here: there is nothing to analyse.'),
+    ).toBeVisible();
+    expect(screen.getByRole('img', { name: 'Evaluation: 0-1' })).toBeInTheDocument();
+  });
+
+  test.each([
+    ['a board whose pieces move freely', '?fen=8/8/8/8/3R4/8/8/8&dests=free'],
+    ['a legal position whose pieces move freely', '?dests=free'],
+    ['a board that is not a legal position', '?fen=8/8/8/8/3R4/8/8/8'],
+  ])(
+    'stays off for %s: the switch cannot be used and no engine is started',
+    async (_what, query) => {
+      engines(TWO_LINES);
+      open(query);
+
+      expect(engineSwitch()).toBeDisabled();
+      await userEvent.click(engineSwitch());
+      fireEvent.click(engineSwitch());
+
+      expect(engineSwitch()).not.toBeChecked();
+      expect(within(engineLines()).getByText('The engine is off')).toBeVisible();
+      expect(screen.queryByTestId('board-eval')).toBeNull();
+      expect(stub?.engines).toHaveLength(0);
+    },
+  );
+
+  test('says why the engine cannot be switched on there', () => {
+    open('?fen=8/8/8/8/3R4/8/8/8&dests=free');
+
+    expect(screen.getByTestId('note')).toHaveTextContent(/engine/i);
+  });
+});
+
+describe('BoardDemo: more samples', () => {
+  test('with the samples on, the moves of the list carry labels and every label is named', async () => {
+    open();
+    await play(['e2', 'e4'], ['e7', 'e5']);
+    expect(within(moveList()).queryByRole('img')).toBeNull();
+
+    await userEvent.click(screen.getByRole('switch', { name: /samples/i }));
+
+    expect(within(moveList()).getAllByRole('img')).toHaveLength(2);
+    const legend = screen.getByTestId('label-samples');
+    expect(within(legend).getAllByRole('listitem')).toHaveLength(11);
+    expect(within(legend).getByText('Missed chance')).toBeVisible();
+  });
+
+  test('the labels are named in the language of the page', async () => {
+    window.history.replaceState(null, '', window.location.pathname);
+    render(<BoardDemo lang="ru" />);
+
+    await userEvent.click(screen.getByRole('switch', { name: /samples/i }));
+
+    expect(within(screen.getByTestId('label-samples')).getByText('Зевок')).toBeVisible();
   });
 });

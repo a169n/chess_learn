@@ -67,10 +67,30 @@
   white-space: nowrap;
 }
 
-/* A variation is quieter than the main line; its parentheses are quieter still. */
+/* A number stands closer to its own move than to the move before it, so that the eye
+   takes "2. ♘f3 ♘c6" as one group. Not at the start of the list or of a variation. */
+.item > .number {
+  margin-left: 6px;
+}
+
+.item:first-child > .number,
+.open + .item > .number {
+  margin-left: 0;
+}
+
+/* A variation is quieter than the main line; its parentheses are quieter still, and
+   stand close to the moves they enclose. */
 .variation {
   color: var(--text-faint);
   font-size: 0.875rem;
+}
+
+.open {
+  margin-left: 4px;
+}
+
+.close {
+  margin-left: -4px;
 }
 
 .variation .move {
@@ -100,23 +120,10 @@
   align-items: center;
   gap: 5px;
   min-width: 0;
-  padding: 4px 6px;
+  padding: 4px 5px;
   border-radius: var(--radius-sm);
   white-space: nowrap;
   transition: background-color var(--transition);
-}
-
-.san {
-  display: inline-flex;
-  align-items: center;
-}
-
-/* A figurine: the picture of the piece, a little taller than the letters beside it. */
-.figurine {
-  flex: none;
-  width: 1.25em;
-  height: 1.25em;
-  margin: -0.125em 0.02em -0.125em -0.1em;
 }
 
 @media (hover: hover) {

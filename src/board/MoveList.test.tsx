@@ -191,8 +191,9 @@ describe('MoveList: the notation setting', () => {
   test('draws the piece in place of its letter when the setting is figurines', () => {
     renderList(game(GAME));
 
-    // The default setting. What is left of the move stands behind the picture.
-    expect(written()).toEqual(['e4', 'e5', 'f3', 'c6', 'b5', 'a6', 'xc6', 'dxc6', 'O-O']);
+    // The default setting. The figurine character is in the text, behind the picture:
+    // for screen readers, and for whoever copies the list.
+    expect(written()).toEqual(['e4', 'e5', '♘f3', '♘c6', '♗b5', 'a6', '♗xc6', 'dxc6', 'O-O']);
     const pictures = moves().map(
       (move) => move.querySelector('img')?.getAttribute('src')?.replace(/^.*\//, '') ?? null,
     );
@@ -225,7 +226,7 @@ describe('MoveList: the notation setting', () => {
     renderList(tree);
 
     const [promotion] = moves();
-    expect(promotion.textContent).toBe('a8=+');
+    expect(promotion.textContent).toBe('a8=♕+');
     expect(promotion.querySelector('img')?.getAttribute('src')).toMatch(/wQ\.svg$/);
     expect(promotion).toHaveAccessibleName('Move 1, White: a8=Q+');
   });
@@ -243,7 +244,7 @@ describe('MoveList: the notation setting', () => {
 
   test('follows the setting when it changes', () => {
     renderList(game('1. Nf3'));
-    expect(written()).toEqual(['f3']);
+    expect(written()).toEqual(['♘f3']);
 
     // The settings tell every component themselves.
     act(() => updateSettings({ notation: 'latin' }));

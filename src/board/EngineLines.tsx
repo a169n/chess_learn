@@ -10,6 +10,7 @@ import { useI18n } from '@/i18n/react';
 import { useSettings } from '@/storage';
 import { Spinner } from '@/ui';
 import styles from './EngineLines.module.css';
+import { MoveText } from './MoveText';
 
 export interface EngineLinesProps {
   /** What `useAnalysis` returns. */
@@ -119,7 +120,7 @@ export function EngineLines({
               <span className={styles.moves}>
                 {spaced(
                   moves.map((move, index) => {
-                    const written = formatSan(move.san, notation);
+                    const written = <MoveText san={move.san} />;
                     return (
                       <span className={styles.item} key={index}>
                         {(index === 0 || move.ply % 2 === 1) && (

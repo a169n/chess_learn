@@ -3,13 +3,12 @@
 // writes everything as running text with each variation in parentheses behind the move
 // it replaces: 1. e4 e5 (1… c5 2. ♘f3) 2. ♘f3.
 //
-// The moves are written as the notation setting says. With figurines the piece is drawn
-// from the piece set of the settings, in front of the rest of the move.
+// The moves are written as the notation setting says (see MoveText.tsx): with figurines
+// the piece is drawn from the piece set of the settings, in front of the rest of the move.
 import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
 import {
   formatSan,
   moveNumberLabel,
-  sanPiece,
   type GameTree,
   type Label,
   type NotationStyle,
@@ -19,7 +18,7 @@ import { useI18n } from '@/i18n/react';
 import { useSettings } from '@/storage';
 import { LabelBadge } from './LabelBadge';
 import styles from './MoveList.module.css';
-import { PieceIcon, type PieceCode, type PieceSet } from './pieces';
+import { MoveText } from './MoveText';
 
 export interface MoveListProps {
   /** The game. It is changed in place, so the list reads it afresh every time it is drawn. */
@@ -55,36 +54,6 @@ function reveal(move: HTMLElement): void {
   }
 }
 
-/** A move as it is written on the screen. */
-function Written({ san, notation, set }: { san: string; notation: NotationStyle; set: PieceSet }) {
-  if (notation !== 'figurine') return formatSan(san, notation);
-
-  // The pieces are drawn in White's colour for both sides, as printed figurines are: the
-  // dark pieces would not show on a dark panel.
-  const figurine = (letter: string) => (
-    <PieceIcon piece={`w${letter}` as PieceCode} set={set} className={styles.figurine} />
-  );
-  const piece = sanPiece(san);
-  const rest = piece ? san.slice(1) : san;
-  // The piece a pawn becomes stands behind '=': a8=Q+.
-  const equals = rest.indexOf('=');
-  if (equals === -1) {
-    return (
-      <>
-        {piece && figurine(piece.toUpperCase())}
-        {rest}
-      </>
-    );
-  }
-  return (
-    <>
-      {rest.slice(0, equals + 1)}
-      {figurine(rest[equals + 1])}
-      {rest.slice(equals + 2)}
-    </>
-  );
-}
-
 /** What every move of a list needs to be drawn, whichever way the list is laid out. */
 interface Drawing {
   currentId: string;
@@ -92,10 +61,8 @@ interface Drawing {
   currentMove: RefObject<HTMLButtonElement | null>;
   onSelect: (id: string) => void;
   labels: Map<string, Label> | undefined;
-  notation: NotationStyle;
-  /** The letters a screen reader gets: figurines cannot be read out. */
+  /** The letters a screen reader gets in the name of a move: figurines cannot be read out. */
   spoken: Exclude<NotationStyle, 'figurine'>;
-  set: PieceSet;
   t: ReturnType<typeof useI18n>['t'];
 }
 
@@ -120,8 +87,8 @@ function Move({ node, drawing }: { node: TreeNode; drawing: Drawing }) {
       onClick={() => drawing.onSelect(node.id)}
     >
       <span className={styles.text}>
-        <span className={styles.san}>
-          <Written san={san} notation={drawing.notation} set={drawing.set} />
+        <span>
+          <MoveText san={san} />
         </span>
         {label && <LabelBadge label={label} size={16} />}
       </span>
@@ -183,7 +150,9 @@ function Tree({ tree, drawing }: { tree: GameTree; drawing: Drawing }) {
         const other = tree.get(id);
         parts.push(
           <span className={styles.variation} key={`(${id}`}>
-            ({spaced([item(other, true), ...line(other, false)])})
+            <span className={styles.open}>(</span>
+            {spaced([item(other, true), ...line(other, false)])}
+            <span className={styles.close}>)</span>
           </span>,
         );
         // After a variation a move by Black says its number again: 1. e4 (1. d4) 1… e5.
@@ -204,22 +173,19 @@ function Tree({ tree, drawing }: { tree: GameTree; drawing: Drawing }) {
  */
 export function MoveList({ tree, currentId, onSelect, labels, mode = 'mainline' }: MoveListProps) {
   const { lang, t } = useI18n();
-  const [settings] = useSettings();
+  const [{ notation }] = useSettings();
   const currentMove = useRef<HTMLButtonElement>(null);
 
   useLayoutEffect(() => {
     if (currentMove.current) reveal(currentMove.current);
   }, [currentId]);
 
-  const { notation } = settings;
   const drawing: Drawing = {
     currentId,
     currentMove,
     onSelect,
     labels,
-    notation,
     spoken: notation === 'figurine' ? (lang === 'ru' ? 'russian' : 'latin') : notation,
-    set: settings.pieceSet,
     t,
   };
 

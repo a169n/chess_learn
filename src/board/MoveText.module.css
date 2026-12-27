@@ -1,0 +1,11 @@
+/* A figurine stands in the line like a letter, a little taller than the letters beside
+   it and without making the line taller. The character it stands for is inside it, out
+   of sight (the global class `visually-hidden`). */
+.figurine {
+  position: relative;
+  display: inline-block;
+  width: 1.3em;
+  height: 1.3em;
+  margin: -0.25em 0.02em -0.25em -0.08em;
+  vertical-align: -0.28em;
+}

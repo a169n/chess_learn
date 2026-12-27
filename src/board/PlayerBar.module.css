@@ -11,14 +11,15 @@
   line-height: 1.25;
 }
 
-/* The colour of the side: a small square, light or dark, with an edge that shows on the
-   background of the page as well as on a panel. */
+/* The colour of the side: a disc, light or dark. The dark one has a light edge, so that
+   it shows on the dark page. */
 .chip {
   flex: none;
-  width: 16px;
-  height: 16px;
-  border-radius: 4px;
-  box-shadow: 0 0 0 1px var(--border-strong);
+  width: 14px;
+  height: 14px;
+  /* Room for the ring of the player to move. */
+  margin: 0 4px;
+  border-radius: 50%;
   transition: box-shadow var(--transition);
 }
 
@@ -28,6 +29,7 @@
 
 .black {
   background: #1b1a18;
+  box-shadow: 0 0 0 1.5px var(--text-faint);
 }
 
 .name {
@@ -38,8 +40,8 @@
   transition: color var(--transition);
 }
 
-/* The player to move: the name is as bright as text gets and the chip has a ring in the
-   accent colour. */
+/* The player to move: the name is as bright as text gets, and the chip has a ring in the
+   accent colour round it. */
 .active {
   color: var(--text);
 }

@@ -21,6 +21,9 @@ export type { LabelBadgeProps } from './LabelBadge';
 export { MoveList } from './MoveList';
 export type { MoveListProps } from './MoveList';
 
+export { MoveText } from './MoveText';
+export type { MoveTextProps } from './MoveText';
+
 export { PIECE_CODES, PieceIcon, boardPieces, pieceImage } from './pieces';
 export type { PieceCode, PieceIconProps, PieceSet } from './pieces';
 

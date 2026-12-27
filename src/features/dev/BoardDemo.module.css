@@ -1,31 +1,63 @@
-/* The bars above and below the board: who sits there. */
-.bar {
-  display: flex;
-  align-items: center;
-  min-height: 32px;
-  color: var(--text-dim);
-  font-weight: 600;
-}
-
-/* What the panel holds, one thing under the other. A FEN is one long word: it breaks
-   anywhere, so that nothing is wider than a phone screen. */
+/*
+ * What the panel holds, one thing under the other. On a computer the panel is as tall
+ * as the board with its bars (BoardLayout): this column fills it, the move list takes
+ * the room the rest leaves and scrolls inside, and when even that is too little the
+ * panel scrolls as a whole. A FEN is one long word: it breaks anywhere, so that nothing
+ * is wider than a phone screen.
+ */
 .panel {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: start;
-  gap: var(--space-4);
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 0;
   overflow-wrap: anywhere;
 }
 
-.panel h1 {
+.panel > * {
+  flex: none;
+}
+
+.title {
   font-size: 1.375rem;
+}
+
+/* The engine and the move list each stand in a box of their own. */
+.engine,
+.moves {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.engine {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: var(--space-1) var(--space-3) var(--space-2);
+}
+
+/* The move list: at least three lines of moves high, and as much more as there is room. */
+.panel > .moves {
+  flex: 1 1 0;
+  min-height: 6.25rem;
+  padding: var(--space-1) var(--space-2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 /* Names at the left, what the page says at the right. */
 .facts {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
-  gap: var(--space-1) var(--space-4);
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--fs-sm);
 }
 
 .facts dt {
@@ -34,12 +66,44 @@
 
 .note {
   color: var(--text-dim);
+  font-size: var(--fs-sm);
 }
 
-.buttons {
+/* Every label with its name, in two columns. */
+.legend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-3);
+  padding: 0;
+  font-size: var(--fs-sm);
+  list-style: none;
+}
+
+.legend li {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2);
+  min-width: 0;
+}
+
+.legendBadge {
+  display: inline-flex;
+  flex: none;
+}
+
+.about {
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+}
+
+.about summary {
+  width: fit-content;
+  padding-block: var(--space-1);
+  cursor: pointer;
+}
+
+.about p {
+  margin-top: var(--space-2);
 }
 
 /* A marker fills a good half of its square. */
@@ -49,4 +113,25 @@
   color: #f5c518;
   fill: currentColor;
   filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.4));
+}
+
+/*
+ * In a narrow window the panel is under the board and as tall as what it holds. The
+ * buttons that step through the game come first, right under the board where a thumb
+ * reaches them, and the move list is a box that scrolls once it is five lines high.
+ */
+@media (max-width: 899px) {
+  .title {
+    order: -2;
+  }
+
+  .nav {
+    order: -1;
+  }
+
+  .panel > .moves {
+    flex: none;
+    min-height: calc(44px + 2 * var(--space-1));
+    max-height: calc(5 * 44px + 2 * var(--space-1));
+  }
 }

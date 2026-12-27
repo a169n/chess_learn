@@ -1,7 +1,7 @@
 // The buttons that step through the moves of a game: to the start, one move back, one
 // move on, to the end, and one that turns the board round. With `keyboard` the arrow
 // keys and the F key do the same.
-import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, FlipVertical2 } from 'lucide-react';
+import { ArrowDownUp, ChevronFirst, ChevronLast, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useEffect, type ReactNode } from 'react';
 import { useI18n } from '@/i18n/react';
 import { cx } from '@/lib/cx';
@@ -147,7 +147,7 @@ export function GameNav({
       </NavButton>
       {onFlip && (
         <NavButton label={t.board.nav.flip} onClick={onFlip} className={styles.flip}>
-          <FlipVertical2 aria-hidden="true" />
+          <ArrowDownUp aria-hidden="true" />
         </NavButton>
       )}
     </div>
