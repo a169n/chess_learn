@@ -19,6 +19,8 @@ export interface TryResult {
   winAfter: number;
   /** The engine's score after it, from White's side; null where the engine was not asked. */
   score: Score | null;
+  /** The opponent's best answer to it, in SAN; null where the engine was not asked. */
+  reply: string | null;
   /** What it loses against the best evaluation of the review; it can be below 0. */
   loss: number;
 }
@@ -41,9 +43,14 @@ export async function tryMove(
   if (!move) return null;
 
   const isBest = move.uci === reviewed.best?.uci;
-  const judge = (winAfter: number, score: Score | null = null): TryResult => {
+  const judge = (
+    winAfter: number,
+    score: Score | null = null,
+    reply: string | null = null,
+  ): TryResult => {
     const loss = reviewed.winBefore - winAfter;
-    return { move, accepted: isBest || loss <= ACCEPTED_LOSS, isBest, winAfter, score, loss };
+    const accepted = isBest || loss <= ACCEPTED_LOSS;
+    return { move, accepted, isBest, winAfter, score, reply, loss };
   };
   if (isBest) return judge(reviewed.winBefore);
   if (move.uci === reviewed.uci) return judge(reviewed.winAfter);
@@ -52,5 +59,11 @@ export async function tryMove(
     ? { depth: 0, lines: [] }
     : await engine.analyse(move.fen, { depth: TRY_DEPTH, multipv: 1, signal });
   const whiteWin = whiteWinAt({ fen: move.fen, depth, lines });
-  return judge(move.color === 'w' ? whiteWin : 100 - whiteWin, lines[0]?.score ?? null);
+  const [line] = lines;
+  const reply = line?.pv[0] ? applyMove(move.fen, line.pv[0]) : null;
+  return judge(
+    move.color === 'w' ? whiteWin : 100 - whiteWin,
+    line?.score ?? null,
+    reply?.san ?? null,
+  );
 }

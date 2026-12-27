@@ -98,6 +98,51 @@
   }
 }
 
+.speech {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.speech > .text {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The rule to remember. Its place is kept, so that what stands below does not move. */
+.tip {
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+  line-height: 19px;
+}
+
+.tip svg {
+  width: 16px;
+  height: 16px;
+  margin-right: 2px;
+  color: var(--accent);
+  vertical-align: -3px;
+}
+
+@media (max-width: 359px) {
+  .tip {
+    min-height: 57px;
+  }
+}
+
+/* On a laptop the summary, which stands above the card before the first move, needs the room. */
+@media (min-width: 900px) and (max-height: 859px) {
+  .card[data-start] > .tip {
+    display: none;
+  }
+}
+
+.tip a {
+  white-space: nowrap;
+}
+
 .checking {
   display: inline-flex;
   align-items: center;

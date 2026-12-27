@@ -118,7 +118,6 @@ describe('dictionaries', () => {
         'puzzles',
         'learn',
         'about',
-        'explain',
       ]),
     );
   });

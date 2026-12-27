@@ -1029,7 +1029,7 @@ export function Board({
         {badge && (
           // Decoration here: the label is named where the move is listed.
           <span className={styles.badge} data-badge={badge} aria-hidden="true">
-            <LabelBadge label={badge} />
+            <LabelBadge label={badge} gleams={settings.animation !== 'off'} />
           </span>
         )}
       </div>

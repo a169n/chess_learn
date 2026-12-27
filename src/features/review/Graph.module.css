@@ -62,6 +62,12 @@
   pointer-events: none;
 }
 
+/* A small gem for a brilliant move. */
+.dot[data-brilliant] {
+  border-radius: 1px;
+  rotate: 45deg;
+}
+
 .dot[data-current] {
   z-index: 1;
   width: 14px;

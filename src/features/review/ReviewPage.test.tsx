@@ -129,7 +129,8 @@ describe('the report', () => {
     await review();
     await press('Next key moment');
     expect(screen.getByTestId('coach-label')).toHaveTextContent('Blunder');
-    expect(said()).toContain('Nxg5 wins it');
+    expect(said()).toContain('Nxg5');
+    expect(said()).toContain('the queen on g5');
     expect(fen()).toContain('4p1q1');
     // There is only this one.
     expect(button('Next key moment')).toBeDisabled();
@@ -138,10 +139,10 @@ describe('the report', () => {
   test('names the better move of a key moment only once the learner asks for it', async () => {
     await review();
     await press('Next key moment');
-    expect(said()).not.toContain('The better move was');
+    expect(said()).not.toContain('Nc6');
     await press('Show answer');
     await press('Back to the game');
-    expect(said()).toContain('The better move was Nc6');
+    expect(said()).toContain('Nc6');
     expect(button('Show the better line')).toBeEnabled();
   });
 
@@ -161,7 +162,8 @@ describe('the report', () => {
   test('the side of the learner turns the board and is remembered', async () => {
     await review();
     await press('White');
-    expect(said()).toContain('White made no mistakes');
+    // Who chooses a side is spoken to as its player.
+    expect(said()).toContain('You made no mistakes');
     expect(screen.queryByRole('button', { name: 'Next key moment' })).toBeNull();
     await press('Black');
     expect(screen.getByTestId('board-below')).toHaveTextContent('Boris');
@@ -179,6 +181,87 @@ describe('the report', () => {
     expect(handedGame()).toEqual({ pgn: PGN, at: 4, orientation: 'black' });
     expect(assign).toHaveBeenCalledWith('/en/analysis/');
     assign.mockRestore();
+  });
+});
+
+describe('what a learner takes away', () => {
+  test('a rule to remember with the lesson that teaches it', async () => {
+    await review();
+    expect(screen.getByTestId('coach-tip')).toBeEmptyDOMElement();
+    await press('Next key moment');
+    const tip = within(screen.getByTestId('coach-tip'));
+    expect(tip.getByText(/what can be taken now\?/)).toBeVisible();
+    expect(tip.getByRole('link', { name: 'Lesson: Hanging pieces' })).toHaveAttribute(
+      'href',
+      '/en/learn/hanging-pieces/',
+    );
+  });
+
+  test('the game in a few sentences, with a lesson and puzzles', async () => {
+    await review();
+    await press('Black');
+    const story = within(screen.getByTestId('review-story'));
+    expect(story.getByText(/^What cost most was 2….*gave material away\./)).toBeVisible();
+    expect(story.getByRole('link', { name: /^Puzzles: / })).toHaveAttribute(
+      'href',
+      '/en/puzzles/?theme=hangingPiece',
+    );
+  });
+
+  test('a game of the learner speaks to them from the start', async () => {
+    await db.games.put({
+      ...{ id: 'mine', pgn: PGN, white: 'Anna', black: 'You', result: '1-0' },
+      ...{ source: 'play', createdAt: 1, meta: { learner: 'black' } },
+    });
+    window.history.replaceState(null, '', '/en/review/?game=mine');
+    open();
+    await screen.findByTestId('coach');
+    expect(said()).toContain('You have 1 key moment');
+    await press('Next key moment');
+    expect(said()).not.toMatch(/White|Black/);
+    await press('Try again');
+    expect(said()).toMatch(/^Your move\./);
+  });
+});
+
+describe('a brilliant move', () => {
+  const FEN = '3rkb1r/p2nqppp/5n2/1B2p1B1/4P3/1Q6/PPP2PPP/2KR3R w k - 3 13';
+  const sacrifice = `[White "Paul"]\n[Black "Karl"]\n[SetUp "1"]\n[FEN "${FEN}"]\n\n13. Rxd7 Rxd7 *`;
+
+  beforeEach(() => {
+    stub.restore();
+    stub = stubEngineWorker(
+      answerSearches((fen) => {
+        const [board, turn] = fen.split(' ');
+        const isBefore = board === FEN.split(' ')[0];
+        const moves = isBefore ? 'd1d7 d8d7 h1d1' : turn === 'b' ? 'd8d7 h1d1 e7e6' : 'h1d1 e7e6';
+        const score = turn === 'w' ? 300 : -300;
+        return [
+          `info depth 14 multipv 1 score cp ${score} pv ${moves}`,
+          `bestmove ${moves.split(' ')[0]}`,
+        ];
+      }),
+    );
+  });
+
+  test('is a stop of its own, with its mark, and is counted first', async () => {
+    open();
+    await paste(sacrifice);
+    await screen.findByTestId('coach');
+    expect(said()).toContain('No mistakes were found here. Look at 1 strong move instead.');
+    const [first] = within(screen.getByRole('table')).getAllByRole('rowheader');
+    expect(first).toHaveTextContent('Superb');
+    await press('Next key moment');
+    expect(screen.getByTestId('coach-label')).toHaveTextContent('Superb');
+    expect(said()).toMatch(/brilliant/i);
+    expect(said()).toContain('rook');
+    expect(screen.getByTestId('board').querySelector('[data-shape="gem"]')).not.toBeNull();
+  });
+
+  test('and it is explained when a move is one', async () => {
+    await review();
+    expect(screen.getByText('When is a move brilliant?')).toBeVisible();
+    expect(screen.getByText(/gives up a piece on purpose/)).toBeInTheDocument();
   });
 });
 
@@ -267,7 +350,9 @@ describe('try again', () => {
     await click('f7');
     await click('f6');
     expect(await screen.findByText('Not quite')).toBeVisible();
-    expect(said()).toMatch(/^After f6 Black’s winning chances would fall from 47% to 25%\.$/);
+    // The opponent's answer tells why, and no figure does.
+    expect(said()).toMatch(/Nxe5.*f6/);
+    expect(said()).not.toMatch(/%/);
     expect(screen.getByTestId('coach')).not.toHaveTextContent('Nc6');
     await press('Try again');
     expect(fen()).toBe(BEFORE_BLUNDER);

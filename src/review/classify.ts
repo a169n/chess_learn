@@ -4,27 +4,13 @@ import { GameTree, LABELS, legalDests } from '@/chess';
 import type { Label, MoveResult, OpeningBook, ParsedGame } from '@/chess';
 import { moveAccuracy, scoreWinPercent } from '@/engine';
 import { gameAccuracy } from './accuracy';
-import { deedsOf } from './deeds';
-import { factsOf } from './facts';
+import { deedsOf, laterDeed, playedDeeds } from './deeds';
+import { factsOf, mateFor } from './facts';
+import { giftOf, sacrificed } from './gift';
 import { labelOf } from './label';
-import { LINE_PLIES, READ_PLIES, bestLine, exchangeGain, givenUp } from './lines';
+import { LINE_PLIES, READ_PLIES, bestLine } from './lines';
 import { whiteWinAt } from './positions';
 import type { Fact, GameReview, MoveReview, PositionEval } from './types';
-
-/** What a sacrifice gives up at least, in pawns. */
-const SACRIFICE = 2;
-
-/**
- * Whether a move is a sacrifice: the opponent can win at least two points on the square it
- * goes to, or does win them within two plies of the engine's line. What the move itself
- * has taken is subtracted, so a trade is not a sacrifice.
- */
-function isSacrifice(move: MoveResult, after: PositionEval): boolean {
-  if (givenUp([move], move.color) + exchangeGain(move.fen, move.to) >= SACRIFICE) return true;
-  // One ply is not enough: the mover may take back with the second.
-  const line = bestLine(after, 2);
-  return line.length === 2 && givenUp([move, ...line], move.color) >= SACRIFICE;
-}
 
 /**
  * In a position that is bad already little can be lost, and the figures call the loss of a
@@ -95,23 +81,26 @@ export function classifyGame(
       winAfter,
       leadOverSecond: second ? winBefore - forMover(scoreWinPercent(second.score)) : null,
       isRecapture: move.isCapture && previous?.isCapture === true && previous.to === move.to,
-      givesUpMaterial: () => isSacrifice(move, after),
+      givesUpMaterial: () => sacrificed(move, after) !== null,
     });
     // Of a move that is as good as the best one there is nothing to explain away.
     const { isError } = LABELS[figured];
+    const isBehind = isError || figured === 'good';
+    const expected = bestLine(before, READ_PLIES);
+    const played = [move, ...bestLine(after, READ_PLIES)];
     const deeds =
-      isError && best && best.uci !== move.uci
-        ? deedsOf(
-            before.fen,
-            bestLine(before, READ_PLIES),
-            [move, ...bestLine(after, READ_PLIES)],
-            previous,
-          )
+      isBehind && best && best.uci !== move.uci
+        ? deedsOf(before.fen, expected, played, previous)
         : [];
-    const explained =
-      isError || figured === 'good' || figured === 'excellent'
-        ? factsOf(move, before, after, { deeds, history: game.moves.slice(0, i) })
-        : [];
+    const explained = isBehind
+      ? factsOf(move, before, after, {
+          deeds: isError ? deeds : [],
+          history: game.moves.slice(0, i),
+        })
+      : [];
+    // Of a move from the book or without a choice there is nothing to say but that.
+    const isTold = !isError && figured !== 'theory' && figured !== 'forced';
+    const mateIn = move.isCheckmate ? null : mateFor(move, after);
     const label = figured === 'inaccuracy' && explained.some(isPlainError) ? 'mistake' : figured;
     counts[move.color][label] += 1;
 
@@ -130,6 +119,11 @@ export function classifyGame(
       best,
       facts: explained,
       deeds,
+      done: isTold ? playedDeeds(before.fen, played, previous) : [],
+      later: isError ? laterDeed(expected, played) : isTold ? laterDeed(played) : null,
+      mateIn,
+      gift: figured === 'superb' ? giftOf(move, after, mateIn) : null,
+      opening: figured === 'theory' ? (book?.nameAt(move.fen)?.name ?? null) : null,
     };
   });
 

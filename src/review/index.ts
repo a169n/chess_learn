@@ -11,11 +11,18 @@
 //       await saveEvals(game, depth, evals);
 //     }
 //     const review = classifyGame(game, evals, book);
-//     explain(review.moves[3], lang, settings.notation);   // "The better move was …"
+//     const told = tellGame(review, lang, settings.notation, { learner });
+//     told[3].text;                                        // "The better move was …"
 //
-// What `explain` says of an error comes from two places: `facts`, what was wrong with the
+// `tellGame` words every move of the game so that a phrase does not come back before the others
+// were used (./voice.ts); `explain` tells one move by itself. With a `learner` the text speaks
+// to them ("you") and calls the other side the opponent. The words are in @/i18n/explain, their
+// shape in ./speech.ts. `sumUp` has the sentences for the end of the review.
+//
+// What is said of an error comes from two places: `facts`, what was wrong with the
 // played move (./facts.ts, and ./habits.ts where nothing is lost at once), and `deeds`, what
-// the best move does and the played one does not (./deeds.ts).
+// the best move does and the played one does not (./deeds.ts). Of the other moves `done` says
+// what they do, and `gift` what a brilliant one gives up and gets (./gift.ts).
 //
 // `reviewGame` does the work in one call where nothing is kept.
 //
@@ -30,14 +37,17 @@
 //   game ends. For the evaluation bar: `<EvalBar score={scoreAt(e)} result={outcomeAt(e.fen) ??
 //   undefined} />`; for the graph: `whiteWinAt(e)`.
 // - `move.best.line` is played on the board from `move.fenBefore` with `applyMove` ("Show the
-//   better line"); `tryMove` judges a try ("Try again") and `explainTry` puts it in words; `nextKeyMoment` finds the next error.
+//   better line"); `tryMove` judges a try ("Try again") and `explainTry` puts it in words;
+//   `nextKeyMoment` finds the next error or the next brilliant or strong move.
 export type { Deed, Fact, GameReview, MoveReview, PositionEval } from './types';
 export { classifyGame } from './classify';
 export { evaluateGame, reviewGame } from './evaluate';
 export type { EvaluateOptions } from './evaluate';
 export { outcomeAt, scoreAt, whiteWinAt } from './positions';
 export { explain, explainTry } from './explain';
+export { sumUp, tellGame } from './tell';
+export type { SumUp, Tip, Told } from './tell';
 export { tryMove } from './tryAgain';
 export type { TryResult } from './tryAgain';
-export { keyMoments, nextKeyMoment } from './keyMoments';
+export { isError, isHighlight, keyMoments, nextKeyMoment } from './keyMoments';
 export { loadEvals, reviewKey, saveEvals } from './cache';

@@ -29,7 +29,10 @@ function renderBadge(label: Label, lang: 'en' | 'ru' = 'en', size?: number) {
 }
 
 describe('LabelBadge', () => {
-  test.each(TABLE)('%s: the glyph "%s" on %s, named "%s"', (label, glyph, color, english) => {
+  // A brilliant move has a gem in place of the disc, with the glyph drawn on it.
+  const discs = TABLE.filter(([label]) => label !== 'superb');
+
+  test.each(discs)('%s: the glyph "%s" on %s, named "%s"', (label, glyph, color, english) => {
     renderBadge(label);
 
     const badge = screen.getByRole('img', { name: english });
@@ -41,6 +44,22 @@ describe('LabelBadge', () => {
     renderBadge(label, 'ru');
 
     expect(screen.getByRole('img', { name: rest[3] })).toBeInTheDocument();
+  });
+
+  test('superb is a gem in its colour, and gleams only where it is told to', () => {
+    const { container, unmount } = renderBadge('superb');
+    const badge = screen.getByRole('img', { name: 'Superb' });
+    expect(badge).toHaveAttribute('data-shape', 'gem');
+    expect(badge.querySelector('path[fill="#26a69a"]')).not.toBeNull();
+    expect(container.querySelector('clipPath')).toBeNull();
+    unmount();
+
+    const gleaming = render(
+      <AppShell lang="en">
+        <LabelBadge label="superb" gleams />
+      </AppShell>,
+    );
+    expect(gleaming.container.querySelector('clipPath')).not.toBeNull();
   });
 
   test('theory shows a book as a drawing, not as the word', () => {

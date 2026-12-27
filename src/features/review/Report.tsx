@@ -22,9 +22,9 @@ import type { EnginePool } from '@/engine';
 import { useI18n } from '@/i18n/react';
 import { handOver } from '@/lib/handOver';
 import { localePath } from '@/lib/paths';
-import { keyMoments, nextKeyMoment, scoreAt, tryMove } from '@/review';
+import { isError, keyMoments, nextKeyMoment, scoreAt, tellGame, tryMove } from '@/review';
 import type { GameReview } from '@/review';
-import { db, learnerOf } from '@/storage';
+import { db, learnerOf, useSettings } from '@/storage';
 import { Button, Tabs } from '@/ui';
 import { CoachCard } from './CoachCard';
 import { Graph } from './Graph';
@@ -78,6 +78,15 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
 
   const [mode, setMode] = useState<Mode>(GAME);
   const [side, setSide] = useState<ReviewSide>(() => sideOfReview(stored));
+  // Who has chosen a side is taken for its player, unless the game says who was who.
+  const learner = learnerOf(stored) ?? (side === 'both' ? null : side);
+  const [{ notation }] = useSettings();
+  /** What is said of every move. It is told for the whole game, so that it does not repeat. */
+  const told = useMemo(
+    () => tellGame(review, lang, notation, { learner }),
+    [review, lang, notation, learner],
+  );
+  const hasTips = told.some(({ tip }) => tip !== null);
   // Seen from the side that is reviewed, until the learner turns the board.
   const [bottom, setBottom] = useState<Color>(firstPlace.bottom ?? (side === 'b' ? 'b' : 'w'));
   const flipped = bottom === 'b';
@@ -131,8 +140,9 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
   const revealBoard = () => boardBox.current?.scrollIntoView({ block: 'nearest' });
 
   const moments = keyMoments(review, side);
-  const whoseMoves = side === learnerOf(stored) ? 'you' : side;
-  const hasErrors = keyMoments(review, 'both').length > 0;
+  const whoseMoves =
+    side === 'both' || learner === null ? side : side === learner ? 'you' : 'opponent';
+  const hasErrors = review.moves.some(isError);
   const nextMoment = nextKeyMoment(review, side, move?.ply ?? 0);
   const round = nextMoment !== null && move !== undefined && nextMoment.ply <= move.ply;
 
@@ -275,12 +285,18 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
             <div className={styles.coach}>
               <CoachCard
                 move={move}
+                told={told[at - 1]}
+                learner={learner}
                 hidesBetter={hidesBetter}
                 whose={whoseMoves}
                 score={scoreAt(review.evals[at])}
                 mode={mode}
-                moments={moments.length}
+                moments={{
+                  errors: moments.filter(isError).length,
+                  good: moments.filter((moment) => !isError(moment)).length,
+                }}
                 hasErrors={hasErrors}
+                hasTips={hasTips}
                 next={
                   !nextMoment || (nextMoment === move && mode.kind === 'game')
                     ? null
@@ -314,7 +330,13 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
                 data-tab={tab}
               >
                 {tab === 'summary' ? (
-                  <Summary game={game} review={review} side={side} onSide={chooseSide} />
+                  <Summary
+                    game={game}
+                    review={review}
+                    side={side}
+                    learner={learner}
+                    onSide={chooseSide}
+                  />
                 ) : (
                   <MoveList
                     tree={tree.tree}

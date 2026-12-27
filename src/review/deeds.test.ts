@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, test } from 'vitest';
-import { deedsOf } from './deeds';
+import { deedsOf, laterDeed, playedDeeds } from './deeds';
 import { playLine } from './lines';
 import type { Deed } from './types';
 
@@ -341,5 +341,52 @@ describe('what is not said', () => {
   test('that the best move does not allow a move to the square it goes to itself', () => {
     const fen = '2kr2nr/1pqb1ppp/3b4/2pp4/3P3P/2P2N2/PP3PP1/RNBR1QK1 b - - 2 14';
     expect(deeds(fen, 'c4 a4 Bg4 Na3', 'Ne7 c4 cxd4 Rxd4')).toEqual([]);
+  });
+});
+
+describe('what a played move does', () => {
+  const done = (fen: string, moves: string) =>
+    playedDeeds(fen, playLine(fen, moves.split(' '), 12)).map((deed) => deed.kind);
+
+  test('the same deeds as those of a better move, and a few of quiet moves', () => {
+    expect(done(START, 'Nf3 d5 d4 Nf6')[0]).toBe('develops');
+    // A window for the king.
+    const castled = '3r2k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1';
+    expect(done(castled, 'h3 h6 Rxd8+')).toContain('gives-air');
+    // It is shut in no more than before.
+    expect(done('3r2k1/5ppp/8/8/8/7P/5PP1/3R2K1 w - - 0 1', 'g3 h6')).not.toContain('gives-air');
+    const between = 'r4rk1/pp3ppp/8/8/8/8/1P4PP/R2N1RK1 w - - 0 1';
+    expect(done(between, 'Ne3 Rfe8')).toContain('connects-rooks');
+  });
+
+  test('a defender for a piece that had none, and pressure on one that is defended', () => {
+    const fen = '4k3/8/8/2p5/3p4/8/8/R3K1N1 w - - 0 1';
+    expect(playedDeeds(fen, playLine(fen, ['Nf3', 'Kd7'], 2))).toContainEqual({
+      ...{ kind: 'presses', piece: 'p', square: 'd4' },
+    });
+    const alone = '4k3/8/8/8/4P3/8/8/4K1N1 w - - 0 1';
+    const guards = { kind: 'guards', piece: 'p', square: 'e4' };
+    expect(playedDeeds(alone, playLine(alone, ['Kd1', 'Ke7'], 2))).not.toContainEqual(guards);
+    expect(playedDeeds(alone, playLine(alone, ['Kf2', 'Ke7'], 2))).not.toContainEqual(guards);
+  });
+
+  test('a pawn that becomes a queen', () => {
+    expect(done('8/P7/8/8/8/8/6k1/4K3 w - - 0 1', 'a8=Q+ Kg3')[0]).toBe('promotes');
+  });
+});
+
+describe('what a line does later on', () => {
+  const line = (moves: string) => playLine(START, moves.split(' '), 12);
+  const best = line('e4 e5 Nf3 Nc6 Bb5');
+
+  test('with its second move, or with its third', () => {
+    const attack = { kind: 'attacks', targets: [{ piece: 'p', square: 'e5' }] };
+    expect(laterDeed(best)).toEqual({ san: 'Nf3', deed: attack, isSoon: true });
+    expect(laterDeed(line('e4 e5 a4 Nc6 Nf3'))).toMatchObject({ san: 'Nf3', isSoon: false });
+  });
+
+  test('but not what happens in the game as well', () => {
+    expect(laterDeed(best, line('d3 e5 Nf3 Nc6'))).not.toMatchObject({ san: 'Nf3' });
+    expect(laterDeed(line('a3 e5'))).toBeNull();
   });
 });

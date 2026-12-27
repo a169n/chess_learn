@@ -91,7 +91,15 @@ describe('boardView of a try', () => {
 
   test('a judged try stands on the board and cannot be moved', () => {
     const [move] = betterLine(error);
-    const result = { move, accepted: true, isBest: true, winAfter: 47, score: null, loss: 0 };
+    const result = {
+      move,
+      accepted: true,
+      isBest: true,
+      winAfter: 47,
+      score: null,
+      reply: null,
+      loss: 0,
+    };
     const view = boardView(review, 3, { kind: 'try', phase: 'judged', move, result });
     expect(view.fen).toBe(move.fen);
     expect(view.movable).toBe('none');
@@ -120,6 +128,7 @@ describe('the graph', () => {
     expect(points[0].x).toBe(0);
     expect(points[5].x).toBe(100);
     expect(points.map((point) => point.error)).toEqual([null, null, null, null, 'blunder', null]);
+    expect(points.some((point) => point.isBrilliant)).toBe(false);
   });
 
   test('a place on it is the nearest position', () => {

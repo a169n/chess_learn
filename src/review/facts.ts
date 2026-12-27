@@ -28,7 +28,7 @@ const LATER_PLIES = 6;
 const KNOWN_BEHIND = 2;
 
 /** A mate from the mover's side: more than 0 when the mover gives it. null without a mate. */
-function mateFor(move: MoveResult, evaluation: PositionEval): number | null {
+export function mateFor(move: MoveResult, evaluation: PositionEval): number | null {
   const score = evaluation.lines[0]?.score;
   if (score?.type !== 'mate') return null;
   return move.color === 'w' ? score.value : -score.value;

@@ -266,7 +266,7 @@
   pointer-events: none;
 }
 
-.badge > * {
+.badge > :not([data-shape='gem']) {
   /* A rim: the disc of a label may have the colour of the square it lies on. */
   box-shadow:
     0 0 0 1px rgb(28 27 25 / 0.7),

@@ -128,7 +128,39 @@ export type Deed =
   /** The piece can go to more squares than before. */
   | { kind: 'frees'; piece: PieceSymbol; from: number; to: number }
   /** The opponent's strongest reply to the played move is not possible after it. */
-  | { kind: 'prevents'; san: string };
+  | { kind: 'prevents'; san: string }
+  // The rest is said of played moves alone (`playedDeeds`).
+  /** A pawn becomes this piece. */
+  | { kind: 'promotes'; piece: PieceSymbol }
+  /** It defends a piece of its own that had no defender. */
+  | { kind: 'guards'; piece: PieceSymbol; square: Square }
+  /** It attacks a piece that is defended well enough for now. */
+  | { kind: 'presses'; piece: PieceSymbol; square: Square }
+  /** Nothing stands between the two rooks any more. */
+  | { kind: 'connects-rooks' }
+  /** A pawn before the king makes room for it to step off the first rank. */
+  | { kind: 'gives-air' };
+
+/** What a line does some moves later: the move `san` of the side that began it. */
+export interface Later {
+  san: string;
+  deed: Deed;
+  /** It is the very next move of that side. */
+  isSoon: boolean;
+}
+
+/** What a sacrifice gives up, and what the engine's line shows for it. */
+export interface Gift {
+  /** The piece that can be taken, and what the move itself has taken. */
+  gives: PieceSymbol;
+  got: PieceSymbol | null;
+  gain:
+    | { kind: 'mate'; n: number }
+    | { kind: 'winsBack'; san: string; piece: PieceSymbol; isMore: boolean }
+    | { kind: 'promotes'; san: string }
+    | { kind: 'checks'; sans: string[] }
+    | { kind: 'keeps' };
+}
 
 export interface MoveReview {
   /** The ply of the position after the move, counted as `TreeNode.ply` is: 1 for 1.e4. */
@@ -157,8 +189,24 @@ export interface MoveReview {
   best: { uci: string; san: string; line: string[] } | null;
   /** At most two, most important first. Empty for a move that was as good as the best one. */
   facts: Fact[];
-  /** Of an error: what the best move does and this one does not. At most two, perhaps none. */
+  /**
+   * Of an error or a good move: what the best move does and this one does not. At most two,
+   * perhaps none.
+   */
   deeds: Deed[];
+  /** Of a move that is no error: what it does, most important first. Perhaps nothing. */
+  done: Deed[];
+  /**
+   * What the engine's line does later on: of an error the line of the best move, where the
+   * played one does not come to it; of another move the line behind it.
+   */
+  later: Later | null;
+  /** Checkmate in so many moves after this one: more than 0 when the mover gives it. */
+  mateIn: number | null;
+  /** Of a brilliant move (`superb`): what it gives up and gets. */
+  gift: Gift | null;
+  /** Of a move of the opening book: the name of the opening, where this move gives it one. */
+  opening: string | null;
 }
 
 export interface GameReview {

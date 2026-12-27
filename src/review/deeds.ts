@@ -2,11 +2,15 @@
 // nothing is wrong with the played move itself, and a hint for the learner who looks for
 // the better one. Every deed follows from the rules of chess and the position; the engine's
 // line is asked where a piece is said to be safe. A deed never names the move.
-import { PIECE_VALUE, applyMove, attackers, pieceAt, positionStatus } from '@/chess';
+//
+// `playedDeeds` says the same of a move that was played and was good, and `laterDeed` of what a
+// line does some moves on, where the first move by itself says little.
+import { PIECE_VALUE, applyMove, attackers, kingSquare, pieceAt, positionStatus } from '@/chess';
 import type { MoveResult } from '@/chess';
 import {
   asIfToMove,
   attacks,
+  between,
   distance,
   fileState,
   isEndgame,
@@ -22,7 +26,7 @@ import {
   type Standing,
 } from './board';
 import { givenUp, untilQuiet } from './lines';
-import type { Deed } from './types';
+import type { Deed, Later } from './types';
 
 /** After this move of the game a pawn in the centre is no longer an aim of its own. */
 const LAST_CENTRE_MOVE = 15;
@@ -50,7 +54,11 @@ function keyOf(deed: Deed): string {
     case 'answers-check':
       return `${deed.kind} ${deed.how}`;
     case 'frees':
+    case 'promotes':
       return `${deed.kind} ${deed.piece}`;
+    case 'guards':
+    case 'presses':
+      return `${deed.kind} ${deed.square}`;
     default:
       return deed.kind;
   }
@@ -234,6 +242,12 @@ const COVERED_BY: Partial<Record<Deed['kind'], Deed['kind'][]>> = {
   controls: ['develops', 'opens-way'],
 };
 
+/** Leaves out what another deed among them says already. */
+const withoutCovered = (deeds: Deed[]) =>
+  deeds.filter(
+    ({ kind }) => !COVERED_BY[kind]?.some((by) => deeds.some((deed) => deed.kind === by)),
+  );
+
 /** Where the passed pawn stood that this move pushes on; null when it is no such move. */
 const passedPawnMoved = ({ fen, piece, from, to, color, isCapture, promotion }: MoveResult) =>
   piece === 'p' && !isCapture && !promotion && isPassed(fen, { square: to, type: 'p', color })
@@ -275,9 +289,7 @@ export function deedsOf(
   }
   const alsoDone = new Set(doneBy(fen, played, previous).map(keyOf));
   const deeds = doneBy(fen, expected, previous).filter((deed) => !alsoDone.has(keyOf(deed)));
-  const said = deeds.filter(
-    ({ kind }) => !COVERED_BY[kind]?.some((by) => deeds.some((deed) => deed.kind === by)),
-  );
+  const said = withoutCovered(deeds);
   const ahead = reply && passedPawnMoved(reply);
   // A pawn that goes on in the line all the same, perhaps by taking the piece, is not stopped.
   const goesOn = expected.some(({ from, color }) => from === ahead && color !== best.color);
@@ -289,4 +301,103 @@ export function deedsOf(
     if (instead) said.push(instead);
   }
   return said.slice(0, 2);
+}
+
+/** The rooks of a side on one rank with nothing between them. */
+function hasConnectedRooks(fen: string, color: MoveResult['color']): boolean {
+  const rooks = piecesOf(fen).filter((piece) => piece.type === 'r' && piece.color === color);
+  if (rooks.length !== 2 || rooks[0].square[1] !== rooks[1].square[1]) return false;
+  return between(rooks[0].square, rooks[1].square)?.every((at) => !pieceAt(fen, at)) ?? false;
+}
+
+/** The king stands on its first rank and its own pieces take every square before it. */
+function isShutIn(fen: string, color: MoveResult['color']): boolean {
+  const king = kingSquare(fen, color);
+  if (!king || rankFor(king, color) !== 1) return false;
+  const rank = color === 'w' ? 2 : 7;
+  return [-1, 0, 1]
+    .map((step) => String.fromCharCode(king.charCodeAt(0) + step))
+    .filter((file) => file >= 'a' && file <= 'h')
+    .every((file) => pieceAt(fen, `${file}${rank}`)?.color === color);
+}
+
+/** What a quiet move does: too little to be a reason, enough to say what it is for. */
+function quietDeeds(fen: string, move: MoveResult): Deed[] {
+  const { color, from, to } = move;
+  const deeds: Deed[] = [];
+  if (move.piece === 'p' && isShutIn(fen, color) && !isShutIn(move.fen, color)) {
+    deeds.push({ kind: 'gives-air' });
+  }
+  if (!hasConnectedRooks(fen, color) && hasConnectedRooks(move.fen, color)) {
+    if (rankFor(to, color) <= 2 || move.piece !== 'r') deeds.push({ kind: 'connects-rooks' });
+  }
+  const byWorth = piecesOf(move.fen)
+    .filter(({ square, type }) => square !== to && type !== 'k')
+    .sort((a, b) => PIECE_VALUE[b.type] - PIECE_VALUE[a.type]);
+  const target = byWorth.find(
+    ({ square, color: side }) =>
+      side !== color && attacks(move.fen, to, square) && !attacks(fen, from, square),
+  );
+  if (target) deeds.push({ kind: 'presses', piece: target.type, square: target.square });
+  const ward = byWorth.find(
+    ({ square, color: side }) =>
+      side === color &&
+      attacks(move.fen, to, square) &&
+      attackers(fen, square, color).length === 0 &&
+      pieceAt(fen, square)?.color === color,
+  );
+  if (ward) deeds.push({ kind: 'guards', piece: ward.type, square: ward.square });
+  return deeds;
+}
+
+/**
+ * What a move that was played does, most important first, at most two. `line` begins with it
+ * and goes on with the engine's line.
+ */
+export function playedDeeds(fen: string, line: MoveResult[], previous?: MoveResult): Deed[] {
+  const [move] = line;
+  const deeds = withoutCovered(doneBy(fen, line, previous));
+  if (move.promotion) deeds.unshift({ kind: 'promotes', piece: move.promotion });
+  if (deeds.length < 2 && !isTaken(line, 2)) {
+    const isKnown = (square: string) =>
+      deeds.some((deed) => deed.kind === 'attacks' && deed.targets[0].square === square);
+    deeds.push(
+      ...quietDeeds(fen, move).filter((deed) => deed.kind !== 'presses' || !isKnown(deed.square)),
+    );
+  }
+  return deeds.slice(0, 2);
+}
+
+/** What is worth telling of a move that only comes later in a line. */
+const LATER: Deed['kind'][] = [
+  'castles',
+  'develops',
+  'attacks',
+  'trades',
+  'rook-to-file',
+  'pushes-passed',
+  'nears-pawn',
+  'king-to-centre',
+  'opens-way',
+  'centre',
+];
+
+/**
+ * What the side that begins a line does in it with its second or its third move. `instead` is
+ * the line of the game: what is done there as well is left out.
+ */
+export function laterDeed(line: MoveResult[], instead: MoveResult[] = []): Later | null {
+  const deedsAt = (moves: MoveResult[], at: number) =>
+    moves[at] ? doneBy(moves[at - 1].fen, moves.slice(at), moves[at - 1]) : [];
+  const alsoDone = new Set([2, 4].flatMap((at) => deedsAt(instead, at)).map(keyOf));
+  for (const at of [2, 4]) {
+    const deed = withoutCovered(deedsAt(line, at)).find(
+      (each) => LATER.includes(each.kind) && !alsoDone.has(keyOf(each)),
+    );
+    if (!deed) continue;
+    // One target is enough of something that is still to come.
+    const told = deed.kind === 'attacks' ? { ...deed, targets: deed.targets.slice(0, 1) } : deed;
+    return { san: line[at].san, deed: told, isSoon: at === 2 };
+  }
+  return null;
 }
