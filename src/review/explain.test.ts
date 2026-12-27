@@ -869,7 +869,7 @@ describe('in Kazakh', () => {
     ],
     [
       [{ kind: 'loses-material', piece: 'q', after: 'Bxd4' }],
-      'a3 жүрісінен кейін қаралардың жауабы — Bxd4: ақтар уәзірден айырылады, орнына аз алады.',
+      'a3 жүрісінен кейін қаралардың жауабы — Bxd4: ақтар уәзірден айырылып, орнын толтыра алмайды.',
     ],
     [
       [{ kind: 'loses-material', piece: 'p', after: 'Bxe4' }],
@@ -881,7 +881,7 @@ describe('in Kazakh', () => {
     ],
     [
       [{ kind: 'loses-next', piece: 'r', after: 'Qxg2', then: 'Qxh1+' }],
-      'a3 жүрісінен кейін қаралар алдымен Qxg2, содан кейін Qxh1+ жүрісімен ақ тураны алады.',
+      'a3 жүрісінен кейін қаралар Qxg2 жүрісін жасап, содан кейін Qxh1+ жүрісімен ақ тураны алады.',
     ],
     [
       [{ kind: 'loses-next', piece: 'r', after: 'Nc2+', then: 'Nxa1', isFork: true }],
@@ -941,7 +941,7 @@ describe('in Kazakh', () => {
     ],
     [
       [{ kind: 'opens-king', after: 'Qh4+' }],
-      'a3 жүрісі ақтардың өз патшасына жол ашады: қаралар Qh4+ жүрісімен шах береді.',
+      'a3 жүрісі ақтардың өз патшасына апаратын сызықты ашады: қаралар Qh4+ жүрісімен шах береді.',
     ],
     [[{ kind: 'no-castling' }], 'a3 жүрісінен кейін ақтар енді рокировка жасай алмайды.'],
     [
@@ -962,7 +962,7 @@ describe('in Kazakh', () => {
     ],
     [
       [{ kind: 'edge-pawn' }],
-      'Шеткі сарбаздың жүрісі тасты өрістетпейді, орталықтан да орын алмайды.',
+      'Шеткі сарбаздың жүрісі тас өрістетпейді, орталықтан да орын алмайды.',
     ],
     [
       [{ kind: 'edge-knight', square: 'h3', squares: 4 }],
@@ -1001,14 +1001,11 @@ describe('in Kazakh', () => {
   });
 
   const deeds: [deed: Deed, said: string][] = [
-    [
-      { kind: 'saves', piece: 'n', square: 'f5', how: 'moves' },
-      'шабуыл астындағы атты алып кетеді',
-    ],
+    [{ kind: 'saves', piece: 'n', square: 'f5', how: 'moves' }, 'атты шабуылдан әкетеді'],
     [{ kind: 'saves', piece: 'p', square: 'e5', how: 'defends' }, 'e5 сарбазын қорғайды'],
     [{ kind: 'saves', piece: 'q', square: 'g5', how: 'other' }, 'g5 уәзірін құтқарады'],
     [{ kind: 'takes', piece: 'p', square: 'f7' }, 'f7 сарбазын алады'],
-    [{ kind: 'takes-back', square: 'e4' }, 'e4 шаршысында жауап ретінде тас алады'],
+    [{ kind: 'takes-back', square: 'e4' }, 'жауап ретінде e4 шаршысындағы тасты алады'],
     [{ kind: 'trades', own: 'r', piece: 'r' }, 'тураларды айырбастайды'],
     [{ kind: 'trades', own: 'b', piece: 'n' }, 'пілді атқа айырбастайды'],
     [
@@ -1026,9 +1023,9 @@ describe('in Kazakh', () => {
       'f7 турасына және h6 сарбазына қатар шабуыл жасайды',
     ],
     [{ kind: 'pins', piece: 'n', square: 'c6' }, 'c6 шаршысындағы атты байлайды'],
-    [{ kind: 'answers-check', how: 'king' }, 'патшаны шахтан алып кетеді'],
+    [{ kind: 'answers-check', how: 'king' }, 'патшаны шахтан әкетеді'],
     [{ kind: 'answers-check', how: 'cover' }, 'патшаны шахтан қалқалайды'],
-    [{ kind: 'develops' }, 'тасты өрістетеді'],
+    [{ kind: 'develops' }, 'тас өрістетеді'],
     [{ kind: 'centre' }, 'орталыққа сарбаз қояды'],
     [{ kind: 'controls', square: 'd5' }, 'd5 шаршысын сарбазбен бақылауға алады'],
     [{ kind: 'opens-way', piece: 'q', square: 'd1' }, 'd1 уәзіріне жол ашады'],
@@ -1057,7 +1054,7 @@ describe('in Kazakh', () => {
   test('two deeds, castling, and another piece to take with', () => {
     const two: Deed[] = [{ kind: 'develops' }, { kind: 'checks' }];
     expect(kk({ deeds: two })).toBe(
-      'Бұдан Nf3 жүрісі жақсы еді: ол тасты өрістетеді әрі шах береді.',
+      'Бұдан Nf3 жүрісі жақсы еді: ол тас өрістетеді әрі шах береді.',
     );
     const castles: Deed[] = [{ kind: 'castles' }];
     expect(kk({ deeds: castles })).toBe('Рокировка жасаған дұрыс еді: Nf3.');
@@ -1072,11 +1069,11 @@ describe('in Kazakh', () => {
 
   const fine: [name: string, changes: Partial<MoveReview>, said: string][] = [
     ['theory', { label: 'theory' }, 'Дебюттегі белгілі жүріс.'],
-    ['forced', { label: 'forced' }, 'Мұнда жүруге болатын жалғыз жүріс осы еді.'],
+    ['forced', { label: 'forced' }, 'Бұл жерде басқа жүріс болмады.'],
     [
       'superb',
       { label: 'superb' },
-      'Құрбан ету өзін ақтайды: ақтар материал береді, бірақ мүмкіндігі бәрібір қаралардан жоғары.',
+      'Құрбан ету өзін ақтайды: ақтар материал береді, бірақ жеңу мүмкіндігі бәрібір қаралардікінен жоғары.',
     ],
     ['strong', { label: 'strong' }, 'Үздік жүріс: қалған жүрістердің бәрі бұдан әлдеқайда нашар.'],
     ['best', { label: 'best', uci: 'g1f3', san: 'Nf3' }, 'Осы позициядағы үздік жүріс.'],
@@ -1089,7 +1086,7 @@ describe('in Kazakh', () => {
     [
       'mated anyway',
       { label: 'best', winBefore: 0, winAfter: 0 },
-      'Маттан енді құтылу мүмкін емес. Шахмат бағдарламасы Nf3 жүрісін таңдайды.',
+      'Енді маттан құтылу мүмкін емес. Шахмат бағдарламасы Nf3 жүрісін таңдайды.',
     ],
     [
       'a dead draw',

@@ -310,7 +310,7 @@ describe('the lessons that are written', () => {
 
   test('getLesson finds a lesson by its id', () => {
     expect(getLesson('the-rook')).toBe(files['./data/the-rook.ts'].lesson);
-    expect(getLesson('the-rook')?.title).toEqual({ en: 'The rook', ru: 'Ладья' });
+    expect(getLesson('the-rook')?.title).toEqual({ en: 'The rook', ru: 'Ладья', kk: 'Тура' });
     for (const lesson of LESSONS) expect(getLesson(lesson.id)).toBe(lesson);
     expect(getLesson('no-such-lesson')).toBeUndefined();
     expect(getLesson('')).toBeUndefined();

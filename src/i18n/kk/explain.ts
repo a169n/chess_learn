@@ -83,9 +83,9 @@ const TWO: Record<PieceSymbol, string> = {
 };
 
 // The sides are plural nouns; the verb that goes with them has no plural in Kazakh.
-const SIDE: Record<Color, Record<'base' | 'genitive' | 'ablative', string>> = {
-  w: { base: 'ақтар', genitive: 'ақтардың', ablative: 'ақтардан' },
-  b: { base: 'қаралар', genitive: 'қаралардың', ablative: 'қаралардан' },
+const SIDE: Record<Color, Record<'base' | 'genitive' | 'thanTheirs', string>> = {
+  w: { base: 'ақтар', genitive: 'ақтардың', thanTheirs: 'ақтардікінен' },
+  b: { base: 'қаралар', genitive: 'қаралардың', thanTheirs: 'қаралардікінен' },
 };
 
 const OTHER: Record<Color, Color> = { w: 'b', b: 'w' };
@@ -103,7 +103,7 @@ const gain = (color: Color, piece: PieceSymbol | null) => {
   return piece === 'p' ? PIECE_CASES.p.base : colored(OTHER[color], piece, 'accusative');
 };
 
-/** What the better move does, to go on with after «ол»: «тасты өрістетеді». */
+/** What the better move does, to go on with after «ол»: «тас өрістетеді». */
 function deed(done: Deed): string {
   switch (done.kind) {
     case 'castles':
@@ -114,13 +114,13 @@ function deed(done: Deed): string {
       return `сарбазды ${PIECE_CASES[done.piece].dative} айналдырады`;
     case 'saves':
       if (done.how === 'moves') {
-        return `шабуыл астындағы ${PIECE_CASES[done.piece].accusative} алып кетеді`;
+        return `${PIECE_CASES[done.piece].accusative} шабуылдан әкетеді`;
       }
       return `${on(done, 'accusative')} ${done.how === 'defends' ? 'қорғайды' : 'құтқарады'}`;
     case 'takes':
       return `${on(done, 'accusative')} алады`;
     case 'takes-back':
-      return `${done.square} шаршысында жауап ретінде тас алады`;
+      return `жауап ретінде ${done.square} шаршысындағы тасты алады`;
     case 'trades':
       return done.own === done.piece
         ? `${TWO[done.own]} айырбастайды`
@@ -130,9 +130,9 @@ function deed(done: Deed): string {
     case 'pins':
       return `${on(done, 'accusative')} байлайды`;
     case 'answers-check':
-      return done.how === 'king' ? 'патшаны шахтан алып кетеді' : 'патшаны шахтан қалқалайды';
+      return done.how === 'king' ? 'патшаны шахтан әкетеді' : 'патшаны шахтан қалқалайды';
     case 'develops':
-      return 'тасты өрістетеді';
+      return 'тас өрістетеді';
     case 'centre':
       return 'орталыққа сарбаз қояды';
     case 'controls':
@@ -183,15 +183,15 @@ export const explain: typeof en = {
   deadDraw: 'Бұл жүріс ештеңені өзгертпейді: екі жақта да мат қоюға жететін тас қалмады.',
 
   theory: 'Дебюттегі белгілі жүріс.',
-  forced: 'Мұнда жүруге болатын жалғыз жүріс осы еді.',
+  forced: 'Бұл жерде басқа жүріс болмады.',
   superb: (color) =>
-    `Құрбан ету өзін ақтайды: ${SIDE[color].base} материал береді, бірақ мүмкіндігі бәрібір ${SIDE[OTHER[color]].ablative} жоғары.`,
+    `Құрбан ету өзін ақтайды: ${SIDE[color].base} материал береді, бірақ жеңу мүмкіндігі бәрібір ${SIDE[OTHER[color]].thanTheirs} жоғары.`,
   strong: 'Үздік жүріс: қалған жүрістердің бәрі бұдан әлдеқайда нашар.',
   best: 'Осы позициядағы үздік жүріс.',
   asGoodAsBest: (san) => `Шахмат бағдарламасы таңдаған ${san} жүрісінен кем емес.`,
   stillMates: (san) => `Бұл жүріс те матқа апарады. Шахмат бағдарламасы ${san} жүрісін таңдайды.`,
   matedAnyway: (san) =>
-    `Маттан енді құтылу мүмкін емес. Шахмат бағдарламасы ${san} жүрісін таңдайды.`,
+    `Енді маттан құтылу мүмкін емес. Шахмат бағдарламасы ${san} жүрісін таңдайды.`,
   excellent: (san) => `Бұл жүріс үздік ${san} жүрісінен сәл ғана кем.`,
   good: 'Жақсы жүріс.',
   goodThough: (color, from, to) =>
@@ -215,10 +215,10 @@ export const explain: typeof en = {
     `${on({ piece, square })} шабуыл астында еді, ${played} жүрісі оны құтқармайды: қарсылас оны ${reply} жүрісімен алады.`,
   losesMaterial: (color, played, piece, reply) =>
     set(
-      `${played} жүрісінен кейін ${SIDE[OTHER[color]].genitive} жауабы — ${reply}: ${SIDE[color].base} ${PIECE_CASES[piece].ablative} айырылады${piece === 'p' ? '' : ', орнына аз алады'}.`,
+      `${played} жүрісінен кейін ${SIDE[OTHER[color]].genitive} жауабы — ${reply}: ${SIDE[color].base} ${PIECE_CASES[piece].ablative} ${piece === 'p' ? 'айырылады' : 'айырылып, орнын толтыра алмайды'}.`,
     ),
   losesNext: (color, played, reply, piece, then) =>
-    `${played} жүрісінен кейін ${SIDE[color].base} алдымен ${reply}, содан кейін ${then} жүрісімен ${colored(OTHER[color], piece, 'accusative')} алады.`,
+    `${played} жүрісінен кейін ${SIDE[color].base} ${reply} жүрісін жасап, содан кейін ${then} жүрісімен ${colored(OTHER[color], piece, 'accusative')} алады.`,
   losesToFork: (color, played, reply, piece, then) =>
     `${played} жүрісінен кейін ${SIDE[color].base} ${reply} жүрісімен шанышқы жасап, келесі жүрісте ${colored(OTHER[color], piece, 'accusative')} алады: ${then}.`,
   losesLater: (color, played, piece, n, line) => {
@@ -237,7 +237,7 @@ export const explain: typeof en = {
   earlyQueen: (color, reply) =>
     `Уәзір ерте шықты: ${SIDE[color].base} ${reply} жүрісімен оған шабуыл жасап, уақыт ұтады.`,
   opensKing: (color, played, reply) =>
-    `${played} жүрісі ${SIDE[OTHER[color]].genitive} өз патшасына жол ашады: ${SIDE[color].base} ${reply} жүрісімен шах береді.`,
+    `${played} жүрісі ${SIDE[OTHER[color]].genitive} өз патшасына апаратын сызықты ашады: ${SIDE[color].base} ${reply} жүрісімен шах береді.`,
   noCastling: (color, played) =>
     `${played} жүрісінен кейін ${SIDE[color].base} енді рокировка жасай алмайды.`,
   checkedOut: (color, played, reply) =>
@@ -248,7 +248,7 @@ export const explain: typeof en = {
     `Аттар мен пілдердің бәрі шықпай тұрып, сол ${PIECE_CASES[piece].base} қайта жүрді.`,
   tooEarly: (piece) =>
     `${capital(PIECE_CASES[piece].instrumental)} жүруге әлі ерте: аттар мен пілдердің көбі орнынан шыққан жоқ.`,
-  edgePawn: 'Шеткі сарбаздың жүрісі тасты өрістетпейді, орталықтан да орын алмайды.',
+  edgePawn: 'Шеткі сарбаздың жүрісі тас өрістетпейді, орталықтан да орын алмайды.',
   edgeKnight: (square, squares) =>
     set(
       `Тақтаның шетінде ат аз шаршыны бақылайды: ${square} шаршысынан — ${squares} шаршыны ғана.`,
