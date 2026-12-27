@@ -1,10 +1,16 @@
 // Small rules of Russian typography that a browser does not apply by itself.
+//
+// The site ships this file, so its patterns keep to what every browser of the last
+// years reads. A lookbehind is not among that: Safari learnt it in version 16.4, and an
+// older one refuses the whole script that holds one. What stands before a match is
+// therefore caught in a group and put back.
 
 const NO_BREAK_SPACE = '\u00A0';
 
-// A one-letter Russian word and the space after it. The word must be whole: nothing that
-// belongs to a word (a letter of any alphabet, a digit) stands right before it.
-const SHORT_WORD = /(?<![\p{L}\p{N}])([авикосуя]) /giu;
+// One-letter Russian words in a row, each with the space after it: «и в » in «и в доме».
+// The first of them must be whole: before it comes the start of the text or something
+// that belongs to no word (not a letter of any alphabet, not a digit).
+const SHORT_WORDS = /(^|[^\p{L}\p{N}])((?:[авикосуя] )+)/giu;
 
 // The space before a long or a short dash. A hyphen is not a dash.
 const BEFORE_DASH = / (?=[—–])/g;
@@ -24,5 +30,10 @@ const BEFORE_DASH = / (?=[—–])/g;
  * ordinary spaces.
  */
 export function tieShortWords(text: string): string {
-  return text.replace(SHORT_WORD, `$1${NO_BREAK_SPACE}`).replace(BEFORE_DASH, NO_BREAK_SPACE);
+  return text
+    .replace(
+      SHORT_WORDS,
+      (_all, before: string, words: string) => before + words.replaceAll(' ', NO_BREAK_SPACE),
+    )
+    .replace(BEFORE_DASH, NO_BREAK_SPACE);
 }

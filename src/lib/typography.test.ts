@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import { tieShortWords } from './typography';
 
@@ -66,5 +69,14 @@ describe('tieShortWords', () => {
     const text = 'А в углу — ладья, и у неё есть ход к центру.';
     expect(tieShortWords(text)).toHaveLength(text.length);
     expect(tieShortWords('')).toBe('');
+  });
+
+  test('is written without a lookbehind, which Safari before 16.4 cannot read', () => {
+    // The site ships this file with every page that shows Russian text. A browser that
+    // does not know `(?<!…)` and `(?<=…)` refuses the whole script that holds one, and the
+    // part of the page that script draws stays empty. No test in Node can show that, so
+    // this one reads the file.
+    const file = join(dirname(fileURLToPath(import.meta.url)), 'typography.ts');
+    expect(readFileSync(file, 'utf8')).not.toMatch(/\(\?<[=!]/);
   });
 });
