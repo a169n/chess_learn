@@ -84,9 +84,9 @@ A pawn has no letter. A pawn move is just the square: e4. The arrows on the boar
       type: 'explain',
       title: { en: 'Captures, check and mate', ru: 'Взятие, шах и мат' },
       text: {
-        en: `A capture is written with an x before the square. On this board White can take the pawn on e5 in two ways. Nxe5: the knight takes on e5. dxe5: the pawn takes. A pawn has no letter, so its capture begins with the file it comes from, here d.
+        en: `A capture is written with an x before the square. On this board White can capture the pawn on e5 in two ways. Nxe5: the knight captures it. dxe5: the pawn does. A pawn has no letter, so its capture begins with the file it comes from, here d.
 
-A check adds + at the end of the move, and checkmate adds #. Qh5+ is a check by the queen. Qxf7# is a capture that gives mate.`,
+A check adds + at the end of the move, and checkmate adds #. Qh5+ is a check by the queen. Qxf7# is a capture that gives checkmate.`,
         ru: `Взятие обозначают двоеточием перед полем. На этой доске белые могут взять пешку e5 двумя способами. К:e5 — берёт конь. d:e5 — берёт пешка: буквы у неё нет, поэтому запись начинается с вертикали, на которой она стоит, здесь это d.
 
 Шах отмечают плюсом в конце хода, а мат — знаком #. Фh5+ — ферзь объявляет шах. Ф:f7# — взятие, которым ставят мат.`,
@@ -105,7 +105,7 @@ A check adds + at the end of the move, and checkmate adds #. Qh5+ is a check by 
       // apart. The engine finds exd5, cxd5 and e5 equally good.
       board: { fen: '6k1/pp3ppp/2p1pn2/3p4/2PPP3/2N5/PP3PPP/6K1 w - - 0 1' },
       prompt: {
-        en: 'White can take the pawn on d5 in three ways. Make the capture that is written exd5.',
+        en: 'White can capture the pawn on d5 in three ways. Make the capture that is written exd5.',
         ru: 'Белые могут взять пешку d5 тремя способами. Сделайте взятие, которое записано так: e:d5.',
       },
       accept: ['exd5'],
@@ -136,11 +136,11 @@ A check adds + at the end of the move, and checkmate adds #. Qh5+ is a check by 
     },
     {
       type: 'choice',
-      // The queen is protected by the bishop on g2, and the king has no square: b8 is
+      // The queen is defended by the bishop on g2, and the king has no square: b8 is
       // attacked by the queen, d8, d7 and c7 are taken by its own pieces.
       board: { fen: '2kr4/pppn4/8/8/8/1Q6/PP3PBP/6K1', arrows: [['b3', 'b7']] },
       prompt: {
-        en: 'The white queen takes the pawn on b7, and that is checkmate. How is this move written?',
+        en: 'The white queen captures the pawn on b7, and that is checkmate. How is this move written?',
         ru: 'Белый ферзь берёт пешку на b7, и это мат. Как записать этот ход?',
       },
       options: [
@@ -150,8 +150,8 @@ A check adds + at the end of the move, and checkmate adds #. Qh5+ is a check by 
       ],
       answer: 2,
       explain: {
-        en: 'Qxb7#. Q is the queen, x shows the capture, b7 is the square, and # says that it is mate: the bishop on g2 protects the queen, so the king cannot take it.',
-        ru: 'Ф:b7#. Ф — ферзь, двоеточие — взятие, b7 — поле, а знак # говорит, что это мат: ферзя защищает слон на g2, и король взять его не может.',
+        en: 'Qxb7#. Q is the queen, x shows the capture, b7 is the square, and # says that it is mate: the bishop on g2 defends the queen, so the king can neither capture it nor move away.',
+        ru: 'Ф:b7#. Ф — ферзь, двоеточие — взятие, b7 — поле, а знак # говорит, что это мат: ферзя защищает слон на g2, поэтому король взять его не может, а уйти ему некуда.',
       },
     },
     {
@@ -236,20 +236,24 @@ A check adds + at the end of the move, and checkmate adds #. Qh5+ is a check by 
       ],
       answer: 1,
       explain: {
-        en: 'Rhe1. When two pieces of the same kind can go to the same square, the file the piece comes from is written after its letter. Here it is h, for the rook from h1; Rde1 would be the rook from d1.',
-        ru: 'Лhe1. Когда на одно поле могут пойти две одинаковые фигуры, после буквы фигуры пишут вертикаль, с которой она уходит. Здесь это h — ладья с h1, а Лde1 — это ход ладьи с d1.',
+        en: 'Rhe1. When two pieces of the same kind can go to the same square, the file the piece comes from is written after its letter (or its rank, if both are on the same file). Here it is h, for the rook from h1; Rde1 would be the rook from d1.',
+        ru: 'Лhe1. Когда на одно поле могут пойти две одинаковые фигуры, после буквы фигуры пишут вертикаль, с которой она уходит (или горизонталь, если вертикаль у них общая). Здесь это h — ладья с h1, а Лde1 — это ход ладьи с d1.',
       },
     },
     {
       type: 'explain',
       title: { en: 'The record of a game', ru: 'Запись партии' },
       text: {
-        en: `In the record of a game the moves are numbered. After each number comes White's move and then Black's reply: 1. e4 e5 2. Nf3 Nc6. Here White played e4 and then Nf3, and Black answered e5 and Nc6.
+        en: `In the record of a game the moves are numbered. After each number comes White's move and then Black's reply: 1. e4 e5 2. Nf3 Nc6. The board shows the position after them: White played e4 and Nf3, Black e5 and Nc6.
 
-The move lists on this site show a small picture of the piece in place of its letter, and castling is written with the letter O: ♘f3 is the same move as Nf3, and O-O is the same as 0-0. If you like letters better, you can switch to them in the settings.`,
-        ru: `В записи партии ходы нумеруют. После номера стоит ход белых, а за ним — ответ чёрных: 1. e4 e5 2. Кf3 Кc6. Здесь белые сыграли e4 и потом Кf3, а чёрные ответили e5 и Кc6.
+The move lists on this site show a small picture of the piece in place of its letter, and castling is written with the letter O: ♘f3 is the same move as Nf3, and O-O is the same as 0-0. If you like letters better, choose them in the settings.`,
+        ru: `В записи партии ходы нумеруют. После номера стоит ход белых, а за ним — ответ чёрных: 1. e4 e5 2. Кf3 Кc6. На доске — позиция после этих ходов: белые сыграли e4 и Кf3, чёрные — e5 и Кc6.
 
 В списках ходов на этом сайте вместо буквы стоит картинка фигуры, взятие отмечено буквой x, а рокировка — буквами O: ♘xe5 — то же, что К:e5, а O-O — то же, что 0-0. В настройках картинки можно заменить буквами, русскими или латинскими: K, Q, R, B, N — король, ферзь, ладья, слон, конь.`,
+      },
+      board: {
+        fen: 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R',
+        squares: ['e4', 'e5', 'f3', 'c6'],
       },
     },
     {
@@ -268,7 +272,7 @@ The move lists on this site show a small picture of the piece in place of its le
         ru: 'После каждого номера первым записан ход белых. Прочитайте букву фигуры, а потом поле.',
       },
       success: {
-        en: 'You have read a whole record: the bishop took on f7 with check, the knight gave check from g6, and the rook gave mate from h3.',
+        en: 'You have read a whole record: the bishop captured on f7 with check, the knight gave check from g6, and the rook gave checkmate from h3.',
         ru: 'Вы прочитали всю запись: слон взял на f7 с шахом, конь объявил шах с поля g6, а ладья поставила мат с поля h3.',
       },
     },
