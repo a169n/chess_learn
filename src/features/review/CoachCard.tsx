@@ -82,7 +82,7 @@ export function CoachCard(props: CoachCardProps) {
       </>
     );
     text = say(explain(move, lang, notation, { hidesBetter }));
-    if (hasAnswer(move)) buttons = [showLine, tryAgain];
+    if (hasAnswer(move)) buttons = [hidesBetter ? answer : showLine, tryAgain];
   } else if (move && mode.kind === 'line') {
     title = words.lineTitle;
     text = (

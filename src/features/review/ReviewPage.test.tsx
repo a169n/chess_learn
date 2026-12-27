@@ -139,15 +139,16 @@ describe('the report', () => {
     await review();
     await press('Next key moment');
     expect(said()).not.toContain('The better move was');
-    await press('Show the better line');
+    await press('Show answer');
     await press('Back to the game');
     expect(said()).toContain('The better move was Nc6');
+    expect(button('Show the better line')).toBeEnabled();
   });
 
   test('plays the better line and comes back', async () => {
     await review();
     await press('Next key moment');
-    await press('Show the better line');
+    await press('Show answer');
     expect(fen()).toBe(BEFORE_BLUNDER);
     await userEvent.click(within(screen.getByTestId('coach')).getByRole('button', { name: 'Bb5' }));
     expect(fen()).toContain('1B2p3');

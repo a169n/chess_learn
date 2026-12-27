@@ -103,7 +103,7 @@ test('the better line, a move tried again, and the way through the game', async 
   await reportReady(page);
   await page.getByRole('button', { name: 'Next key moment' }).click();
 
-  await page.getByRole('button', { name: 'Show the better line' }).click();
+  await page.getByRole('button', { name: 'Show answer' }).click();
   await expect(coach(page)).toContainText('The better line');
   // The line plays by itself. Its moves are marked as they come, and the last one stays.
   const lineMoves = coach(page).getByTestId('coach-text').getByRole('button');
@@ -188,7 +188,7 @@ test('nothing jumps while the game is clicked through, and the board stays in vi
   await expect(page.getByTestId('coach-label')).toHaveText('Blunder');
   expect(await places()).toEqual(before);
   await expect(page.getByTestId('board')).toBeInViewport({ ratio: 0.99 });
-  await page.getByRole('button', { name: 'Show the better line' }).click();
+  await page.getByRole('button', { name: 'Show answer' }).click();
   await expect(coach(page)).toContainText('The better line');
   expect(await places()).toEqual(before);
   await page.getByRole('button', { name: 'Back to the game' }).click();
@@ -329,6 +329,6 @@ test('on a phone every control can be hit with a finger', async ({ page, isMobil
   expect(await small()).toEqual([]);
   await page.getByRole('button', { name: 'Следующий ключевой момент' }).click();
   expect(await small()).toEqual([]);
-  await page.getByRole('button', { name: 'Показать лучший ход' }).click();
+  await page.getByRole('button', { name: 'Показать ответ' }).click();
   expect(await small()).toEqual([]);
 });

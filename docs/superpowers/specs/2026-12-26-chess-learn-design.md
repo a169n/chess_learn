@@ -83,7 +83,7 @@ Russian copy addresses the reader as «вы» (lowercase), uses «ё», and uses
 - Input: paste PGN, upload a `.pgn` file, a Lichess username, a Chess.com username, or a game played on this site.
 - The engine evaluates every position (a pool of workers, two lines per position). Depth setting: fast 10, standard 14, deep 18.
 - Output: accuracy for both sides, counts per label, opening name, an evaluation graph, the move list with a badge per move, the board with the badge on the destination square and an arrow for the better move, and a sentence explaining the current move. At an error of the side under review the better move and its arrow are shown once the learner asks for the better line or has found a good move: before that it is a question.
-- For each inaccuracy, mistake, blunder or missed chance: "Show the better line" and "Try again" (the learner looks for a better move; a try is accepted when it loses at most 4 win-percentage points against the best move).
+- For each inaccuracy, mistake, blunder or missed chance: "Show answer" ("Show the better line" once the better move is known) and "Try again" (the learner looks for a better move; a try is accepted when it loses at most 4 win-percentage points against the best move).
 - "Next key moment" jumps between mistakes.
 - Results are cached in the browser.
 
