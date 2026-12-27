@@ -158,6 +158,66 @@ function isSelected(square: Square): boolean {
 const canDrag = (square: Square) =>
   options.canDragPiece!({ isSparePiece: false, piece: pieceOn(square), square });
 
+const board = () => screen.getByRole('group', { name: 'Chessboard' });
+/** The part of a piece that takes the focus. */
+const button = (square: Square) =>
+  document.querySelector<HTMLElement>(`[data-square="${square}"] [role="button"]`);
+
+/**
+ * Picks a piece up with the keyboard: Space on the piece that has the focus. The library
+ * starts a drag for that, as it does for a mouse.
+ */
+function pickUp(from: Square): void {
+  act(() => button(from)!.focus());
+  fireEvent.keyDown(button(from)!, { key: ' ' });
+  startDrag(from);
+}
+
+/**
+ * Presses a key while the piece on a square has the focus, as it has all the time it is
+ * carried. False when the board took the key for itself.
+ */
+function press(key: string, on: Square): boolean {
+  return fireEvent.keyDown(button(on)!, { key });
+}
+
+/** The arrow keys that take a piece from one square to another on a board seen from White's side. */
+function keysBetween(from: Square, to: Square): string[] {
+  const files = to.charCodeAt(0) - from.charCodeAt(0);
+  const ranks = Number(to[1]) - Number(from[1]);
+  return [
+    ...Array<string>(Math.abs(files)).fill(files > 0 ? 'ArrowRight' : 'ArrowLeft'),
+    ...Array<string>(Math.abs(ranks)).fill(ranks > 0 ? 'ArrowUp' : 'ArrowDown'),
+  ];
+}
+
+/**
+ * A whole carry with the keyboard: Space on the piece, the arrow keys, and Space to put it
+ * down. The library hears nothing of the arrow keys, so for it the piece is put down on
+ * the square it was picked up from.
+ */
+function carry(from: Square, to: Square): void {
+  pickUp(from);
+  for (const key of keysBetween(from, to)) press(key, from);
+  press(' ', from);
+  drop(from, from);
+}
+
+/** The square the board draws a piece carried with the keyboard over, if any. */
+function carriedOver(): Square | null {
+  for (const file of 'abcdefgh') {
+    for (const rank of '12345678') {
+      const { container, unmount } = render(
+        options.squareRenderer!({ piece: null, square: `${file}${rank}`, children: null }),
+      );
+      const found = container.querySelector('[data-carried-over]') !== null;
+      unmount();
+      if (found) return `${file}${rank}`;
+    }
+  }
+  return null;
+}
+
 describe('Board: the end of a drag', () => {
   test('a piece dropped where it can go is reported, once and in silence', () => {
     const onMove = vi.fn();
@@ -549,18 +609,6 @@ describe('Board: where the focus goes after a move made with the keyboard', () =
   // The piece that was carried is drawn anew on the square it went to, and what had the
   // focus is gone with the old one. Left alone, the focus falls to the page, and the
   // next Tab begins at the top of it.
-  const board = () => screen.getByRole('group', { name: 'Chessboard' });
-  const button = (square: Square) =>
-    document.querySelector<HTMLElement>(`[data-square="${square}"] [role="button"]`);
-  /** A carry with the keyboard: Space on the piece that has the focus, and Space to put it down. */
-  function carry(from: Square, to: Square | null): void {
-    act(() => button(from)!.focus());
-    fireEvent.keyDown(button(from)!, { key: ' ' });
-    startDrag(from);
-    fireEvent.keyDown(board(), { key: ' ' });
-    drop(from, to);
-  }
-
   test('the piece that was moved has the focus on its new square', async () => {
     render(<Game fen={START_FEN} />);
 
@@ -674,16 +722,270 @@ describe('Board: which pieces can be dragged', () => {
   });
 });
 
-describe('Board: the arrow keys while a piece is carried', () => {
-  // A piece that has the focus is picked up with Space and carried with the arrow keys.
-  // The library that does it starts to listen for them a moment after the piece is up;
-  // until then nobody would stop the page from scrolling, or the game from stepping back
-  // (GameNav listens for the same keys).
+describe('Board: a piece carried with the keyboard', () => {
+  // A piece that has the focus is picked up with Space, carried with the arrow keys and
+  // put down with Space. The library starts and ends the carry. What the arrow keys do is
+  // the board's own: the library would move the piece 25 px for each press, wherever that
+  // is on the board, so a square took three presses on one board and two on another.
+  const said = () => screen.getByRole('status').textContent;
+  /** How many squares to the right and down the picture of the carried piece is drawn. */
+  const picture = () => [
+    board().style.getPropertyValue('--carry-x'),
+    board().style.getPropertyValue('--carry-y'),
+  ];
+
+  test('each press of an arrow key carries it one square', () => {
+    renderBoard();
+
+    pickUp('e2');
+    expect(carriedOver()).toBe('e2');
+
+    const over = ['ArrowUp', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'ArrowRight', 'ArrowDown'].map(
+      (key) => {
+        press(key, 'e2');
+        return carriedOver();
+      },
+    );
+    expect(over).toEqual(['e3', 'e4', 'd4', 'e4', 'f4', 'f3']);
+  });
+
+  test('it is put down on the square it was carried to', () => {
+    const onMove = vi.fn();
+    renderBoard({ onMove });
+
+    carry('e2', 'e4');
+
+    expect(onMove).toHaveBeenCalledTimes(1);
+    expect(onMove).toHaveBeenCalledWith({ from: 'e2', to: 'e4' });
+    expect(carriedOver()).toBeNull();
+  });
+
+  test('wherever the library believes the piece to be', () => {
+    const onMove = vi.fn();
+    renderBoard({ onMove });
+    pickUp('g1');
+    for (const key of keysBetween('g1', 'f3')) press(key, 'g1');
+
+    // An older browser draws what is carried somewhere else, and the library goes by that.
+    drop('g1', 'h3');
+
+    expect(onMove).toHaveBeenCalledWith({ from: 'g1', to: 'f3' });
+  });
+
+  test('at the edge of the board it stays where it is', () => {
+    renderBoard();
+
+    pickUp('a2');
+    press('ArrowLeft', 'a2');
+    expect(carriedOver()).toBe('a2');
+    press('ArrowDown', 'a2');
+    press('ArrowDown', 'a2');
+    expect(carriedOver()).toBe('a1');
+
+    for (let i = 0; i < 9; i++) press('ArrowRight', 'a2');
+    for (let i = 0; i < 9; i++) press('ArrowUp', 'a2');
+    expect(carriedOver()).toBe('h8');
+  });
+
+  test('on a board that is turned round the keys go the way they point', () => {
+    renderBoard({ orientation: 'black' });
+
+    pickUp('e2');
+    // White's pieces are at the top: down the screen is up the board, and left is towards h.
+    press('ArrowDown', 'e2');
+    expect(carriedOver()).toBe('e3');
+    press('ArrowLeft', 'e2');
+    expect(carriedOver()).toBe('f3');
+    press('ArrowUp', 'e2');
+    press('ArrowRight', 'e2');
+    expect(carriedOver()).toBe('e2');
+  });
+
+  test('the picture of the piece hangs over the square it was carried to', () => {
+    const { update } = renderBoardWith();
+    expect(picture()).toEqual(['', '']);
+
+    pickUp('g1');
+    expect(picture()).toEqual(['0', '0']);
+    // Two squares up the screen and one to the left.
+    for (const key of keysBetween('g1', 'f3')) press(key, 'g1');
+    expect(picture()).toEqual(['-1', '-2']);
+
+    // Seen from the other side the same square lies down the screen and to the right.
+    update({ orientation: 'black' });
+    expect(picture()).toEqual(['1', '2']);
+
+    press(' ', 'g1');
+    drop('g1', 'g1');
+    expect(picture()).toEqual(['', '']);
+  });
+
+  test('the square it is over shows the ring, and the library draws none of its own', () => {
+    renderBoard();
+    const ring = () => (options.dropSquareStyle as Record<string, unknown>)['--over'];
+    expect(ring()).toBe('block');
+
+    pickUp('e2');
+    press('ArrowUp', 'e2');
+
+    // For the library the piece never left its square: its ring would be there.
+    expect(ring()).toBeUndefined();
+    expect(carriedOver()).toBe('e3');
+
+    act(() => options.onPieceDragCancel!());
+    expect(ring()).toBe('block');
+    expect(carriedOver()).toBeNull();
+  });
+
+  test('says each square it comes over, and what stands on it', () => {
+    // After 1. e4 d5: the pawn on e4 can go on, or take.
+    renderBoard({ fen: 'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2' });
+
+    pickUp('e4');
+    expect(said()).toBe('Picked up: White pawn, e4.');
+    press('ArrowUp', 'e4');
+    expect(said()).toBe('e5');
+    press('ArrowLeft', 'e4');
+    expect(said()).toBe('Black pawn, d5');
+    // Back over the square it came from: the piece that stood there is the one in hand.
+    press('ArrowRight', 'e4');
+    press('ArrowDown', 'e4');
+    expect(said()).toBe('e4');
+  });
+
+  test('says nothing new at the edge of the board', () => {
+    renderBoard();
+    pickUp('a2');
+    press('ArrowUp', 'a2');
+    expect(said()).toBe('a3');
+
+    press('ArrowLeft', 'a2');
+
+    expect(said()).toBe('a3');
+  });
+
+  test('the library never hears of the arrow keys, and neither does the page', () => {
+    renderBoard();
+    const heard = vi.fn();
+    document.addEventListener('keydown', heard);
+
+    pickUp('e2');
+    heard.mockClear();
+    const taken = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].map(
+      (key) => !press(key, 'e2'),
+    );
+
+    document.removeEventListener('keydown', heard);
+    expect(taken).toEqual([true, true, true, true]);
+    expect(heard).not.toHaveBeenCalled();
+  });
+
+  test('the keys that put it down and put it back are left to the library', () => {
+    renderBoard();
+    const heard = vi.fn();
+    document.addEventListener('keydown', heard);
+
+    pickUp('e2');
+    heard.mockClear();
+    for (const key of [' ', 'Enter', 'Escape', 'Tab']) expect(press(key, 'e2')).toBe(true);
+
+    document.removeEventListener('keydown', heard);
+    expect(heard).toHaveBeenCalledTimes(4);
+  });
+
+  test('put down where it cannot go, it is back on its square and stays in hand', () => {
+    const onMove = vi.fn();
+    renderBoard({ onMove });
+
+    carry('e2', 'e5');
+
+    expect(onMove).not.toHaveBeenCalled();
+    expect(playSound).toHaveBeenCalledWith('illegal');
+    expect(said()).toBe('It cannot go there. Put back on e2.');
+    expect(isSelected('e2')).toBe(true);
+    expect(carriedOver()).toBeNull();
+  });
+
+  test('put down on its own square without a move, it is back in silence', () => {
+    const onMove = vi.fn();
+    renderBoard({ onMove });
+
+    carry('e2', 'e2');
+
+    expect(onMove).not.toHaveBeenCalled();
+    expect(playSound).not.toHaveBeenCalled();
+    expect(said()).toBe('Put back on e2.');
+  });
+
+  test('given up with Escape, the next piece starts from its own square', () => {
+    const onMove = vi.fn();
+    renderBoard({ onMove });
+    pickUp('e2');
+    press('ArrowUp', 'e2');
+    press('ArrowUp', 'e2');
+
+    act(() => options.onPieceDragCancel!());
+    expect(carriedOver()).toBeNull();
+    expect(onMove).not.toHaveBeenCalled();
+
+    carry('g1', 'f3');
+    expect(onMove).toHaveBeenCalledTimes(1);
+    expect(onMove).toHaveBeenCalledWith({ from: 'g1', to: 'f3' });
+  });
+
+  test('a piece dragged with the mouse goes where it is dropped, whatever keys are pressed', () => {
+    const onMove = vi.fn();
+    renderBoard({ onMove });
+
+    fireEvent.pointerDown(board());
+    startDrag('g1');
+    press('ArrowLeft', 'g1');
+    expect(carriedOver()).toBeNull();
+    drop('g1', 'f3');
+
+    expect(onMove).toHaveBeenCalledWith({ from: 'g1', to: 'f3' });
+  });
+
+  test('a square the mouse passes over meanwhile does not move it', () => {
+    const onMove = vi.fn();
+    renderBoard({ onMove });
+    pickUp('e2');
+    press('ArrowUp', 'e2');
+    press('ArrowUp', 'e2');
+
+    // The library reports the square it believes the piece to be over, and every square
+    // under the mouse.
+    act(() => options.onMouseOverSquare!({ piece: pieceOn('e2'), square: 'e2' }));
+    act(() => options.onMouseOverSquare!({ piece: null, square: 'h5' }));
+
+    expect(carriedOver()).toBe('e4');
+    expect(said()).toBe('e4');
+    press(' ', 'e2');
+    drop('e2', 'e2');
+    expect(onMove).toHaveBeenCalledWith({ from: 'e2', to: 'e4' });
+  });
+
+  test('a king carried two squares castles', () => {
+    vi.useFakeTimers();
+    render(<Game fen={CAN_CASTLE} />);
+
+    carry('e1', 'g1');
+    act(() => void vi.runAllTimers());
+
+    expect(pieceOn('g1')).toEqual({ pieceType: 'wK' });
+    expect(pieceOn('f1')).toEqual({ pieceType: 'wR' });
+    expect(pieceOn('h1')).toBeUndefined();
+  });
+});
+
+describe('Board: the arrow keys while a piece is dragged with the mouse', () => {
+  // The arrow keys step through a game (GameNav) and scroll the page. Neither may happen
+  // under a piece that is in the air.
   const ARROWS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 
   /** Presses a key on the board. False when the board took the key for itself. */
   function press(key: string): boolean {
-    return fireEvent.keyDown(screen.getByRole('group', { name: 'Chessboard' }), { key });
+    return fireEvent.keyDown(board(), { key });
   }
 
   test('belong to the piece from the moment it is picked up', () => {

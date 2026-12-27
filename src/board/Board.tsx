@@ -190,6 +190,14 @@ const ARROW_OPTIONS: NonNullable<ChessboardOptions['arrowOptions']> = {
   arrowStartOffset: 0.3,
 };
 
+/**
+ * What the library puts on the square a dragged piece is over: the switch for the ring
+ * that every square has ready (`.cell::after` in Board.module.css), above its neighbours.
+ */
+const OVER_A_SQUARE = { '--over': 'block', zIndex: 5 };
+/** The same while the keyboard carries a piece: nothing, not even the library's own line. */
+const OVER_NOTHING = { boxShadow: 'none' };
+
 /** How far a finger may slip between going down and coming up for the touch to be a tap, in pixels. */
 const TAP_SLOP = 10;
 
@@ -203,6 +211,39 @@ interface Touching {
   y: number;
   left: number;
   top: number;
+}
+
+/**
+ * A piece that is being carried, from the start of a drag to its end: the square it came
+ * from, the square it is over, and whether the keyboard carries it (see `handleKeyDown`).
+ */
+interface Carried {
+  from: Square;
+  over: Square;
+  keys: boolean;
+}
+
+/** How far a square is from another, in squares to the right and down as the board is seen. */
+function stepsBetween(from: Square, to: Square, orientation: 'white' | 'black') {
+  const turn = orientation === 'white' ? 1 : -1;
+  return {
+    right: turn * (to.charCodeAt(0) - from.charCodeAt(0)),
+    down: turn * (Number(from[1]) - Number(to[1])),
+  };
+}
+
+/**
+ * The square next to another one in the direction an arrow key points as the board is
+ * seen, or the square itself where the board ends.
+ */
+function neighbour(square: Square, key: string, orientation: 'white' | 'black'): Square {
+  const turn = orientation === 'white' ? 1 : -1;
+  const right = key === 'ArrowRight' ? 1 : key === 'ArrowLeft' ? -1 : 0;
+  const up = key === 'ArrowUp' ? 1 : key === 'ArrowDown' ? -1 : 0;
+  const file = square.charCodeAt(0) - 97 + turn * right;
+  const rank = Number(square[1]) + turn * up;
+  if (file < 0 || file > 7 || rank < 1 || rank > 8) return square;
+  return `${String.fromCharCode(97 + file)}${rank}`;
 }
 
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
@@ -275,6 +316,10 @@ export function Board({
   const [marks, setMarks] = useState(NO_MARKS);
   // The piece that has just been put down, for the one redraw that follows: see `place`.
   const [placed, setPlaced] = useState<Placed | null>(null);
+  // The piece the keyboard carries, as far as it is drawn: the square it came from and the
+  // square it is over. (A carry does not end when another position is shown: the library
+  // goes on with it, and so does this.)
+  const [keyCarry, setKeyCarry] = useState<{ from: Square; over: Square } | null>(null);
 
   // All of it belongs to the position it was done on and goes when another one is shown,
   // for good: stepping back to the position must not bring it back. The marks go with the
@@ -292,9 +337,8 @@ export function Board({
   // The press that is going on: on which square, and whether it picked the piece up.
   const pressed = useRef<{ square: Square; fresh: boolean } | null>(null);
   const rightPressed = useRef<Square | null>(null);
-  // The piece that is being carried, from the start of a drag to its end: the square it
-  // came from, and the square it was last over.
-  const carried = useRef<{ from: Square; over: Square } | null>(null);
+  // The piece that is being carried, by the mouse, a finger or the keyboard.
+  const carried = useRef<Carried | null>(null);
   // Whether the learner last used the keyboard on the board, and not a mouse or a finger.
   const byKeyboard = useRef(false);
   // The square whose piece is to get the focus once it is drawn there: see `focusPieceOn`.
@@ -379,6 +423,16 @@ export function Board({
     });
     return () => observer.disconnect();
   }, [instructions]);
+
+  // A piece the keyboard carries to a part of the board that is outside the window brings
+  // that part into view.
+  const carriedOver = keyCarry?.over;
+  useEffect(() => {
+    if (!carriedOver) return;
+    root.current
+      ?.querySelector(`[data-square="${carriedOver}"]`)
+      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [carriedOver]);
 
   const colorOn = (square: Square): Color | null => {
     const piece = pieces[square];
@@ -584,13 +638,29 @@ export function Board({
   }
 
   /**
-   * A piece that has the focus is picked up with Space and carried with the arrow keys.
-   * The library starts to listen for those keys a moment after the piece is up. From the
-   * first moment they are the piece's: they do not scroll the page, and whoever else
-   * listens for them (`GameNav` steps through the game with them) sees that they are taken.
+   * A piece that has the focus is picked up with Space, carried with the arrow keys and
+   * put down with Space; Escape puts it back. The library begins and ends such a carry.
+   * What the arrow keys do is the board's own: each press carries the piece one square.
+   * (The library would move it 25 px for each press, whatever the size of the board, so
+   * that a square took two presses or three, and it listens for the keys only a moment
+   * after the piece is up. It never hears of them: for it the piece stays over the square
+   * it came from, and where it is put down is for the board to say.)
+   *
+   * While a piece is in the air, however it got there, the arrow keys are the piece's:
+   * they do not scroll the page, and whoever else listens for them (`GameNav` steps
+   * through the game with them) sees that they are taken.
    */
   function handleKeyDown(event: KeyboardEvent): void {
-    if (carried.current && event.key.startsWith('Arrow')) event.preventDefault();
+    const carry = carried.current;
+    if (!carry || !event.key.startsWith('Arrow')) return;
+    event.preventDefault();
+    if (!carry.keys) return;
+    event.stopPropagation();
+    const over = neighbour(carry.over, event.key, orientation);
+    if (over === carry.over) return;
+    carry.over = over;
+    setKeyCarry({ from: carry.from, over });
+    say(over === carry.from ? over : named(over));
   }
 
   /**
@@ -694,6 +764,7 @@ export function Board({
     const isLastMove = lastMove != null && (square === lastMove.from || square === lastMove.to);
     const isCheck = square === rules.checkSquare;
     const isTarget = selected !== null && canGo(selected, square);
+    const isCarriedOver = square === keyCarry?.over;
     const tone = squareTones?.[square];
     const mark = shownMarks[square];
     const marker = markers?.[square];
@@ -703,10 +774,15 @@ export function Board({
 
     return (
       <div
-        className={cx(styles.cell, isTarget ? styles.target : canPick(square) && styles.pickable)}
+        className={cx(
+          styles.cell,
+          isTarget ? styles.target : canPick(square) && styles.pickable,
+          isCarriedOver && styles.carriedOver,
+        )}
         data-selected={isSelected ? '' : undefined}
         data-last-move={isLastMove ? '' : undefined}
         data-check={isCheck ? '' : undefined}
+        data-carried-over={isCarriedOver ? '' : undefined}
       >
         {(isSelected || isLastMove) && <span className={styles.highlight} />}
         {tone && (
@@ -775,9 +851,9 @@ export function Board({
     },
     lightSquareStyle: { backgroundColor: theme.light },
     darkSquareStyle: { backgroundColor: theme.dark },
-    // The square a dragged piece is over comes to lie above its neighbours and switches
-    // on the ring that every square has ready (`.cell::after` in Board.module.css).
-    dropSquareStyle: { '--over': 'block', zIndex: 5 } as CSSProperties,
+    // For the library a piece the keyboard carries never leaves its square: there the
+    // board draws the ring itself, on the square the piece is over (`renderSquare`).
+    dropSquareStyle: (keyCarry ? OVER_NOTHING : OVER_A_SQUARE) as CSSProperties,
     // While a piece is dragged its own square is empty, as on chess.com. Under a finger
     // the piece is drawn larger, and higher too (Board.module.css).
     draggingPieceGhostStyle: { opacity: 0 },
@@ -802,22 +878,28 @@ export function Board({
     onPieceDrag: ({ square }) => {
       // (The library has pieces that come from beside the board, with no square. Not here.)
       if (square === null) return;
-      carried.current = { from: square, over: square };
+      // Space on a piece that has the focus starts a carry as a press of the mouse does.
+      const keys = byKeyboard.current;
+      carried.current = { from: square, over: square, keys };
+      if (keys) setKeyCarry({ from: square, over: square });
       say(t.board.carry.pickedUp(named(square)));
       // A drag by mouse starts with a press that is already known; a drag by touch does not.
       if (pressed.current?.square !== square) press(square);
     },
     // The library reports the square a carried piece is over, and every square the mouse
-    // passes over. Only the first is news, and only when the square is another one.
+    // passes over. Only the first is news, and only when the square is another one. A
+    // piece the keyboard carries is over the square the board says (see `handleKeyDown`).
     onMouseOverSquare: ({ square }) => {
       const carry = carried.current;
-      if (!carry || carry.over === square) return;
+      if (!carry || carry.keys || carry.over === square) return;
       carry.over = square;
       say(square === carry.from ? square : named(square));
     },
     onPieceDrop: ({ sourceSquare, targetSquare }) => {
+      const carry = carried.current;
       carried.current = null;
-      handleDrop(sourceSquare, targetSquare);
+      setKeyCarry(null);
+      handleDrop(sourceSquare, carry?.keys ? carry.over : targetSquare);
       // For the library every piece goes back to where it was: where it stands now is
       // for the board to say, with the position it passes (see `place`).
       return false;
@@ -828,11 +910,20 @@ export function Board({
       if (carried.current) say(t.board.carry.putBack(carried.current.from));
       carried.current = null;
       pressed.current = null;
+      setKeyCarry(null);
     },
     squareRenderer: ({ square, children }) => renderSquare(square, children),
   };
 
-  const colors = { '--board-light': theme.light, '--board-dark': theme.dark } as CSSProperties;
+  // The picture of a piece the keyboard carries hangs over the square it was carried to:
+  // that many squares from where the library draws it (Board.module.css).
+  const hangs = keyCarry ? stepsBetween(keyCarry.from, keyCarry.over, orientation) : null;
+  const variables = {
+    '--board-light': theme.light,
+    '--board-dark': theme.dark,
+    '--carry-x': hangs?.right,
+    '--carry-y': hangs?.down,
+  } as CSSProperties;
 
   return (
     <div
@@ -842,7 +933,7 @@ export function Board({
         onSquareClick && styles.clickable,
       )}
       ref={root}
-      style={colors}
+      style={variables}
       role="group"
       aria-label={t.board.name}
       onKeyDown={handleKeyDown}

@@ -33,7 +33,7 @@ export const board = {
   carry: {
     /** How it is done: read out after the name of a piece that can be moved. */
     instructions:
-      'Press Space to pick the piece up. Carry it with the arrow keys, put it down with Space, or press Escape to put it back.',
+      'Press Space to pick the piece up. The arrow keys carry it one square at a time. Space puts it down, Escape puts it back.',
     pickedUp: (piece: string) => `Picked up: ${piece}.`,
     /** The piece is on the square it came from again, and nothing was played. */
     putBack: (square: string) => `Put back on ${square}.`,

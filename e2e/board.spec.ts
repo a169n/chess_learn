@@ -43,13 +43,32 @@ const pageWithoutBar = boardPage(`?fen=${LONE_ROOK}&dests=free`);
 
 /**
  * Picks a piece up with the keyboard: the focus goes to it, and Space lifts it. The drag
- * library begins to listen for the arrow keys a moment after that; a key pressed sooner
- * does not move the piece. No hand is that fast, but a test is.
+ * library begins to listen for the keys that put the piece down or back a moment after
+ * that; one pressed sooner is lost. No hand is that fast, but a test is.
  */
 async function pickUp(page: Page, name: string): Promise<void> {
   await square(page, name).getByRole('button').focus();
   await page.keyboard.press('Space');
   await page.waitForTimeout(100);
+}
+
+/** Presses a key a number of times. */
+async function press(page: Page, key: string, times = 1): Promise<void> {
+  for (let i = 0; i < times; i++) await page.keyboard.press(key);
+}
+
+/** The square that shows the ring of a piece carried with the keyboard: the one it is over. */
+const carriedOver = (page: Page) =>
+  page.getByTestId('board').locator('[data-square]:has([data-carried-over])');
+
+/** The middle of the picture of the piece that is in the air, once it has come to rest. */
+async function carriedPicture(page: Page): Promise<{ x: number; y: number }> {
+  const picture = page.getByTestId('board').locator('[data-piece]:not([data-square] *) > *');
+  await picture.evaluate((element) =>
+    Promise.all(element.getAnimations().map((animation) => animation.finished)),
+  );
+  const box = (await picture.boundingBox())!;
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
 const scrollY = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
@@ -373,7 +392,8 @@ test.describe('dragging with the mouse', () => {
     page,
   }) => {
     await openPage(page, withFen(CAN_CASTLE.replace(' w ', ' b ')));
-    await page.keyboard.press('f');
+    // (By the button: the keys listen a moment after the board is on screen.)
+    await nav(page, 'Flip board').click();
 
     await drag(page, 'e8', 'c8');
     await expect(page.getByTestId('fen')).toHaveText(/^2kr3r\//);
@@ -562,13 +582,11 @@ test.describe('with the keyboard', () => {
     await openPage(page, boardPage());
     await clickMove(page, 'e2', 'e4');
     await clickMove(page, 'e7', 'e5');
-    const board = (await page.getByTestId('board').boundingBox())!;
-    const squares = (distance: number) => Math.round(((board.width / 8) * distance) / 25);
 
     // The knight goes from g1 to f3: two squares up and one to the left.
     await pickUp(page, 'g1');
-    for (let i = 0; i < squares(2); i++) await page.keyboard.press('ArrowUp');
-    for (let i = 0; i < squares(1); i++) await page.keyboard.press('ArrowLeft');
+    await press(page, 'ArrowUp', 2);
+    await press(page, 'ArrowLeft');
     await page.keyboard.press('Space');
 
     // Had the keys stepped back through the game, the knight would have moved in another position.
@@ -589,41 +607,136 @@ test.describe('with the keyboard', () => {
     await clickMove(page, 'e2', 'e4');
     await clickMove(page, 'e7', 'e5');
 
-    // Faster than the drag library begins to listen: the key is the piece's all the same.
+    // No waiting for anything: the key is the piece's from the moment it is up.
     await square(page, 'g1').getByRole('button').focus();
     await page.keyboard.press('Space');
     await page.keyboard.press('ArrowUp');
 
-    await page.waitForTimeout(100);
+    await expect(carriedOver(page)).toHaveAttribute('data-square', 'g2', { timeout: 1000 });
     expect(await fenOf(page)).toBe(AFTER_E4_E5);
     await expect(currentMove(page)).toHaveText('e5');
     // The piece is still in hand, and Escape puts it back.
     await expect(page.getByTestId('board').locator('[data-piece]')).toHaveCount(33);
+    await page.waitForTimeout(100);
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('board').locator('[data-piece]')).toHaveCount(32);
+    await expect(carriedOver(page)).toHaveCount(0);
     expect(await fenOf(page)).toBe(AFTER_E4_E5);
   });
 
   test('a piece can be carried with the arrow keys', async ({ page }) => {
     await openPage(page, boardPage());
-    const board = (await page.getByTestId('board').boundingBox())!;
 
     await pickUp(page, 'e2');
-    // The drag library moves a piece 25 px for each press: two squares up.
-    for (let i = 0; i < Math.round(board.width / 4 / 25); i++) await page.keyboard.press('ArrowUp');
+    await press(page, 'ArrowUp', 2);
     await page.keyboard.press('Space');
 
     await expect(page.getByTestId('fen')).toContainText('4P3');
+  });
+
+  for (const [width, height] of [
+    [1280, 800],
+    [1000, 560],
+  ]) {
+    test(`each press of an arrow key carries the piece one square, in a window of ${width} by ${height}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await openPage(page, boardPage());
+      const ring = (name: string) =>
+        square(page, name)
+          .locator('> div')
+          .evaluate((cell) => getComputedStyle(cell, '::after').display);
+      const over = async (name: string) => {
+        await expect(carriedOver(page)).toHaveCount(1);
+        await expect(square(page, name).locator('[data-carried-over]')).toHaveCount(1);
+        // The picture of the piece hangs over that square, and the square shows the ring.
+        const picture = await carriedPicture(page);
+        const middle = await centre(page, name);
+        expect(Math.abs(picture.x - middle.x)).toBeLessThan(1.5);
+        expect(Math.abs(picture.y - middle.y)).toBeLessThan(1.5);
+        expect(await ring(name)).toBe('block');
+      };
+
+      await pickUp(page, 'g1');
+      await over('g1');
+      await press(page, 'ArrowUp');
+      await over('g2');
+      // The square it came from shows no ring now: one ring, on the square it is over.
+      expect(await ring('g1')).toBe('none');
+      await press(page, 'ArrowUp');
+      await over('g3');
+      await press(page, 'ArrowLeft');
+      await over('f3');
+      await press(page, 'ArrowDown');
+      await over('f2');
+      await press(page, 'ArrowRight', 2);
+      await over('h2');
+      // At the edge of the board it stays.
+      await press(page, 'ArrowRight');
+      await over('h2');
+      await press(page, 'ArrowUp');
+      await press(page, 'ArrowLeft', 2);
+      await over('f3');
+
+      await page.keyboard.press('Space');
+      await expect(page.getByTestId('fen')).toContainText('5N2');
+      await expect(carriedOver(page)).toHaveCount(0);
+      expect(await ring('f3')).toBe('none');
+    });
+  }
+
+  test('on a board that is turned round the arrow keys go the way they point', async ({ page }) => {
+    await openPage(page, boardPage());
+    await nav(page, 'Flip board').click();
+    await expect(page.getByTestId('board').locator('[data-square]').first()).toHaveAttribute(
+      'data-square',
+      'h1',
+    );
+
+    // White's pawns are in the second row from the top now: e4 is two squares down.
+    await pickUp(page, 'e2');
+    await press(page, 'ArrowDown', 2);
+    await expect(carriedOver(page)).toHaveAttribute('data-square', 'e4');
+    const picture = await carriedPicture(page);
+    const e4 = await centre(page, 'e4');
+    expect(Math.abs(picture.x - e4.x)).toBeLessThan(1.5);
+    expect(Math.abs(picture.y - e4.y)).toBeLessThan(1.5);
+    await page.keyboard.press('Space');
+
+    await expect(page.getByTestId('fen')).toHaveText(AFTER_E4);
+  });
+
+  test('a piece put down with the keyboard where it cannot go is back on its square, still in hand', async ({
+    page,
+  }) => {
+    await openPage(page, boardPage());
+
+    await pickUp(page, 'e2');
+    await press(page, 'ArrowUp', 3);
+    await page.keyboard.press('Space');
+
+    expect(await fenOf(page)).toBe(START);
+    await expect(carriedOver(page)).toHaveCount(0);
+    await expect(page.getByTestId('board').locator('[data-piece]')).toHaveCount(32);
+    await expect(square(page, 'e2').locator('[data-selected]')).toHaveCount(1);
+    await expect(square(page, 'e2').getByRole('button')).toBeFocused();
+    // It is picked up again from its own square, not from where it was carried to.
+    await page.keyboard.press('Space');
+    await page.waitForTimeout(100);
+    await expect(carriedOver(page)).toHaveAttribute('data-square', 'e2');
+    await press(page, 'ArrowUp');
+    await page.keyboard.press('Space');
+    await expect(page.getByTestId('fen')).toContainText('8/4P3/PPPP1PPP');
   });
 
   test('a piece that was carried has the focus on its new square, with its ring', async ({
     page,
   }) => {
     await openPage(page, boardPage());
-    const board = (await page.getByTestId('board').boundingBox())!;
 
     await pickUp(page, 'e2');
-    for (let i = 0; i < Math.round(board.width / 4 / 25); i++) await page.keyboard.press('ArrowUp');
+    await press(page, 'ArrowUp', 2);
     await page.keyboard.press('Space');
 
     await expect(page.getByTestId('fen')).toHaveText(AFTER_E4);
@@ -639,10 +752,9 @@ test.describe('with the keyboard', () => {
     page,
   }) => {
     await openPage(page, withFen(WHITE_PROMOTES));
-    const board = (await page.getByTestId('board').boundingBox())!;
 
     await pickUp(page, 'a7');
-    for (let i = 0; i < Math.round(board.width / 8 / 25); i++) await page.keyboard.press('ArrowUp');
+    await press(page, 'ArrowUp');
     await page.keyboard.press('Space');
     await expect(page.getByRole('dialog')).toBeFocused();
     await page.keyboard.press('Enter');
@@ -656,10 +768,9 @@ test.describe('with the keyboard', () => {
     page,
   }) => {
     await openPage(page, withFen(WHITE_PROMOTES));
-    const board = (await page.getByTestId('board').boundingBox())!;
 
     await pickUp(page, 'a7');
-    for (let i = 0; i < Math.round(board.width / 8 / 25); i++) await page.keyboard.press('ArrowUp');
+    await press(page, 'ArrowUp');
     await page.keyboard.press('Space');
     await expect(page.getByRole('dialog')).toBeFocused();
     await page.keyboard.press('Escape');
@@ -689,12 +800,9 @@ test.describe('with the keyboard', () => {
     page,
   }) => {
     await openPage(page, withFen(CAN_CASTLE));
-    const board = (await page.getByTestId('board').boundingBox())!;
 
     await pickUp(page, 'e1');
-    for (let i = 0; i < Math.round(board.width / 4 / 25); i++) {
-      await page.keyboard.press('ArrowRight');
-    }
+    await press(page, 'ArrowRight', 2);
     await page.keyboard.press('Space');
     await expect(page.getByTestId('fen')).toHaveText(/R4RK1 b kq/);
     await page.keyboard.press('ArrowLeft');
@@ -1063,7 +1171,7 @@ test.describe('in Russian', () => {
     // How a piece is moved: the description of every piece that can be moved, and of no other.
     const help = await pawn.getAttribute('aria-describedby');
     await expect(page.locator(`[id="${help}"]`)).toHaveText(
-      'Нажмите пробел, чтобы взять фигуру. Переносите её стрелками, поставьте пробелом или верните на место клавишей Escape.',
+      'Нажмите пробел, чтобы взять фигуру. Стрелки переносят её на одно поле за нажатие. Пробел ставит фигуру, Escape возвращает её на место.',
     );
     await expect(square(page, 'e7').getByRole('button')).not.toHaveAttribute('aria-describedby');
     // No piece is called "draggable": the screen reader says what it is in its own language.
@@ -1079,15 +1187,11 @@ test.describe('in Russian', () => {
     await page.keyboard.press('Space');
     await expect(said).toHaveText('Взята фигура: Белая пешка, e2.');
     await page.waitForTimeout(100);
-    const width = (await board.boundingBox())!.width;
-    const heard: string[] = [];
-    for (let i = 0; i < Math.round(width / 4 / 25); i++) {
-      await page.keyboard.press('ArrowUp');
-      await page.waitForTimeout(50);
-      heard.push((await said.textContent()) ?? '');
-    }
-    expect(heard).toContain('e3');
-    expect(heard.at(-1)).toBe('e4');
+    // Each press of an arrow key is one square, and each square is said.
+    await page.keyboard.press('ArrowUp');
+    await expect(said).toHaveText('e3');
+    await page.keyboard.press('ArrowUp');
+    await expect(said).toHaveText('e4');
     await page.keyboard.press('Space');
     await expect(page.getByTestId('fen')).toContainText('4P3');
     // The move itself is heard from the piece, which has the focus on its new square.
@@ -1100,7 +1204,7 @@ test.describe('in Russian', () => {
     await page.keyboard.press('Space');
     await expect(said).toHaveText('Взята фигура: Чёрный конь, b8.');
     await page.waitForTimeout(100);
-    for (let i = 0; i < Math.round(width / 8 / 25); i++) await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
     await expect(said).toHaveText('Чёрная пешка, b7');
     await page.keyboard.press('Space');
     await expect(said).toHaveText('Так пойти нельзя. Фигура возвращена на b8.');

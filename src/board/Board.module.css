@@ -14,6 +14,10 @@
   /* How large the piece that is being dragged is drawn (Board.tsx), and how far up. */
   --drag-scale: 1;
   --drag-lift: 0%;
+  /* How many squares to the right and down a piece the keyboard carries hangs from where
+     the library draws it, which is over the square it came from (Board.tsx). */
+  --carry-x: 0;
+  --carry-y: 0;
 }
 
 /* A finger would hide the piece it drags: there the piece is drawn larger and above the
@@ -27,9 +31,14 @@
 
 /* The piece that is being dragged is the only one that is not on a square. The library
    keeps the middle of that piece under the pointer, whatever its size, so the picture
-   inside it is what moves up. */
+   inside it is what moves up. The picture is one square wide before it is drawn larger:
+   it goes one square for each 100% divided by that scale. */
 .board [data-piece]:not([data-square] *) > * {
-  transform: translateY(var(--drag-lift));
+  transform: translate(
+    calc(var(--carry-x) * 100% / var(--drag-scale)),
+    calc(var(--carry-y) * 100% / var(--drag-scale) + var(--drag-lift))
+  );
+  transition: transform var(--transition);
 }
 
 /* A board that can be played on keeps every touch to itself: dragging a piece or tapping
@@ -85,6 +94,12 @@
   box-shadow: inset 0 0 0 4px rgb(255 255 255 / 0.7);
   box-shadow: inset 0 0 0 max(3px, 0.6cqw) rgb(255 255 255 / 0.7);
   pointer-events: none;
+}
+
+/* The same ring on the square a piece is carried over with the keyboard: that square the
+   board marks itself (Board.tsx). */
+.carriedOver::after {
+  display: block;
 }
 
 /* Under a finger that ring cannot be seen. A round shadow, wider than the finger, shows
