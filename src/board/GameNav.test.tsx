@@ -131,6 +131,30 @@ describe('GameNav: the keyboard', () => {
     expect(calls(spies)).toEqual({ [handler]: 1 });
   });
 
+  test.each([
+    ['To the start', '↑', 'ArrowUp'],
+    ['Previous move', '←', 'ArrowLeft'],
+    ['Next move', '→', 'ArrowRight'],
+    ['To the end', '↓', 'ArrowDown'],
+    ['Flip board', 'F', 'F'],
+  ])('the button "%s" says that %s does the same', (name, key, shortcut) => {
+    renderNav({ keyboard: true });
+
+    const button = screen.getByRole('button', { name });
+    expect(button).toHaveAttribute('title', `${name} (${key})`);
+    expect(button).toHaveAttribute('aria-keyshortcuts', shortcut);
+  });
+
+  test('the buttons name no keys while the keys do nothing', () => {
+    renderNav();
+
+    for (const name of ['To the start', 'Previous move', 'Next move', 'To the end', 'Flip board']) {
+      const button = screen.getByRole('button', { name });
+      expect(button).toHaveAttribute('title', name);
+      expect(button).not.toHaveAttribute('aria-keyshortcuts');
+    }
+  });
+
   test('listens to no key unless it is told to', () => {
     const { spies } = renderNav();
 

@@ -63,14 +63,31 @@ function belongsElsewhere(target: EventTarget | null): boolean {
   return input !== null && !INPUTS_WITHOUT_KEYS.includes(input.type);
 }
 
+/** The key that does what a button does: how the tooltip writes it, and how ARIA names it. */
+interface Shortcut {
+  shown: string;
+  aria: string;
+}
+
+const SHORTCUTS = {
+  first: { shown: '↑', aria: 'ArrowUp' },
+  prev: { shown: '←', aria: 'ArrowLeft' },
+  next: { shown: '→', aria: 'ArrowRight' },
+  last: { shown: '↓', aria: 'ArrowDown' },
+  flip: { shown: 'F', aria: 'F' },
+} satisfies Record<Step, Shortcut>;
+
 function NavButton({
   label,
+  shortcut,
   onClick,
   disabled = false,
   className,
   children,
 }: {
   label: string;
+  /** The key that does the same, while the keys work: the tooltip names it. */
+  shortcut: Shortcut | null;
   onClick: () => void;
   disabled?: boolean;
   className?: string;
@@ -81,7 +98,8 @@ function NavButton({
       type="button"
       className={cx(styles.button, className)}
       aria-label={label}
-      title={label}
+      aria-keyshortcuts={shortcut?.aria}
+      title={shortcut ? `${label} (${shortcut.shown})` : label}
       disabled={disabled}
       onClick={onClick}
     >
@@ -131,22 +149,49 @@ export function GameNav({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [keyboard, onFirst, onPrev, onNext, onLast, onFlip, canPrev, canNext]);
 
+  const shortcut = (step: Step) => (keyboard ? SHORTCUTS[step] : null);
+
   return (
     <div className={styles.nav} role="group" aria-label={t.board.nav.name}>
-      <NavButton label={t.board.nav.first} onClick={onFirst} disabled={!canPrev}>
+      <NavButton
+        label={t.board.nav.first}
+        shortcut={shortcut('first')}
+        onClick={onFirst}
+        disabled={!canPrev}
+      >
         <ChevronFirst aria-hidden="true" />
       </NavButton>
-      <NavButton label={t.board.nav.prev} onClick={onPrev} disabled={!canPrev}>
+      <NavButton
+        label={t.board.nav.prev}
+        shortcut={shortcut('prev')}
+        onClick={onPrev}
+        disabled={!canPrev}
+      >
         <ChevronLeft aria-hidden="true" />
       </NavButton>
-      <NavButton label={t.board.nav.next} onClick={onNext} disabled={!canNext}>
+      <NavButton
+        label={t.board.nav.next}
+        shortcut={shortcut('next')}
+        onClick={onNext}
+        disabled={!canNext}
+      >
         <ChevronRight aria-hidden="true" />
       </NavButton>
-      <NavButton label={t.board.nav.last} onClick={onLast} disabled={!canNext}>
+      <NavButton
+        label={t.board.nav.last}
+        shortcut={shortcut('last')}
+        onClick={onLast}
+        disabled={!canNext}
+      >
         <ChevronLast aria-hidden="true" />
       </NavButton>
       {onFlip && (
-        <NavButton label={t.board.nav.flip} onClick={onFlip} className={styles.flip}>
+        <NavButton
+          label={t.board.nav.flip}
+          shortcut={shortcut('flip')}
+          onClick={onFlip}
+          className={styles.flip}
+        >
           <ArrowDownUp aria-hidden="true" />
         </NavButton>
       )}
