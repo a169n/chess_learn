@@ -242,7 +242,7 @@ test('Kazakh is typed with Kazakh letters, and no ending is glued to a move or a
 test('the rules to remember fit two lines of the card', () => {
   for (const lang of LOCALES) {
     for (const [id, tip] of Object.entries(getExplain(lang).tips)) {
-      expect(tip.length, `${lang} ${id}`).toBeLessThanOrEqual(82);
+      expect(tip.length, `${lang} ${id}`).toBeLessThanOrEqual(66);
       expect(tip).toMatch(/[.?]$/);
     }
   }

@@ -166,7 +166,7 @@ Short labels; the same words in sentences.
 | `blunder` | Blunder | Зевок | **Өрескел қате** |
 | `missed` | Missed chance | Упущенная возможность | **Жіберіп алған мүмкіндік** |
 
-Notes. The best move is **үздік жүріс** in labels, buttons and sentences alike; «ең жақсы жүріс» looks too much like «өте жақсы жүріс» in a list. A better move is «бұдан жақсы жүріс». Дәлсіздік is the exact opposite of дәлдік (accuracy); Lichess says «жеңіл қате». For a blunder the state list has «аңғал жүріс» (a naive move); it does not show that a blunder is worse than a mistake, so the label says өрескел қате.
+Notes. A `superb` move is also called by the word people search for, **бриллиант жүріс**, in the sentences about it. The best move is **үздік жүріс** in labels, buttons and sentences alike; «ең жақсы жүріс» looks too much like «өте жақсы жүріс» in a list. A better move is «бұдан жақсы жүріс». Дәлсіздік is the exact opposite of дәлдік (accuracy); Lichess says «жеңіл қате». For a blunder the state list has «аңғал жүріс» (a naive move); it does not show that a blunder is worse than a mistake, so the label says өрескел қате.
 
 ### Case forms
 
@@ -420,7 +420,7 @@ Real sentences of the site. The Kazakh says the same thing, in the order a Kazak
 | 13 | Look for a knight check. From the same square the knight should attack the queen as well. | Ищите шах конём. С того же поля конь должен нападать и на ферзя. | Атпен шах беретін жүріс іздеңіз. Ат сол шаршыдан уәзірге де шабуыл жасауы керек. |
 | 14 | That is check, but the pawn on g7 captures the knight. | Это шах, но коня возьмёт пешка g7. | Бұл — шах, бірақ g7 сарбазы атты алады. |
 | 15 | After Qd3 the knight on e5 is undefended, and Rxe5 wins it. | После Фd3 конь на e5 остаётся без защиты: Л:e5 — и фигура потеряна. | Фd3 жүрісінен кейін e5 шаршысындағы ат қорғаусыз қалады: қарсылас оны Л:e5 жүрісімен алады. |
-| 16 | White’s winning chances fell from 62% to 48%. | Шансы белых на победу упали с 62% до 48%. | Ақтардың жеңу мүмкіндігі 62% еді, енді 48%. |
+| 16 | White was better, and now the game is level. | Белые стояли лучше, а теперь игра равная. | Ақтардың позициясы жақсырақ еді, енді күш тең. |
 | 17 | There was a better move: try to find it. | Был ход лучше: попробуйте его найти. | Бұдан жақсы жүріс бар еді: соны өзіңіз тауып көріңіз. |
 | 18 | You have 3 key moments to look at. | У вас 3 ключевых момента. | Сізде қарап шығатын 3 маңызды сәт бар. |
 | 19 | Can you find mate in two? | Сможете поставить мат в два хода? | Екі жүрісте мат қоя аласыз ба? |

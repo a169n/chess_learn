@@ -97,6 +97,25 @@
   line-height: 1.45;
 }
 
+.next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-4);
+}
+
+.next > .caption {
+  flex-basis: 100%;
+}
+
+@media (pointer: coarse), (max-width: 899px) {
+  .next > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
 .brilliant {
   font-size: var(--fs-sm);
 }

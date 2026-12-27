@@ -154,12 +154,11 @@ export function Summary({ game, review, side, learner, onSide }: SummaryProps) {
             <MoveWords text={sentences.join(' ')} />
           </p>
           {next && lesson && (
-            <p>
+            <p className={styles.next}>
               <span className={styles.caption}>{words.whatNext}:</span>{' '}
               <a href={localePath(lang, `learn/${lesson.id}`)}>
                 {words.lesson(plainText(textIn(lesson.title, lang), lang))}
-              </a>
-              {' · '}
+              </a>{' '}
               <a href={`${localePath(lang, 'puzzles')}?theme=${next.theme}`}>
                 {words.puzzles(t.puzzles.themes[next.theme].name)}
               </a>

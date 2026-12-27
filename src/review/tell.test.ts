@@ -70,7 +70,7 @@ describe.each(everyGame)('the game %s in %s', (name, lang) => {
 
   test('fits the card', () => {
     for (const { text, hidden } of told) {
-      expect(Math.max(text.length, hidden.length), text).toBeLessThanOrEqual(165);
+      expect(Math.max(text.length, hidden.length), text).toBeLessThanOrEqual(160);
     }
   });
 

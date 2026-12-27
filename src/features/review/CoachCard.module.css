@@ -126,7 +126,7 @@
   vertical-align: -3px;
 }
 
-@media (max-width: 359px) {
+@media (max-width: 389px) {
   .tip {
     min-height: 57px;
   }
@@ -140,7 +140,16 @@
 }
 
 .tip a {
+  display: inline-block;
   white-space: nowrap;
+}
+
+/* Room for a finger, which the lines do not see. */
+@media (pointer: coarse), (max-width: 899px) {
+  .tip a {
+    margin-block: -13px;
+    padding-block: 13px;
+  }
 }
 
 .checking {

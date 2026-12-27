@@ -21,9 +21,11 @@ import type { Option, Said, Voice } from './voice';
 const READABLE_LINE = 5;
 
 /** So many characters fit the four lines of the card on a phone, five on a small one. */
-const ROOM = 150;
+const ROOM = 138;
+/** Beside the picture of the coach, which a brilliant move has. */
+const ROOM_BESIDE = 105;
 /** As much of it for the first of two sentences. */
-const HALF = 75;
+const HALF = 70;
 
 /** Whether a deed is worth a word beside something that was wrong with the played move. */
 const weighs = ({ kind }: Deed) => kind !== 'checks' && kind !== 'frees';
@@ -234,7 +236,8 @@ export function sentencesFor(
   const lengthOf = ({ shown, hidden }: Said) => Math.max(shown.length, hidden?.length ?? 0);
   const taken = () => said.reduce((sum, sentence) => sum + lengthOf(sentence) + 1, 0);
   const say = (...options: Option[]) => {
-    const sentence = voice.say(options, Math.max(40, ROOM - taken()));
+    const room = label === 'superb' ? ROOM_BESIDE : ROOM;
+    const sentence = voice.say(options, Math.max(40, room - taken()));
     if (sentence) said.push(sentence);
   };
   /** The first of two sentences: it leaves room for the second. */
@@ -270,6 +273,8 @@ export function sentencesFor(
       begin(swing);
       say(...better(san, deeds));
     }
+    // How the game has changed is shown on the bar, too: the better move is worth more room.
+    if (said.length > 1 && taken() > ROOM + 10) said.shift();
   };
 
   const error = () => {

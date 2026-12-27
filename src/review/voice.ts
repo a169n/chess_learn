@@ -98,6 +98,10 @@ export function gameVoice(seed: string): GameVoice {
   const lastTurn = new Map<string, number>();
   /** How the texts in a row began: all the moves, the key moments of a side. */
   const rows = new Map<string, string[]>();
+  /** What the text before this one said, in each of its rows, and what this one has said. */
+  const spoken = new Map<string, string[]>();
+  let neighbours: string[] = [];
+  let current: string[] = [];
   let lists: string[] = [];
   let turn = 0;
   let isFirst = true;
@@ -124,6 +128,7 @@ export function gameVoice(seed: string): GameVoice {
     const frame = `${slot}/${at}`;
     count.set(frame, (count.get(frame) ?? 0) + 1);
     lastTurn.set(frame, turn);
+    current.push(frame);
     if (isFirst) {
       const word = openingWords(said.hidden ?? said.shown);
       for (const list of lists) rows.set(list, [word, ...(rows.get(list) ?? [])].slice(0, 2));
@@ -136,7 +141,10 @@ export function gameVoice(seed: string): GameVoice {
   return {
     begin(next) {
       turn += 1;
+      for (const list of lists) spoken.set(list, current);
       lists = next;
+      neighbours = lists.flatMap((list) => spoken.get(list) ?? []);
+      current = [];
       isFirst = true;
       before = '';
     },
@@ -156,7 +164,8 @@ export function gameVoice(seed: string): GameVoice {
             used * 5 +
             (used >= MOST ? 100 * used : 0) +
             sameness(said) +
-            Math.max(0, said.shown.length - room, (said.hidden?.length ?? 0) - room) * 0.5 +
+            (neighbours.includes(`${slot}/${at}`) ? 60 : 0) +
+            Math.max(0, said.shown.length - room, (said.hidden?.length ?? 0) - room) * 0.8 +
             (used ? (0.9 * (lastTurn.get(`${slot}/${at}`) ?? 0)) / turn : 0) +
             place * 0.01;
           if (!best || price < best.price) best = { slot, at, said, price };
