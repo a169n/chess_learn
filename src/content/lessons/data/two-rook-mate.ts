@@ -29,9 +29,9 @@ export const lesson: Lesson = {
 One rook holds a rank: here the rook on h4 attacks the whole fourth rank, so the black king cannot step onto the marked squares. The other rook gives check on the next rank, Rg5+, and the king has to step back.
 
 Then the rooks change jobs. Rank by rank, like the steps of a ladder, they drive the king to the edge of the board, where it is mated.`,
-        ru: `Две ладьи ставят мат одинокому королю без помощи своего короля. Это **линейный мат**.
+        ru: `Две ладьи могут поставить мат одинокому королю без помощи своего короля. Это **линейный мат**.
 
-Одна ладья держит горизонталь: здесь ладья h4 держит под боем всю четвёртую горизонталь, и чёрный король не может ступить на отмеченные поля. Вторая ладья объявляет шах на соседней горизонтали — Лg5+, — и королю приходится отступить.
+Одна ладья держит горизонталь: здесь у ладьи h4 под боем вся четвёртая, и чёрный король не может ступить на отмеченные поля. Вторая ладья объявляет шах на соседней горизонтали — Лg5+, — и королю приходится отступить.
 
 Затем ладьи меняются ролями. Горизонталь за горизонталью, как по ступенькам лесенки, они оттесняют короля на край доски, где ему ставят мат.`,
       },
@@ -101,7 +101,7 @@ Then the rooks change jobs. Rank by rank, like the steps of a ladder, they drive
       },
       success: {
         en: 'The rook from b3 took the seventh rank with check, and then the rook from a6 took the eighth: the rooks move in turn, like feet on a ladder.',
-        ru: 'Ладья b3 с шахом заняла седьмую горизонталь, а затем ладья a6 — восьмую: ладьи шагают по очереди, как ноги по ступенькам.',
+        ru: 'Ладья с b3 заняла седьмую горизонталь с шахом, а затем ладья с a6 — восьмую: ладьи шагают по очереди, как ноги по ступенькам.',
       },
     },
     {
@@ -146,12 +146,12 @@ Then the rooks change jobs. Rank by rank, like the steps of a ladder, they drive
       text: {
         en: `The king will not always run away. Sometimes it walks up to a rook and attacks it, as here with the rook on g5.
 
-Do not let the king onto the rank. Swing the rook along the same rank to the far side of the board: Ra5. From there it still holds the fifth rank, and the king is too far away to attack it again. Then the ladder goes on.
+Do not let the king onto the fifth rank. Swing the rook along it to the far side of the board: Ra5. From there it still holds the rank, and the king is too far away to attack it again. Then the ladder goes on.
 
 Keep both rooks far from the king and on different files, so that they do not block each other.`,
         ru: `Король не всегда убегает. Иногда он сам подходит к ладье и нападает на неё, как здесь на ладью g5.
 
-Не пускайте короля на эту горизонталь. Уведите ладью по той же горизонтали на другой край доски: Лa5. Оттуда она по-прежнему держит пятую горизонталь, а королю до неё уже не дойти. И лесенка продолжается.
+Не пускайте короля на пятую горизонталь. Уведите ладью по ней же на другой край доски: Лa5. Оттуда ладья по-прежнему держит всю горизонталь, а король слишком далеко, чтобы снова напасть на неё. И лесенка продолжается.
 
 Держите обе ладьи подальше от короля и на разных вертикалях, чтобы они не мешали друг другу.`,
       },
@@ -196,7 +196,7 @@ Keep both rooks far from the king and on different files, so that they do not bl
       },
       success: {
         en: 'From h6 the rook still holds the sixth rank and the king cannot reach it, so the rook from g5 can take the seventh rank next, and then Rh8# is mate.',
-        ru: 'С поля h6 ладья по-прежнему держит шестую горизонталь, а королю до неё не дойти, поэтому ладья с g5 следующим ходом займёт седьмую, и затем Лh8# поставит мат.',
+        ru: 'С поля h6 ладья по-прежнему держит шестую горизонталь, а король до ладьи не дойдёт, поэтому ладья с g5 следующим ходом займёт седьмую, а затем будет мат: Лh8#.',
       },
     },
     {
