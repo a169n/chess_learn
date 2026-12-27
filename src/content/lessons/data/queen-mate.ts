@@ -23,16 +23,16 @@ export const lesson: Lesson = {
       type: 'explain',
       title: { en: 'The plan', ru: 'План' },
       text: {
-        en: `Played with care, a king and a queen win against a lone king. But the queen cannot give mate alone: your king has to help. And mate is possible only on the edge of the board, where the enemy king has fewer squares.
+        en: `Played with care, a king and a queen win against a lone king. But the queen cannot give mate alone: your king has to help. And mate is possible only on the edge, where the enemy king has fewer squares.
 
 The plan: shut the king in with the queen and drive it to the edge, bring your own king, give mate.
 
-The board shows what you are aiming for. The queen stands right in front of the king, and your king defends it.`,
-        ru: `Король с ферзём выигрывают у одинокого короля, если играть внимательно. Но один ферзь мат не поставит: ему должен помочь король. И мат возможен только на краю доски, где у чужого короля меньше полей.
+This is what you are aiming for: the queen stands right in front of the black king, defended by your own king.`,
+        ru: `Король с ферзём выигрывают у одинокого короля, если играть внимательно. Но один ферзь мат не поставит: ему должен помочь ваш король. И мат возможен только на краю доски, где у чужого короля меньше полей.
 
-План такой: запереть короля ферзём и оттеснить его на край, подвести своего короля, поставить мат.
+План такой: запереть чужого короля ферзём и оттеснить на край, подвести своего короля, поставить мат.
 
-На доске — позиция, к которой нужно стремиться. Ферзь стоит вплотную к королю, а ваш король его защищает.`,
+На доске — позиция, к которой нужно стремиться. Ферзь стоит вплотную к чёрному королю под защитой вашего.`,
       },
       board: { fen: '3k4/3Q4/3K4/8/8/8/8/8' },
     },
@@ -52,7 +52,7 @@ The board shows what you are aiming for. The queen stands right in front of the 
       },
       success: {
         en: 'On g4 the queen stands next to the king, defended by your king, and from h8 it gives check along the edge while your king guards g3, g4 and g5.',
-        ru: 'На g4 ферзь стоит вплотную к королю под защитой вашего короля, а с h8 объявляет шах вдоль края, пока ваш король охраняет поля g3, g4 и g5.',
+        ru: 'На g4 ферзь стоит вплотную к чёрному королю под защитой вашего, а с h8 объявляет шах вдоль края доски, и поля g3, g4 и g5 охраняет ваш король.',
       },
     },
     {
@@ -61,10 +61,10 @@ The board shows what you are aiming for. The queen stands right in front of the 
       text: {
         en: `First shut the king in. Put the queen a **knight's move** away from it: on a square that a knight standing in the king's place could jump to.
 
-From there the queen takes away most of the squares around the king, and the king cannot attack it. The queen's rank and file are two walls that the king cannot cross: here the fourth rank and the f-file. The black king is shut in a box, the top left part of the board.`,
-        ru: `Сначала заприте короля. Поставьте ферзя на расстоянии **хода коня** от него: на поле, куда прыгнул бы конь с поля короля.
+From there the queen takes away most of the squares around the king, and the king cannot attack it. The queen's rank and file are two walls that the king cannot cross. Here they are the fourth rank and the f-file: the black king is shut in a box, the top left part of the board.`,
+        ru: `Сначала заприте короля. Поставьте ферзя на расстоянии **хода коня** от него: на поле, куда мог бы прыгнуть конь, стоящий на месте короля.
 
-Оттуда ферзь отнимает у короля большую часть соседних полей, а король не может на него напасть. Горизонталь и вертикаль ферзя — две стены, через которые королю не перейти. Здесь это четвёртая горизонталь и вертикаль f: чёрный король заперт в прямоугольнике — левой верхней части доски.`,
+Оттуда ферзь отнимает у короля большую часть соседних полей, а король не может на него напасть. Горизонталь и вертикаль ферзя — две стены, через которые королю не перейти. Здесь это четвёртая горизонталь и вертикаль f: чёрный король заперт в прямоугольнике, в левой верхней части доски.`,
       },
       board: {
         fen: '8/8/8/3k4/5Q2/8/8/7K',
@@ -112,7 +112,7 @@ From there the queen takes away most of the squares around the king, and the kin
         {
           move: 'Qc2+',
           text: {
-            en: 'A check does not shut the king in: it steps aside and is as free as before.',
+            en: 'A check does not shut the king in: the king steps aside and is as free as before.',
             ru: 'Шах короля не запирает: он отойдёт в сторону и останется на свободе.',
           },
         },
@@ -141,8 +141,8 @@ From there the queen takes away most of the squares around the king, and the kin
         {
           move: 'Qc7',
           text: {
-            en: "That is a knight's move away too, but from the wrong side: the king runs out to b5, into the open board.",
-            ru: 'Это тоже расстояние хода коня, но не с той стороны: король убежит на b5 и вырвется на свободу.',
+            en: "That is a knight's move away too, but from the wrong side: the king runs out to b5 and is free.",
+            ru: 'Ферзь и здесь на расстоянии хода коня, но не с той стороны: король убежит на b5 и вырвется на свободу.',
           },
         },
         {
@@ -171,7 +171,7 @@ From there the queen takes away most of the squares around the king, and the kin
 So once the king cannot leave the edge, the queen has done its work. Leave it where it is and bring your king. Do the same whenever the queen cannot make the box any smaller.`,
         ru: `Теперь осторожно: именно здесь упускают победу. Когда король стоит в углу, ферзь на расстоянии хода коня отнимает у него все поля. Здесь королю на a8 ходить некуда, а шаха нет. Это пат — ничья.
 
-Поэтому, как только король уже не может уйти с края доски, ферзь своё дело сделал. Оставьте его на месте и подводите короля. Так же поступайте всякий раз, когда ферзём короля больше не потеснить.`,
+Поэтому, когда король уже не может уйти с края доски, ферзь своё дело сделал. Оставьте его на месте и подводите своего короля. Так же поступайте всякий раз, когда ферзём короля больше не потеснить.`,
       },
       board: { fen: 'k7/8/1Q6/3K4/8/8/8/8', squares: ['a7', 'b7', 'b8'] },
     },
@@ -181,8 +181,8 @@ So once the king cannot leave the edge, the queen has done its work. Leave it wh
       // the step before, and every other move takes three or more.
       board: { fen: 'k7/8/8/3K4/1Q6/8/8/8 w - - 0 1' },
       prompt: {
-        en: 'The black king can only go back and forth between a8 and a7. Find the move that lets you give checkmate on the next move, and take care not to give stalemate.',
-        ru: 'Чёрный король может ходить только с a8 на a7 и обратно. Найдите ход, после которого мат ставится следующим ходом. Только не поставьте пат.',
+        en: 'The black king cannot leave the a-file. Find the move that lets you give checkmate on the next move, and take care not to give stalemate.',
+        ru: 'Чёрный король не может уйти с вертикали a. Найдите ход, который позволит поставить мат следующим ходом, и не допустите пата.',
       },
       accept: ['Kc6'],
       wrong: [
@@ -204,7 +204,7 @@ So once the king cannot leave the edge, the queen has done its work. Leave it wh
           move: 'Kd6',
           text: {
             en: 'Your king has come closer, but from d6 it does not yet defend b7, where the queen wants to give mate.',
-            ru: 'Король подошёл ближе, но с d6 он ещё не защищает поле b7, на котором ферзь собирается поставить мат.',
+            ru: 'Ваш король подошёл ближе, но с d6 он ещё не защищает поле b7, на котором ферзь собирается поставить мат.',
           },
         },
       ],
@@ -214,7 +214,7 @@ So once the king cannot leave the edge, the queen has done its work. Leave it wh
       },
       success: {
         en: 'From c6 your king defends b7: Black has only Ka7, and then Qb7 is mate.',
-        ru: 'С c6 ваш король защищает поле b7: у чёрных только Крa7, и тогда Фb7 ставит мат.',
+        ru: 'С c6 ваш король защищает поле b7: у чёрных есть только Крa7, и тогда Фb7 — мат.',
       },
     },
     {
@@ -225,12 +225,12 @@ So once the king cannot leave the edge, the queen has done its work. Leave it wh
       board: { fen: '6k1/8/8/8/3K4/8/8/4Q3 w - - 0 1' },
       prompt: {
         en: 'Now do it all yourself: give checkmate in four moves.',
-        ru: 'Теперь всё сами: поставьте мат в четыре хода.',
+        ru: 'Теперь сделайте всё сами: поставьте мат в четыре хода.',
       },
       moves: ['Qe7', 'Kh8', 'Ke5', 'Kg8', 'Kf6', 'Kh8', 'Qg7#'],
       hint: {
         en: "First shut the king in from a knight's move away. Then walk your king towards it, and leave the queen alone until the mate.",
-        ru: 'Сначала заприте короля ферзём с расстояния хода коня. Потом ведите к нему своего короля, а ферзём до самого мата не ходите.',
+        ru: 'Сначала заприте короля: ферзь встаёт на расстоянии хода коня. Потом подводите своего короля, а ферзём до самого мата не ходите.',
       },
       success: {
         en: 'The queen shut the black king in on two squares, your king came up in two steps, and the queen, defended by the king, gave mate: the whole plan in four moves.',
