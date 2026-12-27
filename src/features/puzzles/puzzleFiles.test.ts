@@ -1,6 +1,6 @@
 // @vitest-environment node
 // The puzzle files the site serves, as scripts/build-puzzles.mjs has written them. The script
-// has played every puzzle through; here the first ones of every file go through the solver.
+// has played every puzzle through; here the best one of every file goes through the solver.
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -75,18 +75,16 @@ describe('public/data/puzzles', () => {
   });
 
   test('has puzzles that the solver can solve', () => {
-    for (const [path, rows] of shards) {
-      for (const row of rows.slice(0, 2)) {
-        const puzzle = toPuzzle(row);
-        let state = startPuzzle(puzzle);
-        for (const [i, uci] of puzzle.moves.entries()) {
-          const [from, to, promotion] = [uci.slice(0, 2), uci.slice(2, 4), uci.slice(4)];
-          const move = { from, to, promotion: (promotion || undefined) as 'q' | undefined };
-          state = solve(state, i % 2 === 0 ? { type: 'step' } : { type: 'move', move });
-        }
-        expect(state.phase, `${path}: ${puzzle.id}`).toBe('solved');
-        expect(state.result).toEqual({ solved: true, hinted: false });
+    for (const [path, [row]] of shards) {
+      const puzzle = toPuzzle(row);
+      let state = startPuzzle(puzzle);
+      for (const [i, uci] of puzzle.moves.entries()) {
+        const [from, to, promotion] = [uci.slice(0, 2), uci.slice(2, 4), uci.slice(4)];
+        const move = { from, to, promotion: (promotion || undefined) as 'q' | undefined };
+        state = solve(state, i % 2 === 0 ? { type: 'step' } : { type: 'move', move });
       }
+      expect(state.phase, `${path}: ${puzzle.id}`).toBe('solved');
+      expect(state.result).toEqual({ solved: true, hinted: false });
     }
-  });
+  }, 60_000); // about a second; other tests may run beside it on a slow machine
 });

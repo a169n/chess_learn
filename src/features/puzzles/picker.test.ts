@@ -59,10 +59,17 @@ describe('nextPuzzle', () => {
     total: 6,
   } as unknown as PuzzleIndex;
 
-  function pick(source: PuzzleSource, rating: number, used: string[]) {
+  async function pick(source: PuzzleSource, rating: number, used: string[]) {
     const load = vi.fn(async (from: PuzzleSource, band: number) => SHARDS[`${from}/${band}`]);
-    const picked = nextPuzzle({ index, source, rating, used: new Set(used), load, rng: () => 0 });
-    return picked.then((found) => ({ id: found?.id ?? null, loaded: load.mock.calls }));
+    const found = await nextPuzzle({
+      index,
+      source,
+      rating,
+      used: new Set(used),
+      load,
+      rng: () => 0,
+    });
+    return { id: found?.id ?? null, loaded: load.mock.calls };
   }
 
   test("takes a puzzle of the learner's band and loads nothing else", async () => {

@@ -16,6 +16,7 @@ import {
   selectPuzzles,
   toFiles,
 } from '../../../scripts/build-puzzles.mjs';
+import type { PuzzleRow } from './puzzleData';
 
 const HEADER =
   'PuzzleId,FEN,Moves,Rating,RatingDeviation,Popularity,NbPlays,Themes,GameUrl,OpeningTags';
@@ -60,7 +61,7 @@ async function* pieces(text: string, size = text.length) {
 /** The ids in one file of the selection, best first. */
 async function idsIn(source: string, band: number, rows: Row[], limits = LIMITS) {
   const { shards } = await selectPuzzles(pieces(table(...rows)), limits);
-  return (shards.get(source)?.get(band) ?? []).map(([id]: [string]) => id);
+  return (shards.get(source)?.get(band) ?? []).map(([id]) => id);
 }
 
 describe('the filter', () => {
@@ -80,7 +81,7 @@ describe('the filter', () => {
     const result = await selectPuzzles(pieces(table({ id: 'aaaaa', ...row })));
     expect(result.read).toBe(1);
     expect(result.eligible).toBe(kept ? 1 : 0);
-    expect(result.shards.get('mixed').size).toBe(kept ? 1 : 0);
+    expect(result.shards.get('mixed')!.size).toBe(kept ? 1 : 0);
   });
 });
 
@@ -142,7 +143,7 @@ describe('the selection', () => {
     const { shards } = await selectPuzzles(
       pieces(table({ id: 'aaaaa', rating: 1234, themes: 'crushing endgame fork short' })),
     );
-    expect(shards.get('mixed').get(1200)).toEqual([['aaaaa', FEN, MOVES, 1234, 'endgame fork']]);
+    expect(shards.get('mixed')!.get(1200)).toEqual([['aaaaa', FEN, MOVES, 1234, 'endgame fork']]);
   });
 });
 
@@ -158,9 +159,9 @@ describe('reading the table', () => {
     expect(result.read).toBe(3);
     expect(
       result.shards
-        .get('mixed')
-        .get(1000)
-        .map(([id]: [string]) => id),
+        .get('mixed')!
+        .get(1000)!
+        .map(([id]) => id),
     ).toEqual(['aaaaa', 'bbbbb', 'ccccc']);
   });
 
@@ -173,7 +174,7 @@ describe('reading the table', () => {
   test('columns are found by name, so a new column does no harm', async () => {
     const text = `New,${HEADER},DailyDate\nx,${line({ id: 'aaaaa' })},\n`;
     const { shards } = await selectPuzzles(pieces(text));
-    expect(shards.get('mixed').get(1000)[0][0]).toBe('aaaaa');
+    expect(shards.get('mixed')!.get(1000)![0][0]).toBe('aaaaa');
   });
 
   test('a table that is not the expected one stops the script', async () => {
@@ -187,7 +188,7 @@ describe('reading the table', () => {
 });
 
 describe('checkPuzzle', () => {
-  const puzzle = (fen: string, moves: string) => ['aaaaa', fen, moves, 1000, 'fork'];
+  const puzzle = (fen: string, moves: string): PuzzleRow => ['aaaaa', fen, moves, 1000, 'fork'];
 
   test('accepts a puzzle whose moves can be played', () => {
     expect(() => checkPuzzle(puzzle(FEN, MOVES))).not.toThrow();
