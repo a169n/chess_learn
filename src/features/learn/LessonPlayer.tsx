@@ -13,7 +13,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
 } from 'react';
-import { BoardLayout, spokenMove, type SpokenMove } from '@/board';
+import { BoardLayout, isSideBySide, spokenMove, type SpokenMove } from '@/board';
 import { pieceAt } from '@/chess';
 import type { ChoiceStep, Lesson, Step, Text } from '@/content/lessons/schema';
 import { plainText } from '@/content/lessons/text';
@@ -95,6 +95,8 @@ function StepScreen({ state, step, isOpening, act }: StepScreenProps) {
   const content = useRef<HTMLDivElement>(null);
   const dock = useRef<HTMLDivElement>(null);
   const shownIndex = useRef<number | null>(null);
+  /** The step began beside the board, where the page is not scrolled for it. */
+  const beganBeside = useRef(false);
 
   // A new step: its board and its text come into view, and the keyboard and a screen reader
   // go on from the text. When the page is opened the focus stays where it is.
@@ -103,6 +105,7 @@ function StepScreen({ state, step, isOpening, act }: StepScreenProps) {
     const parts = { layout: screen.current, content: content.current, dock: dock.current };
     if (shownIndex.current === index) return;
     shownIndex.current = index;
+    beganBeside.current = isSideBySide();
     if (isOpening) {
       showFirstStep(parts);
     } else {
@@ -110,6 +113,14 @@ function StepScreen({ state, step, isOpening, act }: StepScreenProps) {
       showStep(parts);
     }
   }, [index, isOpening]);
+
+  /** A phone is held upright again: a step that began sideways comes into view as any other. */
+  function placeStep(): void {
+    if (!beganBeside.current || !screen.current || !content.current || !dock.current) return;
+    beganBeside.current = false;
+    const parts = { layout: screen.current, content: content.current, dock: dock.current };
+    showStep(parts, false);
+  }
 
   useEffect(() => {
     if (step.said === 0 || !screen.current || !content.current || !dock.current) return;
@@ -147,6 +158,7 @@ function StepScreen({ state, step, isOpening, act }: StepScreenProps) {
   return (
     <div ref={screen} className={cx(styles.screen, !task.board && styles.noBoard)}>
       <BoardLayout
+        onUpright={placeStep}
         board={<StepBoard key={index} task={task} step={step} act={act} />}
         side={
           <div className={styles.panel}>

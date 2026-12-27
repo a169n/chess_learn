@@ -4,7 +4,14 @@
 import { ChevronRight } from 'lucide-react';
 import { type PointerEvent, useCallback, useEffect, useMemo, useRef } from 'react';
 import { flushSync } from 'react-dom';
-import { Board, BoardLayout, spokenMove, type SquareTone, useSideBySide } from '@/board';
+import {
+  Board,
+  BoardLayout,
+  isSideBySide,
+  spokenMove,
+  type SquareTone,
+  useSideBySide,
+} from '@/board';
 import type { Square } from '@/chess';
 import { useI18n } from '@/i18n/react';
 import { AboutPuzzle } from './AboutPuzzle';
@@ -101,14 +108,22 @@ export function PuzzleScreen({ state, trainer, source, watch }: PuzzleScreenProp
   // Another puzzle, or another try, begins with what there is to do. On a low phone the learner
   // has scrolled down to the buttons under the board: the coach comes back into view.
   const begins = useRef(false);
+  const beganBeside = useRef(false);
   const start = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!begins.current || status === 'loading') return;
     begins.current = false;
+    beganBeside.current = isSideBySide();
     const isCalm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     // "nearest" leaves the page alone where he can be seen.
     start.current?.scrollIntoView({ block: 'nearest', behavior: isCalm ? 'auto' : 'smooth' });
   }, [status, phase, puzzle]);
+
+  /** The same for one that began on a phone held sideways, which is held upright again. */
+  function placeStart(): void {
+    if (beganBeside.current) start.current?.scrollIntoView({ block: 'nearest' });
+    beganBeside.current = false;
+  }
 
   function act(event: SolverEvent): boolean {
     hasActed.current = true;
@@ -179,6 +194,7 @@ export function PuzzleScreen({ state, trainer, source, watch }: PuzzleScreenProp
   return (
     <div className={styles.screen}>
       <BoardLayout
+        onUpright={placeStart}
         above={isWide ? undefined : top}
         board={
           <div className={styles.board} onPointerDownCapture={takeBack}>
