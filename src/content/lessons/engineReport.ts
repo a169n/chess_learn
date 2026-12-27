@@ -14,7 +14,9 @@
 // measure is flat where a side is winning anyway: with a queen up, most moves lose
 // nothing. Read the scores beside the losses. Forced mates all count as certain wins, so
 // they are told apart by their length: where the best move mates, only a move that mates
-// as fast is as good.
+// as fast is as good as the best. That keeps the slower mates out of the report on an
+// exercise whose answer is the mate. An exercise that itself accepts less (a slower mate,
+// or a move that wins without one) is measured by what it accepts: see `mateToMatch`.
 //
 // The engine ends its program on a position it refuses. It is sent only positions the
 // chess core wrote: `normalizeFen` of a board that `validateFen` accepts, and the
@@ -70,9 +72,14 @@ export interface PositionReport {
    * although the best move mates sooner, or mates where this one does not.
    */
   accepted: (RatedMove & { byAnyMate: boolean; matesLater: boolean })[];
-  /** Moves that are not accepted and are as good as the best: they lose less than `AS_GOOD` points and mate no later. */
-  missing: (RatedMove & { listedWrong: boolean })[];
-  /** Every line the engine gave is as good as the best and the position has more moves: there may be more. */
+  /**
+   * Moves that are not accepted and answer the exercise as well as the best move or as
+   * well as a move it accepts: they lose less than `AS_GOOD` points and, where the best
+   * move mates, mate as fast as the step asks (`mateToMatch`). `matesLater` marks the ones
+   * that are here only because the step accepts a move of their kind.
+   */
+  missing: (RatedMove & { listedWrong: boolean; matesLater: boolean })[];
+  /** Every line the engine gave is such a move or an accepted one, and the position has more moves: there may be more. */
   more: boolean;
   /** In a line: the reply that follows this move. */
   reply?: ReplyReport;
@@ -137,17 +144,42 @@ function rated(san: string, score: Score, bestWin: number): Rated {
 }
 
 /**
- * Whether a move answers an exercise as well as the engine's best move does: it gives
- * away fewer than `AS_GOOD` points, and where the best move forces mate it mates as
- * fast. (Where every move is mated, it holds out as long.)
+ * Whether a move is good enough: it gives away fewer than `AS_GOOD` points, and it mates
+ * within `mate` moves where that is asked (`mate` is the length of a forced mate as
+ * `Rated.mate` gives it, or null when the move need not mate).
+ *
+ * With the best move's own mate this asks whether a move is as good as the best. (Where
+ * every move is mated, whether it holds out as long.)
  */
-function isAsGood(move: Rated, best: Rated): boolean {
+function isAsGood(move: Rated, mate: number | null): boolean {
   if (move.loss >= AS_GOOD) return false;
-  if (best.mate === null) return true;
-  // Both moves lead to the same certain end, so the lengths decide. The smaller number
-  // is the better one either way: a mate given sooner (1 before 3), a mate suffered
-  // later (-5 before -3).
-  return move.mate !== null && move.mate <= best.mate;
+  if (mate === null) return true;
+  // Moves that lead to the same certain end are told apart by its length. The smaller
+  // number is the better one either way: a mate given sooner (1 before 3), a mate
+  // suffered later (-5 before -3).
+  return move.mate !== null && move.mate <= mate;
+}
+
+/**
+ * How fast a move has to mate to answer an exercise as well as the exercise asks: the
+ * `mate` for `isAsGood`. null when it need not mate.
+ *
+ * Where the best move mates, that is as fast as the best move, as long as the exercise
+ * is about the mate. An exercise that accepts less sets its own mark: the slowest mate
+ * among its answers, or no mate at all when it accepts a move that wins without one. A
+ * learner who does as well as an accepted answer cannot be told that the move is wrong,
+ * so such moves may be missing answers too. (Only answers within `AS_GOOD` points of the
+ * best move count here: what the report doubts to be an answer sets no mark.)
+ */
+function mateToMatch(best: Rated, accepted: Rated[]): number | null {
+  if (best.mate === null) return null;
+  let slowest = best.mate;
+  for (const move of accepted) {
+    if (move.loss >= AS_GOOD) continue;
+    if (move.mate === null) return null;
+    slowest = Math.max(slowest, move.mate);
+  }
+  return slowest;
 }
 
 /**
@@ -205,22 +237,25 @@ async function reportOnPosition(
 ): Promise<PositionReport> {
   const rating = await rate(engine, fen, accept, REPORT_LINES);
   const [best] = rating.lines;
-  const accepted: PositionReport['accepted'] = rating.wanted.map(({ san, score, loss, mate }) => ({
-    san,
-    score,
-    loss,
+  // Not as good as the best only because of the mate: the loss itself is small.
+  const matesLater = (move: Rated): boolean => move.loss < AS_GOOD && !isAsGood(move, best.mate);
+  const accepted: PositionReport['accepted'] = rating.wanted.map((move) => ({
+    san: move.san,
+    score: move.score,
+    loss: move.loss,
     byAnyMate: false,
-    // Not as good only because of the mate: the loss itself is small.
-    matesLater: loss < AS_GOOD && !isAsGood({ san, score, loss, mate }, best),
+    matesLater: matesLater(move),
   }));
+  const mate = mateToMatch(best, rating.wanted);
   const missing: PositionReport['missing'] = [];
   for (const line of rating.lines) {
     const { san, score, loss } = line;
     if (accept.includes(san)) continue;
     if (anyMate && san.endsWith('#')) {
       accepted.push({ san, score, loss, byAnyMate: true, matesLater: false });
-    } else if (isAsGood(line, best)) {
-      missing.push({ san, score, loss, listedWrong: wrong.includes(san) });
+    } else if (isAsGood(line, mate)) {
+      const listedWrong = wrong.includes(san);
+      missing.push({ san, score, loss, listedWrong, matesLater: matesLater(line) });
     }
   }
   return {
@@ -231,7 +266,7 @@ async function reportOnPosition(
     missing,
     more:
       rating.lines.length === REPORT_LINES &&
-      isAsGood(rating.lines[REPORT_LINES - 1], best) &&
+      isAsGood(rating.lines[REPORT_LINES - 1], mate) &&
       rating.legal > REPORT_LINES,
   };
 }
@@ -366,12 +401,15 @@ function formatPosition(lessonId: string, report: StepReport, position: Position
     lines.push(row('accepted', move, true, remark));
   }
   for (const move of position.missing) {
-    const remark = move.listedWrong ? 'has feedback as a wrong move' : '';
-    lines.push(row('possible missing answer', move, true, remark));
+    const remarks = [
+      ...(move.listedWrong ? ['has feedback as a wrong move'] : []),
+      ...(move.matesLater ? ['the best move mates sooner'] : []),
+    ];
+    lines.push(row('possible missing answer', move, true, remarks.join('; ')));
   }
   if (position.missing.length === 0) lines.push('  possible missing answers: none');
   if (position.more) {
-    lines.push(`  (all five lines are as good as the best: more moves may be)`);
+    lines.push(`  (all five lines are good enough for an answer: more moves may be)`);
   }
   if (position.reply) lines.push(formatReply(position.reply, (lineMove?.number ?? 0) + 1));
   return lines.join('\n');

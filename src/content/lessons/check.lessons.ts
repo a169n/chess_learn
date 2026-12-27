@@ -148,7 +148,8 @@ test('engine report', async () => {
       `ENGINE REPORT (depth ${REPORT_DEPTH}, ${REPORT_LINES} lines; it informs, and nothing fails on it)`,
       "Scores are the learner's. A move loses the chances of winning it gives away against the",
       "engine's best move, in points out of 100. A possible missing answer is a move that is not",
-      `accepted, loses less than ${AS_GOOD} points and, where the best move mates, mates as fast.`,
+      `accepted and loses less than ${AS_GOOD} points. Where the best move mates it must mate as fast as`,
+      'well, unless the step accepts a slower mate (then as fast as that) or a move without one.',
     ].join('\n'),
   );
   engine = await Engine.create({ transport: createNodeTransport() });

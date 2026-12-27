@@ -23,6 +23,8 @@ const AFTER_RA7 = '4r1k1/R7/8/8/8/8/6PP/7K b - - 1 1';
 const AFTER_RA7_KF8 = '4rk2/R7/8/8/8/8/6PP/7K w - - 2 2';
 // Qf7 would be stalemate.
 const STALEMATE_TRAP = '7k/8/8/5Q2/8/8/8/6K1 w - - 0 1';
+// White wins the queen with the knight or with the queen, and mates in two with Qd8+.
+const QUEEN_OR_MATE = '2r3k1/5ppp/q7/8/1N6/3Q4/5PPP/3R2K1 w - - 0 1';
 
 function moveStep(fen: string, fields: Partial<MoveStep> = {}): MoveStep {
   return { type: 'move', board: { fen }, prompt: SOME, accept: [], success: SOME, ...fields };
@@ -133,8 +135,20 @@ describe('reportOnStep: a move step', () => {
           best: { san: 'Rxe5', score: '+7.0', loss: 0 },
           accepted: [{ san: 'Rxe5', score: '+7.0', loss: 0, byAnyMate: false, matesLater: false }],
           missing: [
-            { san: 'Re4', score: '+6.5', loss: expect.closeTo(1.3078, 3), listedWrong: true },
-            { san: 'Re3', score: '+6.2', loss: expect.closeTo(2.1947, 3), listedWrong: false },
+            {
+              san: 'Re4',
+              score: '+6.5',
+              loss: expect.closeTo(1.3078, 3),
+              listedWrong: true,
+              matesLater: false,
+            },
+            {
+              san: 'Re3',
+              score: '+6.2',
+              loss: expect.closeTo(2.1947, 3),
+              listedWrong: false,
+              matesLater: false,
+            },
           ],
           more: false,
         },
@@ -183,7 +197,9 @@ describe('reportOnStep: a move step', () => {
       },
     ]);
     // The best move is not accepted: that is the first answer that may be missing.
-    expect(position.missing).toEqual([{ san: 'Rxe4', score: '+3.0', loss: 0, listedWrong: false }]);
+    expect(position.missing).toEqual([
+      { san: 'Rxe4', score: '+3.0', loss: 0, listedWrong: false, matesLater: false },
+    ]);
   });
 
   test('an accepted move outside the engine’s lines is searched by itself, one move deeper in', async () => {
@@ -275,7 +291,9 @@ describe('reportOnStep: a move step', () => {
     expect(refusing.accepted).toEqual([
       { san: 'Rd8#', score: 'M1', loss: 0, byAnyMate: false, matesLater: false },
     ]);
-    expect(refusing.missing).toEqual([{ san: 'Re8#', score: 'M1', loss: 0, listedWrong: false }]);
+    expect(refusing.missing).toEqual([
+      { san: 'Re8#', score: 'M1', loss: 0, listedWrong: false, matesLater: false },
+    ]);
   });
 
   test('a slower mate, or no mate at all, is not as good as a mate', async () => {
@@ -292,7 +310,9 @@ describe('reportOnStep: a move step', () => {
     const fastest = moveStep(TWO_MATES, { accept: ['Rd8#'] });
     const [position] = (await reportOnStep(await engineWith(lines).engine, fastest, 1)).positions;
     // Only the other mate in one answers the exercise as well.
-    expect(position.missing).toEqual([{ san: 'Re8#', score: 'M1', loss: 0, listedWrong: false }]);
+    expect(position.missing).toEqual([
+      { san: 'Re8#', score: 'M1', loss: 0, listedWrong: false, matesLater: false },
+    ]);
     expect(position.more).toBe(false);
   });
 
@@ -320,6 +340,109 @@ describe('reportOnStep: a move step', () => {
     expect(position.missing).toEqual([]);
   });
 
+  test('where the step accepts a move without a mate, the other moves that win as surely may be missing', async () => {
+    // The step asks for the queen and its author did not see the mate. A learner who
+    // takes the queen with the queen has done what the step's own answer does.
+    const lines: Book = {
+      [QUEEN_OR_MATE]: [
+        ['d3d8', 'mate 2'],
+        ['d3a6', 'cp 990'],
+        ['b4a6', 'cp 960'],
+        ['d3d7', 'cp 620'],
+        ['d3d5', 'cp 600'],
+      ],
+    };
+    const step = moveStep(QUEEN_OR_MATE, { accept: ['Nxa6'] });
+    const [position] = (await reportOnStep(await engineWith(lines).engine, step, 1)).positions;
+    expect(position.best).toEqual({ san: 'Qd8+', score: 'M2', loss: 0 });
+    expect(position.accepted).toEqual([
+      {
+        san: 'Nxa6',
+        score: '+9.6',
+        loss: expect.closeTo(2.8338, 3),
+        byAnyMate: false,
+        matesLater: true,
+      },
+    ]);
+    expect(position.missing).toEqual([
+      { san: 'Qd8+', score: 'M2', loss: 0, listedWrong: false, matesLater: false },
+      {
+        san: 'Qxa6',
+        score: '+9.9',
+        loss: expect.closeTo(2.545, 3),
+        listedWrong: false,
+        matesLater: true,
+      },
+    ]);
+    expect(position.more).toBe(false);
+  });
+
+  test('where the step accepts a slower mate, a move has to mate as fast as that one', async () => {
+    const lines: Book = {
+      [TWO_MATES]: [
+        ['d1d8', 'mate 1'],
+        ['e1e8', 'mate 1'],
+        ['g1h1', 'mate 2'],
+        ['g1f1', 'mate 2'],
+        ['h2h3', 'mate 3'],
+      ],
+    };
+    const slow = moveStep(TWO_MATES, { accept: ['Kh1'] });
+    const [position] = (await reportOnStep(await engineWith(lines).engine, slow, 1)).positions;
+    expect(position.accepted).toEqual([
+      { san: 'Kh1', score: 'M2', loss: 0, byAnyMate: false, matesLater: true },
+    ]);
+    // The mates in one and the other mate in two, but not the mate in three.
+    expect(position.missing).toEqual([
+      { san: 'Rd8#', score: 'M1', loss: 0, listedWrong: false, matesLater: false },
+      { san: 'Re8#', score: 'M1', loss: 0, listedWrong: false, matesLater: false },
+      { san: 'Kf1', score: 'M2', loss: 0, listedWrong: false, matesLater: true },
+    ]);
+    expect(position.more).toBe(false);
+  });
+
+  test('an accepted move that loses 3 points or more does not make slower moves answers', async () => {
+    const lines: Book = {
+      [TWO_MATES]: [
+        ['d1d8', 'mate 1'],
+        ['e1e8', 'mate 1'],
+        ['g1h1', 'mate 2'],
+        // Nine pawns up: 3.5 points short of a forced mate.
+        ['g1f1', 'cp 900'],
+        ['h2h3', 'cp 890'],
+      ],
+    };
+    const odd = moveStep(TWO_MATES, { accept: ['Kf1'] });
+    const [position] = (await reportOnStep(await engineWith(lines).engine, odd, 1)).positions;
+    expect(position.accepted).toEqual([
+      {
+        san: 'Kf1',
+        score: '+9.0',
+        loss: expect.closeTo(3.5098, 3),
+        byAnyMate: false,
+        matesLater: false,
+      },
+    ]);
+    expect(position.missing.map((move) => move.san)).toEqual(['Rd8#', 'Re8#']);
+  });
+
+  test('says that more moves may be answers when all five lines reach what the step accepts', async () => {
+    const lines: Book = {
+      [QUEEN_OR_MATE]: [
+        ['d3d8', 'mate 2'],
+        ['d3a6', 'cp 990'],
+        ['b4a6', 'cp 960'],
+        // Both within 3 points of the mate, as the accepted capture is.
+        ['d3d7', 'cp 955'],
+        ['d3d5', 'cp 952'],
+      ],
+    };
+    const step = moveStep(QUEEN_OR_MATE, { accept: ['Nxa6'] });
+    const [position] = (await reportOnStep(await engineWith(lines).engine, step, 1)).positions;
+    expect(position.missing.map((move) => move.san)).toEqual(['Qd8+', 'Qxa6', 'Qd7', 'Qd5']);
+    expect(position.more).toBe(true);
+  });
+
   test('when every move loses to a forced mate, only the moves that hold out as long are as good', async () => {
     const lost: Book = {
       [WHITE_WINS_A_KNIGHT]: [
@@ -332,7 +455,9 @@ describe('reportOnStep: a move step', () => {
     const step = moveStep(WHITE_WINS_A_KNIGHT, { accept: ['Rxe5'] });
     const [position] = (await reportOnStep(await engineWith(lost).engine, step, 1)).positions;
     expect(position.best).toEqual({ san: 'Rxe5', score: '-M5', loss: 0 });
-    expect(position.missing).toEqual([{ san: 'Re4', score: '-M5', loss: 0, listedWrong: false }]);
+    expect(position.missing).toEqual([
+      { san: 'Re4', score: '-M5', loss: 0, listedWrong: false, matesLater: false },
+    ]);
   });
 
   test('says when all five lines are as good as the best and the position has more moves', async () => {
@@ -526,8 +651,8 @@ describe('formatStepReport', () => {
           { san: 'h3', score: '+1.0', loss: 33.8371, byAnyMate: false, matesLater: false },
         ],
         missing: [
-          { san: 'Re4', score: '+6.5', loss: 1.3078, listedWrong: true },
-          { san: 'Re3', score: '+6.2', loss: 2.1947, listedWrong: false },
+          { san: 'Re4', score: '+6.5', loss: 1.3078, listedWrong: true, matesLater: false },
+          { san: 'Re3', score: '+6.2', loss: 2.1947, listedWrong: false, matesLater: false },
         ],
         more: false,
       },
@@ -555,7 +680,7 @@ describe('formatStepReport', () => {
     );
     const more: StepReport = { ...MOVE_REPORT, positions: [{ ...position, more: true }] };
     expect(formatStepReport('the-rook', more).split('\n').at(-1)).toBe(
-      '  (all five lines are as good as the best: more moves may be)',
+      '  (all five lines are good enough for an answer: more moves may be)',
     );
   });
 
@@ -598,7 +723,7 @@ describe('formatStepReport', () => {
           toMove: 'w',
           best: { san: 'Rd8#', score: 'M1', loss: 0 },
           accepted: [{ san: 'Kh1', score: 'M2', loss: 0, byAnyMate: false, matesLater: true }],
-          missing: [{ san: 'Rd8#', score: 'M1', loss: 0, listedWrong: false }],
+          missing: [{ san: 'Rd8#', score: 'M1', loss: 0, listedWrong: false, matesLater: false }],
           more: false,
         },
       ],
@@ -607,6 +732,36 @@ describe('formatStepReport', () => {
       "  engine's best            Rd8#    M1",
       '  accepted                 Kh1     M2     loses  0.0   <- the best move mates sooner',
       '  possible missing answer  Rd8#    M1     loses  0.0',
+    ]);
+  });
+
+  test('marks a possible missing answer that the best move outmates, like the accepted move it matches', () => {
+    const report: StepReport = {
+      step: 5,
+      type: 'move',
+      positions: [
+        {
+          fen: QUEEN_OR_MATE,
+          toMove: 'w',
+          best: { san: 'Qd8+', score: 'M2', loss: 0 },
+          accepted: [
+            { san: 'Nxa6', score: '+9.6', loss: 2.8338, byAnyMate: false, matesLater: true },
+          ],
+          missing: [
+            { san: 'Qd8+', score: 'M2', loss: 0, listedWrong: false, matesLater: false },
+            { san: 'Qxa6', score: '+9.9', loss: 2.545, listedWrong: false, matesLater: true },
+            { san: 'Qd7', score: '+9.6', loss: 2.8338, listedWrong: true, matesLater: true },
+          ],
+          more: false,
+        },
+      ],
+    };
+    expect(formatStepReport('the-fork', report).split('\n').slice(1)).toEqual([
+      "  engine's best            Qd8+    M2",
+      '  accepted                 Nxa6    +9.6   loses  2.8   <- the best move mates sooner',
+      '  possible missing answer  Qd8+    M2     loses  0.0',
+      '  possible missing answer  Qxa6    +9.9   loses  2.5   <- the best move mates sooner',
+      '  possible missing answer  Qd7     +9.6   loses  2.8   <- has feedback as a wrong move; the best move mates sooner',
     ]);
   });
 

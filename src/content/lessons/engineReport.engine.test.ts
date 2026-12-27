@@ -55,7 +55,30 @@ describe('the engine report, from the real engine', () => {
     expect(position.accepted.map((move) => move.san)).toEqual(['Ra2']);
     expect(position.accepted[0].score).toMatch(/^(\+\d|M\d)/);
     // The mate is the answer the step misses.
-    expect(position.missing).toEqual([{ san: 'Ra1#', score: 'M1', loss: 0, listedWrong: false }]);
+    expect(position.missing).toEqual([
+      { san: 'Ra1#', score: 'M1', loss: 0, listedWrong: false, matesLater: false },
+    ]);
+  });
+
+  test('lists a plain winning move that is as good as the accepted one, where the best move mates', async () => {
+    // White mates in two with Qd8+. The step asks for the black queen and accepts the
+    // capture with the knight; the capture with the queen wins as much.
+    const step: MoveStep = {
+      type: 'move',
+      board: { fen: '2r3k1/5ppp/q7/8/1N6/3Q4/5PPP/3R2K1 w - - 0 1' },
+      prompt: SOME,
+      accept: ['Nxa6'],
+      success: SOME,
+    };
+
+    const [position] = (await reportOnStep(engine, step, 1)).positions;
+
+    expect(position.best).toEqual({ san: 'Qd8+', score: 'M2', loss: 0 });
+    expect(position.accepted.map((move) => [move.san, move.matesLater])).toEqual([['Nxa6', true]]);
+    expect(position.missing.map((move) => [move.san, move.matesLater])).toEqual([
+      ['Qd8+', false],
+      ['Qxa6', true],
+    ]);
   });
 
   test('follows a line and knows a forced reply', async () => {
