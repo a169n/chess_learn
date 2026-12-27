@@ -254,7 +254,7 @@ export const explain: typeof en = {
     ),
   samePiece: (piece) =>
     tieShortWords(
-      `${capital(PIECE_CASES[piece].nominative)} ходит ещё раз, а другие кони и слоны стоят на исходных местах.`,
+      `${capital(PIECE_CASES[piece].nominative)} ходит ещё раз, хотя вышли ещё не все кони и слоны.`,
     ),
   tooEarly: (piece) =>
     tieShortWords(

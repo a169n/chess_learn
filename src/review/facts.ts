@@ -131,7 +131,9 @@ function lostPiece(
   if (second?.captured && PIECE_VALUE[second.captured] >= 3 && reaches(line, COMPARED_PLIES)) {
     // What is lost in the best line as well is not the fault of this move.
     const anyway = Math.max(0, givenUp(untilQuiet(best, COMPARED_PLIES), move.color));
-    const isLost = lostAfter(COMPARED_PLIES) - anyway >= WORTH_NAMING && isLasting;
+    // Taken back at once it is a trade, whatever else is lost around it.
+    const isTrade = givenUp([move, ...line.slice(0, COMPARED_PLIES)], move.color) < WORTH_NAMING;
+    const isLost = lostAfter(COMPARED_PLIES) - anyway >= WORTH_NAMING && isLasting && !isTrade;
     if (isLost && isForced(line, 2, move.fen, isCostly)) {
       const fact: Fact = {
         kind: 'loses-next',
@@ -271,6 +273,7 @@ function missedPiece(
     second?.captured &&
     PIECE_VALUE[second.captured] >= 3 &&
     isAhead(COMPARED_PLIES, WORTH_NAMING) &&
+    -givenUp(best.slice(0, COMPARED_PLIES), first.color) >= WORTH_NAMING &&
     // In the game the same piece may have been taken at once.
     !(played[0].isCapture && played[0].to === second.to) &&
     isForced(best, 2, fenBefore, isCostly)

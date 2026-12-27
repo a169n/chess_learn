@@ -307,8 +307,8 @@ describe('what went wrong, and what the better move does', () => {
     [
       'the same piece in the opening',
       [{ kind: 'same-piece', piece: 'b' }],
-      'The bishop moves again while other knights and bishops are still at home.',
-      'Слон ходит ещё раз, а другие кони и слоны стоят на исходных местах.',
+      'The bishop moves again before all the knights and bishops are out.',
+      'Слон ходит ещё раз, хотя вышли ещё не все кони и слоны.',
     ],
     [
       'too early',

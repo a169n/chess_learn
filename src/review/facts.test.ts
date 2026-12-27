@@ -361,6 +361,18 @@ describe('what the line wins later', () => {
     ).toEqual([{ kind: 'loses-next', piece: 'r', after: 'Nc7+', then: 'Nxa8', isFork: true }]);
   });
 
+  test('not a queen that is taken back at once', () => {
+    // 1.Nxb7+ Kc7 2.Qf3 Qxf3 3.Nxf3 Kxb7: the queens are traded, and the knight is lost.
+    expect(
+      facts(
+        '1. Nxb7+',
+        'r2k1b1r/1p1b2pp/3N4/p1PpP1p1/1n1PQ2P/6q1/PP1KB3/R5N1 w - - 1 24',
+        [[win(24), 'e4f3 g3f3 g1f3 f8e7 f3g5 d8c7']],
+        [[win(17), 'd8c7 e4f3 g3f3 g1f3 c7b7 e5e6 d7e6 f3g5 e6d7 g5f7']],
+      ).map((fact) => ('piece' in fact ? fact.piece : null)),
+    ).not.toContain('q');
+  });
+
   test('a pawn that becomes a queen', () => {
     expect(
       facts(

@@ -2,7 +2,7 @@
 // nothing is wrong with the played move itself, and a hint for the learner who looks for
 // the better one. Every deed follows from the rules of chess and the position; the engine's
 // line is asked where a piece is said to be safe. A deed never names the move.
-import { PIECE_VALUE, applyMove, attackers, positionStatus } from '@/chess';
+import { PIECE_VALUE, applyMove, attackers, pieceAt, positionStatus } from '@/chess';
 import type { MoveResult } from '@/chess';
 import {
   asIfToMove,
@@ -147,7 +147,8 @@ function placed(fen: string, move: MoveResult): Deed[] {
     if (isEarly && !move.isCapture && !CENTRE.includes(to)) {
       // One file off the centre, so that it is one square there that the pawn controls.
       const square = CENTRE.find((centre) => attacks(move.fen, to, centre));
-      if (square) deeds.push({ kind: 'controls', square });
+      const isHeld = square !== undefined && pieceAt(move.fen, square)?.color === other(color);
+      if (square && !isHeld) deeds.push({ kind: 'controls', square });
     }
     if (!move.promotion && isPassed(move.fen, { square: to, type: 'p', color })) {
       deeds.push({ kind: 'pushes-passed', square: to });

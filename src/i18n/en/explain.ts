@@ -207,7 +207,7 @@ export const explain = {
   getsPinned: (color: Color, played: string, reply: string, piece: PieceSymbol, square: Square) =>
     `After ${played} ${SIDE[color]} replies ${reply}, and the ${PIECE[piece]} on ${square} is pinned to the king.`,
   samePiece: (piece: PieceSymbol) =>
-    `The ${PIECE[piece]} moves again while other knights and bishops are still at home.`,
+    `The ${PIECE[piece]} moves again before all the knights and bishops are out.`,
   tooEarly: (piece: PieceSymbol) =>
     `It is early to move the ${PIECE[piece]}: most knights and bishops are still at home.`,
   edgePawn: 'A pawn move on the edge neither develops a piece nor takes a place in the centre.',

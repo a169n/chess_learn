@@ -211,6 +211,11 @@ describe('what is not said', () => {
     ]);
   });
 
+  test('that a pawn takes control of a square that the opponent holds', () => {
+    const fen = 'r1bqk1nr/ppp1bppp/2n1p3/P3P3/1P5P/2P2N2/4QPP1/RNB1KB1R b KQkq - 0 11';
+    expect(deeds(fen, 'f6 Rh3 Nxe5 Nxe5', 'Qd7 Na3 Bd8 Bb2')).toEqual([]);
+  });
+
   test('that a check saves another piece', () => {
     // Bh6+ puts the capture on d4 off for a move; the pawn is attacked as before.
     const fen = '2kr1b1r/Qp3p2/2p1b1p1/3q4/3pR3/P4P1N/1PB3P1/2KR4 b - - 6 24';
