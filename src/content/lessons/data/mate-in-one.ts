@@ -23,12 +23,12 @@ export const lesson: Lesson = {
       text: {
         en: `Each position in this lesson has a mate in one move. The queen, the rook, the bishop, the knight and a pawn give it in turn.
 
-To find it, look at every check you can give and ask the three questions: can the king step away, can your piece be captured, can the check be blocked?
+To find it, look at every check you can give and ask three questions: can the king step away, can the checking piece be captured, can the check be blocked?
 
-Here the queen can give check on f7 or on h7. On f7 the rook captures her. On h7 the knight defends her and the king has no square: mate.`,
+Here the queen can give check on f7 or on h7. On f7 the rook captures it. On h7 the knight defends it and the king has no square: mate.`,
         ru: `В каждой позиции этого урока есть мат в один ход. Ставить его будут по очереди ферзь, ладья, слон, конь и пешка.
 
-Чтобы найти мат, переберите все шахи и к каждому задайте три вопроса: уйдёт ли король, возьмут ли вашу фигуру, можно ли от неё закрыться?
+Чтобы найти мат, переберите все шахи и к каждому задайте три вопроса: может ли король уйти, можно ли взять того, кто объявил шах, можно ли закрыться?
 
 Здесь ферзь может объявить шах на f7 или на h7. На f7 его возьмёт ладья. А на h7 ферзя защищает конь, и королю некуда уйти — это мат.`,
       },
@@ -61,12 +61,12 @@ Here the queen can give check on f7 or on h7. On f7 the rook captures her. On h7
         },
       ],
       hint: {
-        en: 'The queen needs a square next to the king on which another white piece defends her.',
+        en: 'The queen needs a square next to the king on which another white piece defends it.',
         ru: 'Ферзю нужно поле вплотную к королю, на котором его защитит другая белая фигура.',
       },
       success: {
-        en: "The rook defends the queen on h7, so the king cannot capture her, and she attacks h8, while Black's own pieces stand on f8, g7 and f7.",
-        ru: 'На h7 ферзя защищает ладья, поэтому король не может его взять, поле h8 под боем ферзя, а на f8, g7 и f7 стоят чёрные фигуры и пешка.',
+        en: "The rook defends the queen on h7, so the king cannot capture it, and the queen attacks h8, while Black's own rook, bishop and pawn stand on f8, g7 and f7.",
+        ru: 'На h7 ферзя защищает ладья, поэтому король не может его взять, поле h8 под боем ферзя, а на f8, g7 и f7 стоят чёрные ладья, слон и пешка.',
       },
     },
     {
@@ -152,12 +152,12 @@ Here the queen can give check on f7 or on h7. On f7 the rook captures her. On h7
         },
       ],
       hint: {
-        en: 'Your rook already attacks every square of the a-file. Look for a knight check on a square that no black piece attacks.',
-        ru: 'Ваша ладья уже держит под боем всю вертикаль a. Найдите шах конём с такого поля, которое у чёрных не под боем.',
+        en: 'Your rook already attacks every square of the a-file. Look for a check with the knight from a square that no black piece attacks.',
+        ru: 'Ваша ладья уже держит под боем всю вертикаль a. Найдите шах конём с такого поля, где чёрные не смогут его взять.',
       },
       success: {
         en: "The rook attacks a7 and a8, Black's own rook and pawns stand on c8, b7 and c7, nothing can capture the knight, and a knight's check cannot be blocked.",
-        ru: 'Ладья держит под боем a7 и a8, на c8, b7 и c7 стоят чёрные ладья и пешки, взять коня чёрным нечем, а закрыться от шаха конём нельзя.',
+        ru: 'Ладья держит под боем a7 и a8, на c8, b7 и c7 стоят чёрные ладья и пешки, взять коня чёрным нечем, а закрыться от него нельзя.',
       },
     },
     {
@@ -198,8 +198,8 @@ Here the queen can give check on f7 or on h7. On f7 the rook captures her. On h7
         ru: 'Пешка берёт по диагонали вперёд, на соседнее поле. Какая пешка может встать так, чтобы напасть на короля?',
       },
       success: {
-        en: "The pawn gives check and your king defends it, while the other pawn attacks g4, the bishop attacks g5, your king attacks h3, and Black's own pawn stands on h5.",
-        ru: 'Пешка объявила шах, и её защищает ваш король, поле g4 держит под боем другая пешка, g5 — слон, h3 — король, а на h5 стоит чёрная пешка.',
+        en: "The pawn gives check and your king defends it, while the pawn on f3 attacks g4, the bishop attacks g5, your king attacks h3, and Black's own pawn stands on h5.",
+        ru: 'Пешка объявила шах под защитой вашего короля, пешка f3 держит под боем поле g4, слон — g5, король — h3, а на h5 стоит чёрная пешка.',
       },
     },
     {
@@ -226,14 +226,14 @@ Here the queen can give check on f7 or on h7. On f7 the rook captures her. On h7
         {
           move: 'Qxf7+',
           text: {
-            en: 'Nothing defends the queen on f7, so the king captures her.',
+            en: 'Nothing defends the queen on f7, so the king captures it.',
             ru: 'На f7 ферзя никто не защищает, и король его возьмёт.',
           },
         },
         {
           move: 'Qh8+',
           text: {
-            en: 'Nothing defends the queen on h8, so the king captures her.',
+            en: 'Nothing defends the queen on h8, so the king captures it.',
             ru: 'На h8 ферзя никто не защищает, и король его возьмёт.',
           },
         },
