@@ -7,14 +7,14 @@ import { getDict } from '@/i18n';
 import { OFFERED_LOCALES } from '@/i18n/config';
 import { localePath } from '@/lib/paths';
 import { LinkButton } from '@/ui/Button';
-import { Tai } from '@/ui/Tai';
+import LivingTai from '@/ui/LivingTai.astro';
 
 const title = OFFERED_LOCALES.map((lang) => getDict(lang).common.notFound.title).join(' · ');
 ---
 
 <BareLayout title={title} noindex hidesMark>
   <div class="sign">
-    <Tai mood="sorry" className="tai" />
+    <LivingTai mood="sorry" className="tai" />
     <h1 class="code">
       <span class="visually-hidden">404</span>
       <span class="square" style={squareTexture(BOARD_THEMES.wood, 'c2')} aria-hidden="true">

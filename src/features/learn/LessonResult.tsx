@@ -5,7 +5,7 @@ import { plainText, textIn } from '@/content/lessons/text';
 import { useI18n } from '@/i18n/react';
 import { cx } from '@/lib/cx';
 import { localePath } from '@/lib/paths';
-import { Button, LinkButton, Tai } from '@/ui';
+import { Button, LinkButton, Tai, useMoves } from '@/ui';
 import type { NextLesson } from './LessonPlayer';
 import styles from './LessonResult.module.css';
 import { hasSolvedNothing, starsOf, type LessonAction, type LessonState } from './player';
@@ -27,6 +27,7 @@ export function LessonResult({ state, next, isOpening, act }: LessonResultProps)
   const { skipped, mistakes } = state;
   const skippedSteps = skipped.length > 0 && t.skip.result.steps(skipped.length);
   const course = localePath(lang, 'learn');
+  const isMoving = useMoves();
 
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -37,10 +38,10 @@ export function LessonResult({ state, next, isOpening, act }: LessonResultProps)
 
   return (
     <div className={styles.screen}>
-      <Tai mood="pleased" className={styles.tai} />
+      <Tai mood="pleased" className={styles.tai} isMuch isNews={!isOpening} />
       <section className={styles.card} data-testid="lesson-result">
         <div
-          className={cx(styles.stars, !isOpening && styles.news)}
+          className={cx(styles.stars, !isOpening && isMoving && styles.news)}
           role="img"
           aria-label={words.stars(stars)}
           data-stars={stars}

@@ -1,19 +1,18 @@
 // Tai, the coach, and what Tai says: whose move it is and what there is to do, and then how it went.
 // The bubble keeps its height whatever stands in it, so that the board under it never moves.
 import { Check, Eye, LoaderCircle, Trophy, X } from 'lucide-react';
-import type { Ref } from 'react';
+import { type Ref, useRef } from 'react';
 import { useI18n } from '@/i18n/react';
 import { cx } from '@/lib/cx';
 import { rankImage } from '@/lib/ranks';
-import { Tai } from '@/ui';
+import { Tai, type TaiProps } from '@/ui';
+import { signed } from './figures';
 import { type StatusText, moodOf } from './statusText';
 import styles from './Talk.module.css';
+import { useBubble } from './useBubble';
 
-/** '+16', '−3' with a real minus sign, '0'. */
-function signed(change: number): string {
-  if (change === 0) return '0';
-  return change > 0 ? `+${change}` : `\u2212${-change}`;
-}
+/** Tai is on the page once, and so is the clock. */
+const clock = () => document.querySelector('[data-testid="clock"]');
 
 export interface TalkProps {
   said: StatusText;
@@ -21,21 +20,38 @@ export interface TalkProps {
   change: number | null;
   /** The heading in the bubble: it takes the focus where no button can. */
   headingRef: Ref<HTMLParagraphElement>;
+  /** Solved, and at the first try. */
+  isGreat: boolean;
+  tai: TaiProps['life'];
 }
 
-export function Talk({ said, change, headingRef }: TalkProps) {
+export function Talk({ said, change, headingRef, isGreat, tai }: TalkProps) {
   const { t } = useI18n();
+  const bubble = useRef<HTMLDivElement>(null);
+  useBubble(bubble, said, change);
   return (
     <div className={styles.talk}>
-      <Tai mood={moodOf(said)} className={styles.tai} />
-      <div className={cx(styles.bubble, styles[said.tone])} role="status" data-testid="status">
+      <Tai mood={moodOf(said)} isMuch={isGreat} clock={clock} life={tai} className={styles.tai} />
+      <div
+        ref={bubble}
+        className={cx(styles.bubble, styles[said.tone])}
+        role="status"
+        data-testid="status"
+      >
         <span className="visually-hidden">{t.brand.says} </span>
         {said.rank ? (
-          <img className={styles.rank} src={rankImage(said.rank)} alt="" width="28" height="28" />
+          <img
+            className={styles.rank}
+            src={rankImage(said.rank)}
+            alt=""
+            width="28"
+            height="28"
+            data-sign=""
+          />
         ) : (
           <Sign sign={said.sign} />
         )}
-        <p className={styles.title} ref={headingRef} tabIndex={-1}>
+        <p className={styles.title} ref={headingRef} tabIndex={-1} data-words="">
           {said.title}
         </p>
         {change !== null && (
@@ -47,7 +63,11 @@ export function Talk({ said, change, headingRef }: TalkProps) {
             {signed(change)}
           </p>
         )}
-        {said.text && <p className={styles.text}>{said.text}</p>}
+        {said.text && (
+          <p className={styles.text} data-words="">
+            {said.text}
+          </p>
+        )}
       </div>
     </div>
   );
@@ -55,11 +75,21 @@ export function Talk({ said, change, headingRef }: TalkProps) {
 
 function Sign({ sign }: { sign: StatusText['sign'] }) {
   if (sign === 'w' || sign === 'b') {
-    return <span className={cx(styles.side, sign === 'b' && styles.black)} aria-hidden="true" />;
+    return (
+      <span
+        className={cx(styles.side, sign === 'b' && styles.black)}
+        aria-hidden="true"
+        data-sign=""
+      />
+    );
   }
   const Icon = { loading: LoaderCircle, right: Check, wrong: X, solution: Eye, none: Trophy }[sign];
   return (
-    <span className={cx(styles.mark, sign === 'loading' && styles.turning)} aria-hidden="true">
+    <span
+      className={cx(styles.mark, sign === 'loading' && styles.turning)}
+      aria-hidden="true"
+      data-sign=""
+    >
       <Icon />
     </span>
   );

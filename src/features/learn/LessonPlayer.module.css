@@ -309,6 +309,28 @@
   margin-top: var(--space-2);
 }
 
+/* The sign on an answer, the tick of a chosen option too, goes a little too far and comes back. */
+.feedback .sign,
+.verdict > svg {
+  animation: pop 240ms ease-out;
+}
+
+.screen[data-still] * {
+  animation: none;
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+
+  60% {
+    transform: scale(1.14);
+    opacity: 1;
+  }
+}
+
 @keyframes say {
   from {
     transform: translateY(6px);

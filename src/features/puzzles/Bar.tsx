@@ -12,7 +12,7 @@ import {
 import { type ButtonHTMLAttributes, type ReactNode, type Ref, useEffect, useRef } from 'react';
 import { useI18n } from '@/i18n/react';
 import { cx } from '@/lib/cx';
-import { Button, LinkButton } from '@/ui';
+import { Button, LinkButton, useMoves } from '@/ui';
 import { puzzlesUrl } from './address';
 import styles from './Bar.module.css';
 import { type SolverEvent, isOver } from './solver';
@@ -51,6 +51,7 @@ export function Bar({ state, look, act, next, lead, moveFocus }: BarProps) {
   const shows = showsFor(state);
 
   const { isSettling, press } = useSettle(shows);
+  const isStill = !useMoves();
 
   // A ref for any element serves for a button and for a link.
   const leadButton = lead as Ref<HTMLButtonElement>;
@@ -162,7 +163,7 @@ export function Bar({ state, look, act, next, lead, moveFocus }: BarProps) {
   }
 
   return (
-    <div className={styles.bar} data-testid="bar">
+    <div className={styles.bar} data-testid="bar" data-still={isStill || undefined}>
       <div className={styles.buttons}>
         {first}
         <BarButton
@@ -171,6 +172,7 @@ export function Bar({ state, look, act, next, lead, moveFocus }: BarProps) {
           onClick={() => go(-1)}
           disabled={!look.canBack}
           aria-keyshortcuts="ArrowLeft"
+          data-stays=""
           ref={back}
         >
           {words.back}
@@ -182,6 +184,7 @@ export function Bar({ state, look, act, next, lead, moveFocus }: BarProps) {
           disabled={!look.canForward}
           isLeading={look.isBack}
           aria-keyshortcuts="ArrowRight"
+          data-stays=""
           ref={forward}
         >
           {words.forward}
@@ -199,6 +202,8 @@ function BarButton({
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
   icon: ReactNode;
+  /** It is there whatever the others are. */
+  'data-stays'?: '';
   /** The one that leads on is in the colour of the site. */
   isLeading?: boolean;
   ref?: Ref<HTMLButtonElement>;

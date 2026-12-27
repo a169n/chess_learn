@@ -101,6 +101,8 @@
 
 /* The picture of a new rank, as high as a line of the heading allows. */
 .rank {
+  position: relative;
+  z-index: 2;
   width: 28px;
   height: 28px;
   margin-block: -3px;
@@ -155,4 +157,18 @@
 
 .down {
   color: #a82923;
+}
+
+/* The light behind the picture of a new rank, while it is large (useBubble.ts). */
+.rays {
+  position: absolute;
+  z-index: 1;
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    rgb(240 176 48 / 0.6) 0 12deg,
+    rgb(240 176 48 / 0) 12deg 30deg
+  );
+  -webkit-mask-image: radial-gradient(circle closest-side, #000 55%, transparent 100%);
+  mask-image: radial-gradient(circle closest-side, #000 55%, transparent 100%);
+  pointer-events: none;
 }

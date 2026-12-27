@@ -10,7 +10,7 @@ import { localePath, withBase } from '@/lib/paths';
 import { rankImage, RANKS, rankStart } from '@/lib/ranks';
 import { SITE } from '@/site.config';
 import { LinkButton } from '@/ui/Button';
-import { Tai } from '@/ui/Tai';
+import LivingTai from '@/ui/LivingTai.astro';
 
 export const getStaticPaths = langStaticPaths;
 
@@ -114,7 +114,7 @@ const isElsewhere = (href: string) => href.startsWith('https:');
     <section>
       <h2>{tai.title}</h2>
       <div class="tai">
-        <Tai mood="thinking" className="tai-picture" />
+        <LivingTai mood="thinking" className="tai-picture" />
         <div class="tai-words">
           <p class="large">{tai.who}</p>
           <p>

@@ -15,9 +15,12 @@ import {
 import type { Square } from '@/chess';
 import { useI18n } from '@/i18n/react';
 import { levelOf } from '@/lib/level';
+import { rankAtLevel, rankImage, rankOf } from '@/lib/ranks';
+import type { TaiLife } from '@/ui';
 import { AboutPuzzle } from './AboutPuzzle';
 import { puzzlesUrl } from './address';
 import { Bar } from './Bar';
+import { AFTER_RANK, WHEN } from './figures';
 import { LevelBadge } from './LevelBadge';
 import type { PuzzleSource } from './puzzleData';
 import styles from './PuzzleScreen.module.css';
@@ -37,6 +40,7 @@ import { Talk } from './Talk';
 import type { Trainer, TrainerState } from './trainer';
 import { follow } from './useAddress';
 import { useLookBack } from './useLookBack';
+import { useMoments } from './useMoments';
 import { useMoveFocus } from './useMoveFocus';
 
 /** What the board shows until the first puzzle is there. */
@@ -156,13 +160,31 @@ export function PuzzleScreen({ state, trainer, source, watch }: PuzzleScreenProp
   const canMove = status === 'ready' && phase === 'solving' && !isBack;
   const hasEnded = !!solver && isOver(solver) && (status === 'ready' || status === 'loading');
 
-  const { level } = levelOf(profile?.solved ?? 0);
+  const { level, done } = levelOf(profile?.solved ?? 0);
+  const isRank = done === 0 && rankAtLevel(level) !== null;
+  // The picture of a rank that the next puzzle may bring is there when it is needed.
+  const ahead = rankOf(profile?.solved ?? 0);
+  const comes = ahead.left === 1 ? ahead.next : null;
+  useEffect(() => {
+    if (comes) new Image().src = rankImage(comes);
+  }, [comes]);
+
+  const text = statusText(state, t, isBack && shown ? shown.fen : null);
+  // What happens on the board is answered there and by Tai's eyes.
+  const board = useRef<HTMLDivElement>(null);
+  const tai = useRef<Pick<TaiLife, 'look' | 'notice'>>(null);
+  const watchHand = useMoments({ solver, words: `${text.title} ${text.text}`, board, tai });
+
   const theme = source === 'mixed' ? words.all.name : words.themes[source].name;
   const top = (
     <div className={styles.top} ref={start}>
       <header className={styles.header}>
         <span className={styles.level}>
-          <LevelBadge level={level} />
+          <LevelBadge
+            level={level}
+            isKnown={profile !== null}
+            turnsAfter={WHEN.shield + 240 + (isRank ? AFTER_RANK : 0)}
+          />
           <span className="visually-hidden">{words.level(level)}</span>
         </span>
         <h1 className={styles.title} tabIndex={-1}>
@@ -181,9 +203,11 @@ export function PuzzleScreen({ state, trainer, source, watch }: PuzzleScreenProp
         </a>
       </header>
       <Talk
-        said={statusText(state, t, isBack && shown ? shown.fen : null)}
+        said={text}
         change={earnedChange(state)}
         headingRef={said}
+        isGreat={phase === 'solved' && !solver?.isPractice && !!solver?.result?.solved}
+        tai={tai}
       />
     </div>
   );
@@ -197,7 +221,14 @@ export function PuzzleScreen({ state, trainer, source, watch }: PuzzleScreenProp
         onUpright={placeStart}
         above={isWide ? undefined : top}
         board={
-          <div className={styles.board} onPointerDownCapture={takeBack}>
+          <div
+            className={styles.board}
+            ref={board}
+            onPointerDownCapture={(event) => {
+              takeBack(event);
+              watchHand(event);
+            }}
+          >
             <Board
               // Another puzzle is another board: its pieces do not slide there from the last one.
               key={puzzle?.id ?? 'none'}

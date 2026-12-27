@@ -1,16 +1,61 @@
 // The badge of a level, our own drawing: a shield in two halves with the number on it. Golden
 // for the level the learner has, grey for the one that comes next. It is decoration: what it
-// says is written beside it for screen readers.
+// says is written beside it for screen readers. At a new level it turns over and shows the number
+// on its other side.
+import { useLayoutEffect, useRef } from 'react';
 import { cx } from '@/lib/cx';
+import { EASE, play } from '@/ui';
 import styles from './LevelBadge.module.css';
 
 /** The size of the figures, by how many there are. */
 const FIGURES = [0, 21, 18, 14];
 
-export function LevelBadge({ level, isNext = false }: { level: number; isNext?: boolean }) {
+export interface LevelBadgeProps {
+  level: number;
+  isNext?: boolean;
+  /** False until the learner's figures have been read: what comes with them is no news. */
+  isKnown: boolean;
+  /** How long it waits until it turns over, in ms. */
+  turnsAfter: number;
+}
+
+const HALF_TURN = 150;
+const turned = (degrees: number) => ({ transform: `perspective(180px) rotateY(${degrees}deg)` });
+
+export function LevelBadge({ level, isNext = false, isKnown, turnsAfter }: LevelBadgeProps) {
   const text = String(level);
+  const badge = useRef<SVGSVGElement>(null);
+  const figures = useRef<SVGTextElement>(null);
+  const before = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const last = before.current;
+    before.current = isKnown ? level : null;
+    if (!isKnown || last === null || level <= last) return;
+    const away = play(badge.current, [turned(0), turned(90)], {
+      duration: HALF_TURN,
+      delay: turnsAfter,
+      easing: 'ease-in',
+    });
+    if (!away) return;
+    // The new number stands there already; until the shield shows its edge it is the old one.
+    const show = (number: number) => {
+      const letters = figures.current?.firstChild;
+      if (letters) letters.nodeValue = String(number);
+    };
+    show(last);
+    away.onfinish = () => {
+      show(level);
+      play(badge.current, [turned(-90), turned(0)], { duration: 260, easing: EASE.settle });
+    };
+    return () => {
+      away.onfinish = null;
+      away.cancel();
+      show(before.current ?? level);
+    };
+  }, [level, isKnown, turnsAfter]);
   return (
     <svg
+      ref={badge}
       className={cx(styles.badge, isNext && styles.next)}
       viewBox="0 0 40 44"
       aria-hidden="true"
@@ -26,6 +71,7 @@ export function LevelBadge({ level, isNext = false }: { level: number; isNext?: 
         d="M20 5.500C25 8.5 29.5 9.7 33.7 10 33.8 21 31 31 20 38.300z"
       />
       <text
+        ref={figures}
         className={styles.figures}
         x="20"
         y="21.5"

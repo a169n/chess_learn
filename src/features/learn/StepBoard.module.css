@@ -26,7 +26,7 @@
   border-radius: 50%;
   color: #fff;
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.45);
-  animation: appear 160ms ease-out;
+  animation: pop 240ms ease-out;
 }
 
 .mark > svg {
@@ -41,6 +41,19 @@
 
 .wrong {
   background: #b3261e;
+}
+
+/* The same as in LessonPlayer.module.css. */
+@keyframes pop {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+
+  60% {
+    transform: scale(1.14);
+    opacity: 1;
+  }
 }
 
 @keyframes appear {

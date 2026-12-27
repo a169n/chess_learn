@@ -3,4 +3,11 @@
   flex: none;
   width: auto;
   aspect-ratio: 108 / 120;
+  /* Tai breathes from the ground up. */
+  transform-origin: 50% 100%;
+}
+
+/* The pupils go somewhere and stay there: see `look` in taiLife.ts. */
+.tai [data-part='gaze'] {
+  transition: transform 170ms cubic-bezier(0.3, 0, 0.2, 1);
 }

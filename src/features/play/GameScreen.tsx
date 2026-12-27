@@ -15,12 +15,12 @@ import {
   spokenMove,
   type BoardArrow,
 } from '@/board';
-import { materialBalance, type GameTree } from '@/chess';
+import { kingSquare, materialBalance, type GameTree, type MoveResult } from '@/chess';
 import { engineRuns } from '@/engine';
 import { BOT_LEVELS } from '@/engine/bot';
 import { useI18n } from '@/i18n/react';
 import { localePath } from '@/lib/paths';
-import { Button, LinkButton, Modal } from '@/ui';
+import { Button, LinkButton, Modal, shine, tipKing } from '@/ui';
 import type { Side } from './choices';
 import { clearCurrent } from './current';
 import type { EngineKeeper } from './engineKeeper';
@@ -51,6 +51,16 @@ export interface GameScreenProps {
   onNewGame: () => void;
   /** Another tab has gone on with the game, or ended it (null). */
   onChangedElsewhere: (game: CurrentGame | null) => void;
+}
+
+/** A mate on the board: the king tips, and a ring of light comes from the move that won for you. */
+function answerMate(board: HTMLElement, move: MoveResult, isWon: boolean): () => void {
+  const by = { square: move.to, piece: move.color + (move.promotion ?? move.piece).toUpperCase() };
+  const king = kingSquare(move.fen, move.color === 'w' ? 'b' : 'w');
+  const stops = [king && tipKing(board, king, by), isWon && shine(board, { ...by, isWon: true })];
+  return () => {
+    for (const stop of stops) if (stop) stop();
+  };
 }
 
 /** Why the game is over, in a sentence. */
@@ -97,6 +107,16 @@ export function GameScreen({
 
   const last = liveNode(game.tree).move;
   const reply = last && sideOf(last.color) !== learner ? last : null;
+
+  // A game that is opened at its end has been over for a while.
+  const board = useRef<HTMLDivElement>(null);
+  const isOver = useRef(outcome !== null);
+  const isMate = ended === 'checkmate' && last !== null;
+  useEffect(() => {
+    if (!isMate || isOver.current || !board.current) return;
+    isOver.current = true;
+    return answerMate(board.current, last, sideOf(last.color) === learner);
+  }, [isMate, last, learner]);
 
   const reason = useReason(outcome, learner);
   const result = outcome && t.play.result[resultFor(outcome, learner).result];
@@ -190,16 +210,18 @@ export function GameScreen({
           ) : undefined
         }
         board={
-          <Board
-            fen={game.fen}
-            orientation={orientation}
-            movable={outcome || !play.atLive ? 'none' : learner}
-            onMove={play.move}
-            // The hint names a piece: then the learner must be able to choose it.
-            promotion={hint?.piece ? 'ask' : 'setting'}
-            lastMove={game.lastMove}
-            arrows={arrows}
-          />
+          <div ref={board}>
+            <Board
+              fen={game.fen}
+              orientation={orientation}
+              movable={outcome || !play.atLive ? 'none' : learner}
+              onMove={play.move}
+              // The hint names a piece: then the learner must be able to choose it.
+              promotion={hint?.piece ? 'ask' : 'setting'}
+              lastMove={game.lastMove}
+              arrows={arrows}
+            />
+          </div>
         }
         side={
           <div className={styles.panel}>

@@ -6,6 +6,7 @@
 }
 
 .main {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--space-4);
@@ -28,6 +29,7 @@
 }
 
 .streak dd {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 3px;
@@ -37,6 +39,26 @@
   width: 22px;
   height: 22px;
   fill: currentColor;
+}
+
+/* It burns larger with a longer streak, from the wick up. */
+.streak svg {
+  transform-origin: 50% 90%;
+}
+
+/* What the rating has won or lost, for the moment in which it counts (useFigures.ts). */
+.rise {
+  position: absolute;
+  color: var(--accent-hover);
+  font-size: 1.1875rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.fall {
+  color: #ee8b83;
 }
 
 /* No streak: the flame is out. */
@@ -64,15 +86,23 @@
   overflow: hidden;
 }
 
+/* As wide as the bar, and pushed out of it to the left as far as the way is long. */
 .fill {
   height: 100%;
   border-radius: 8px;
   background: var(--accent);
-  transition: width 300ms ease-out;
 }
 
 .next {
   height: 36px;
+}
+
+/* The flame of a streak that has ended, over the outline that stays (useFigures.ts). */
+.cold .dying {
+  position: absolute;
+  left: 0;
+  color: #f0a04b;
+  fill: currentColor;
 }
 
 .small {

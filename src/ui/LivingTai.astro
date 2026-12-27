@@ -1,0 +1,17 @@
+---
+// Tai on a page without React: the drawing, and a small script that lets Tai blink and breathe.
+import { Tai, type TaiProps } from './Tai';
+
+type Props = Pick<TaiProps, 'mood' | 'className'>;
+---
+
+<Tai {...Astro.props} />
+
+<script>
+  import { bringToLife } from './taiLife';
+  import type { Mood } from './taiActs';
+
+  for (const svg of document.querySelectorAll<SVGSVGElement>('svg[data-mood]')) {
+    bringToLife(svg, { mood: svg.dataset.mood as Mood });
+  }
+</script>

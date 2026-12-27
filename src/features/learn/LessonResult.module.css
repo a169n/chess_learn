@@ -51,8 +51,9 @@
   stroke: #ffc93c;
 }
 
+/* One star after the other, each a little too large at first. */
 .news > .won {
-  animation: win 320ms ease-out backwards;
+  animation: win 340ms ease-out backwards;
 }
 
 .news > .won:nth-child(2) {
@@ -67,6 +68,11 @@
   from {
     transform: scale(0.2) rotate(-40deg);
     opacity: 0;
+  }
+
+  65% {
+    transform: scale(1.12) rotate(4deg);
+    opacity: 1;
   }
 }
 

@@ -16,7 +16,7 @@ import type { Square } from '@/chess';
 import { getDict } from '@/i18n';
 import type { Lang } from '@/i18n/config';
 import { DEFAULT_SETTINGS } from '@/storage';
-import { Tai } from '@/ui/Tai';
+import LivingTai from '@/ui/LivingTai.astro';
 import { HERO_ANSWER, HERO_FEN, HERO_LAST_MOVE, piecesOf } from './heroPosition';
 
 interface Props {
@@ -73,7 +73,7 @@ const label = [
 ---
 
 <div class="hello">
-  <Tai mood="thinking" className="tai" />
+  <LivingTai mood="thinking" className="tai" />
   <p class="bubble">{t.brand.hello}</p>
 </div>
 <figure class="hero-board">

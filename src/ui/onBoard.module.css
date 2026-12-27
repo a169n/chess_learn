@@ -1,0 +1,53 @@
+/* What `shine` in onBoard.ts puts over a board for a moment. It is cut off at the edge of the
+   board, so that the page never gets wider by it. */
+.layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.spot {
+  position: absolute;
+}
+
+.spot > i {
+  position: absolute;
+}
+
+/* As wide as 2 squares; it begins at the edge of the piece. */
+.ring {
+  inset: -50%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle closest-side,
+    rgb(255 226 140 / 0) 52%,
+    rgb(255 226 140 / 0.55) 78%,
+    rgb(255 246 214 / 0.95) 90%,
+    rgb(255 226 140 / 0) 100%
+  );
+}
+
+.light,
+.dark {
+  top: 46%;
+  left: 34%;
+  width: 32%;
+  height: 9%;
+  background: #ecd2a0;
+  clip-path: polygon(0 30%, 78% 0, 100% 55%, 30% 100%);
+}
+
+.dark {
+  background: #5f3b24;
+}
+
+/* The star of the last rank's picture (public/ranks/tulpar.svg). */
+.star {
+  top: 32%;
+  left: 32%;
+  width: 36%;
+  height: 36%;
+  background: #ffd25e;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+}

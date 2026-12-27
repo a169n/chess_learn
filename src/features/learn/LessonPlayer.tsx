@@ -20,7 +20,7 @@ import { plainText, textIn } from '@/content/lessons/text';
 import { useI18n } from '@/i18n/react';
 import { cx } from '@/lib/cx';
 import { localePath } from '@/lib/paths';
-import { Button, IconButton, LinkButton, ProgressBar } from '@/ui';
+import { Button, IconButton, LinkButton, ProgressBar, useMoves } from '@/ui';
 import styles from './LessonPlayer.module.css';
 import { LessonResult } from './LessonResult';
 import { LessonText } from './LessonText';
@@ -36,6 +36,7 @@ import {
 } from './player';
 import { showAnswers, showFeedback, showFirstStep, showStep } from './scroll';
 import { StepBoard } from './StepBoard';
+import { useAnswers } from './useAnswers';
 import { useLesson } from './useLesson';
 import { useMoreBelow } from './useMoreBelow';
 import { leaveLesson, useSkipLink } from './useSkipLink';
@@ -96,8 +97,10 @@ function StepScreen({ state, step, next, isOpening, act }: StepScreenProps) {
   const hint = hintOf(task);
   const reply = replyOf(task, step);
   const nextHref = localePath(lang, next ? `learn/${next.id}` : 'learn');
+  const isStill = !useMoves();
 
   const screen = useRef<HTMLDivElement>(null);
+  useAnswers(screen, step, index);
   const content = useRef<HTMLDivElement>(null);
   const dock = useRef<HTMLDivElement>(null);
   const shownIndex = useRef<number | null>(null);
@@ -162,7 +165,11 @@ function StepScreen({ state, step, next, isOpening, act }: StepScreenProps) {
   }
 
   return (
-    <div ref={screen} className={cx(styles.screen, !task.board && styles.noBoard)}>
+    <div
+      ref={screen}
+      className={cx(styles.screen, !task.board && styles.noBoard)}
+      data-still={isStill || undefined}
+    >
       <BoardLayout
         onUpright={placeStep}
         board={<StepBoard key={index} task={task} step={step} act={act} />}
