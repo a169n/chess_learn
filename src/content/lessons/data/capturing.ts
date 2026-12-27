@@ -90,7 +90,7 @@ Here the knight can capture the bishop, and the pawn can capture the rook.`,
           text: {
             en: 'The king stepped away, but it can capture too, and the rook stood right next to it.',
             ru: 'Король отошёл, а ведь он тоже умеет брать, и ладья стояла с ним рядом.',
-            kk: 'Патша кетіп қалды, ал шын мәнінде ол да тас ала алады, қара тура дәл жанында тұрған еді.',
+            kk: 'Патша кетіп қалды. Бірақ патша да тас ала алады, ал қара тура оның дәл жанында тұрған еді.',
           },
         },
       ],
@@ -207,7 +207,7 @@ In beginners' games such gifts turn up all the time. So before every move, look 
       success: {
         en: 'If the rook captures the bishop, or the pawn captures the knight, Black cannot capture in return. But the pawn on b7 answers a capture on a6, and the pawn on h6 answers a capture on g5.',
         ru: 'Если ладья возьмёт слона или пешка возьмёт коня, взять в ответ чёрным нечем, а на a6 в ответ возьмёт пешка b7, на g5 — пешка h6.',
-        kk: 'Тура пілді немесе сарбаз атты алса, қаралар жауап ретінде ештеңе ала алмайды. Ал a6 шаршысында алған ақ тасты b7 сарбазы, g5 шаршысында алған ақ тасты h6 сарбазы алады.',
+        kk: 'Тура пілді немесе сарбаз атты алса, қаралар жауап ретінде ештеңе ала алмайды. Ал a6 сарбазын алған ақ тасты b7 сарбазы, g5 сарбазын алған ақ тасты h6 сарбазы алып қояды.',
       },
     },
     {

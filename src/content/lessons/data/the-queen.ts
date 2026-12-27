@@ -76,7 +76,7 @@ In one move it goes along one line only: it cannot turn a corner on the way.`,
       prompt: {
         en: 'From d4 on an empty board a rook can move to 14 squares and a bishop to 13. How many squares can the queen move to?',
         ru: 'С поля d4 на пустой доске ладья может пойти на 14 полей, а слон — на 13. На сколько полей может пойти ферзь?',
-        kk: 'Тақта бос болса, d4 шаршысында тұрған тура 14 шаршыға, піл 13 шаршыға жүре алады. Ал уәзір неше шаршыға жүре алады?',
+        kk: 'Бос тақтаның d4 шаршысында тұрған тураның 14 жүрісі, ал пілдің 13 жүрісі бар. Уәзір сол жерден неше шаршыға жүре алады?',
       },
       options: [
         { en: '14 squares', ru: 'На 14 полей', kk: '14 шаршыға' },

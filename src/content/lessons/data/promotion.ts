@@ -142,7 +142,7 @@ The pieces that are still on the board do not matter. If you still have your que
       explain: {
         en: 'Any of the four, whatever is on the board. Many people think that a pawn can only bring back a lost piece, but that is a mistake: the rules allow two queens of one colour.',
         ru: 'В любую из четырёх фигур, что бы ни стояло на доске. Многие думают, что пешка может только вернуть потерянную фигуру, но это ошибка: два ферзя одного цвета правилами разрешены.',
-        kk: 'Тақтада не тұрса да, төртеуінің кез келгеніне. Көп адам сарбаз тек айырылған тасты қайтара алады деп ойлайды, бірақ бұл — қате: ережелер бір жақта екі уәзір болуына рұқсат етеді.',
+        kk: 'Тақтада не тұрса да, төртеуінің кез келгеніне. Көп адам сарбаз тек айырылған тасты қайтара алады деп ойлайды, бірақ бұл — қате: ереже бойынша бір жақта екі уәзір бола алады.',
       },
     },
     {
@@ -202,7 +202,7 @@ Here a pawn has just reached b8 and become a knight. The new knight gives check 
       prompt: {
         en: 'You play White. Black threatens checkmate on d1. Be first: give checkmate in one move.',
         ru: 'Вы играете белыми. Чёрные грозят матом на d1. Опередите их: поставьте мат в один ход.',
-        kk: 'Сіз ақ таспен ойнайсыз. Қаралар келесі жүрісте d1 шаршысынан мат қоймақшы. Олардан озыңыз: бір жүрісте мат қойыңыз.',
+        kk: 'Сіз ақ таспен ойнайсыз. Қаралар келесі жүрісте d1 шаршысынан мат қойғалы тұр. Олардан озыңыз: бір жүрісте мат қойыңыз.',
       },
       accept: ['f8=N#'],
       anyMate: true,

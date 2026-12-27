@@ -45,7 +45,7 @@ The king, at the end of the row, has no price: if it is checkmated, the game is 
 
 Өлшем — сарбаз: ол 1 ұпай тұрады. Ат 3 ұпай, піл де 3 ұпай, тура 5 ұпай, уәзір 9 ұпай тұрады. Тақтада олар солдан оңға қарай осы ретпен тұр.
 
-Ең шетте тұрған патшаның бағасы жоқ: патшаға мат қойылса, партиядан жеңілесіз. Сондықтан оны ешнәрсеге айырбастамайды.`,
+Ең шетте тұрған патшаға баға жетпейді: оған мат қойылса, партияда жеңілесіз. Сондықтан оны ештеңеге айырбастамайды.`,
       },
       board: { fen: '8/8/8/8/1PNBRQK1/8/8/8' },
     },
@@ -216,7 +216,7 @@ If you get more than you give, the trade is usually good for you. If you give mo
         {
           en: 'Move the rook away',
           ru: 'Увести ладью из-под боя',
-          kk: 'Тураны шабуылдан алып кету',
+          kk: 'Тураны шабуылдан әкету',
         },
         {
           en: 'Defend the rook with one more piece',
@@ -228,7 +228,7 @@ If you get more than you give, the trade is usually good for you. If you give mo
       explain: {
         en: 'Move the rook away. If the bishop captures the rook and the pawn captures the bishop, White gets 3 points and gives 5. A defence does not help when the attacker is worth less than the piece it attacks.',
         ru: 'Увести ладью. Если слон возьмёт ладью, а пешка возьмёт слона, белые получат 3 очка, а отдадут 5. Защита не спасает, когда нападающая фигура дешевле той, на которую она напала.',
-        kk: 'Тураны алып кету керек. Піл тураны, сарбаз пілді алса, ақтар 3 ұпай алып, 5 ұпай береді. Шабуылдап тұрған тас сіздің тасыңыздан арзан болса, қорғаныс құтқара алмайды.',
+        kk: 'Тураны әкету керек. Піл тураны, сарбаз пілді алса, ақтар 3 ұпай алып, 5 ұпай береді. Шабуылдап тұрған тас сіздің тасыңыздан арзан болса, қорғаныс құтқара алмайды.',
       },
     },
     {
@@ -239,7 +239,7 @@ If you get more than you give, the trade is usually good for you. If you give mo
       prompt: {
         en: 'The knight on d5 is defended, and you can capture it in two ways. Capture it so that you win points.',
         ru: 'Конь на d5 защищён, а взять его можно двумя способами. Возьмите его так, чтобы выиграть очки.',
-        kk: 'Қара ат d5 шаршысында қорғалып тұр, бірақ оны екі түрлі алуға болады. Ұпай ұтатындай етіп алыңыз.',
+        kk: 'Қара ат d5 шаршысында тұр, ол қорғалған. Атты екі түрлі алуға болады. Ұпай ұтатындай етіп алыңыз.',
       },
       accept: ['exd5'],
       wrong: [

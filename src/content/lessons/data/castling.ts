@@ -13,7 +13,7 @@ export const lesson: Lesson = {
   summary: {
     en: 'The king and a rook move together in one move. How to castle short and long, and when the rules do not allow it.',
     ru: 'Король и ладья ходят вместе, одним ходом. Как делать короткую и длинную рокировку и когда правила её запрещают.',
-    kk: 'Патша мен тура бір жүрісте бірге жүреді. Қысқа және ұзын рокировка қалай жасалады, ережелер оған қашан тыйым салады.',
+    kk: 'Патша мен тура бір жүрісте бірге жүреді. Қысқа және ұзын рокировка қалай жасалатынын, ол қашан мүмкін емес екенін білесіз.',
   },
   steps: [
     {
@@ -190,7 +190,7 @@ No piece stands between the king and that rook, neither yours nor your opponent'
       options: [
         { en: 'Short', ru: 'В короткую', kk: 'Қысқасын' },
         { en: 'Long', ru: 'В длинную', kk: 'Ұзынын' },
-        { en: 'Either way', ru: 'В любую', kk: 'Екеуінің қалағанын' },
+        { en: 'Either way', ru: 'В любую', kk: 'Екеуін де' },
         { en: 'Neither way', ru: 'Ни в какую', kk: 'Ешқайсысын' },
       ],
       answer: 3,
@@ -234,7 +234,7 @@ So, on the side where you castle, only the marked squares matter: where the king
       options: [
         { en: 'Short', ru: 'В короткую', kk: 'Қысқасын' },
         { en: 'Long', ru: 'В длинную', kk: 'Ұзынын' },
-        { en: 'Either way', ru: 'В любую', kk: 'Екеуінің қалағанын' },
+        { en: 'Either way', ru: 'В любую', kk: 'Екеуін де' },
         { en: 'Neither way', ru: 'Ни в какую', kk: 'Ешқайсысын' },
       ],
       answer: 1,

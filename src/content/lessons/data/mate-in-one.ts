@@ -200,7 +200,7 @@ Here the queen can give check on f7 or on h7. On f7 the rook captures it. On h7 
           text: {
             en: 'From g4 the pawn does not attack the king: a pawn attacks only the two squares diagonally in front of it.',
             ru: 'С g4 пешка на короля не нападает: берёт она только по диагонали вперёд, на соседнее поле.',
-            kk: 'Сарбаз g4 шаршысынан патшаны шабуылдамайды: ол диагональ бойымен алдында жатқан екі шаршыны ғана шабуылдайды.',
+            kk: 'Сарбаз g4 шаршысынан патшаны шабуылдамайды: ол қиғаш алдындағы екі шаршыны ғана шабуылдайды.',
           },
         },
         {
@@ -223,7 +223,7 @@ Here the queen can give check on f7 or on h7. On f7 the rook captures it. On h7 
       hint: {
         en: 'A pawn attacks the two squares diagonally in front of it. Which pawn can step to a square from which it attacks the king?',
         ru: 'Пешка берёт по диагонали вперёд, на соседнее поле. Какая пешка может встать так, чтобы напасть на короля?',
-        kk: 'Сарбаз диагональ бойымен алдында жатқан екі шаршыны шабуылдайды. Қай сарбаз патшаны шабуылдайтын шаршыға бара алады?',
+        kk: 'Сарбаз қиғаш алдындағы екі шаршыны шабуылдайды. Қай сарбаз патшаны шабуылдайтын шаршыға бара алады?',
       },
       success: {
         en: "The pawn gives check, and your king defends it. The pawn on f3 attacks g4, the bishop attacks g5, your king attacks h3, and Black's own pawn stands on h5.",
@@ -236,7 +236,7 @@ Here the queen can give check on f7 or on h7. On f7 the rook captures it. On h7 
       title: {
         en: 'Not the first check',
         ru: 'Не первый попавшийся шах',
-        kk: 'Бірден көзге түскен шах емес',
+        kk: 'Алғаш көрген шахқа асықпаңыз',
       },
       // The obvious check is the queen's on h7, defended by the bishop: the king walks out
       // to f8. Four checks fail and the rook's quiet one mates. Two of the four, on h7 and on
@@ -245,7 +245,7 @@ Here the queen can give check on f7 or on h7. On f7 the rook captures it. On h7 
       prompt: {
         en: 'You play White. Give checkmate in one move. Take your time: the first check you see is not always the right one.',
         ru: 'Вы играете белыми. Поставьте мат в один ход. Не спешите: первый шах, который бросается в глаза, не всегда верный.',
-        kk: 'Сіз ақ таспен ойнайсыз. Бір жүрісте мат қойыңыз. Асықпаңыз: бірден көзге түскен шах әрдайым дұрыс бола бермейді.',
+        kk: 'Сіз ақ таспен ойнайсыз. Бір жүрісте мат қойыңыз. Ойланып алыңыз: бірден көзге түскен шах әрдайым дұрыс бола бермейді.',
       },
       accept: ['Re8#'],
       anyMate: true,

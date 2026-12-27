@@ -99,7 +99,7 @@ Here it is no each time. The king's own pawns are in its way, and on f8 or h8 th
       success: {
         en: 'The pawn has left h7 and no white piece attacks that square, so the king can go there: this is not mate. On h8 the rook would still attack the king.',
         ru: 'Пешка освободила поле h7, а оно не под боем, поэтому король может туда уйти и мата нет, а вот на h8 он остался бы под шахом ладьи.',
-        kk: 'Сарбаз h7 шаршысын босатты, ал оны ақ тастардың ешқайсысы шабуылдамайды. Патша сонда кете алады, сондықтан бұл — мат емес. Ал h8 шаршысында ол шах астында қалар еді.',
+        kk: 'Сарбаз h7 шаршысын босатты, ал оны ақ тастардың ешқайсысы шабуылдамайды. Патша сол шаршыға кете алады, сондықтан бұл — мат емес. Ал h8 шаршысында ол шах астында қалар еді.',
       },
     },
     {

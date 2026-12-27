@@ -56,7 +56,7 @@ The bishop moves along a diagonal, forwards or backwards, as many squares as you
       success: {
         en: 'The bishop went along one diagonal and then along another, and every square it stood on was dark.',
         ru: 'Слон прошёл по одной диагонали, потом по другой — и всё время оставался на чёрных полях.',
-        kk: 'Піл алдымен бір диагональмен, содан кейін екіншісімен жүрді, бірақ қара шаршылардан бір де шыққан жоқ.',
+        kk: 'Піл алдымен бір диагональмен, содан кейін екіншісімен жүрді, бірақ қара шаршылардан бір рет те шыққан жоқ.',
       },
     },
     {
@@ -280,7 +280,7 @@ The marked squares are all the squares this bishop can move to.`,
       success: {
         en: "Only the rook on a7 stood on an open diagonal: the knight on c3 is on none of your bishops' diagonals, and your own pawn on e4 shields the bishop on g6.",
         ru: 'Только ладья на a7 стояла на открытой диагонали: конь на c3 не стоит ни на одной диагонали ваших слонов, а слона на g6 заслоняет ваша же пешка на e4.',
-        kk: 'Ашық диагональда тек a7 турасы тұрған: c3 шаршысындағы ат пілдеріңіздің бірде-бір диагоналінде жоқ, ал g6 пілін e4 шаршысындағы өз сарбазыңыз қалқалап тұр.',
+        kk: 'Ашық диагональда тек a7 турасы тұрған: c3 шаршысындағы ат екі піліңіздің де диагоналінде тұрған жоқ, ал g6 пілін e4 шаршысындағы өз сарбазыңыз қалқалап тұр.',
       },
     },
   ],

@@ -75,7 +75,7 @@ The king also has one special move, which comes later in the course.`,
       success: {
         en: 'Three of the eight squares around the king hold its own pawns, so five are left: three behind it and two diagonally in front.',
         ru: 'На трёх из восьми полей вокруг короля стоят белые пешки, поэтому ему остаётся пять: три позади и два по диагонали впереди.',
-        kk: 'Патшаның айналасындағы сегіз шаршының үшеуінде өз сарбаздары тұр, сондықтан оған бесеуі қалады: үшеуі артында, екеуі алдында, диагональ бойымен.',
+        kk: 'Патшаның айналасындағы сегіз шаршының үшеуінде өз сарбаздары тұр, сондықтан оған бесеуі қалады: үшеуі артында, екеуі қиғаш алдында.',
       },
     },
     {
