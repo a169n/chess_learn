@@ -21,7 +21,11 @@ export const analysis = {
     fiftyMoves: 'Fifty-move rule: a draw',
   },
   engine: 'Engine',
-  /** The list that says how many lines the engine looks for, and its choices. */
+  /**
+   * How many lines the engine looks for: the word before the buttons 1, 2 and 3, the name of
+   * the group and the names of the buttons for screen readers.
+   */
+  lineWord: 'Lines',
   lineCount: 'Number of lines',
   lines: (count: number) => `${count} ${plural('en', count, { one: 'line', other: 'lines' })}`,
   /** The name of the opening, for screen readers, and what stands there without one. */
@@ -29,6 +33,8 @@ export const analysis = {
   startPosition: 'Starting position',
   ownPosition: 'A position of your own',
   noMoves: 'Move a piece of either colour, or load a position or a game.',
+  /** The same place when the position is checkmate or stalemate: no move is possible. */
+  noMovePossible: 'Load another position or a game, or press Reset.',
   actions: {
     load: 'Load',
     copyFen: 'Copy FEN',
@@ -60,8 +66,11 @@ export const analysis = {
       'This looks like a FEN, but no game can reach this position, or a part is missing. A FEN needs the pieces and the side to move, and each side needs one king.',
     badPgn:
       'This looks like a PGN, but its moves cannot be played. One of them may be mistyped or missing.',
+    russianLetters:
+      'The pieces are written with Russian letters here. A PGN needs English ones: K for king, Q for queen, R for rook, B for bishop, N for knight.',
     neither: 'This is neither a FEN nor a PGN.',
     firstOf: (count: number) => `The text has ${count} games. The first one is on the board.`,
+    mainLineOnly: 'Only the main line was loaded, without the variations.',
   },
   /** Said above the board when the position or the game the page was opened with is no good. */
   problem: {

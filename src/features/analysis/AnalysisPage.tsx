@@ -36,10 +36,12 @@ import type { Lang } from '@/i18n/config';
 import { openingName } from '@/i18n/openingName';
 import { useI18n } from '@/i18n/react';
 import { useSettings, type Settings } from '@/storage';
-import { AppShell, Button, IconButton, Modal, Select, Toggle, useToast } from '@/ui';
+import { AppShell, Button, IconButton, Modal, Toggle, useToast } from '@/ui';
 import styles from './AnalysisPage.module.css';
+import type { LoadedText } from './load';
 import { LoadDialog } from './LoadDialog';
 import { describePosition, resultAt } from './position';
+import { keepResultTrue } from './result';
 import {
   packGame,
   readEngineOn,
@@ -85,20 +87,32 @@ function AnalysisScreen() {
 
   const [start] = useState(readStart);
   const game = useGameTree(start.tree, start.at);
-  const { play: playMove } = game;
+  const { tree, play: playOn } = game;
+  const playMove = useCallback(
+    (move: BoardMove | string) => keepResultTrue(tree, () => playOn(move)),
+    [tree, playOn],
+  );
   const [orientation, setOrientation] = useState(start.orientation);
   const [problem, setProblem] = useState(start.problem);
+  /** The position in the address the game began with: see `SavedScreen`. */
+  const [asked, setAsked] = useState(start.asked);
   const [engineOn, setEngineOn] = useState(readEngineOn);
   const [loading, setLoading] = useState(false);
   /** The game as it was before it was last reset, replaced or cut: Restore brings it back. */
-  const [before, setBefore] = useState<PackedGame | null>(null);
+  const [before, setBefore] = useState<PackedGame | null>(start.before);
   /** A text the browser did not let the page copy, for the learner to copy by hand. */
   const [toCopy, setToCopy] = useState<string | null>(null);
 
   useEffect(forgetHandedPgn, []);
   useEffect(() => {
-    saveScreen({ game: packGame(game.tree, game.currentId), orientation });
-  }, [game, orientation]);
+    const save = () =>
+      saveScreen({ game: packGame(game.tree, game.currentId), orientation, asked });
+    save();
+    // The Back button can bring this page back as it was, without loading it. Another
+    // analysis may have been saved since then.
+    window.addEventListener('pageshow', save);
+    return () => window.removeEventListener('pageshow', save);
+  }, [game, orientation, asked]);
 
   // The engine ends its program on a position that is not legal. Every tree on this page
   // starts from a position the chess core accepted and wrote (load.ts, start.ts, saved.ts).
@@ -145,23 +159,29 @@ function AnalysisScreen() {
   }
 
   /** Puts another game on the board. The one that was there can be brought back. */
-  function replaceGame(tree: GameTree, at?: string): void {
-    setBefore(packGame(game.tree, game.currentId));
+  function replaceGame(next: GameTree, at?: string): void {
+    setBefore(packGame(tree, game.currentId));
     setProblem(null);
-    game.reset(tree, at);
+    setAsked(null);
+    game.reset(next, at);
     // The address may name the position this game began with: it is not that one any more.
     window.history.replaceState(window.history.state, '', window.location.pathname);
   }
 
-  function load(tree: GameTree, games: number): void {
-    replaceGame(tree);
+  function load({ tree: next, games, variations }: LoadedText): void {
+    replaceGame(next);
     setLoading(false);
-    if (games > 1) show(words.load.firstOf(games));
+    // What was left out of the text is said, in one message.
+    const notes = [
+      games > 1 && words.load.firstOf(games),
+      variations && words.load.mainLineOnly,
+    ].filter(Boolean);
+    if (notes.length > 0) show(notes.join(' '));
   }
 
   function remove(): void {
-    setBefore(packGame(game.tree, game.currentId));
-    game.remove();
+    setBefore(packGame(tree, game.currentId));
+    keepResultTrue(tree, () => game.remove());
   }
 
   function restore(): void {
@@ -175,20 +195,21 @@ function AnalysisScreen() {
   }
 
   function copyPgn(): void {
-    const { tree, currentId } = game;
-    const variations = packGame(tree, currentId).moves.length > tree.mainline().length;
+    const variations = packGame(tree, game.currentId).moves.length > tree.mainline().length;
     void copy(tree.toPgn(), variations ? words.copied.pgnMainLine : words.copied.pgn);
   }
 
-  const root = game.tree.get(game.tree.rootId);
+  const root = tree.get(tree.rootId);
   const hasMoves = root.children.length > 0;
-  const untouched =
-    !hasMoves && root.fen === START_FEN && Object.keys(game.tree.headers).length === 0;
+  const untouched = !hasMoves && root.fen === START_FEN && Object.keys(tree.headers).length === 0;
 
   let line = '';
   if (opening) line = openingName(opening.name, lang);
   else if (fen === START_FEN) line = words.startPosition;
   else if (root.fen !== START_FEN) line = words.ownPosition;
+
+  /** Checkmate and stalemate: there is no move to invite the learner to. */
+  const stuck = ['whiteWins', 'blackWins', 'stalemate'].includes(position);
 
   const balance = useMemo(() => materialBalance(fen), [fen]);
   /** Whose move it is; nobody's once the game is over. */
@@ -257,19 +278,24 @@ function AnalysisScreen() {
             <section className={styles.engine}>
               <div className={styles.engineHead}>
                 <Toggle checked={engineOn} onChange={switchEngine} label={words.engine} />
-                <Select
-                  value={String(settings.analysisLines)}
-                  options={LINE_COUNTS.map((count) => ({
-                    value: String(count),
-                    label: words.lines(count),
-                  }))}
-                  onChange={(value) =>
-                    updateSettings({
-                      analysisLines: LINE_COUNTS.find((count) => String(count) === value),
-                    })
-                  }
-                  aria-label={words.lineCount}
-                />
+                {/* Buttons, not a list: a list that has the focus takes the arrow keys, and
+                    the game could not be stepped through after a choice. */}
+                <div className={styles.lineCount} role="group" aria-label={words.lineCount}>
+                  <span aria-hidden="true">{words.lineWord}</span>
+                  <span className={styles.counts}>
+                    {LINE_COUNTS.map((count) => (
+                      <button
+                        key={count}
+                        type="button"
+                        aria-label={words.lines(count)}
+                        aria-pressed={count === settings.analysisLines}
+                        onClick={() => updateSettings({ analysisLines: count })}
+                      >
+                        {count}
+                      </button>
+                    ))}
+                  </span>
+                </div>
               </div>
               <div className={styles.lines} data-stale={linesFen === fen ? undefined : ''}>
                 <EngineLines
@@ -290,7 +316,9 @@ function AnalysisScreen() {
                 </span>
               </p>
               <div className={styles.moves}>
-                {!hasMoves && <p className={styles.noMoves}>{words.noMoves}</p>}
+                {!hasMoves && (
+                  <p className={styles.noMoves}>{stuck ? words.noMovePossible : words.noMoves}</p>
+                )}
                 {moves}
               </div>
             </section>

@@ -22,6 +22,12 @@ export interface PackedGame {
 export interface SavedScreen {
   game: PackedGame;
   orientation: 'white' | 'black';
+  /**
+   * The position the address asked for when this game began, as it was written there; null
+   * without one, and for a game that was put on the board later. It tells whether the game
+   * belongs to an address the learner comes back to.
+   */
+  asked: string | null;
 }
 
 export function packGame(tree: GameTree, currentId: string): PackedGame {

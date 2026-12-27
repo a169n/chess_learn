@@ -21,8 +21,10 @@ export function useSteadyAnalysis(fen: string, enabled: boolean, multipv: number
   const shown = holdSteady(kept, live, fen);
   if (shown !== kept) setKept(shown);
 
+  const lines = shown?.lines.slice(0, multipv) ?? [];
   return {
-    analysis: { ...live, lines: shown?.lines.slice(0, multipv) ?? [] },
+    // The depth said is that of the lines on the screen; without any, that of the search.
+    analysis: { ...live, lines, depth: lines.length > 0 && shown ? shown.depth : live.depth },
     linesFen: shown?.fen ?? fen,
     best: bestMove(shown, fen),
   };

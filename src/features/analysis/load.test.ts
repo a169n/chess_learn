@@ -9,12 +9,13 @@ const GAME = '[White "Anna"]\n[Black "Boris"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3
 function loaded(text: string) {
   const result = readLoadText(text);
   if (!result.ok) throw new Error(`refused: ${result.problem}`);
-  const { tree, games } = result;
+  const { tree, games, variations } = result;
   return {
     start: tree.get(tree.rootId).fen,
     moves: tree.mainline().map((node) => node.move?.san),
     headers: tree.headers,
     games,
+    variations,
   };
 }
 
@@ -40,6 +41,41 @@ describe('readLoadText', () => {
       headers: { White: 'Anna', Black: 'Boris' },
       games: 1,
     });
+  });
+
+  test.each([
+    `"${KINGS}"`,
+    `«${KINGS}»`,
+    `FEN: ${KINGS}`,
+    `fen:${KINGS}`,
+    `FEN "${KINGS}"`,
+    `"FEN: ${KINGS}"`,
+  ])('a FEN is found in quotation marks and behind its name: %s', (text) => {
+    expect(loaded(text)).toMatchObject({ start: KINGS, moves: [] });
+  });
+
+  test('a position in quotation marks that is not legal is still a FEN', () => {
+    expect(refusal('"8/8/8/8/8/8/8/4K2R w K - 0 1"')).toBe('fen');
+    expect(refusal('FEN: 8/8/8/8/8/8/8/4K2R w K - 0 1')).toBe('fen');
+  });
+
+  test('moves in long notation are a PGN', () => {
+    expect(loaded('e2-e4 e7-e5').moves).toEqual(['e4', 'e5']);
+    expect(loaded('1. e2-e4 e7-e5 2. Ng1-f3').moves).toEqual(['e4', 'e5', 'Nf3']);
+    expect(loaded('1. e2e4 d7d5 2. e4xd5').moves).toEqual(['e4', 'd5', 'exd5']);
+    expect(refusal('e2-e4 e7-e2')).toBe('pgn');
+  });
+
+  test('says whether variations were left out', () => {
+    expect(loaded(GAME).variations).toBe(true);
+    expect(loaded('1. e4 e5 (1... c5 {x} (1... e6)) 2. Nf3 *').variations).toBe(true);
+    expect(loaded('1. e4 e5 2. Nf3 *').variations).toBe(false);
+    // Parentheses in a tag or in a comment are no variation, nor are those of the next game.
+    expect(
+      loaded('[Event "Cup (final)"]\n\n1. e4 {good (very)} e5 ; (so\n2. Nf3 *').variations,
+    ).toBe(false);
+    expect(loaded('1. e4 *\n\n1. d4 (1. c4) *').variations).toBe(false);
+    expect(loaded(KINGS).variations).toBe(false);
   });
 
   test('bare moves are a PGN too', () => {
@@ -82,6 +118,21 @@ describe('readLoadText', () => {
     ['a FEN tag that is not legal', '[FEN "8/8/8/8/8/8/8/8 w - - 0 1"]\n\n1. e4'],
   ])('a PGN that cannot be played: %s', (_why, text) => {
     expect(refusal(text)).toBe('pgn');
+  });
+
+  test.each([
+    '1. e4 e5 2. Кf3 Кc6',
+    '1. e4 e5 2. Сc4',
+    '1. Кf3',
+    '1.e4 e5 2.Фh5 Крe7',
+    '1. e4 e5 2. Кf3 Кc6 3. Кxe5',
+  ])('Russian piece letters are told as what they are: %s', (text) => {
+    expect(refusal(text)).toBe('russianLetters');
+  });
+
+  test('Russian letters in a comment are not blamed for a wrong move', () => {
+    expect(refusal('1. e4 {лучше Кf3} e5 2. Ke3')).toBe('pgn');
+    expect(loaded('1. e4 {лучше Кf3} e5').moves).toEqual(['e4', 'e5']);
   });
 
   test.each([

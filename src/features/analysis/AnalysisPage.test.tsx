@@ -174,6 +174,24 @@ describe('Load', () => {
     expect(fen()).toBe(KINGS);
   });
 
+  test('says that the variations were left out, in one message with the rest', () => {
+    open();
+    load('1. e4 e5 (1... c5) 2. Nf3 *');
+    expect(written()).toBe('1. e4 e5 2. ♘f3');
+    expect(screen.getByText(/^Only the main line was loaded/)).toBeVisible();
+    load('1. e4 e5 (1... c5) 1-0\n\n1. d4 d5 0-1');
+    expect(screen.getByText(/^The text has 2 games\. .* Only the main line was/)).toBeVisible();
+  });
+
+  test('a position without a move does not invite the learner to move', () => {
+    open();
+    expect(screen.getByText(/^Move a piece of either colour/)).toBeVisible();
+    load('7k/5KQ1/8/8/8/8/8/8 b - - 0 1');
+    expect(screen.getByTestId('position')).toHaveTextContent('Checkmate: White wins');
+    expect(screen.queryByText(/^Move a piece of either colour/)).toBeNull();
+    expect(screen.getByText(/^Load another position or a game/)).toBeVisible();
+  });
+
   test('says that only the first of several games was taken', () => {
     open();
     load('1. e4 e5 1-0\n\n1. d4 d5 0-1');
@@ -189,6 +207,28 @@ describe('opening the page', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('not a legal one');
     fireEvent.click(button('Close'));
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  test('the game of this tab can be brought back when a link has taken its place', () => {
+    const first = open();
+    move('e2', 'e4');
+    first.unmount();
+    const second = open('?fen=rubbish');
+    expect(fen()).toBe(START);
+    fireEvent.click(button('Restore'));
+    expect(fen()).toBe(AFTER_E4);
+    second.unmount();
+  });
+
+  test('a page the Back button brings back as it was is the one a reload finds', () => {
+    open(`?fen=${encodeURIComponent(KINGS)}`);
+    move('h1', 'h7');
+    const own = sessionStorage.getItem('cl.analysis.current');
+    // Another analysis in the same tab, while this page is kept by the browser.
+    sessionStorage.setItem('cl.analysis.current', 'null');
+    window.dispatchEvent(new Event('pageshow'));
+    expect(sessionStorage.getItem('cl.analysis.current')).toBe(own);
+    expect(JSON.parse(own!)).toMatchObject({ asked: KINGS });
   });
 
   test('a PGN from another page is loaded once', () => {
@@ -230,6 +270,21 @@ describe('copying', () => {
     move('d2', 'd4');
     await user.click(button('Copy PGN'));
     expect(await screen.findByText(/variations are not in it/)).toBeVisible();
+  });
+
+  test('the PGN of a loaded game that was changed does not claim its old result', async () => {
+    const user = userEvent.setup();
+    open();
+    load('[Result "0-1"]\n\n1. f3 e5 2. g4 Qh4# 0-1');
+    fireEvent.click(button('Move 1, Black: e5'));
+    fireEvent.click(button('Delete from here'));
+    move('d7', 'd5');
+    await user.click(button('Copy PGN'));
+    expect(await navigator.clipboard.readText()).toBe('[Result "*"]\n\n1. f3 d5 *');
+
+    fireEvent.click(button('Restore'));
+    await user.click(button('Copy PGN'));
+    expect(await navigator.clipboard.readText()).toBe('[Result "0-1"]\n\n1. f3 e5 2. g4 Qh4# 0-1');
   });
 
   test('where the browser refuses, the text is shown to be copied by hand', async () => {
@@ -295,15 +350,33 @@ describe('the engine', () => {
     );
     act(() => stub!.engines[0].emit('info depth 2 multipv 1 score cp -400 pv a7a6'));
     expect(bar()).toHaveAccessibleName('Evaluation: +0.3');
+    // The depth is said for the lines that are shown, not for the search that has begun.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
+    expect(engineLines()).toHaveTextContent('Depth 22');
     act(() => ANSWERS[AFTER_E4].forEach((line) => stub!.engines[0].emit(line)));
     await waitFor(() => expect(bar()).toHaveAccessibleName('Evaluation: -0.8'));
+  });
+
+  test('the keys still step through the game after a number of lines was chosen', async () => {
+    const user = userEvent.setup();
+    open();
+    move('e2', 'e4');
+    await user.click(button('3 lines'));
+    expect(button('3 lines')).toHaveFocus();
+    await user.keyboard('{ArrowLeft}');
+    expect(fen()).toBe(START);
+    expect(getSettings().analysisLines).toBe(3);
+    await user.keyboard('f');
+    expect(screen.getByTestId('board-below')).toHaveTextContent('Black');
   });
 
   test('the number of lines is the setting', async () => {
     engines(answers);
     open();
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: '3' } });
+    fireEvent.click(button('3 lines'));
     expect(getSettings().analysisLines).toBe(3);
+    expect(button('3 lines')).toHaveAttribute('aria-pressed', 'true');
+    expect(button('1 line')).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(engineSwitch());
     await waitFor(() => expect(stub!.engines[0].sent).toContain('setoption name MultiPV value 3'));
   });

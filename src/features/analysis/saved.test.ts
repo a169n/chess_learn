@@ -95,7 +95,7 @@ describe('packGame and unpackGame', () => {
 describe('the screen in the tab', () => {
   const screen = (): SavedScreen => {
     const { tree, at } = sample();
-    return { game: packGame(tree, at), orientation: 'black' };
+    return { game: packGame(tree, at), orientation: 'black', asked: KINGS };
   };
 
   test('is read back', () => {

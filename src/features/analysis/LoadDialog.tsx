@@ -1,9 +1,8 @@
 import { CircleAlert } from 'lucide-react';
 import { useId, useState } from 'react';
-import type { GameTree } from '@/chess';
 import { useI18n } from '@/i18n/react';
 import { Button, Modal } from '@/ui';
-import { readLoadText, type LoadProblem } from './load';
+import { readLoadText, type LoadedText, type LoadProblem } from './load';
 import styles from './LoadDialog.module.css';
 
 /** The dialog that takes a FEN or a PGN. It is there while it is open, and empty each time. */
@@ -11,8 +10,8 @@ export function LoadDialog({
   onLoad,
   onClose,
 }: {
-  /** Called with the game to show, and how many games the text held. */
-  onLoad: (tree: GameTree, games: number) => void;
+  /** Called with the game to show and with what was left out of the text. */
+  onLoad: (loaded: LoadedText) => void;
   onClose: () => void;
 }) {
   const { t } = useI18n();
@@ -24,12 +23,13 @@ export function LoadDialog({
     empty: words.empty,
     fen: words.badFen,
     pgn: words.badPgn,
+    russianLetters: words.russianLetters,
     neither: words.neither,
   };
 
   function load(): void {
     const result = readLoadText(text);
-    if (result.ok) onLoad(result.tree, result.games);
+    if (result.ok) onLoad(result);
     else setProblem(result.problem);
   }
 
