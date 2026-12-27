@@ -23,13 +23,14 @@ export const settings = {
     title: 'Board',
     theme: 'Board colours',
     themes: {
+      wood: 'Wood',
       green: 'Green',
       brown: 'Brown',
       blue: 'Blue',
       grey: 'Grey',
     } satisfies Record<Settings['boardTheme'], string>,
     pieces: 'Pieces',
-    pieceSets: { kaneo: 'Kaneo', classic: 'Classic' } satisfies Record<
+    pieceSets: { standard: 'Standard', kaneo: 'Kaneo', classic: 'Classic' } satisfies Record<
       Settings['pieceSet'],
       string
     >,

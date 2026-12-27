@@ -97,7 +97,7 @@ npm run preview
 Сайт построен на том, чем другие люди делятся свободно:
 
 - [Stockfish](https://stockfishchess.org/) в сборке [Stockfish.js](https://github.com/nmrugg/stockfish.js/tree/v19.0.2), GPL-3.0
-- [шахматные фигуры Kaneo](https://github.com/Kadagaden/chess-pieces), автор Kadagaden, CC BY 4.0
+- [шахматные фигуры Kaneo](https://github.com/Kadagaden/chess-pieces), автор Kadagaden, CC BY 4.0; стандартный набор сделан на их основе
 - [база задач Lichess](https://database.lichess.org/#puzzles), CC0
 - [набор дебютов chess-openings от Lichess](https://github.com/lichess-org/chess-openings), CC0
 - шрифт [Inter](https://rsms.me/inter/), SIL Open Font License 1.1

@@ -26,9 +26,11 @@ const pieceOn = (name: string) =>
 
 describe('each control changes its setting', () => {
   test.each([
+    ['Green', { boardTheme: 'green' }],
     ['Brown', { boardTheme: 'brown' }],
     ['Blue', { boardTheme: 'blue' }],
     ['Grey', { boardTheme: 'grey' }],
+    ['Kaneo', { pieceSet: 'kaneo' }],
     ['Classic', { pieceSet: 'classic' }],
   ] as const)('the choice %s', async (name, expected) => {
     open();

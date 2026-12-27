@@ -3,7 +3,8 @@
 // and a fresh start. A change is saved the moment it is made, so there is no "Save" button.
 import { TriangleAlert } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import { BOARD_THEMES, PieceIcon } from '@/board';
+import { BOARD_THEMES, squareTexture, PieceIcon } from '@/board';
+import { cx } from '@/lib/cx';
 import { LANGUAGE_NAMES } from '@/i18n';
 import { LOCALES, type Lang } from '@/i18n/config';
 import { useI18n } from '@/i18n/react';
@@ -192,7 +193,16 @@ function Hinted({ hint, children }: { hint: string; children: ReactNode }) {
 
 /** Four squares in the colours of a board theme. */
 function Swatch({ theme }: { theme: Settings['boardTheme'] }) {
-  const { light, dark } = BOARD_THEMES[theme];
+  const { light, dark, texture } = BOARD_THEMES[theme];
+  if (texture) {
+    return (
+      <span className={cx(styles.swatch, styles.wood)}>
+        {(['a2', 'b2', 'a1', 'b1'] as const).map((square) => (
+          <span key={square} style={squareTexture(BOARD_THEMES[theme], square) ?? undefined} />
+        ))}
+      </span>
+    );
+  }
   return (
     <span
       className={styles.swatch}

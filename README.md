@@ -95,7 +95,7 @@ Behind a proxy, put `NODE_USE_ENV_PROXY=1` in front of the commands that downloa
 The site is built on work that other people share freely:
 
 - [Stockfish](https://stockfishchess.org/) in the build [Stockfish.js](https://github.com/nmrugg/stockfish.js/tree/v19.0.2), GPL-3.0
-- [Kaneo chess pieces](https://github.com/Kadagaden/chess-pieces) by Kadagaden, CC BY 4.0
+- [Kaneo chess pieces](https://github.com/Kadagaden/chess-pieces) by Kadagaden, CC BY 4.0; the default set is adapted from them
 - [Lichess puzzle database](https://database.lichess.org/#puzzles), CC0
 - [Lichess chess-openings](https://github.com/lichess-org/chess-openings), CC0
 - [Inter](https://rsms.me/inter/), SIL Open Font License 1.1

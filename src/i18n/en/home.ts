@@ -22,6 +22,7 @@ export const home = {
     task: 'White to move and mate in two.',
     source: 'Paul Morphy found it in Paris in 1858.',
     show: 'Show the answer',
+    hide: 'Hide the answer',
     answer:
       'The queen goes to b8 and gives check. The knight has to take her, and the rook mates on d8.',
   },

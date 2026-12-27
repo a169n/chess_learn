@@ -1,7 +1,7 @@
 ---
 // The page for an address that does not exist. The address does not say which language
 // the visitor reads, so the message is there in both, each with a link to its home page.
-import { pieceImage } from '@/board';
+import { BOARD_THEMES, pieceImage, squareTexture } from '@/board';
 import BareLayout from '@/layouts/BareLayout.astro';
 import { getDict } from '@/i18n';
 import { LOCALES } from '@/i18n/config';
@@ -14,13 +14,13 @@ const title = LOCALES.map((lang) => getDict(lang).common.notFound.title).join(' 
 <BareLayout title={title} noindex>
   <h1 class="code">
     <span class="visually-hidden">404</span>
-    <span class="square" aria-hidden="true">
+    <span class="square" style={squareTexture(BOARD_THEMES.wood, 'c2')} aria-hidden="true">
       4
     </span>
-    <span class="square dark" aria-hidden="true">
-      <img src={pieceImage('wN')} alt="" width="68" height="68" />
+    <span class="square dark" style={squareTexture(BOARD_THEMES.wood, 'a1')} aria-hidden="true">
+      <img src={pieceImage('wN', 'standard')} alt="" width="68" height="68" />
     </span>
-    <span class="square" aria-hidden="true">
+    <span class="square" style={squareTexture(BOARD_THEMES.wood, 'e2')} aria-hidden="true">
       4
     </span>
   </h1>
@@ -56,12 +56,12 @@ const title = LOCALES.map((lang) => getDict(lang).common.notFound.title).join(' 
     place-items: center;
     width: 88px;
     height: 88px;
-    background: #ebecd0;
-    color: #779556;
+    background-color: #caa972;
+    color: #5d3a22;
   }
 
   .dark {
-    background: #779556;
+    background-color: #82573a;
   }
 
   .messages {

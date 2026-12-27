@@ -4,7 +4,7 @@
 // Usage: node scripts/build-og-image.mjs     (needs the browser: npx playwright install chromium)
 //
 // It is drawn from the site's own files: the logo of public/favicon.svg, the colours of
-// src/styles/tokens.css, the font, the pieces in public/pieces/kaneo/ and the position of
+// src/styles/tokens.css, the font, the pieces in public/pieces/standard/ and the position of
 // src/features/home/heroPosition.ts, which Node reads as it is (types and nothing else to strip).
 // Everything goes into the page as data, so the browser asks no server for anything.
 import { chromium } from '@playwright/test';
@@ -34,12 +34,23 @@ const placeOf = (square) => [
 ];
 const box = ([left, top]) => `left:${left}px;top:${top}px`;
 
+// The wood of the board: the same piece for each square as `squareTexture` in src/board/themes.ts.
+const wood = Array.from({ length: 64 }, (_, index) => {
+  const file = index % 8;
+  const rank = Math.floor(index / 8);
+  const piece = (file * 3 + rank * 5) % 16;
+  const shift = [piece % 4, Math.floor(piece / 4)].map((at) => `${(at * 100) / 3}%`).join(' ');
+  const tone = (file + rank) % 2 ? 'light' : 'dark';
+  return `<i class="${tone}" style="${box([file * SQUARE, (7 - rank) * SQUARE])};background-position:${shift}"></i>`;
+});
+const woodOf = (tone) => dataUrl(`public/boards/wood-${tone}.webp`, 'image/webp');
+
 const marks = [HERO_LAST_MOVE.from, HERO_LAST_MOVE.to].map(
   (square) => `<i class="mark" style="${box(placeOf(square))}"></i>`,
 );
 const pieces = piecesOf(HERO_FEN).map(
   ({ piece, column, row }) =>
-    `<img style="${box([column * SQUARE, row * SQUARE])}" src="${dataUrl(`public/pieces/kaneo/${piece}.svg`, 'image/svg+xml')}">`,
+    `<img style="${box([column * SQUARE, row * SQUARE])}" src="${dataUrl(`public/pieces/standard/${piece}.svg`, 'image/svg+xml')}">`,
 );
 // The favicon cut to the tower: the tile behind it has the colour of the page.
 const logo = read('public/favicon.svg').replace(
@@ -65,9 +76,11 @@ h1 { font-size: 68px; font-weight: 750; letter-spacing: -0.03em; line-height: 1;
 .promise b { color: var(--accent-hover); font-weight: inherit; }
 /* The board runs off the picture at the top, at the right and at the bottom. */
 .board { position: absolute; left: 676px; top: -45px; width: ${SQUARE * 8}px; height: ${SQUARE * 8}px;
-  background: repeating-conic-gradient(#779556 0 25%, #ebecd0 0 50%) 0 0 / ${SQUARE * 2}px ${SQUARE * 2}px;
   box-shadow: 0 0 60px rgb(0 0 0 / 0.5); }
 .board > * { position: absolute; width: ${SQUARE}px; height: ${SQUARE}px; }
+.light, .dark { background-size: 400% 400%; }
+.light { background-image: url(${woodOf('light')}); }
+.dark { background-image: url(${woodOf('dark')}); }
 .mark { background: rgb(255 255 0 / 0.5); }
 </style></head><body>
 <div class="words">
@@ -75,7 +88,7 @@ h1 { font-size: 68px; font-weight: 750; letter-spacing: -0.03em; line-height: 1;
   <p class="promise"><b>Learn chess for free.</b><br>No ads, no account.</p>
   <p class="promise second" lang="ru">Шахматы для всех, бесплатно.<br>Без рекламы и\u00A0без регистрации.</p>
 </div>
-<div class="board">${marks.join('')}${pieces.join('')}</div>
+<div class="board">${wood.join('')}${marks.join('')}${pieces.join('')}</div>
 </body></html>`;
 
 const browser = await chromium.launch();

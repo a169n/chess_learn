@@ -38,7 +38,7 @@ export const about = {
     },
     pieces: {
       title: 'Pieces: Kaneo by Kadagaden',
-      text: 'The pictures are used unchanged. The other set, Classic, comes with the library react-chessboard.',
+      text: 'The Standard set is Kaneo with a softer outline and a king drawn for this site. The Kaneo set is unchanged, and Classic comes with the library react-chessboard. The wood of the board is our own drawing.',
     },
     puzzles: {
       title: 'Puzzles: the Lichess puzzle database',

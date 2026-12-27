@@ -3,7 +3,7 @@
 // learner can go on with, the four sections and the promise. All of it is plain HTML but
 // for "Pick up where you left off", which reads what is saved in the browser.
 import { Check, ChevronRight } from 'lucide-react';
-import { pieceImage, type PieceCode } from '@/board';
+import { BOARD_THEMES, pieceImage, squareTexture, type PieceCode } from '@/board';
 import type { Section } from '@/components/nav';
 import { getDict } from '@/i18n';
 import type { Lang } from '@/i18n/config';
@@ -107,11 +107,11 @@ const promises = [t.free.pay, t.free.ads, t.free.account];
   <section>
     <h2>{t.cards.title}</h2>
     <ul class="cards" role="list">
-      {CARDS.map(({ section, piece }) => (
+      {CARDS.map(({ section, piece }, index) => (
         <li>
           <a class="card" href={localePath(lang, section)}>
-            <span class="square">
-              <img src={pieceImage(piece)} alt="" width="52" height="52" />
+            <span class="square" style={squareTexture(BOARD_THEMES.wood, index % 2 ? 'a1' : 'c2')}>
+              <img src={pieceImage(piece, 'standard')} alt="" width="52" height="52" />
             </span>
             <span class="card-text">
               <h3>{common.nav[section]}</h3>
@@ -356,11 +356,11 @@ const promises = [t.free.pay, t.free.ads, t.free.account];
     width: 64px;
     height: 64px;
     border-radius: var(--radius-sm);
-    background: #ebecd0;
+    background: #caa972;
   }
 
   .cards > li:nth-child(even) .square {
-    background: #779556;
+    background: #82573a;
   }
 
   .square img {

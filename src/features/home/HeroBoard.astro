@@ -3,10 +3,11 @@
 // without a script. "Show the answer" plays the three moves of the answer on it; that too is
 // CSS alone (`:has`, in every browser since the end of 2023). A browser without it shows the
 // answer in words.
-import { BOARD_THEMES, pieceImage } from '@/board';
+import { BOARD_THEMES, pieceImage, squareTexture } from '@/board';
 import type { Square } from '@/chess';
 import { getDict } from '@/i18n';
 import type { Lang } from '@/i18n/config';
+import { DEFAULT_SETTINGS } from '@/storage';
 import { HERO_ANSWER, HERO_FEN, HERO_LAST_MOVE, piecesOf } from './heroPosition';
 
 interface Props {
@@ -16,7 +17,9 @@ interface Props {
 const { lang } = Astro.props;
 const t = getDict(lang);
 const words = t.home.hero;
-const { light, dark } = BOARD_THEMES.green;
+// The board a visitor finds in every section.
+const theme = BOARD_THEMES[DEFAULT_SETTINGS.boardTheme];
+const { light, dark } = theme;
 
 const pieces = piecesOf(HERO_FEN);
 const FILES = [...'abcdefgh'];
@@ -24,9 +27,13 @@ const RANKS = [...'87654321'];
 
 /** Where a square is, in squares from the left and from the top. */
 const placeOf = (square: Square) => [FILES.indexOf(square[0]!), RANKS.indexOf(square[1]!)] as const;
-const styleOf = (square: Square) => {
+const placeStyle = (square: Square) => {
   const [column, row] = placeOf(square);
-  return `left: ${column * 12.5}%; top: ${row * 12.5}%`;
+  return { left: `${column * 12.5}%`, top: `${row * 12.5}%` };
+};
+const styleOf = (square: Square) => {
+  const { left, top } = placeStyle(square);
+  return `left: ${left}; top: ${top}`;
 };
 
 const [queen, knight, rook] = HERO_ANSWER;
@@ -52,6 +59,13 @@ const label = [
 
 <figure class="hero-board">
   <div class="board" role="img" aria-label={label} style={`--light: ${light}; --dark: ${dark}`}>
+    {RANKS.flatMap((rank) =>
+      FILES.map((file) => {
+        const square = `${file}${rank}`;
+        const texture = squareTexture(theme, square);
+        return texture && <span class="wood" style={{ ...texture, ...placeStyle(square) }}></span>;
+      }),
+    )}
     <span class="mark before" style={styleOf(HERO_LAST_MOVE.from)}></span>
     <span class="mark before" style={styleOf(HERO_LAST_MOVE.to)}></span>
     <span class="mark after" style={styleOf(rook.from)}></span>
@@ -79,7 +93,7 @@ const label = [
         <img
           class:list={['piece', part?.role]}
           style={`${styleOf(square)}${part ? `; ${part.travel}` : ''}`}
-          src={pieceImage(piece)}
+          src={pieceImage(piece, 'standard')}
           alt=""
           width="60"
           height="60"
@@ -93,7 +107,10 @@ const label = [
       <strong>{words.task}</strong> <span class="source">{words.source}</span>
     </p>
     <details>
-      <summary>{words.show}</summary>
+      <summary>
+        <span class="closed">{words.show}</span>
+        <span class="opened">{words.hide}</span>
+      </summary>
       <p>{words.answer}</p>
     </details>
   </figcaption>
@@ -117,6 +134,7 @@ const label = [
     position: absolute;
   }
 
+  .wood,
   .mark,
   .piece {
     width: 12.5%;
@@ -233,6 +251,11 @@ const label = [
     font-weight: 600;
     cursor: pointer;
     list-style: none;
+  }
+
+  details[open] .closed,
+  details:not([open]) .opened {
+    display: none;
   }
 
   summary::-webkit-details-marker {

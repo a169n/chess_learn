@@ -84,6 +84,12 @@
   border-radius: var(--radius-sm);
 }
 
+.wood {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  overflow: hidden;
+}
+
 .pieces {
   display: flex;
   flex: none;
