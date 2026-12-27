@@ -272,10 +272,15 @@ test('a position that is not legal is told in plain words, and the board works',
 
 test('a game handed over by another page is loaded once', async ({ page }) => {
   await page.goto('./en/');
-  await page.evaluate((pgn) => sessionStorage.setItem('cl.analysis.pgn', pgn), PGN);
+  await page.evaluate((pgn) => {
+    const game = { pgn, at: 1, orientation: 'black' };
+    sessionStorage.setItem('cl.analysis.handed', JSON.stringify(game));
+  }, PGN);
   await openPage(page, analysisPage());
   expect(await written(page)).toContain('4. ♕xf7#');
-  expect(await page.evaluate(() => sessionStorage.getItem('cl.analysis.pgn'))).toBeNull();
+  await expect(page.getByTestId('fen')).toHaveText(AFTER_E4);
+  await expect(page.getByTestId('board-below')).toContainText('Boris');
+  expect(await page.evaluate(() => sessionStorage.getItem('cl.analysis.handed'))).toBeNull();
 });
 
 test.describe('copying', () => {

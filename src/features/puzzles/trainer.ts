@@ -10,11 +10,12 @@
 // A screen reads it with `useSyncExternalStore(trainer.subscribe, trainer.getState)` and sends
 // `step` when `waitsForStep` says so. A new object comes with every change and only then.
 import type { MoveResult } from '@/chess';
+import { hasReturned } from '@/lib/returning';
 import { type PuzzleProfile, db } from '@/storage';
 import { nextPuzzle } from './picker';
 import { type Puzzle, type PuzzleSource, loadPuzzleIndex } from './puzzleData';
 import { type PuzzleResult, recordResult } from './rating';
-import { cameBack, forgetPuzzle, keepPuzzle, keptPuzzle } from './session';
+import { forgetPuzzle, keepPuzzle, keptPuzzle } from './session';
 import {
   type SolverEvent,
   type SolverState,
@@ -64,14 +65,14 @@ export interface TrainerOptions {
   /** For tests. */
   now?: () => number;
   /** For tests. */
-  cameBack?: () => boolean;
+  hasReturned?: () => boolean;
 }
 
 export function createTrainer({
   onMove,
   pick = async (from) => nextPuzzle({ index: await loadPuzzleIndex(), ...from }),
   now = Date.now,
-  cameBack: isBack = cameBack,
+  hasReturned: isBack = hasReturned,
 }: TrainerOptions = {}): Trainer {
   let state: TrainerState = {
     status: 'loading',

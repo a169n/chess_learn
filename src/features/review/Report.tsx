@@ -19,6 +19,7 @@ import type { BoardMove } from '@/board';
 import { GameTree, applyMove, materialBalance, turnOf } from '@/chess';
 import type { EnginePool } from '@/engine';
 import { useI18n } from '@/i18n/react';
+import { handOver } from '@/lib/handOver';
 import { localePath } from '@/lib/paths';
 import { keyMoments, nextKeyMoment, scoreAt, tryMove } from '@/review';
 import type { GameReview } from '@/review';
@@ -35,9 +36,6 @@ import { savePlace, savedPlace } from './place';
 import { usePlayers } from './usePlayers';
 import { betterLine, boardView } from './view';
 import type { Mode } from './view';
-
-/** Where the analysis page looks for a game that is handed over to it. */
-const ANALYSIS_PGN = 'cl.analysis.pgn';
 
 /** How long each position of the better line stands before the next move, in milliseconds. */
 const LINE_STEP = 1000;
@@ -67,7 +65,7 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
     () => [firstTree.rootId, ...firstTree.mainline().map((node) => node.id)],
     [firstTree],
   );
-  const [firstPlace] = useState(() => savedPlace(review.moves.length));
+  const [firstPlace] = useState(() => savedPlace(stored.id, review.moves.length));
   const tree = useGameTree(firstTree, ids[firstPlace]);
   const labels = useMemo(
     () => new Map(review.moves.map((move, i) => [ids[i + 1], move.label])),
@@ -78,9 +76,9 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
   const move = review.moves[at - 1];
   // Not at every step: whoever holds an arrow key down takes dozens in a second.
   useEffect(() => {
-    const timer = window.setTimeout(() => savePlace(at), PLACE_DELAY);
+    const timer = window.setTimeout(() => savePlace(stored.id, at), PLACE_DELAY);
     return () => window.clearTimeout(timer);
-  }, [at]);
+  }, [stored.id, at]);
 
   const [mode, setMode] = useState<Mode>(GAME);
   const [side, setSide] = useState<ReviewSide>(() => sideOfReview(stored));
@@ -191,15 +189,11 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
   }
 
   function openInAnalysis() {
-    savePlace(at);
-    let address = localePath(lang, 'analysis');
-    try {
-      sessionStorage.setItem(ANALYSIS_PGN, stored.pgn);
-    } catch {
-      // Without storage the game cannot be handed over, but the position can.
-      address += `?fen=${encodeURIComponent(view.fen)}`;
-    }
-    window.location.assign(address);
+    savePlace(stored.id, at);
+    // Without storage the game cannot be handed over, but the position can.
+    const position = new URLSearchParams({ fen: view.fen, side: orientation });
+    const isHanded = handOver({ pgn: stored.pgn, at, orientation });
+    window.location.assign(localePath(lang, 'analysis') + (isHanded ? '' : `?${position}`));
   }
 
   const balance = materialBalance(view.fen);

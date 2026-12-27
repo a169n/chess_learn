@@ -7,7 +7,7 @@ import { Button, LinkButton } from '@/ui';
 import styles from './AboutPuzzle.module.css';
 import { puzzlesUrl } from './address';
 import type { Puzzle, PuzzleSource } from './puzzleData';
-import { fenToSolve } from './solver';
+import { fenToSolve, learnerColor } from './solver';
 import { follow } from './useAddress';
 
 export interface AboutPuzzleProps {
@@ -19,6 +19,8 @@ export interface AboutPuzzleProps {
 export function AboutPuzzle({ puzzle, source, onRetry }: AboutPuzzleProps) {
   const { lang, t } = useI18n();
   const words = t.puzzles;
+  const position = new URLSearchParams({ fen: fenToSolve(puzzle) });
+  if (learnerColor(puzzle) === 'b') position.set('side', 'black');
   return (
     <section className={styles.about} aria-label={words.about.name} data-testid="about">
       <div className={styles.buttons}>
@@ -27,7 +29,7 @@ export function AboutPuzzle({ puzzle, source, onRetry }: AboutPuzzleProps) {
         </Button>
         <LinkButton
           icon={<Microscope />}
-          href={`${localePath(lang, 'analysis')}?fen=${encodeURIComponent(fenToSolve(puzzle))}`}
+          href={`${localePath(lang, 'analysis')}?${position}`}
         >
           {words.actions.analyse}
         </LinkButton>

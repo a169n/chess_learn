@@ -25,7 +25,7 @@ const serve = (...puzzles: Puzzle[]) =>
 const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
 
 function trainer(pick: Pick, options: Partial<TrainerOptions> = {}) {
-  return createTrainer({ pick, now: () => 77, cameBack: () => false, ...options });
+  return createTrainer({ pick, now: () => 77, hasReturned: () => false, ...options });
 }
 
 async function opened(pick: Pick, source: PuzzleSource = 'mixed', options = {}) {
@@ -283,7 +283,7 @@ describe('coming back to the page', () => {
 
   test('a finished puzzle is there after a reload or "Back", in its last position', async () => {
     keepPuzzle({ ...kept, result: { solved: true, hinted: false }, end: 'solved', change: 16 });
-    const made = await opened(serve(puzzle('b')), 'mixed', { cameBack: () => true });
+    const made = await opened(serve(puzzle('b')), 'mixed', { hasReturned: () => true });
     const { solver, change } = made.getState();
     expect(solver).toMatchObject({ phase: 'solved', result: { solved: true } });
     expect(positionOf(solver!)).toBe(solver!.solution.at(-1)?.fen);

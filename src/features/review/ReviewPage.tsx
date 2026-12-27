@@ -103,7 +103,7 @@ function ReviewScreen() {
       void db.games.put(stored);
       showing.current = stored.id;
       const address = `${localePath(lang, 'review')}?game=${encodeURIComponent(stored.id)}`;
-      window.history.pushState(null, '', address);
+      window.history.pushState({ ply: 0 }, '', address);
     }
     setState(next);
   }

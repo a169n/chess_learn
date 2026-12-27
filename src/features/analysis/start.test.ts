@@ -1,10 +1,11 @@
 import { describe, expect, test } from 'vitest';
 import { GameTree, START_FEN } from '@/chess';
 import { packGame, type SavedScreen } from './saved';
-import { chooseStart, isReturning, type Opening } from './start';
+import { chooseStart, type Opening } from './start';
 
 const KINGS = '4k3/8/8/8/8/8/8/4K2R w K - 0 1';
 const NO_KINGS = '8/8/8/8/3R4/8/8/8 w - - 0 1';
+const handed = (pgn: string, at = 0) => ({ pgn, at, orientation: 'white' as const });
 const query = (fen: string) => `?fen=${encodeURIComponent(fen)}`;
 
 /** The board as the tab had it: 1. d4 d5, played on the page with that `fen` in its address. */
@@ -23,7 +24,7 @@ const untouched = (asked: string | null): SavedScreen => {
 function choose(opening: Partial<Opening>) {
   const { tree, at, orientation, problem } = chooseStart({
     search: '',
-    pgn: null,
+    handed: null,
     saved: null,
     returning: false,
     ...opening,
@@ -55,19 +56,31 @@ describe('chooseStart', () => {
     expect(choose({ search: '?fen=4k3/8/8/8/8/8/8/4K2R_w_K_-_0_1' }).start).toBe(KINGS);
   });
 
+  test('the address can ask for Black at the bottom', () => {
+    const search = `${query(KINGS)}&side=black`;
+    expect(choose({ search })).toEqual({ ...FRESH, start: KINGS, orientation: 'black' });
+  });
+
   test.each([NO_KINGS, 'rubbish'])('a position that is no good is told: %s', (fen) => {
     expect(choose({ search: query(fen) })).toEqual({ ...FRESH, problem: 'fen' });
   });
 
   test('a game handed over by another page is shown from its beginning', () => {
-    expect(choose({ pgn: '1. e4 e5 *', saved: saved(), search: query(KINGS) })).toEqual({
+    expect(choose({ handed: handed('1. e4 e5 *'), saved: saved(), search: query(KINGS) })).toEqual({
       ...FRESH,
       moves: ['e4', 'e5'],
     });
   });
 
+  test('a game handed over stands where it was looked at, from the same side', () => {
+    const game = { pgn: '1. e4 e5 2. Nf3 *', at: 2, orientation: 'black' as const };
+    expect(choose({ handed: game })).toMatchObject({ at: 'e5', orientation: 'black' });
+    // A place that the game does not have: its beginning.
+    expect(choose({ handed: handed('1. e4 *', 9) })).toMatchObject({ at: null });
+  });
+
   test('a game handed over that cannot be read is told', () => {
-    expect(choose({ pgn: '1. e4 Ke3', saved: saved() })).toEqual({ ...FRESH, problem: 'pgn' });
+    expect(choose({ handed: handed('1. e4 Ke3'), saved: saved() })).toEqual({ ...FRESH, problem: 'pgn' });
   });
 
   const AS_LEFT = { ...FRESH, moves: ['d4', 'd5'], at: 'd4', orientation: 'black' };
@@ -114,7 +127,7 @@ describe('chooseStart', () => {
 
   describe('the address a game belongs to', () => {
     const askedOf = (opening: Partial<Opening>) =>
-      chooseStart({ search: '', pgn: null, saved: null, returning: false, ...opening }).asked;
+      chooseStart({ search: '', handed: null, saved: null, returning: false, ...opening }).asked;
 
     test('is the one the page was opened with', () => {
       expect(askedOf({})).toBeNull();
@@ -129,14 +142,14 @@ describe('chooseStart', () => {
 
   describe('the game of this tab, when another one is shown', () => {
     const beforeOf = (opening: Partial<Opening>) =>
-      chooseStart({ search: '', pgn: null, saved: saved(), returning: false, ...opening }).before;
+      chooseStart({ search: '', handed: null, saved: saved(), returning: false, ...opening }).before;
 
     test('can be brought back', () => {
       const { game } = saved();
       expect(beforeOf({ search: query(KINGS) })).toEqual(game);
       expect(beforeOf({ search: '?fen=rubbish' })).toEqual(game);
-      expect(beforeOf({ pgn: '1. e4 e5 *' })).toEqual(game);
-      expect(beforeOf({ pgn: 'rubbish' })).toEqual(game);
+      expect(beforeOf({ handed: handed('1. e4 e5 *') })).toEqual(game);
+      expect(beforeOf({ handed: handed('rubbish') })).toEqual(game);
       expect(beforeOf({ search: query(KINGS), returning: true })).toEqual(game);
     });
 
@@ -154,23 +167,5 @@ describe('chooseStart', () => {
   test('a saved game that is damaged is passed over', () => {
     const damaged = { game: { fen: 'x' }, orientation: 'up' } as unknown as SavedScreen;
     expect(choose({ saved: damaged })).toEqual(FRESH);
-  });
-});
-
-describe('isReturning', () => {
-  const here = 'https://site.test/ru/analysis/';
-  test.each([
-    ['reload', '', true],
-    ['back_forward', '', true],
-    ['navigate', '', false],
-    ['navigate', 'https://site.test/ru/puzzles/', false],
-    // The language switch: the same page in the other language.
-    ['navigate', 'https://site.test/en/analysis/?fen=x', true],
-    ['navigate', 'https://other.test/en/analysis/', false],
-    // A link on this page to this page: a new start.
-    ['navigate', 'https://site.test/ru/analysis/', false],
-    [undefined, 'not an address', false],
-  ])('%s from "%s": %s', (type, referrer, expected) => {
-    expect(isReturning(type, referrer, here)).toBe(expected);
   });
 });

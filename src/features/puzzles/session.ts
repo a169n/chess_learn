@@ -65,13 +65,3 @@ export function keptPuzzle(): Kept | null {
     return null;
   }
 }
-
-/**
- * Whether the visitor has come back to a page they had open: by a reload, or by the "Back"
- * and "Forward" buttons. Following a link to the puzzles is not that.
- */
-export function cameBack(): boolean {
-  const [navigation] = performance.getEntriesByType?.('navigation') ?? [];
-  const type = (navigation as PerformanceNavigationTiming | undefined)?.type;
-  return type === 'reload' || type === 'back_forward';
-}

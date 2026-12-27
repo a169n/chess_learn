@@ -9,6 +9,7 @@ import {
 } from '@/engine/testing';
 import type { Lang } from '@/i18n/config';
 import { getDict } from '@/i18n';
+import { handedGame, handOver } from '@/lib/handOver';
 import { DEFAULT_SETTINGS, getSettings, updateSettings } from '@/storage';
 import { AnalysisPage } from './AnalysisPage';
 
@@ -232,10 +233,12 @@ describe('opening the page', () => {
   });
 
   test('a PGN from another page is loaded once', () => {
-    sessionStorage.setItem('cl.analysis.pgn', '1. c4 e5 *');
+    handOver({ pgn: '1. c4 e5 *', at: 1, orientation: 'black' });
     open();
     expect(written()).toBe('1. c4 e5');
-    expect(sessionStorage.getItem('cl.analysis.pgn')).toBeNull();
+    expect(fen()).toContain('/2P5/');
+    expect(screen.getByTestId('board-below')).toHaveTextContent('Black');
+    expect(handedGame()).toBeNull();
   });
 
   test('the game, its place and the side at the bottom are there again', () => {

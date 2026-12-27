@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { answerSearches, stubEngineWorker, type EngineWorkerStub } from '@/engine/testing';
 import type { Lang } from '@/i18n/config';
+import { handedGame } from '@/lib/handOver';
 import { DEFAULT_SETTINGS, db, updateSettings } from '@/storage';
 import { ReviewPage } from './ReviewPage';
 
@@ -162,8 +163,10 @@ describe('the report', () => {
   test('hands the game over to the analysis page', async () => {
     const assign = vi.spyOn(window.location, 'assign').mockImplementation(() => undefined);
     await review();
+    await press('Black');
+    await press('Next key moment');
     await press('Open in analysis');
-    expect(sessionStorage.getItem('cl.analysis.pgn')).toBe(PGN);
+    expect(handedGame()).toEqual({ pgn: PGN, at: 4, orientation: 'black' });
     expect(assign).toHaveBeenCalledWith('/en/analysis/');
     assign.mockRestore();
   });
