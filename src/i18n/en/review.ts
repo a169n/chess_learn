@@ -156,6 +156,8 @@ export const review = {
     /** Before a rule worth keeping in mind. */
     remember: 'Remember:',
     showLine: 'Show the better line',
+    /** Takes the move of the game back; the learner plays another one on the board. */
+    tryOther: 'Play another move',
     tryAgain: 'Try again',
     next: 'Next key moment',
     firstAgain: 'Back to the first key moment',

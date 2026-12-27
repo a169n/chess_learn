@@ -15,6 +15,8 @@ export interface Settings {
   notation: 'figurine' | 'latin' | 'russian';
   autoQueen: boolean;
   reviewDepth: 'fast' | 'standard' | 'deep';
+  /** At the learner's own errors the better move is shown only when it is asked for. */
+  hideBetter: boolean;
   analysisLines: 1 | 2 | 3;
   /** The learner can play already: the course goes on after the lessons on the rules. */
   rulesSkipped: boolean;
@@ -31,6 +33,7 @@ export const DEFAULT_SETTINGS: Settings = Object.freeze({
   notation: 'figurine',
   autoQueen: false,
   reviewDepth: 'standard',
+  hideBetter: false,
   analysisLines: 1,
   rulesSkipped: false,
 });
@@ -72,6 +75,7 @@ const ALLOWED: { [K in keyof Settings]: Check<Settings[K]> } = {
   notation: oneOf('figurine', 'latin', 'russian'),
   autoQueen: isBoolean,
   reviewDepth: oneOf('fast', 'standard', 'deep'),
+  hideBetter: isBoolean,
   analysisLines: oneOf(1, 2, 3),
   rulesSkipped: isBoolean,
 };

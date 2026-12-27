@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { expect, test, type FileChooser, type Page } from '@playwright/test';
 import {
   clickMove,
+  drag,
   fenOf,
   openPgnTab,
   recordedSites,
@@ -115,7 +116,7 @@ test('the better line, a move tried again, and the way through the game', async 
   await reportReady(page);
   await page.getByRole('button', { name: 'Next key moment' }).click();
 
-  await page.getByRole('button', { name: 'Show answer' }).click();
+  await page.getByRole('button', { name: 'Show the better line' }).click();
   await expect(coach(page)).toContainText('The better line');
   // The line plays by itself. Its moves are marked as they come, and the last one stays.
   const lineMoves = coach(page).getByTestId('coach-text').getByRole('button');
@@ -129,16 +130,15 @@ test('the better line, a move tried again, and the way through the game', async 
   await expect(page.getByTestId('fen')).toHaveText(BEFORE_ERROR);
   await page.getByRole('button', { name: 'Back to the game' }).click();
   await expect(page.getByTestId('fen')).toHaveText(AFTER_ERROR);
-  // Now that it has been seen, the better move is named.
   await expect(page.getByTestId('coach-text')).toContainText(/ [A-Z♕♗♘]?[a-h]?[1-8]?x?[a-h][1-8]/);
 
-  // A move that leaves f7 to its fate is no better than the one from the game.
-  await page.getByRole('button', { name: 'Try again' }).click();
-  await expect(page.getByTestId('fen')).toHaveText(BEFORE_ERROR);
+  // The pieces can be taken as they stand: the move of the game goes back. A move that leaves
+  // f7 to its fate is no better than that one.
   await clickMove(page, 'a7', 'a6');
   await expect(coach(page)).toContainText('Not quite', { timeout: 30_000 });
   await page.getByRole('button', { name: 'Try again' }).click();
-  await clickMove(page, 'g7', 'g6');
+  await expect(page.getByTestId('fen')).toHaveText(BEFORE_ERROR);
+  await drag(page, 'g7', 'g6');
   await expect(coach(page)).toContainText(/The best move!|Good move!/, { timeout: 30_000 });
 
   // The keys go through the game, and that ends the try.
@@ -209,11 +209,11 @@ test('nothing jumps while the game is clicked through, and the board stays in vi
   await expect(page.getByTestId('coach-label')).toHaveText('Blunder');
   expect(await places()).toEqual(before);
   await expect(page.getByTestId('board')).toBeInViewport({ ratio: 0.99 });
-  await page.getByRole('button', { name: 'Show answer' }).click();
+  await page.getByRole('button', { name: 'Show the better line' }).click();
   await expect(coach(page)).toContainText('The better line');
   expect(await places()).toEqual(before);
   await page.getByRole('button', { name: 'Back to the game' }).click();
-  await page.getByRole('button', { name: 'Try again' }).click();
+  await page.getByRole('button', { name: 'Play another move' }).click();
   await expect(coach(page)).toContainText('Find a better move');
   expect(await places()).toEqual(before);
 });
@@ -502,7 +502,7 @@ test('on a phone every control can be hit with a finger', async ({ page, isMobil
   expect(await small()).toEqual([]);
   await page.getByRole('button', { name: 'Следующий ключевой момент' }).click();
   expect(await small()).toEqual([]);
-  await page.getByRole('button', { name: 'Показать ответ' }).click();
+  await page.getByRole('button', { name: 'Показать вариант' }).click();
   expect(await small()).toEqual([]);
 });
 

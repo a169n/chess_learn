@@ -153,6 +153,7 @@ export const review: typeof en = {
     },
     remember: 'Запомните:',
     showLine: 'Показать вариант',
+    tryOther: 'Сыграть иначе',
     tryAgain: 'Попробовать снова',
     next: 'Следующий ключевой момент',
     firstAgain: 'К\u00A0первому ключевому моменту',

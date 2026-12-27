@@ -16,6 +16,7 @@ const DEFAULTS = {
   notation: 'figurine',
   autoQueen: false,
   reviewDepth: 'standard',
+  hideBetter: false,
   analysisLines: 1,
   rulesSkipped: false,
 } as const;
@@ -32,6 +33,7 @@ const CHANGED = {
   notation: 'russian',
   autoQueen: true,
   reviewDepth: 'deep',
+  hideBetter: true,
   analysisLines: 3,
   rulesSkipped: true,
 } as const;
@@ -255,6 +257,7 @@ describe('what is found in storage', () => {
     ['notation', ['figurine', 'latin', 'russian']],
     ['autoQueen', [true, false]],
     ['reviewDepth', ['fast', 'standard', 'deep']],
+    ['hideBetter', [true, false]],
     ['analysisLines', [1, 2, 3]],
   ] as const)('every value %s can have is accepted', async (key, values) => {
     for (const value of values) {

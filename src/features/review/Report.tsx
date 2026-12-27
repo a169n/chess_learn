@@ -4,6 +4,8 @@
 // any move of the game ends that.
 import { ArrowLeft, Microscope } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { MouseEvent, PointerEvent } from 'react';
+import { flushSync } from 'react-dom';
 import {
   Board,
   BoardLayout,
@@ -80,7 +82,7 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
   const [side, setSide] = useState<ReviewSide>(() => sideOfReview(stored));
   // Who has chosen a side is taken for its player, unless the game says who was who.
   const learner = learnerOf(stored) ?? (side === 'both' ? null : side);
-  const [{ notation }] = useSettings();
+  const [{ notation, hideBetter }] = useSettings();
   /** What is said of every move. It is told for the whole game, so that it does not repeat. */
   const told = useMemo(
     () => tellGame(review, lang, notation, { learner }),
@@ -100,13 +102,15 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
   const [chosenTab, setChosenTab] = useState<'summary' | 'moves' | null>(null);
   const tab = chosenTab ?? (at === 0 ? 'summary' : 'moves');
 
-  // The errors of the side that is reviewed are questions: what was better is shown once the
-  // learner asks for it or has found it.
+  // What was better is shown at once, with an arrow. Who wants to look for it first says so in
+  // the settings: then the errors of the side that is reviewed are questions, and the answer
+  // is shown once the learner asks for it or has found it.
   const [answered, setAnswered] = useState<ReadonlySet<number>>(new Set());
   /** Whether the move after so many is a question that is still open. */
   const isOpen = (moves: number) => {
     const asked = review.moves[moves - 1];
     return (
+      hideBetter &&
       asked !== undefined &&
       hasAnswer(asked) &&
       !answered.has(moves) &&
@@ -154,7 +158,10 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
 
   function goToNextMoment() {
     if (!nextMoment) return;
-    goTo(review.moves.indexOf(nextMoment) + 1);
+    const moves = review.moves.indexOf(nextMoment) + 1;
+    goTo(moves);
+    // A question is asked on the board before the error, and the pieces are ready for an answer.
+    if (isOpen(moves)) show({ kind: 'try', phase: 'waiting' });
     revealBoard();
   }
 
@@ -188,6 +195,27 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
   function beginTry() {
     show({ kind: 'try', phase: 'waiting' });
     revealBoard();
+  }
+
+  // At an error the pieces can be taken as they stand: the move of the game goes back, and that
+  // very press picks the piece up. The same after a try that was no better.
+  const canRetake =
+    move !== undefined &&
+    hasAnswer(move) &&
+    (mode.kind === 'game' ||
+      (mode.kind === 'try' &&
+        (mode.phase === 'failed' || (mode.phase === 'judged' && !mode.result.accepted))));
+
+  function retake({ target }: MouseEvent | PointerEvent) {
+    if (!canRetake || !(target instanceof Element)) return;
+    const piece = target.closest('[data-square]')?.querySelector('[data-piece]');
+    if (piece?.getAttribute('data-piece')?.[0] !== move.color) return;
+    flushSync(() => show({ kind: 'try', phase: 'waiting' }));
+  }
+
+  /** A mouse takes a piece as soon as it is pressed; a finger may only want to scroll the page. */
+  function pressed(event: PointerEvent) {
+    if (event.pointerType === 'mouse' && event.button === 0) retake(event);
   }
 
   function judge(input: BoardMove): boolean {
@@ -260,7 +288,13 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
         below={player(orientation)}
         evalBar={<EvalBar score={view.score} result={view.result} orientation={orientation} />}
         board={
-          <div ref={boardBox} className={styles.board}>
+          <div
+            ref={boardBox}
+            className={styles.board}
+            data-retake={canRetake ? move.color : undefined}
+            onPointerDownCapture={pressed}
+            onClickCapture={retake}
+          >
             <Board
               fen={view.fen}
               orientation={orientation}

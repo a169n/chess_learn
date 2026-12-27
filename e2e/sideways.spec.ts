@@ -130,7 +130,8 @@ for (const [width, height] of PHONES) {
       await expect(page.getByTestId('coach-label')).toBeInViewport({ ratio: 0.99 });
       await expectSideBySide(page);
       await expectInReach(page.getByRole('button', { name: 'Предыдущий ход' }));
-      if (height >= 360) await expectInReach(page.getByRole('button', { name: 'Показать ответ' }));
+      if (height >= 360)
+        await expectInReach(page.getByRole('button', { name: 'Показать вариант' }));
     });
   });
 }
@@ -240,7 +241,7 @@ for (const [width, height] of [
       await page.getByRole('button', { name: 'Разобрать партию' }).click();
       await expect(page.getByTestId('coach')).toBeVisible({ timeout: 60_000 });
       await page.getByRole('button', { name: 'Следующий ключевой момент' }).click();
-      const answer = page.getByRole('button', { name: 'Показать ответ' });
+      const answer = page.getByRole('button', { name: 'Показать вариант' });
       await answer.scrollIntoViewIfNeeded();
       await page.waitForTimeout(150);
       const place = await scrollY(page);

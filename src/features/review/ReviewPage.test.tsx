@@ -57,6 +57,9 @@ const open = (lang: Lang = 'en') => render(<ReviewPage lang={lang} />);
 const button = (name: string) => screen.getByRole('button', { name });
 const press = (name: string) => userEvent.click(button(name));
 const fen = () => screen.getByTestId('fen').textContent;
+/** How many arrows the board shows. */
+const arrows = () => screen.getByTestId('board').querySelectorAll('[marker-end]').length;
+
 const said = () => screen.getByTestId('coach-text').textContent;
 
 function click(name: string) {
@@ -144,20 +147,46 @@ describe('the report', () => {
     expect(button('Next key moment')).toBeDisabled();
   });
 
-  test('names the better move of a key moment only once the learner asks for it', async () => {
+  test('names the better move of a key moment at once, with an arrow', async () => {
     await review();
     await press('Next key moment');
-    expect(said()).not.toContain('Nc6');
-    await press('Show answer');
-    await press('Back to the game');
     expect(said()).toContain('Nc6');
     expect(button('Show the better line')).toBeEnabled();
+    expect(arrows()).toBe(1);
+  });
+
+  test('at an error the pieces can be taken as they stand', async () => {
+    await review();
+    await press('Next key moment');
+    expect(fen()).toContain('4p1q1');
+    // Not those of the opponent, and not an empty square.
+    await click('e4');
+    await click('a6');
+    expect(fen()).toContain('4p1q1');
+    // The move of the game goes back, and the same press picks the knight up.
+    await click('b8');
+    expect(fen()).toBe(BEFORE_BLUNDER);
+    expect(arrows()).toBe(0);
+    await click('c6');
+    expect(await screen.findByText('The best move!')).toBeVisible();
+  });
+
+  test('and again after a try that was no better', async () => {
+    await review();
+    await press('Next key moment');
+    await click('f7');
+    await click('f6');
+    expect(await screen.findByText('Not quite')).toBeVisible();
+    await click('d7');
+    expect(fen()).toBe(BEFORE_BLUNDER);
+    await click('d6');
+    expect(await screen.findByText('Good move!')).toBeVisible();
   });
 
   test('plays the better line and comes back', async () => {
     await review();
     await press('Next key moment');
-    await press('Show answer');
+    await press('Show the better line');
     expect(fen()).toBe(BEFORE_BLUNDER);
     await userEvent.click(within(screen.getByTestId('coach')).getByRole('button', { name: 'Bb5' }));
     expect(fen()).toContain('1B2p3');
@@ -227,26 +256,54 @@ describe('what a learner takes away', () => {
     expect(said()).toContain('You have 1 key moment');
     await press('Next key moment');
     expect(said()).not.toMatch(/White|Black/);
-    await press('Try again');
+    await press('Play another move');
     expect(said()).toMatch(/^Your move\./);
   });
 });
 
-test('the opponent’s mistake does not give away the answer to the next question', async () => {
-  open();
-  await paste('1. e4 e5 2. Nf3 Qg5 3. Nc3 *');
-  await screen.findByTestId('coach');
-  await press('White');
-  for (let step = 0; step < 4; step++) await press('Next move');
-  expect(screen.getByTestId('coach-label')).toHaveTextContent('Blunder');
-  expect(said()).not.toContain('Nxg5');
-  // The learner missed it, sees the answer, and goes back.
-  await press('Next move');
-  await press('Show answer');
-  await press('Back to the game');
-  expect(said()).toContain('Nxg5');
-  await press('Previous move');
-  expect(said()).toContain('Nxg5');
+describe('who wants to look for the better move first', () => {
+  beforeEach(() => updateSettings({ hideBetter: true }));
+
+  test('stands before the error, with the pieces ready, and is not told the answer', async () => {
+    await review();
+    await press('Next key moment');
+    expect(fen()).toBe(BEFORE_BLUNDER);
+    expect(said()).not.toContain('Nc6');
+    expect(arrows()).toBe(0);
+    await click('b8');
+    await click('c6');
+    expect(await screen.findByText('The best move!')).toBeVisible();
+    await press('Back to the game');
+    expect(said()).toContain('Nc6');
+    expect(arrows()).toBe(1);
+  });
+
+  test('sees the error and what went wrong when stepping through the game', async () => {
+    await review();
+    for (let step = 0; step < 4; step++) await press('Next move');
+    expect(screen.getByTestId('coach-label')).toHaveTextContent('Blunder');
+    expect(said()).not.toContain('Nc6');
+    await press('Show answer');
+    await press('Back to the game');
+    expect(said()).toContain('Nc6');
+  });
+
+  test('is not given the answer by the opponent’s mistake', async () => {
+    open();
+    await paste('1. e4 e5 2. Nf3 Qg5 3. Nc3 *');
+    await screen.findByTestId('coach');
+    await press('White');
+    for (let step = 0; step < 4; step++) await press('Next move');
+    expect(screen.getByTestId('coach-label')).toHaveTextContent('Blunder');
+    expect(said()).not.toContain('Nxg5');
+    // The learner missed it, sees the answer, and goes back.
+    await press('Next move');
+    await press('Show answer');
+    await press('Back to the game');
+    expect(said()).toContain('Nxg5');
+    await press('Previous move');
+    expect(said()).toContain('Nxg5');
+  });
 });
 
 describe('a brilliant move', () => {
@@ -300,7 +357,7 @@ describe('the address', () => {
   test('a link inside the page leaves the report where it is', async () => {
     await review();
     await press('Next key moment');
-    await press('Try again');
+    await press('Play another move');
     followHashLink();
     // What the page would do, it would do only once the game is read from storage.
     await new Promise((done) => setTimeout(done, 50));
@@ -362,7 +419,7 @@ describe('try again', () => {
   beforeEach(async () => {
     await review();
     await press('Next key moment');
-    await press('Try again');
+    await press('Play another move');
   });
 
   test('shows the position before the move and does not give the answer away', () => {

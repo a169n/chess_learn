@@ -76,6 +76,7 @@ export function CoachCard(props: CoachCardProps) {
   let buttons: { label: string; onClick: () => void; main?: boolean }[] = [];
   const showLine = { label: words.showLine, onClick: props.onShowLine };
   const answer = { label: words.showAnswer, onClick: props.onShowLine };
+  const tryOther = { label: words.tryOther, onClick: props.onTry };
   const tryAgain = { label: words.tryAgain, onClick: props.onTry };
   const back = { label: words.back, onClick: props.onBack };
 
@@ -96,7 +97,7 @@ export function CoachCard(props: CoachCardProps) {
       </>
     );
     text = told && say((props.teases && told.teaser) || (hidesBetter ? told.hidden : told.text));
-    if (hasAnswer(move)) buttons = [hidesBetter ? answer : showLine, tryAgain];
+    if (hasAnswer(move)) buttons = [hidesBetter ? answer : showLine, tryOther];
   } else if (move && mode.kind === 'line') {
     title = words.lineTitle;
     text = (

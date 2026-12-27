@@ -157,6 +157,13 @@ function SettingsScreen() {
                 onChange={(reviewDepth) => update({ reviewDepth })}
               />
             </Hinted>
+            <Hinted hint={words.engine.hideBetterHint}>
+              <Toggle
+                label={words.engine.hideBetter}
+                checked={settings.hideBetter}
+                onChange={(hideBetter) => update({ hideBetter })}
+              />
+            </Hinted>
             <Select
               label={words.engine.lines}
               value={String(settings.analysisLines)}

@@ -70,6 +70,8 @@ export const settings = {
       deep: 'Deep',
     } satisfies Record<Settings['reviewDepth'], string>,
     depthHint: 'A deeper review finds more and takes longer.',
+    hideBetter: 'Hide the better move at my mistakes',
+    hideBetterHint: 'You look for it first and see the answer when you ask for it.',
     lines: 'Engine lines in analysis',
   },
   data: {

@@ -136,6 +136,7 @@ export const review: typeof en = {
     },
     remember: 'Есте сақтаңыз:',
     showLine: 'Нұсқаны көрсету',
+    tryOther: 'Басқаша жүру',
     tryAgain: 'Қайталап көру',
     next: 'Келесі маңызды сәт',
     firstAgain: 'Бірінші маңызды сәтке оралу',

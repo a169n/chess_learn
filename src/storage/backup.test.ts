@@ -13,6 +13,7 @@ const DEFAULT_SETTINGS = {
   notation: 'figurine',
   autoQueen: false,
   reviewDepth: 'standard',
+  hideBetter: false,
   analysisLines: 1,
   rulesSkipped: false,
 } as const;
@@ -35,6 +36,7 @@ const SETTINGS = {
   notation: 'russian',
   autoQueen: true,
   reviewDepth: 'deep',
+  hideBetter: true,
   analysisLines: 2,
   rulesSkipped: true,
 } as const;

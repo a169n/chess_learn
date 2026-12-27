@@ -60,6 +60,7 @@ test('settings work from memory', () => {
     notation: 'russian',
     autoQueen: false,
     reviewDepth: 'standard',
+    hideBetter: false,
     analysisLines: 1,
     rulesSkipped: false,
   });
