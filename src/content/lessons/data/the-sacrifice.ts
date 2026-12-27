@@ -52,7 +52,7 @@ Most sacrifices have one of two aims: to give checkmate, or to win back more tha
       },
       moves: ['Rc8', 'Qxc8', 'Ne7+'],
       hint: {
-        en: 'On which square would the queen stand in one fork with the king? Lure it there.',
+        en: 'Where would the black queen have to stand for your knight to fork it and the king? Lure the queen there.',
         ru: 'На каком поле ферзь попадёт под вилку вместе с королём? Заманите его туда.',
       },
       success: {
@@ -221,7 +221,7 @@ If a single reply spoils everything, the sacrifice does not work: keep your piec
         ru: 'С f7 ваш конь напал бы на чёрного ферзя. А где должен стоять король, чтобы попасть под ту же вилку?',
       },
       success: {
-        en: 'You gave up the queen for one move only: the king had to capture it in the corner, and the fork from f7 won the black queen and a pawn as well.',
+        en: 'You gave up the queen only for a moment: the king had to capture it in the corner, and the fork from f7 won the black queen and a pawn as well.',
         ru: 'Ферзя вы отдали совсем ненадолго: королю пришлось взять его в углу, и вилка с f7 вернула вам ферзя, да ещё и с пешкой.',
       },
     },
