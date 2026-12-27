@@ -10,6 +10,7 @@ import {
   legalDests,
   positionStatus,
   type Color,
+  type Ending,
   type TreeNode,
 } from '@/chess';
 import type { StoredGame } from '@/storage';
@@ -77,6 +78,17 @@ export function outcomeOf(tree: GameTree, setup: GameSetup): Outcome | null {
   return null;
 }
 
+/** The same for the marks at the kings on the board. */
+export function endingFor({ reason, winner }: Outcome): Ending {
+  if (winner !== null) {
+    return {
+      winner: winner === 'white' ? 'w' : 'b',
+      reason: reason === 'checkmate' ? 'checkmate' : 'resigned',
+    };
+  }
+  return { winner, reason: reason === 'stalemate' ? 'stalemate' : 'draw' };
+}
+
 /** What an outcome means for the learner, and how PGN writes it. */
 export function resultFor(
   { winner }: Outcome,
@@ -133,7 +145,14 @@ export function toStoredGame(finished: {
   const { tree, setup, outcome, names, hints, now } = finished;
   const { white, black } = playersOf(setup, names);
   const { pgn: result } = resultFor(outcome, setup.learner);
-  tree.headers = { White: white, Black: black, Result: result, Date: pgnDate(setup.startedAt) };
+  tree.headers = {
+    White: white,
+    Black: black,
+    Result: result,
+    Date: pgnDate(setup.startedAt),
+    // A mate, a resignation or a draw, as Lichess writes it: no clock runs here.
+    Termination: 'Normal',
+  };
   return {
     id: setup.id,
     pgn: tree.toPgn(),

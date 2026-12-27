@@ -25,6 +25,7 @@ import type { Side } from './choices';
 import { clearCurrent } from './current';
 import type { EngineKeeper } from './engineKeeper';
 import {
+  endingFor,
   liveNode,
   otherSide,
   playersOf,
@@ -199,6 +200,7 @@ export function GameScreen({
             promotion={hint?.piece ? 'ask' : 'setting'}
             lastMove={game.lastMove}
             arrows={arrows}
+            ending={outcome && play.atLive ? endingFor(outcome) : null}
           />
         }
         side={

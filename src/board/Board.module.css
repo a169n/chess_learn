@@ -135,8 +135,9 @@
   }
 }
 
-/* What lies on a square, from the bottom up: texture, highlight, tone, check, coordinates, marker,
-   move hint, the piece, badge. Every layer but the piece lets a press through to the square. */
+/* What lies on a square, from the bottom up: texture, highlight, tone, check, marker, move hint,
+   the piece, coordinates, badge, the mark of the end of the game. Every layer but the piece lets a
+   press through to the square. */
 .texture,
 .highlight,
 .tone,
@@ -152,12 +153,21 @@
 
 /* The last move and the selected piece. */
 .highlight {
-  background: rgba(255, 255, 0, 0.5);
+  background: var(--board-mark);
 }
 
 /* A square coloured by the owner of the board, or marked by the learner. */
 .tone {
+  background: var(--tone);
   opacity: 0.8;
+}
+
+/* A hint and the last move on wood are neighbours in colour. So a hint is also a frame round
+   its square, and lets more of the wood through inside it. */
+.framed {
+  background: color-mix(in srgb, var(--tone) 48%, transparent);
+  box-shadow: inset 0 0 0 max(3px, 0.7cqw) var(--tone);
+  opacity: 0.95;
 }
 
 /* A king in check. */
@@ -172,26 +182,48 @@
 }
 
 /* Coordinates: the rank at the top left, the file at the bottom right, in the colours of
-   the theme (themes.ts). They are small and close to the corner, where the foot of a piece
-   on the square does not reach them. They grow and shrink with the board; on the board of a
-   phone they are 10 to 11px, and never less than 8px: smaller letters cannot be read. */
+   the theme (themes.ts). They are large and bold, 22% of the square. They grow and shrink with
+   the board, but never below 11px: smaller letters are hard to read on wood. */
 .coords {
+  z-index: 1;
   font-size: 11px;
-  font-size: max(8px, min(11px, 2.8cqw), 2.3cqw);
-  font-weight: 650;
+  font-size: max(11px, 2.75cqw);
+  font-weight: 700;
   line-height: 1;
 }
 
+/* They lie on the piece where the two meet, the foot of a bishop and its "c", with a thin edge
+   in the colour of the square that sets them off from it. */
+.overPiece {
+  --edge: max(1px, 0.16cqw);
+
+  text-shadow:
+    var(--edge) 0 0 var(--ground),
+    calc(-1 * var(--edge)) 0 0 var(--ground),
+    0 var(--edge) 0 var(--ground),
+    0 calc(-1 * var(--edge)) 0 var(--ground),
+    calc(0.7 * var(--edge)) calc(0.7 * var(--edge)) 0 var(--ground),
+    calc(-0.7 * var(--edge)) calc(0.7 * var(--edge)) 0 var(--ground),
+    calc(0.7 * var(--edge)) calc(-0.7 * var(--edge)) 0 var(--ground),
+    calc(-0.7 * var(--edge)) calc(-0.7 * var(--edge)) 0 var(--ground);
+}
+
 .onLight {
+  --ground: var(--board-light);
+
   color: var(--coord-on-light);
 }
 
 .onDark {
+  --ground: var(--board-dark);
+
   color: var(--coord-on-dark);
 }
 
-/* On a square that is yellow, or coloured in another way, only a dark letter can be read. */
+/* On a square that is marked, or coloured in another way, only a dark letter can be read. */
 .onMarked {
+  --ground: #cfa052;
+
   color: #2e1c0f;
 }
 
@@ -201,25 +233,25 @@
 }
 
 .rank {
-  top: 3%;
-  left: 4%;
+  top: 5.5%;
+  left: 6%;
 }
 
 .file {
-  right: 3.5%;
+  right: 5%;
   bottom: 3%;
 }
 
 /* On a small board the letters have stopped shrinking and the pieces have not: there the
-   letters move right into their corners, out from under the feet of the pieces. */
+   letters move into their corners, out from under the feet of the pieces. */
 @container (max-width: 400px) {
   .rank {
-    top: 2%;
-    left: 2.5%;
+    top: 1%;
+    left: 3%;
   }
 
   .file {
-    right: 1.5%;
+    right: 2%;
     bottom: 1%;
   }
 }
@@ -266,9 +298,34 @@
   pointer-events: none;
 }
 
-.badge > :not([data-shape='gem']) {
-  /* A rim: the disc of a label may have the colour of the square it lies on. */
-  box-shadow:
-    0 0 0 1px rgb(28 27 25 / 0.7),
-    0 1px 3px rgb(0 0 0 / 0.45);
+/* A soft shadow and no rim. The filter follows the shape: one of the badges is a gem. */
+.badge > * {
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.42));
+}
+
+/* Where the king itself made the last move, the mark of the end has that corner. */
+.besideEnd {
+  right: auto;
+  left: 3%;
+}
+
+/* The mark at a king when the game is over: 37% of the square wide, with its middle just
+   inside the corner, so that about half of it is outside the square. At the edges of the board
+   it stays on the board. */
+.end {
+  position: absolute;
+  z-index: 13;
+  top: -13.5%;
+  right: -13.5%;
+  width: 37%;
+  height: 37%;
+  pointer-events: none;
+}
+
+.atRightEdge {
+  right: 0;
+}
+
+.atTopEdge {
+  top: 0;
 }

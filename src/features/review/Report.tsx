@@ -18,7 +18,7 @@ import {
   useGameTree,
 } from '@/board';
 import type { BoardMove } from '@/board';
-import { GameTree, applyMove, materialBalance, turnOf } from '@/chess';
+import { GameTree, applyMove, endingAt, endingOnBoard, materialBalance, turnOf } from '@/chess';
 import type { Color } from '@/chess';
 import type { EnginePool } from '@/engine';
 import { useI18n } from '@/i18n/react';
@@ -62,7 +62,13 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
   const names = usePlayers(game.stored);
   const { stored } = game;
 
-  const [firstTree] = useState(() => GameTree.fromPgn(stored.pgn));
+  const [firstTree] = useState(() => {
+    const read = GameTree.fromPgn(stored.pgn);
+    // Games against the computer that were saved before 27 December 2026 do not say how they
+    // ended: without a mate on the board, by resigning.
+    if (stored.source === 'play') read.headers.Termination ??= 'Normal';
+    return read;
+  });
   /** The ids of the positions: the first one, then the one after each move. */
   const ids = useMemo(
     () => [firstTree.rootId, ...firstTree.mainline().map((node) => node.id)],
@@ -277,6 +283,12 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
     );
   };
 
+  // The tags of the game speak of the game; what is tried or shown beside it ends on the board.
+  const ending = useMemo(
+    () => (mode.kind === 'game' ? endingAt(tree.tree, tree.currentId) : endingOnBoard(view.fen)),
+    [mode, tree, view.fen],
+  );
+
   const inLine = mode.kind === 'line' ? mode : null;
   return (
     <>
@@ -301,6 +313,7 @@ export function Report({ game, review, pool, onLeave }: ReportProps) {
               lastMove={view.lastMove}
               badges={view.badges}
               arrows={view.arrows}
+              ending={ending}
               squareTones={view.tones}
               movable={view.movable}
               promotion="ask"

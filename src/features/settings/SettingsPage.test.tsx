@@ -31,6 +31,7 @@ describe('each control changes its setting', () => {
     ['Brown', { boardTheme: 'brown' }],
     ['Blue', { boardTheme: 'blue' }],
     ['Grey', { boardTheme: 'grey' }],
+    ['Standard', { pieceSet: 'standard' }],
     ['Kaneo', { pieceSet: 'kaneo' }],
     ['Classic', { pieceSet: 'classic' }],
   ] as const)('the choice %s', async (name, expected) => {

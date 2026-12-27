@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { describe, expect, test } from 'vitest';
-import { applyMove, GameTree, parseGame, START_FEN } from '@/chess';
+import { applyMove, endingAt, GameTree, parseGame, START_FEN } from '@/chess';
 import {
+  endingFor,
   liveNode,
   legalUciMoves,
   outcomeOf,
@@ -162,6 +163,30 @@ describe('takeBackFrom', () => {
   });
 });
 
+describe('endingFor', () => {
+  test('says what the marks at the kings show', () => {
+    expect(endingFor({ reason: 'checkmate', winner: 'black' })).toEqual({
+      winner: 'b',
+      reason: 'checkmate',
+    });
+    expect(endingFor({ reason: 'resignation', winner: 'white' })).toEqual({
+      winner: 'w',
+      reason: 'resigned',
+    });
+    expect(endingFor({ reason: 'stalemate', winner: null }).reason).toBe('stalemate');
+    expect(endingFor({ reason: 'threefold', winner: null }).reason).toBe('draw');
+  });
+
+  test('the saved game of a player who resigned says so', () => {
+    const tree = played('e4 e5');
+    const setup = { ...SETUP, resigned: true };
+    const outcome = outcomeOf(tree, setup)!;
+    const { pgn } = toStoredGame({ tree, setup, outcome, names: NAMES, hints: 0, now: 1 });
+    const saved = GameTree.fromPgn(pgn);
+    expect(endingAt(saved, liveNode(saved).id)).toEqual(endingFor(outcome));
+  });
+});
+
 describe('the saved game', () => {
   test('playersOf puts each name on its side', () => {
     expect(playersOf(SETUP, NAMES)).toEqual({ white: 'You', black: 'Computer (level 3)' });
@@ -183,6 +208,7 @@ describe('the saved game', () => {
         '[White "You"]',
         '[Black "Computer (level 3)"]',
         '[Result "0-1"]',
+        '[Termination "Normal"]',
         '',
         '1. f3 e5 2. g4 Qh4# 0-1',
       ].join('\n'),

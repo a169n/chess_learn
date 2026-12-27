@@ -1,11 +1,19 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, test } from 'vitest';
-import { boardPieces, PIECE_CODES, PieceIcon, pieceImage } from './pieces';
+import { boardPieces, figurineSet, PIECE_CODES, PieceIcon, pieceImage } from './pieces';
+
+test('in a line of text plain drawings of the same shapes stand for the carved pieces', () => {
+  expect(figurineSet('carved')).toBe('figurines');
+  expect(pieceImage('wN', 'figurines')).toBe('/pieces/figurines/wN.svg');
+  expect(figurineSet('kaneo')).toBe('kaneo');
+  expect(figurineSet('classic')).toBe('classic');
+});
 
 describe('pieceImage', () => {
   test('is the address of the image of a piece in its set, below the base path', () => {
     // Under Vitest the site is served from '/'.
     expect(pieceImage('wN', 'standard')).toBe('/pieces/standard/wN.svg');
+    expect(pieceImage('wN', 'carved')).toBe('/pieces/carved/wN.webp');
     expect(pieceImage('bQ', 'kaneo')).toBe('/pieces/kaneo/bQ.svg');
   });
 });
@@ -41,7 +49,7 @@ describe('PieceIcon', () => {
     expect(white).not.toBe(black);
   });
 
-  test.each(['standard', 'kaneo', 'classic'] as const)(
+  test.each(['carved', 'standard', 'kaneo', 'classic'] as const)(
     'without a label a %s piece is decoration and has no name',
     (set) => {
       const { container } = render(<PieceIcon piece="bK" set={set} />);
@@ -70,7 +78,7 @@ describe('a picture that does not load', () => {
 });
 
 describe('boardPieces', () => {
-  test.each(['standard', 'kaneo', 'classic'] as const)(
+  test.each(['carved', 'standard', 'kaneo', 'classic'] as const)(
     'has all twelve pieces of the %s set',
     (set) => {
       const pieces = boardPieces(set, (code) => code);

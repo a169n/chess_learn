@@ -17,6 +17,7 @@ test('the module offers what the other parts of the site use', () => {
     'ANIMATION_MS',
     'DEFAULT_PUZZLE_PROFILE',
     'DEFAULT_SETTINGS',
+    'LOOK',
     'REVIEW_DEPTH',
     'db',
     'exportBackup',
@@ -51,7 +52,7 @@ test('settings work from memory', () => {
 
   expect(storage.getSettings()).toEqual({
     boardTheme: 'wood',
-    pieceSet: 'standard',
+    pieceSet: 'carved',
     showCoordinates: true,
     showLegalMoves: true,
     animation: 'normal',

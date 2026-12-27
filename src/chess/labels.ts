@@ -15,22 +15,20 @@ export type Label =
   | 'missed';
 
 /**
- * How each label is drawn: `glyph` goes into a badge filled with `color`. `isError` marks
- * the labels for moves that lost something, which the review offers to try again.
- *
- * The glyph of `theory` is the word 'book', as in the design: there is no character for it,
- * so a badge draws a book icon for that label instead of the text.
+ * The colour of each label: of its badge, whose sign is drawn in white (src/board/signs.ts),
+ * and of its dot on the graph. `isError` marks the labels for moves that lost something,
+ * which the review offers to try again.
  */
-export const LABELS: Record<Label, { glyph: string; color: string; isError: boolean }> = {
-  superb: { glyph: '!!', color: '#26a69a', isError: false },
-  strong: { glyph: '!', color: '#4f8fd0', isError: false },
-  best: { glyph: '★', color: '#7fb347', isError: false },
-  excellent: { glyph: '✓', color: '#8fbf5a', isError: false },
-  good: { glyph: '✓', color: '#9bb08a', isError: false },
-  theory: { glyph: 'book', color: '#a98a62', isError: false },
-  forced: { glyph: '→', color: '#8c8a86', isError: false },
-  inaccuracy: { glyph: '?!', color: '#e8b93a', isError: true },
-  mistake: { glyph: '?', color: '#e8923a', isError: true },
-  blunder: { glyph: '??', color: '#d64541', isError: true },
-  missed: { glyph: '×', color: '#e06c5a', isError: true },
+export const LABELS: Record<Label, { color: string; isError: boolean }> = {
+  superb: { color: '#0fc4b4', isError: false },
+  strong: { color: '#3489ec', isError: false },
+  best: { color: '#63b52f', isError: false },
+  excellent: { color: '#63b52f', isError: false },
+  good: { color: '#8fc451', isError: false },
+  theory: { color: '#c28e54', isError: false },
+  forced: { color: '#7f91a7', isError: false },
+  inaccuracy: { color: '#fcc419', isError: true },
+  mistake: { color: '#f98b1c', isError: true },
+  blunder: { color: '#ea2f2c', isError: true },
+  missed: { color: '#fa7260', isError: true },
 };

@@ -259,6 +259,30 @@ test('settings: other board colours show on the boards of all sections', async (
   expect(problems).toEqual([]);
 });
 
+test('the carved pieces replace those from before once, and "Classic" can be chosen again', async ({
+  page,
+}) => {
+  const heroPiece = page.locator('[data-hero] .piece').first();
+  const boardPiece = page.getByTestId('settings-preview').locator('[data-square="e1"] img');
+  // As the settings were stored before there were carved pieces.
+  await page.goto('./en/');
+  await page.evaluate(() =>
+    localStorage.setItem('cl.settings.v1', '{"pieceSet":"classic","sound":false}'),
+  );
+  await page.reload();
+  await expect(heroPiece).toHaveAttribute('src', /\/pieces\/carved\//);
+  await page.goto('./en/settings/');
+  await expect(page.getByRole('radio', { name: 'Carved' })).toBeChecked();
+  await expect(boardPiece).toHaveAttribute('src', /\/pieces\/carved\//);
+
+  await page.getByRole('radio', { name: 'Classic' }).check();
+  await page.reload();
+  await expect(page.getByRole('radio', { name: 'Classic' })).toBeChecked();
+  await expect(boardPiece).toHaveCount(0);
+  await page.goto('./en/');
+  await expect(heroPiece).toHaveAttribute('src', /^data:image\/svg/);
+});
+
 test('the language switch keeps the page', async ({ page, baseURL }) => {
   const problems = watch(page, baseURL);
   for (const path of ['', ...PATHS, 'learn/the-rook', 'settings', 'about']) {
@@ -286,7 +310,7 @@ test('the language switch keeps the page', async ({ page, baseURL }) => {
 
 test.describe('what the sections have in common', () => {
   test('a picture that does not load leaves the board as it is', async ({ page }) => {
-    await page.route('**/pieces/standard/bP.svg', (route) => route.abort());
+    await page.route('**/pieces/carved/bP.webp', (route) => route.abort());
     await openPage(page, './en/analysis/');
     const board = (await page.getByTestId('board').boundingBox())!;
     const corner = (await square(page, 'h8').boundingBox())!;

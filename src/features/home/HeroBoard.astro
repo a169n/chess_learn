@@ -15,7 +15,7 @@ import {
 import type { Square } from '@/chess';
 import { getDict } from '@/i18n';
 import type { Lang } from '@/i18n/config';
-import { DEFAULT_SETTINGS } from '@/storage';
+import { DEFAULT_SETTINGS, LOOK } from '@/storage';
 import { Tai } from '@/ui/Tai';
 import { HERO_ANSWER, HERO_FEN, HERO_LAST_MOVE, piecesOf } from './heroPosition';
 
@@ -112,7 +112,7 @@ const label = [
         <img
           class:list={['piece', part?.role]}
           style={`${styleOf(square)}${part ? `; ${part.travel}` : ''}`}
-          src={pieceImage(piece, 'standard')}
+          src={pieceImage(piece, 'carved')}
           data-piece={piece}
           alt=""
           width="60"
@@ -129,7 +129,14 @@ const label = [
       </span>
     ))}
   </template>
-  <script is:inline define:vars={{ COLORS, KANEO: pieceImage('wK', 'kaneo') }}>
+  <script
+    is:inline
+    define:vars={{
+      COLORS,
+      LOOK,
+      SETS: { standard: pieceImage('wK', 'standard'), kaneo: pieceImage('wK', 'kaneo') },
+    }}
+  >
     try {
       const saved = JSON.parse(localStorage.getItem('cl.settings.v1') || '{}');
       const board = document.querySelector('[data-hero]');
@@ -141,10 +148,13 @@ const label = [
       if (saved.showCoordinates === false) {
         for (const letter of board.querySelectorAll('.rank, .file')) letter.remove();
       }
+      // Pieces that were stored before the carved ones came give way to them (settings.ts).
+      const chosen = saved.look >= LOOK ? saved.pieceSet : null;
+      const set = Object.hasOwn(SETS, chosen) && SETS[chosen];
       for (const piece of board.querySelectorAll('.piece')) {
         const code = piece.dataset.piece;
-        if (saved.pieceSet === 'kaneo') piece.src = KANEO.replace('wK', code);
-        if (saved.pieceSet !== 'classic') continue;
+        if (set) piece.src = set.replace('wK', code);
+        if (chosen !== 'classic') continue;
         const drawing = document
           .getElementById('hero-classic')
           .content.querySelector(`[data-piece="${code}"] svg`);
@@ -239,7 +249,7 @@ const label = [
   }
 
   .mark {
-    background: rgb(255 255 0 / 0.5);
+    background: var(--board-mark);
   }
 
   .after,
@@ -262,19 +272,19 @@ const label = [
 
   .rank,
   .file {
-    font-size: 2.6cqw;
-    font-weight: 650;
+    font-size: max(11px, 2.75cqw);
+    font-weight: 700;
     line-height: 1;
   }
 
   .rank {
     left: 0;
-    padding: 0.7cqw;
+    padding: 0.5cqw 0.75cqw;
   }
 
   .file {
     bottom: 0;
-    padding: 0.7cqw;
+    padding: 0.38cqw 0.63cqw;
   }
 
   .on-light {

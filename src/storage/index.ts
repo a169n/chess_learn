@@ -3,6 +3,7 @@
 export {
   ANIMATION_MS,
   DEFAULT_SETTINGS,
+  LOOK,
   REVIEW_DEPTH,
   getSettings,
   subscribeSettings,

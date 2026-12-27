@@ -38,6 +38,7 @@ import {
 import {
   GameTree,
   LABELS,
+  endingOnBoard,
   materialBalance,
   normalizeFen,
   pieceAt,
@@ -381,6 +382,7 @@ function Demo() {
           arrows={samples ? SAMPLE_ARROWS : undefined}
           squareTones={tones}
           badges={samples ? SAMPLE_BADGES : undefined}
+          ending={endingOnBoard(fen)}
           markers={samples ? SAMPLE_MARKERS : undefined}
           onSquareClick={start.select ? pick : undefined}
         />

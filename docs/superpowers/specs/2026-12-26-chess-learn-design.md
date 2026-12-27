@@ -22,7 +22,7 @@ What the owner said, in their words: learn chess; Russian and English; a website
 
 **Non-goals (version 1)** *(Claude's call)*: opening trainer; training built from the learner's own mistakes with spaced repetition; cross-game weakness report; sync between devices; games between people; AI chat coach; position editor; clocks and premoves; offline install; a light colour theme.
 
-**Anti-goals**: any payment, paid tier, ad or tracker; any limit on reviews, puzzles or lessons; copying chess.com's pieces, sounds, icons or label names; text or code copied from sources whose licence forbids it.
+**Anti-goals**: any payment, paid tier, ad or tracker; any limit on reviews, puzzles or lessons; copying chess.com's piece files, sounds, icons or label names (the look of its wooden board and pieces is followed since 27 December 2026, at the owner's request, with drawings of our own); text or code copied from sources whose licence forbids it.
 
 ## 3. Constraints
 
@@ -96,21 +96,21 @@ Russian copy addresses the reader as «вы» (lowercase), uses «ё», and uses
 - A text that would give away the answer to the learner's next question (the opponent's blunder names the reply that the learner then missed) is put off: until the question is answered it says only that there is something to find.
 - Results are cached in the browser.
 
-Labels *(own names and icons, Claude's call)*:
+Labels *(own names and icons, Claude's call; brighter colours with white signs since 27 December 2026, at the owner's request)*. The signs are drawn, not set in a font (`src/board/signs.ts`); `superb` is a cut gem, the others are discs:
 
 | Key | English | Russian | Glyph | Colour |
 |---|---|---|---|---|
-| `superb` | Superb | Блестящий ход | !! on a gem | `#26a69a` |
-| `strong` | Strong | Сильный ход | ! | `#4f8fd0` |
-| `best` | Best | Лучший ход | ★ | `#7fb347` |
-| `excellent` | Excellent | Отличный ход | ✓ | `#8fbf5a` |
-| `good` | Good | Хороший ход | ✓ | `#9bb08a` |
-| `theory` | Theory | Теория | book | `#a98a62` |
-| `forced` | Forced | Единственный ход | → | `#8c8a86` |
-| `inaccuracy` | Inaccuracy | Неточность | ?! | `#e8b93a` |
-| `mistake` | Mistake | Ошибка | ? | `#e8923a` |
-| `blunder` | Blunder | Зевок | ?? | `#d64541` |
-| `missed` | Missed chance | Упущенная возможность | × | `#e06c5a` |
+| `superb` | Superb | Блестящий ход | !! on a gem | `#0fc4b4` |
+| `strong` | Strong | Сильный ход | ! | `#3489ec` |
+| `best` | Best | Лучший ход | ★ | `#63b52f` |
+| `excellent` | Excellent | Отличный ход | ✓✓ | `#63b52f` |
+| `good` | Good | Хороший ход | ✓ | `#8fc451` |
+| `theory` | Theory | Теория | book | `#c28e54` |
+| `forced` | Forced | Единственный ход | → | `#7f91a7` |
+| `inaccuracy` | Inaccuracy | Неточность | ?! | `#fcc419` |
+| `mistake` | Mistake | Ошибка | ? | `#f98b1c` |
+| `blunder` | Blunder | Зевок | ?? | `#ea2f2c` |
+| `missed` | Missed chance | Упущенная возможность | × | `#fa7260` |
 
 Rules, with win percentage from the Lichess formula `50 + 50 × (2 / (1 + exp(−0.00368208 × cp)) − 1)`, cp capped at ±1000, mate as 100 or 0, measured from the mover's side; `loss = winBefore − winAfter`:
 
@@ -137,7 +137,7 @@ Explanations are rule-based and built from facts the engine line confirms, never
 
 ### 5.6 Settings
 
-Language; board colours (wood, green, brown, blue, grey); piece set (Standard, Kaneo, Classic); coordinates; legal-move dots; animation speed; sounds and volume; move notation (figurines, Latin letters, Russian letters); promote to queen automatically; default review depth; analysis lines; export, import and reset of all saved data.
+Language; board colours (wood, green, brown, blue, grey); piece set (Carved, Standard, Kaneo, Classic); coordinates; legal-move dots; animation speed; sounds and volume; move notation (figurines, Latin letters, Russian letters); promote to queen automatically; default review depth; analysis lines; export, import and reset of all saved data.
 
 ### 5.7 Home, About
 
@@ -148,15 +148,16 @@ Language; board colours (wood, green, brown, blue, grey); piece set (Standard, K
 
 Look and behaviour *(values from third-party reproductions, tuned by eye; own code and art)*:
 
-- Wooden board by default *(asked for by the owner, with a picture)*: light `#caa972`, dark `#82573a`, with a grain drawn by `scripts/build-wood.mjs`. Other themes, flat: green `#ebecd0` / `#779556`, brown `#f0d9b5` / `#b58863`, blue `#dee3e6` / `#8ca2ad`, grey `#e6e6e6` / `#a0a0a0`.
-- Coordinates inside the board: rank digits top-left, file letters bottom-right, in the opposite square colour. On wood, whose two colours are close, they are `#4a2c17` on light and `#f7e8c8` on dark squares, and on a marked square of any theme `#2e1c0f`.
-- Last move and selected square: `rgba(255, 255, 0, 0.5)` overlay. King in check: red radial glow.
+- Wooden board by default *(asked for by the owner, with a picture)*: light `#c8a873`, dark `#845d38`, with a grain drawn by `scripts/build-wood.mjs`. Other themes, flat: green `#ebecd0` / `#779556`, brown `#f0d9b5` / `#b58863`, blue `#dee3e6` / `#8ca2ad`, grey `#e6e6e6` / `#a0a0a0`.
+- Coordinates inside the board: rank digits top-left, file letters bottom-right, in the opposite square colour. On wood, whose two colours are close, they are `#725049` on light and `#ead5b1` on dark squares, and on a marked square of any theme `#2e1c0f`.
+- Last move and selected square: `rgba(255, 255, 0, 0.5)` overlay, on wood the amber `rgba(202, 145, 45, 0.53)`. King in check: red radial glow.
 - Legal moves: a dot `rgba(0, 0, 0, 0.14)` one third of the square; a ring on capturable pieces. On wood, whose grain hides them, `rgba(0, 0, 0, 0.4)`.
 - Click-to-move and drag both work; moves animate in 200 ms by default.
 - Right-click marks a square, right-drag draws an arrow: orange `rgb(255, 170, 0)` by default, green with Shift, red with Ctrl, blue with Alt, all at 0.8 opacity. A left click clears them.
 - Promotion picker on the promotion square (queen, knight, rook, bishop, cancel), unless "promote to queen automatically" is on.
 - Sounds per event (move, capture, castle, check, promotion, game end, illegal move), synthesised with Web Audio in version 1 *(Claude's call: no sound files to license)*.
-- Pieces: "Standard", the default: Kaneo by Kadagaden (CC BY 4.0) with a softer outline and an own king with a cross. "Kaneo" is that set unchanged; "Classic" is the library's built-in set. The piece set is swappable.
+- Pieces: "Carved", the default since 27 December 2026: the shapes of the classic diagram as cream and charcoal wood, drawn by `scripts/build-pieces.mjs`. "Standard": Kaneo by Kadagaden (CC BY 4.0) with a softer outline and an own king with a cross. "Kaneo" is that set unchanged; "Classic" is the library's built-in set. The piece set is swappable.
+- When the game is over a mark stands at the upper right corner of each king's square, half outside it: a white crown on green for the winner, the reason on red for the loser (# mate, flag resigned, clock out of time, a cross where the game does not say), ½ on grey at both kings of a draw.
 - Evaluation bar beside the board; label badge at the top-right corner of the destination square.
 
 ## 7. Architecture
@@ -171,7 +172,7 @@ Look and behaviour *(values from third-party reproductions, tuned by eye; own co
 
 ```
 public/engine/        vendored engine + licence
-public/pieces/        piece SVGs: standard, kaneo
+public/pieces/        piece pictures: carved (WebP), standard, kaneo (SVG)
 public/boards/        wood of the default board
 public/data/          openings book, puzzle shards
 scripts/              data builders, validators
@@ -258,7 +259,7 @@ Component internals; exact CSS within the tokens; test structure; wording of int
 2. Public repository under MIT; GitHub Pages hosting.
 3. Own review label names instead of chess.com's.
 4. Progress saved only in the browser.
-5. Synthesised sounds; Kaneo pieces, with an own king, as the default.
+5. Synthesised sounds; Kaneo pieces, with an own king, as the default (until the carved ones came).
 6. Formal «вы» in Russian.
 7. The label `superb` only for the best move and up to 95% before it (first written as any move with `loss ≤ 2`, up to 97%): a queen given for a rook with nine pawns more was called superb. Morphy's 13.Rxd7 in the Opera Game still is.
 8. What counts as a sacrifice for `superb` was narrowed after two readers found trades among them (4.h3, and the knight that a pawn takes back): 21 brilliant moves in 151 games instead of 39, the famous ones of Morphy, Réti, Légal, Byrne against Fischer and Rotlewi against Rubinstein still among them.

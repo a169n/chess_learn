@@ -100,26 +100,26 @@
 .pieces {
   display: flex;
   flex: none;
-  gap: 2px;
-  padding: 2px 4px;
+  overflow: hidden;
   border-radius: var(--radius-sm);
-  /* The light wood of the board: the dark pieces do not show on the panel. */
-  background: #caa972;
 }
 
-.piece {
-  width: 28px;
-  height: 28px;
+.pieces > span {
+  width: 40px;
+  height: 40px;
 }
 
 @media (max-width: 479px) {
-  .pieces {
-    padding-inline: 2px;
+  .pieces > span {
+    width: 34px;
+    height: 34px;
   }
+}
 
-  .piece {
-    width: 24px;
-    height: 24px;
+@media (max-width: 389px) {
+  .pieces > span {
+    width: 26px;
+    height: 26px;
   }
 }
 

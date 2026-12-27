@@ -1,4 +1,6 @@
-// The piece sets of the board. "Standard" is twelve images in public/pieces/standard/: the
+// The piece sets of the board. "Carved", the default, is twelve pictures in public/pieces/carved/
+// that scripts/build-pieces.mjs draws, with five plain ones in public/pieces/figurines/ for
+// lines of moves. "Standard" is twelve in public/pieces/standard/: the
 // Kaneo pieces with a softer outline and a king of our own. "Kaneo" is that set as its author
 // drew it, in public/pieces/kaneo/ (both credited in THIRD_PARTY_NOTICES.md). "Classic" is the
 // set react-chessboard draws by itself.
@@ -30,23 +32,40 @@ export type PieceCode = (typeof PIECE_CODES)[number];
 
 export type PieceSet = Settings['pieceSet'];
 
+/** A set the learner can choose, or the drawings that stand for "Carved" in lines of moves. */
+type DrawnSet = PieceSet | 'figurines';
+
 /** The address of the image of a piece in a set that is made of images. */
-export function pieceImage(piece: PieceCode, set: Exclude<PieceSet, 'classic'>): string {
-  return withBase(`pieces/${set}/${piece}.svg`);
+export function pieceImage(piece: PieceCode, set: Exclude<DrawnSet, 'classic'>): string {
+  return withBase(`pieces/${set}/${piece}.${set === 'carved' ? 'webp' : 'svg'}`);
 }
 
 /**
- * Loads all the pictures of a set. A screen that will show a board later calls it as soon as
- * it opens: the connection may be gone by then.
+ * The set whose pictures stand in a line of text. The carved pieces have thin light parts between
+ * dark lines, which run together at the size of a letter: there the same silhouettes are drawn
+ * in one light colour. They are White's pieces only, and without a pawn (MoveText.tsx).
+ */
+export function figurineSet(set: PieceSet): DrawnSet {
+  return set === 'carved' ? 'figurines' : set;
+}
+
+/**
+ * Loads all the pictures of a set, with those for its lines of moves. A screen that will show a
+ * board later calls it as soon as it opens: the connection may be gone by then.
  */
 export function loadPieces(set: PieceSet): void {
   if (set === 'classic') return;
   for (const piece of PIECE_CODES) new Image().src = pieceImage(piece, set);
+  const small = figurineSet(set);
+  if (small === set || small === 'classic') return;
+  for (const piece of ['wK', 'wQ', 'wR', 'wB', 'wN'] as const) {
+    new Image().src = pieceImage(piece, small);
+  }
 }
 
 export interface PieceIconProps {
   piece: PieceCode;
-  set: PieceSet;
+  set: DrawnSet;
   /** The name of the piece for screen readers. Without it the picture is decoration. */
   label?: string;
   /** Sizes the picture; without it the picture is a square as wide as the box it is in. */

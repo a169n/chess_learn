@@ -66,7 +66,7 @@ Tasks 1 to 5 are merged. Where this plan and the code differ, the code wins: rea
 - `applyMove(fen, text)` reads SAN strictly but takes `+`, `#`, `!` and `?` as optional. To require SAN exactly as chess.js writes it, compare `applyMove(fen, san)?.san` with the text.
 - `positionStatus(fen).legalMoveCount` counts a promotion four times; `legalDests` lists the promotion square once. A list of legal UCI moves needs the four suffixes where `isPromotion` is true.
 - `GameTree` is changed in place and notifies nobody. `get(id)` throws for an unknown or removed id: move the current id to the parent before `remove`. `TreeNode.ply` counts half-moves from the start of the game.
-- `LABELS.theory.glyph` is the word `book`, not a character: that label is drawn with a book icon.
+- `LABELS` has the colour of each label and whether it is an error. The signs are drawings in `src/board/signs.ts`, shown by `<LabelBadge>`.
 - `loadOpeningBook()` fetches `data/openings.json` (550 kB, about 100 kB compressed) and rejects with `Error('openings-unavailable')`.
 
 **Engine (`@/engine`)**
@@ -105,6 +105,7 @@ Everything comes from `@/board` (`src/board/index.ts`); the comment on each prop
 - `promotion`: `'setting'` (default: asks, or takes a queen where the auto-queen setting says so), `'ask'` (always asks: lesson steps and puzzles), `'never'` (a drill in which the pawn stays a pawn: `collect` steps).
 - The board plays only the `illegal` sound, for a piece dropped where it cannot go. Every other sound is its owner's: `playSound(soundFor(moveResult))`, `playSound('end')`.
 - A board with `movable="none"` lets a phone scroll the page from it; `onSquareClick` fires for taps, not for swipes.
+- `ending` puts the marks of a finished game at the kings. It comes from `endingAt(tree, id)` (`@/chess`, `ending.ts`): what the board says, and at the last move of the main line what the tags Result and Termination say. A screen that changes a loaded game takes both tags out of date with it (`keepResultTrue`).
 - `markers` draws anything on a square, under the piece (the stars of a lesson).
 
 **Layout**
@@ -244,7 +245,7 @@ The site is **Тай Шахмат** (Kazakh and Russian) and **Tai Chess** (Engl
 
 **Where the pictures are**
 
-- `src/brand/`: `mark.svg` (the face, `Logo.astro`, never under 32 px), `short-*.svg` and `long-*.svg` (the name as outlines of Geologica, `SiteName.astro`, with the name in words for screen readers), `app-icon.svg`, `bust.svg` and `pawn.svg` (the sharing picture).
+- `src/brand/`: `mark.svg` (the face, `Logo.astro`, never under 32 px), `short-*.svg` and `long-*.svg` (the name as outlines of Geologica, `SiteName.astro`, with the name in words for screen readers), `app-icon.svg` and `bust.svg` (the sharing picture; its pawn and its board are those of the site).
 - `src/ui/Tai.tsx`: Tai down to the chest, `<Tai mood="thinking" | "pleased" | "sorry" className>`. The class gives the height; the hoodie is cut off below, so Tai stands on something: a board, a card, a line. Tai is on the puzzle screen, at the board of the home page, on the last screen of a lesson, on the tab without games, on the 404 and about pages. That is enough.
 - `public/ranks/`: the six ranks. `public/favicon.svg` has a drawing of its own for 16 px inside.
 - `scripts/build-brand.mjs` draws `favicon.ico`, `apple-touch-icon.png`, `icons/` and `og-{en,ru,kk}.png`. `og.png` is a copy of the English one: links that were shared before point there.
@@ -256,6 +257,22 @@ The site is **Тай Шахмат** (Kazakh and Russian) and **Tai Chess** (Engl
 - `src/lib/ranks.ts`: the ages of a horse by the level of the puzzles (`src/lib/level.ts`). The levels 1, 2, 5, 10, 15 and 25, which are 0, 5, 50, 225, 525 and 1500 solved puzzles, begin құлын, тай, құнан, дөнен, бесті and тұлпар. Nothing is stored: to move a rank, change `FIRST_LEVEL`.
 - They are shown in the bubble when a puzzle brings one (`statusText.ts`, in the place of the sign), over the list of themes (`RankCard.tsx`), in "Pick up where you left off" and on the about page (`#ranks`). The puzzle screen has no other place for them on purpose.
 - In Russian they are written as Russian texts about Kazakh horses write them: кулын, тай, кунан, донен, бесты, тулпар. A tulpar is no age but the winged horse of legends, and is never explained as "the next age".
+
+## As built: the carved pieces and the wood
+
+The owner sent a picture of a wooden board and asked for one like it. The look is followed as closely as we could; the files are ours. Nothing of the picture is in the repository, and nothing may be traced or cut out of it.
+
+- `scripts/build-pieces.mjs` draws `public/pieces/carved/*.webp` (288 px, together about 85 kB). A piece is a list of parts from the back to the front, in hundredths of a square; each part gets light and grain of its own. The outline is 1.6% of a square, as in the picture. The knight is not in the picture and is our own idea of one in that manner. Run the script after a change, then `scripts/build-brand.mjs`: the pawn and the wood of the sharing pictures are these files.
+- The same script draws `public/pieces/figurines/*.svg`: the five silhouettes in one light colour, which stand in lines of moves while the board has the carved pieces (`figurineSet`). The carved ones run together at the size of a letter.
+- `scripts/build-wood.mjs` draws the wood: a sheet of 4 by 8 pieces for each colour, so all 64 squares differ (`squareTexture` in `themes.ts`, which `build-brand.mjs` has to follow). Together about 220 kB; until they are there the plain colours of the squares show.
+- The last move and the selected square take their colour from the theme (`mark`, in CSS `--board-mark`): amber on wood, yellow on the plain boards. The orange of a hint is a neighbour of the amber, so a hint also has a frame round its square (`.framed`).
+- The coordinates are 22% of a square and never under 11 px. They lie on top of the pieces, with a thin edge in the colour of the square where there is a piece: the foot of a bishop would hide its "c" otherwise. `e2e/board.spec.ts` compares pixels with and without the pieces.
+- "Carved" is the default, and everybody gets it once: a stored piece set counts only beside `look: 2` (`LOOK` in `settings.ts`), which is written with the settings and into backups since then. The owner himself had "Classic" stored when he asked for the new pieces. Whoever picks another set afterwards keeps it. `HeroBoard.astro` reads the storage by itself and follows the same rule. For another new default, raise `LOOK`.
+
+**Badges and ends of games**
+
+- The signs on the badges and on the marks at the kings are paths of our own in `src/board/signs.ts`, in a box of 24 by 24, white on the colours of `LABELS` (`src/chess/labels.ts`). A sign on yellow or orange has a thin darker edge.
+- The marks at the kings are `EndMark.tsx`: a crown on green for the winner; on red the reason for the loser (#, flag, clock, a cross where the game does not say); ½ on grey for both kings of a draw. The board draws them for its prop `ending` (see "Board" above).
 
 ## As built: games from elsewhere
 

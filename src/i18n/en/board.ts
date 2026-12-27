@@ -98,6 +98,18 @@ export const board = {
     failed: 'The engine stopped working. Switch it off and on again.',
     gameOver: 'The game is over here: there is nothing to analyse.',
   },
+  /** The marks at the kings when the game is over, for screen readers. */
+  ending: {
+    wins: { w: 'White wins', b: 'Black wins' },
+    loses: {
+      checkmate: { w: 'White is checkmated', b: 'Black is checkmated' },
+      resigned: { w: 'White resigned', b: 'Black resigned' },
+      time: { w: 'White ran out of time', b: 'Black ran out of time' },
+      other: { w: 'White lost', b: 'Black lost' },
+    },
+    draw: 'Draw',
+    stalemate: 'Stalemate: a draw',
+  },
   /** The labels a reviewed move can get. */
   labels: {
     superb: 'Superb',

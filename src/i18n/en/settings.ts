@@ -30,10 +30,12 @@ export const settings = {
       grey: 'Grey',
     } satisfies Record<Settings['boardTheme'], string>,
     pieces: 'Pieces',
-    pieceSets: { standard: 'Standard', kaneo: 'Kaneo', classic: 'Classic' } satisfies Record<
-      Settings['pieceSet'],
-      string
-    >,
+    pieceSets: {
+      carved: 'Carved',
+      standard: 'Standard',
+      kaneo: 'Kaneo',
+      classic: 'Classic',
+    } satisfies Record<Settings['pieceSet'], string>,
     coordinates: 'Letters and numbers on the board',
     legalMoves: 'Show where a piece can go',
     animation: 'Piece movement',

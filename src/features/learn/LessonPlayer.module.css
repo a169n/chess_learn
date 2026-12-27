@@ -180,7 +180,7 @@
 .verdict > svg {
   width: 18px;
   height: 18px;
-  stroke-width: 3;
+  stroke-width: 3.5;
 }
 
 .isRight {
@@ -189,8 +189,8 @@
 }
 
 .isRight .verdict {
-  background: var(--ok);
-  color: var(--accent-text);
+  background: var(--sign-right);
+  color: #fff;
 }
 
 .isWrong {
@@ -200,8 +200,8 @@
 }
 
 .isWrong .verdict {
-  background: var(--danger-fill);
-  color: var(--text);
+  background: var(--sign-wrong);
+  color: #fff;
 }
 
 /* ---------- Feedback and buttons ---------- */
@@ -286,15 +286,20 @@
   color: var(--accent-text);
 }
 
+.right .sign {
+  background: var(--sign-right);
+  color: #fff;
+}
+
 .wrong .sign {
-  background: var(--danger-fill);
-  color: var(--text);
+  background: var(--sign-wrong);
+  color: #fff;
 }
 
 .sign > svg {
   width: 18px;
   height: 18px;
-  stroke-width: 3;
+  stroke-width: 3.5;
 }
 
 .hint .sign > svg {

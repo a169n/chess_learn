@@ -32,6 +32,12 @@ describe('keepResultTrue', () => {
     expect(cut.tree.headers.Result).toBe('0-1');
   });
 
+  test('the reason of the old result goes with it', () => {
+    const { tree, ids } = game('[Result "0-1"]\n[Termination "Time forfeit"]\n\n1. e4 e5 0-1');
+    keepResultTrue(tree, () => tree.addMove(ids[1], 'Nf3'));
+    expect(tree.headers).toEqual({ Result: '*' });
+  });
+
   test('a stalemate is a draw', () => {
     const tree = GameTree.fromFen('7k/5K2/8/8/8/8/8/6Q1 w - - 0 1');
     tree.headers = { Result: '1-0' };

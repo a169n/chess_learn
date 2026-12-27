@@ -145,7 +145,7 @@ const promises = [t.free.pay, t.free.ads, t.free.account];
         <li class:list={{ 'with-link': section === 'review' }}>
           <a class="card" href={localePath(lang, section)}>
             <span class="square" style={squareTexture(BOARD_THEMES.wood, index % 2 ? 'a1' : 'c2')}>
-              <img src={pieceImage(piece, 'standard')} alt="" width="52" height="52" />
+              <img src={pieceImage(piece, 'carved')} alt="" width="52" height="52" />
             </span>
             <span class="card-text">
               <h3>{common.nav[section]}</h3>
@@ -440,11 +440,11 @@ const promises = [t.free.pay, t.free.ads, t.free.account];
     width: 64px;
     height: 64px;
     border-radius: var(--radius-sm);
-    background: #caa972;
+    background: #c8a873;
   }
 
   .cards > li:nth-child(even) .square {
-    background: #82573a;
+    background: #845d38;
   }
 
   .square img {

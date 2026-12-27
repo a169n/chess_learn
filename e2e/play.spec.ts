@@ -164,6 +164,9 @@ test('resign shows the result, and "Review this game" opens the review of that g
   await playE4(page);
   await resign(page);
   await expect(page.getByRole('dialog')).toContainText('You resigned.');
+  // Behind the dialog the learner's king has the white flag.
+  await expect(page.locator('[data-sign="flag"]')).toBeVisible();
+  await expect(page.locator('[data-sign="crown"]')).toBeVisible();
   expect(await fitsTheWindow(page)).toBe(true);
 
   await expect.poll(async () => (await savedGames(page)).length).toBe(1);
