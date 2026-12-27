@@ -1,0 +1,43 @@
+---
+// The name of the site as it is drawn: the letters of Geologica as outlines, so no page loads a
+// font for them. Screen readers read the full name, in the language of the page.
+import LongEn from '@/brand/long-en.svg';
+import LongKkRu from '@/brand/long-kk-ru.svg';
+import ShortEn from '@/brand/short-en.svg';
+import ShortKkRu from '@/brand/short-kk-ru.svg';
+import { getDict } from '@/i18n';
+import type { Lang } from '@/i18n/config';
+
+interface Props {
+  lang: Lang;
+  /** 'Тай Шахмат' and not 'Тай' alone. */
+  full?: boolean;
+  /** In pixels. The letters fill about three quarters of it. */
+  height?: number;
+}
+
+const { lang, full = false, height = 24 } = Astro.props;
+const { fullName } = getDict(lang).brand;
+
+// Kazakh and Russian write the name alike.
+const Letters = lang === 'en' ? (full ? LongEn : ShortEn) : full ? LongKkRu : ShortKkRu;
+---
+
+<span class="site-name" lang={lang} style={`height: ${height}px`}>
+  <span class="visually-hidden">{fullName}</span>
+  <Letters aria-hidden="true" focusable="false" />
+</span>
+
+<style>
+  .site-name {
+    display: block;
+    flex: none;
+    color: var(--text);
+  }
+
+  .site-name :global(svg) {
+    display: block;
+    width: auto;
+    height: 100%;
+  }
+</style>

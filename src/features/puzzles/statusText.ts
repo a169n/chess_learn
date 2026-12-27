@@ -1,6 +1,8 @@
-// What the coach says at each moment: a sign, a heading and a sentence; and how he looks.
+// What Tai says at each moment: a sign, a heading and a sentence; and the face that goes with it.
 import { type Color, turnOf } from '@/chess';
 import type { Dict } from '@/i18n';
+import { type Rank, rankAtLevel } from '@/lib/ranks';
+import type { Mood } from '@/ui';
 import { type Goal, goalOf } from './goal';
 import { levelReached } from './level';
 import { type SolverState, isOver, positionOf } from './solver';
@@ -13,11 +15,11 @@ export interface StatusText {
   /** May be empty. */
   text: string;
   tone: 'plain' | 'right' | 'wrong';
+  /** The rank that the puzzle has brought: its picture stands in the place of the sign. */
+  rank?: Rank;
 }
 
-/** How the coach feels about it. */
-export type Mood = 'thinking' | 'pleased' | 'sorry';
-
+/** How Tai feels about it. */
 export function moodOf({ sign, tone }: StatusText): Mood {
   if (tone === 'wrong') return 'sorry';
   return sign === 'right' ? 'pleased' : 'thinking';
@@ -45,9 +47,10 @@ function task({ solution, isPractice }: SolverState, t: Words): string {
 /** `earlier`: the position on the board, while the learner looks at one before the present. */
 export function statusText(
   state: TrainerState,
-  t: Words,
+  { puzzles, brand }: Pick<Dict, 'puzzles' | 'brand'>,
   earlier: string | null = null,
 ): StatusText {
+  const t = puzzles.status;
   const { status, solver } = state;
   if (status === 'failed') {
     return { sign: 'wrong', title: t.unavailable, text: t.unavailableText, tone: 'wrong' };
@@ -76,13 +79,14 @@ export function statusText(
         return { sign: 'right', title: t.solvedLate, text: t.solvedLateText, tone: 'plain' };
       }
       const level = levelReached(state);
-      const text = solver.result?.hinted ? t.solvedWithHint : t.solvedText;
-      return {
-        sign: 'right',
-        title: t.solved,
-        text: level === null ? text : t.levelReached(level),
-        tone: 'right',
-      };
+      const rank = level === null ? null : rankAtLevel(level);
+      const solved = { sign: 'right', title: t.solved, tone: 'right' } as const;
+      if (rank) {
+        const { name, years } = brand.ranks[rank];
+        return { ...solved, text: brand.rank.reached(name, years), rank };
+      }
+      if (level !== null) return { ...solved, text: t.levelReached(level) };
+      return { ...solved, text: solver.result?.hinted ? t.solvedWithHint : t.solvedText };
     }
     case 'showing':
       return { sign: 'solution', title: t.showing, text: t.showingText, tone: 'plain' };

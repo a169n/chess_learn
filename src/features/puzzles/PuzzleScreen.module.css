@@ -1,15 +1,15 @@
 /*
  * The puzzle screen. On a phone everything, from the heading to the buttons, fits into the
  * window under the header of the site, with the board from edge to edge. What the board
- * leaves goes to the coach first (--talk); on a low screen he and the bar are smaller, and the
+ * leaves goes to Tai first (--talk); on a low screen Tai and the bar are smaller, and the
  * results are what is scrolled to.
  */
 .screen {
   /* The rows of the site's header in a narrow window: see src/components/Header.astro. */
   --site-header: calc(var(--header-height) + var(--control-md) + 2px);
   --window: 100vh;
-  /* In rem: with larger text the coach needs more room, and the board gives it.
-     44px for the heading, 14px round the coach, 112px for the results. */
+  /* In rem: with larger text Tai needs more room, and the board gives it.
+     44px for the heading, 14px round Tai, 112px for the results. */
   --talk-least: 4.625rem;
   --talk: clamp(
     var(--talk-least),

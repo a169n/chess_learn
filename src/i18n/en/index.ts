@@ -11,6 +11,7 @@
 import { about } from './about';
 import { analysis } from './analysis';
 import { board } from './board';
+import { brand } from './brand';
 import { common } from './common';
 import { explain } from './explain';
 import { home } from './home';
@@ -21,6 +22,7 @@ import { review } from './review';
 import { settings } from './settings';
 
 export const en = {
+  brand,
   common,
   home,
   board,

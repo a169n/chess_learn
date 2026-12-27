@@ -87,7 +87,8 @@ test.describe('home page', () => {
     await page.goto('./en/');
     const main = page.getByRole('main');
     for (const part of [
-      page.getByRole('heading', { level: 1, name: 'Learn chess for free' }),
+      page.getByRole('heading', { level: 1, name: 'Chess from the first step. Grow with Tai.' }),
+      main.getByText('Learn chess for free', { exact: true }),
       main.getByRole('link', { name: 'Start the first lesson' }),
       main.getByText('No ads', { exact: true }),
       main.getByText('No account', { exact: true }).first(),
@@ -263,7 +264,7 @@ test.describe('settings', () => {
     const downloading = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Export to a file' }).click();
     const download = await downloading;
-    expect(download.suggestedFilename()).toMatch(/^chess-learn-\d{4}-\d\d-\d\d\.json$/);
+    expect(download.suggestedFilename()).toMatch(/^tai-chess-\d{4}-\d\d-\d\d\.json$/);
     const file = await download.path();
     expect(JSON.parse(readFileSync(file, 'utf8'))).toMatchObject({
       app: 'chess-learn',
@@ -370,6 +371,7 @@ test.describe('about page', () => {
         'https://database.lichess.org/#puzzles',
         'https://github.com/lichess-org/chess-openings',
         'https://rsms.me/inter/',
+        'https://github.com/googlefonts/geologica',
         'https://github.com/a169n/chess_learn',
       ]) {
         await expect(main.locator(`a[href="${href}"]`)).toBeVisible();
@@ -377,6 +379,7 @@ test.describe('about page', () => {
       for (const [file, text] of [
         ['engine/Copying.txt', 'GNU GENERAL PUBLIC LICENSE'],
         ['fonts/inter/LICENSE.txt', 'SIL OPEN FONT LICENSE'],
+        ['fonts/geologica/LICENSE.txt', 'SIL OPEN FONT LICENSE'],
         ['licenses.txt', 'react-chessboard'],
       ]) {
         const href = await main.locator(`a[href$="/${file}"]`).getAttribute('href');
@@ -387,6 +390,25 @@ test.describe('about page', () => {
       }
       await expect(main.locator(`a[href="/chess_learn/${lang}/settings/"]`)).toBeVisible();
       expect(problems).toEqual([]);
+    });
+
+    test(`says who Tai is, and shows the six ranks (${lang})`, async ({ page }) => {
+      await page.goto(`./${lang}/about/`);
+      const main = page.getByRole('main');
+      await expect(main.locator('blockquote[lang="kk"]')).toHaveText(
+        '«Тай атқа, ат мұратқа жеткізер»',
+      );
+      await expect(main.locator('q[lang="kk"]')).toContainText('бір жастан асқан');
+      const pictures = main.locator('#ranks li img');
+      await expect(pictures).toHaveCount(6);
+      await main.locator('#ranks').scrollIntoViewIfNeeded();
+      await expect
+        .poll(() =>
+          pictures.evaluateAll((all) =>
+            all.every((image) => (image as HTMLImageElement).naturalWidth > 0),
+          ),
+        )
+        .toBe(true);
     });
   }
 });
@@ -418,7 +440,8 @@ test.describe('for search engines and messengers', () => {
       expect(await content('og:title')).toBe(await page.title());
       expect(await content('og:description')).toMatch(lang === 'en' ? /[a-z]{4}/i : /[а-яё]{4}/i);
       const image = await content('og:image');
-      expect(image).toMatch(/^https:\/\/[^/]+\/chess_learn\/og\.png$/);
+      expect(image).toMatch(new RegExp(`^https://[^/]+/chess_learn/og-${lang}\\.png$`));
+      expect(await content('og:image:alt')).toMatch(/Tai Chess|Тай Шахмат/);
 
       const file = await request.get(new URL(image!).pathname);
       expect(file.headers()['content-type']).toBe('image/png');
@@ -427,6 +450,43 @@ test.describe('for search engines and messengers', () => {
       expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([1200, 630]);
     });
   }
+
+  test.describe('the root address', () => {
+    // As a messenger reads it: the script that sends a visitor on is not run.
+    test.use({ javaScriptEnabled: false });
+
+    test('it has a description and a picture to share, too', async ({ page, request }) => {
+      await page.goto('./');
+      await expect(page).toHaveURL(/\/chess_learn\/$/);
+      const content = (name: string) =>
+        page.locator(`meta[property="${name}"]`).getAttribute('content');
+      expect(await content('og:title')).toBe(await page.title());
+      expect(await content('og:url')).toMatch(/^https:\/\/[^/]+\/chess_learn\/$/);
+      // Who Tai is, in every language.
+      const description = await content('og:description');
+      for (const horse of ['young horse', 'жеребёнк', 'жылқы'])
+        expect(description).toContain(horse);
+      await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+        'content',
+        description!,
+      );
+      await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
+        'content',
+        'summary_large_image',
+      );
+      expect(await content('og:image:alt')).toContain('young horse');
+      const image = await content('og:image');
+      expect(image).toMatch(/^https:\/\/[^/]+\/chess_learn\/og\.png$/);
+      expect((await request.get(new URL(image!).pathname)).headers()['content-type']).toBe(
+        'image/png',
+      );
+    });
+  });
+
+  test('the picture at its old address is still there', async ({ request }) => {
+    // Messengers and other sites may have kept links to it.
+    expect((await request.get('./og.png')).status()).toBe(200);
+  });
 
   test('the sitemap has the pages of every language and none for developers', async ({
     request,

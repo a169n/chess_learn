@@ -195,7 +195,7 @@ Kazakh (`kk`, қазақша, Cyrillic script) is the third language of the whol
 - The language switch is a `<details>` menu (`LangSwitch.astro`). In a browser test use `switchLanguage(page, 'Русский')` from `e2e/helpers.ts`: a link of the closed menu cannot be clicked.
 - Seven of the Kazakh letters are in the font file `cyrillic-ext` (25 kB). Kazakh pages preload it; other pages load it when the menu is opened.
 - A test that compares whole sentences names its languages (`['en', 'ru']`); a test of a rule goes through `LOCALES`.
-- `public/og.png` has English and Russian on it; `scripts/build-og-image.mjs` draws it.
+- Each language has a sharing picture of its own: see "the brand" below.
 
 ## As built: small and low screens
 
@@ -206,6 +206,35 @@ Kazakh (`kk`, қазақша, Cyrillic script) is the third language of the whol
 - While a dialog is open on a small screen the toasts stand at the upper edge, and the dialog keeps its place below them (`Modal`).
 - The review keeps the side at the bottom with the place in the game (`src/features/review/place.ts`).
 - `e2e/sideways.spec.ts` checks every screen with a board on phones held sideways.
+
+## As built: the brand
+
+The site is **Тай Шахмат** (Kazakh and Russian) and **Tai Chess** (English), in short Тай / Tai: a horse past one year and not yet two. The character Tai is such a horse in round glasses and a green hoodie, neither he nor she: no Russian verb in the past tense and no English pronoun for Tai. In Russian «тай» can be read as a Thai, so where a stranger meets the name first the horse or a word of explanation stands beside it.
+
+**What stays as it was, because visitors have it:** the address `/chess_learn/`, the repository, the storage keys `cl.*`, the database `chess-learn` and `"app": "chess-learn"` in a backup. Only the name of a new backup file is `tai-chess-….json`; older ones load. Do not "tidy up" any of these.
+
+**Where the words are**
+
+- The names: `src/site.config.ts`, `SITE.names[lang]`. `SITE.name` is the Kazakh and Russian one, for `kk` and `ru` files.
+- Everything else: the namespace `brand`, `src/i18n/{en,ru,kk}/brand.ts` (the slogan, what Tai says, the ranks, the about section, the text of the sharing picture). Kazakh is written there already.
+- **To change the slogan:** edit `line` (and `accent`, the part of it in the colour of Tai's coat, which has to stand in it) in those three files, then run `node scripts/build-brand.mjs` and commit the pictures. The home page, the sharing pictures and their alt text follow; the three READMEs repeat it by hand.
+- In a sentence the site has its full name: «Тай Шахмат» сайты, never «Тай» сайты, because the short name alone can be read as a Thai. `src/i18n/brand.test.ts` lists the texts that use the short name or the old one, "Chess Learn", and fails when the home description or `share.intro` does not say that Tai is a horse.
+- `share.intro` is what the root address says of itself to messengers, in the three languages one after the other: a messenger runs no script and so never gets to a language. The tags of all pages are in `src/components/Sharing.astro`.
+
+**Where the pictures are**
+
+- `src/brand/`: `mark.svg` (the face, `Logo.astro`, never under 32 px), `short-*.svg` and `long-*.svg` (the name as outlines of Geologica, `SiteName.astro`, with the name in words for screen readers), `app-icon.svg`, `bust.svg` and `pawn.svg` (the sharing picture).
+- `src/ui/Tai.tsx`: Tai down to the chest, `<Tai mood="thinking" | "pleased" | "sorry" className>`. The class gives the height; the hoodie is cut off below, so Tai stands on something: a board, a card, a line. Tai is on the puzzle screen, at the board of the home page, on the last screen of a lesson, on the tab without games, on the 404 and about pages. That is enough.
+- `public/ranks/`: the six ranks. `public/favicon.svg` has a drawing of its own for 16 px inside.
+- `scripts/build-brand.mjs` draws `favicon.ico`, `apple-touch-icon.png`, `icons/` and `og-{en,ru,kk}.png`. `og.png` is a copy of the English one: links that were shared before point there.
+- On a phone held sideways the header has the name beside the mark from 600 px; narrower, the Kazakh sections leave no room for it.
+- `src/components/Icons.astro` links the icons and the manifest, `src/pages/[lang]/manifest.webmanifest.ts` (one for each language, one `id`). There is no service worker.
+
+**The ranks**
+
+- `src/lib/ranks.ts`: the ages of a horse by the level of the puzzles (`src/lib/level.ts`). The levels 1, 2, 5, 10, 15 and 25, which are 0, 5, 50, 225, 525 and 1500 solved puzzles, begin құлын, тай, құнан, дөнен, бесті and тұлпар. Nothing is stored: to move a rank, change `FIRST_LEVEL`.
+- They are shown in the bubble when a puzzle brings one (`statusText.ts`, in the place of the sign), over the list of themes (`RankCard.tsx`), in "Pick up where you left off" and on the about page (`#ranks`). The puzzle screen has no other place for them on purpose.
+- In Russian they are written as Russian texts about Kazakh horses write them: кулын, тай, кунан, донен, бесты, тулпар. A tulpar is no age but the winged horse of legends, and is never explained as "the next age".
 
 ## Review Focus
 

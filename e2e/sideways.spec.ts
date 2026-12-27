@@ -12,6 +12,8 @@ const PHONES = [
   [740, 304],
 ] as const;
 
+const LANGS = ['en', 'ru', 'kk'] as const;
+
 const board = (page: Page) => page.getByTestId('board');
 const panel = (page: Page) => page.getByTestId('board-side');
 
@@ -62,7 +64,7 @@ for (const [width, height] of PHONES) {
       );
     });
 
-    test('puzzles: the coach, the board and the buttons', async ({ page }) => {
+    test('puzzles: Tai, the board and the buttons', async ({ page }) => {
       await openPage(page, './ru/puzzles/');
       await expect(page.getByRole('button', { name: 'Подсказка' })).toBeEnabled();
       await expectSideBySide(page);
@@ -114,6 +116,26 @@ for (const [width, height] of PHONES) {
       if (height >= 360) await expectInReach(page.getByRole('button', { name: 'Показать ответ' }));
     });
   });
+}
+
+for (const lang of LANGS) {
+  for (const width of [600, 667]) {
+    test(`the header has the name of the site at ${width} px (${lang})`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 375 });
+      await page.goto(`./${lang}/about/`);
+      const banner = page.getByRole('banner');
+      const name = (await banner.locator('.site-name svg').boundingBox())!;
+      expect(name.width).toBeGreaterThan(30);
+      // The sections stand between the name and the menu of the languages, and none is cut off.
+      const sections = banner.getByRole('navigation').getByRole('link');
+      const first = (await sections.first().boundingBox())!;
+      const last = (await sections.last().boundingBox())!;
+      const menu = (await banner.locator('summary').boundingBox())!;
+      expect(first.x).toBeGreaterThanOrEqual(name.x + name.width);
+      expect(last.x + last.width).toBeLessThanOrEqual(menu.x);
+      await expect(banner.locator('.site-name svg')).toBeInViewport({ ratio: 0.99 });
+    });
+  }
 }
 
 test('a phone that is turned finds the board, and the header again when it is turned back', async ({

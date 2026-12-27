@@ -76,10 +76,57 @@
   background: color-mix(in srgb, var(--danger) 14%, transparent);
 }
 
+/* Tai stands on the lower edge of the card, beside what there is to do. */
 .empty {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-4);
+}
+
+.empty > div {
   display: grid;
   gap: var(--space-4);
   justify-items: start;
+  min-width: 0;
+}
+
+.tai {
+  height: 112px;
+  margin-bottom: calc(-1 * var(--space-4));
+}
+
+@media (max-width: 479px) {
+  .tai {
+    height: 88px;
+  }
+}
+
+@media (max-width: 359px) {
+  /* Too narrow for Tai beside the button: Tai stands on it, and it has the whole row. */
+  .empty {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 var(--space-3);
+  }
+
+  .empty > div {
+    display: contents;
+  }
+
+  .empty p {
+    align-self: center;
+    padding-bottom: var(--space-3);
+  }
+
+  .empty a {
+    grid-column: 1 / -1;
+  }
+
+  .tai {
+    align-self: end;
+    height: 80px;
+    margin-bottom: 0;
+  }
 }
 
 .depth {

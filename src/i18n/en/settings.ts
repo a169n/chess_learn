@@ -5,7 +5,7 @@ export const settings = {
   title: 'Settings',
   lead: 'Every change takes effect at once.',
   description:
-    'Board colours, pieces, sounds, move notation and engine settings of Chess Learn, and a copy of your progress to keep.',
+    'Board colours, pieces, sounds, move notation and engine settings of Tai Chess, and a copy of your progress to keep.',
   /** Shown where the browser blocks storage, as some do in a private window. */
   notSaved:
     'This browser does not let the site save anything. Your settings and progress last until you close the page.',
@@ -81,7 +81,7 @@ export const settings = {
     import: 'Import from a file',
     imported: 'Your data has been imported',
     invalid: (file: string) =>
-      `“${file}” is not a Chess Learn backup, or it is damaged. Nothing has been changed.`,
+      `“${file}” is not a Tai Chess backup, or it is damaged. Nothing has been changed.`,
     replace: {
       title: 'Replace what is saved here?',
       text: 'The settings, lesson progress, puzzle results, games and last analysis in this browser will be replaced with the ones in the file.',

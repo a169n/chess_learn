@@ -76,7 +76,10 @@ for (const lang of LOCALES) {
         .getByRole('banner')
         .getByRole('link', { name: getDict(lang).common.nav[path], exact: true });
       await expect(section).toHaveAttribute('aria-current', 'page');
-      await page.getByRole('banner').getByRole('link', { name: 'Chess Learn' }).click();
+      await page
+        .getByRole('banner')
+        .getByRole('link', { name: getDict(lang).brand.fullName })
+        .click();
       await expect(page).toHaveURL((url) => url.pathname === `/chess_learn/${lang}/`);
     }
     expect(problems).toEqual([]);
@@ -367,7 +370,7 @@ test.describe('what the sections have in common', () => {
       const width = await page.evaluate(() => document.documentElement.clientWidth);
       expect(right).toBeLessThanOrEqual(width);
     }
-    // The coach's bubble holds what he says.
+    // Tai's bubble holds what Tai says.
     await page.goto('./ru/puzzles/');
     const status = page.getByTestId('status');
     await expect(status).toContainText('Сможете');

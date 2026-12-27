@@ -1,8 +1,8 @@
+import { SITE } from '@/site.config';
 import type { common as en } from '../en/common';
 
 export const common: typeof en = {
-  // The English name is a type of its own (`as const` in site.config.ts), hence the two steps.
-  siteName: 'Тай' as string as typeof en.siteName,
+  siteName: SITE.names.kk.full,
   nav: {
     learn: 'Сабақтар',
     puzzles: 'Есептер',

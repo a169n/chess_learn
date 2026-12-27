@@ -256,6 +256,25 @@ for (const [width, height] of [
   });
 }
 
+for (const lang of ['en', 'ru', 'kk']) {
+  test(`without saved games, the button keeps to one line on the narrowest phone (${lang})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(`./${lang}/review/`);
+    await page.getByRole('tab').first().click();
+    const button = page.getByRole('tabpanel').getByRole('link');
+    await expect(button).toHaveAttribute('href', `/chess_learn/${lang}/play/`);
+    const lines = await button.evaluate((link) => {
+      const range = document.createRange();
+      range.selectNodeContents(link);
+      const words = Array.from(range.getClientRects()).filter((box) => box.height > 0);
+      return Math.max(...words.map((box) => box.bottom)) - Math.min(...words.map((box) => box.top));
+    });
+    expect(lines).toBeLessThan(30);
+  });
+}
+
 test('Cancel stops the analysis and leads back to the start', async ({ page }) => {
   await withSettings(page, { reviewDepth: 'deep' });
   await page.goto('./en/review/');

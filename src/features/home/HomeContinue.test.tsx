@@ -60,7 +60,7 @@ describe('"Continue" on the home page', () => {
     const link = async (name: RegExp) =>
       (await screen.findByRole('link', { name })).getAttribute('href');
     expect(await link(/Next lesson.*The rook/)).toBe('/en/learn/the-rook/');
-    expect(await link(/Puzzles.*Your rating: 845/)).toBe('/en/puzzles/');
+    expect(await link(/Puzzles · qulyn.*Your rating: 845/)).toBe('/en/puzzles/');
     expect(await link(/Last game.*You against the computer \(level 3\): won/)).toBe(
       '/en/review/?game=game%201',
     );

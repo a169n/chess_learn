@@ -37,7 +37,7 @@ const nothing = { lessons: [], profile: profile(), games: [], inPlay: null };
 describe('what the learner can go on with', () => {
   test('nothing is saved: nothing is offered', () => {
     const items = continueFrom(LESSONS, nothing);
-    expect(items).toEqual({ lesson: null, rating: null, inPlay: null, game: null });
+    expect(items).toEqual({ lesson: null, puzzles: null, inPlay: null, game: null });
     expect(countOf(items)).toBe(0);
   });
 
@@ -56,11 +56,16 @@ describe('what the learner can go on with', () => {
     expect(continueFrom(LESSONS, { ...nothing, lessons: old }).lesson).toBeNull();
   });
 
-  test('the puzzle rating once a puzzle was tried, as a whole number', () => {
+  test('the puzzle rating once a puzzle was tried, as a whole number, and the rank', () => {
     const solved = profile({ rating: 815.6, solved: 1 });
-    expect(continueFrom(LESSONS, { ...nothing, profile: solved }).rating).toBe(816);
+    expect(continueFrom(LESSONS, { ...nothing, profile: solved }).puzzles).toEqual({
+      rating: 816,
+      rank: 'qulyn',
+    });
     const failed = profile({ rating: 784, failed: 1 });
-    expect(continueFrom(LESSONS, { ...nothing, profile: failed }).rating).toBe(784);
+    expect(continueFrom(LESSONS, { ...nothing, profile: failed }).puzzles?.rating).toBe(784);
+    const many = profile({ rating: 900, solved: 60 });
+    expect(continueFrom(LESSONS, { ...nothing, profile: many }).puzzles?.rank).toBe('qunan');
   });
 
   test('the newest game: the list comes newest first', () => {
