@@ -31,7 +31,7 @@ export const lesson: Lesson = {
 The rank the king stands on, at the back of its army, is called the **back rank**. If an enemy rook or queen gives check along it, the king has no square to go to. And if the check cannot be blocked and the checking piece cannot be captured, that is a **back-rank mate**. A great many games end this way.`,
         ru: `После рокировки король часто стоит за тремя своими пешками. Они прикрывают его спереди, но и запирают: вперёд королю хода нет.
 
-Крайнюю горизонталь, на которой стоит король, называют **последней горизонталью**. Если чужая ладья или ферзь объявит по ней шах, королю некуда уйти. А если от шаха нельзя закрыться и нельзя взять фигуру, которая его объявила, это **мат по последней горизонтали**. Так заканчивается множество партий.`,
+Крайнюю горизонталь, на которой стоит король, называют **последней горизонталью**: для чужих фигур и пешек она действительно последняя. Если чужая ладья или ферзь объявит по ней шах, королю некуда уйти. А если от шаха нельзя закрыться и нельзя взять фигуру, которая его объявила, это **мат по последней горизонтали**. Так заканчивается множество партий.`,
       },
       board: {
         fen: '6k1/5ppp/8/8/8/8/5PPP/3R2K1',
@@ -53,7 +53,7 @@ The rank the king stands on, at the back of its army, is called the **back rank*
           move: 'Rb1',
           text: {
             en: 'You have defended the pawn, but there was much more: the black king could be mated in one move.',
-            ru: 'Пешку вы защитили, но можно было получить гораздо больше: чёрному королю ставился мат в один ход.',
+            ru: 'Пешку вы защитили, но упустили гораздо большее: у вас был мат в один ход.',
           },
         },
       ],
@@ -82,7 +82,7 @@ The rank the king stands on, at the back of its army, is called the **back rank*
           move: 'Qxb2',
           text: {
             en: 'You have won a pawn, but the white king was shut in: there was checkmate in one move.',
-            ru: 'Вы выиграли пешку, но белый король был заперт: ему ставился мат в один ход.',
+            ru: 'Вы выиграли пешку, но упустили мат в один ход: белый король был заперт.',
           },
         },
       ],

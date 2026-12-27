@@ -28,7 +28,7 @@ export const lesson: Lesson = {
 Here the white bishop attacks the black rook. It does not attack the knight: the white pawn is in the way.
 
 An attack is a threat, not yet a capture. When your move attacks a piece, the other side has one move to do something about it.`,
-        ru: `Фигура или пешка **нападает** на чужую, если может взять её следующим ходом. Про ту, на которую напали, говорят: она **под боем**.
+        ru: `Фигура или пешка **нападает** на чужую, если может взять её следующим ходом. Под боем бывает не только поле: про фигуру или пешку, на которую напали, тоже говорят, что она **под боем**.
 
 Здесь белый слон напал на чёрную ладью. А на коня он не нападает: мешает своя же пешка.
 

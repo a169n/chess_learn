@@ -16,7 +16,7 @@ export const lesson: Lesson = {
   title: { en: 'King and rook mate', ru: 'Мат ладьёй' },
   summary: {
     en: 'The rook cuts the king off, your king comes to face it, and a check along the edge is mate. Sometimes a waiting move is needed.',
-    ru: 'Ладья отрезает короля, ваш король встаёт напротив него, и на краю доски ставится мат. Иногда нужен выжидательный ход.',
+    ru: 'Ладья отрезает короля, ваш король встаёт напротив него, и ладья ставит мат на краю доски. Иногда нужен выжидательный ход.',
   },
   steps: [
     {

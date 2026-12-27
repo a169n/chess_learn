@@ -28,7 +28,7 @@ export const lesson: Lesson = {
 If Black misses the threat, the queen captures on f7. The bishop defends the queen, so the king cannot capture it, and the king has no square to go to: checkmate.`,
         ru: `**Детский мат** — это мат в четыре хода, и хоть раз его получает почти каждый начинающий. Белые ходят пешкой e, потом выводят слона на c4 и ферзя на h5. Обе фигуры нацелены на f7 — пешку, которую защищает только король.
 
-Если чёрные не заметят угрозу, ферзь возьмёт на f7. Взять ферзя король не может, потому что его защищает слон, а уйти королю некуда: мат.`,
+Если чёрные не заметят угрозы, ферзь возьмёт на f7. Взять ферзя король не может, потому что его защищает слон, а уйти королю некуда: мат.`,
       },
       board: {
         fen: 'r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR',
@@ -46,7 +46,7 @@ If Black misses the threat, the queen captures on f7. The bishop defends the que
       board: { fen: 'r1bqk1nr/pppp1ppp/2n5/2b1p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4' },
       prompt: {
         en: 'Black has brought out a bishop and has not noticed the threat. Give checkmate.',
-        ru: 'Чёрные вывели слона и не заметили угрозу. Поставьте мат.',
+        ru: 'Чёрные вывели слона и не заметили угрозы. Поставьте мат.',
       },
       accept: ['Qxf7#'],
       anyMate: true,
@@ -87,7 +87,7 @@ If Black misses the threat, the queen captures on f7. The bishop defends the que
       },
       prompt: {
         en: 'You play Black. White threatens mate on f7. Stop the mate with a move that also attacks the white queen.',
-        ru: 'Вы играете чёрными. Белые грозят матом на f7. Защититесь от мата ходом с нападением на белого ферзя.',
+        ru: 'Вы играете чёрными. Белые грозят матом на f7. Защититесь от мата так, чтобы заодно напасть на белого ферзя.',
       },
       accept: ['g6'],
       wrong: [
@@ -226,7 +226,7 @@ The f-pawn is to blame. It stands next to the king, and its move opens a diagona
       moves: ['Qh5+', 'g6', 'Qxe5+', 'Qe7', 'Qxh8'],
       hint: {
         en: 'Start with a check on the open diagonal. Then look for a check that attacks a second piece.',
-        ru: 'Начните с шаха по открытой диагонали. Потом найдите шах с нападением ещё на одну фигуру.',
+        ru: 'Начните с шаха по открытой диагонали. Потом найдите шах, при котором под боем окажется ещё одна фигура.',
       },
       success: {
         en: 'To block the check, Black had to move the g-pawn, and that opened the long diagonal: from e5 the queen gave check and attacked the rook in the corner at the same time.',

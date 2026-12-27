@@ -16,7 +16,7 @@ export const lesson: Lesson = {
   title: { en: 'King and queen mate', ru: 'Мат ферзём' },
   summary: {
     en: 'Shut the lone king in with the queen, bring your own king and give mate on the edge. The one trap on the way is stalemate.',
-    ru: 'Ферзь запирает одинокого короля, ваш король подходит на помощь, и на краю доски ставится мат. Единственная ловушка на пути — пат.',
+    ru: 'Ферзь запирает одинокого короля, ваш король подходит на помощь, и вы ставите мат на краю доски. Единственная ловушка на пути — пат.',
   },
   steps: [
     {

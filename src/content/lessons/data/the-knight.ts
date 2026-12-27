@@ -204,7 +204,7 @@ The more squares a knight can reach, the more it can do. So the knight is strong
       board: { fen: 'Nb6/p7/4b3/1r1p4/3N4/4pq2/8/8' },
       prompt: {
         en: 'Select every black piece a white knight can capture.',
-        ru: 'Отметьте все чёрные фигуры и пешки, которые могут взять белые кони.',
+        ru: 'Что могут взять белые кони? Отметьте все такие чёрные фигуры и пешки.',
       },
       answer: ['b5', 'e6', 'f3'],
       hint: {

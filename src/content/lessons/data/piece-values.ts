@@ -209,7 +209,7 @@ If you get more than you give, the trade is usually good for you. If you give mo
       },
       success: {
         en: 'The pawn was your cheapest attacker: when a black pawn captures it in return, you have won 3 points for 1.',
-        ru: 'Взять пешкой было дешевле всего: когда чёрная пешка возьмёт её в ответ, вы отдадите 1 очко, а получите 3.',
+        ru: 'Взять пешкой дешевле: когда чёрная пешка возьмёт её в ответ, вы отдадите 1 очко, а получите 3.',
       },
     },
     {
@@ -251,7 +251,7 @@ If you get more than you give, the trade is usually good for you. If you give mo
       },
       success: {
         en: 'The knight on h5 was undefended, so the bishop won 3 points for nothing, while every other capture would have given more than it got.',
-        ru: 'Конь на h5 не был защищён, и слон выиграл 3 очка даром, а при любом другом взятии вы отдали бы больше, чем получили.',
+        ru: 'Конь на h5 не был защищён, и слон взял его даром: это 3 очка, а при любом другом взятии вы отдали бы больше, чем получили.',
       },
     },
   ],
