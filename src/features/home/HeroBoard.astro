@@ -148,13 +148,13 @@ const label = [
       if (saved.showCoordinates === false) {
         for (const letter of board.querySelectorAll('.rank, .file')) letter.remove();
       }
-      // "Standard" that was stored before the carved pieces came is no choice (settings.ts).
-      const old = saved.pieceSet === 'standard' && !(saved.look >= LOOK);
-      const set = !old && Object.hasOwn(SETS, saved.pieceSet) && SETS[saved.pieceSet];
+      // Pieces that were stored before the carved ones came give way to them (settings.ts).
+      const chosen = saved.look >= LOOK ? saved.pieceSet : null;
+      const set = Object.hasOwn(SETS, chosen) && SETS[chosen];
       for (const piece of board.querySelectorAll('.piece')) {
         const code = piece.dataset.piece;
         if (set) piece.src = set.replace('wK', code);
-        if (saved.pieceSet !== 'classic') continue;
+        if (chosen !== 'classic') continue;
         const drawing = document
           .getElementById('hero-classic')
           .content.querySelector(`[data-piece="${code}"] svg`);
@@ -279,12 +279,12 @@ const label = [
 
   .rank {
     left: 0;
-    padding: 0.12cqw 0.5cqw;
+    padding: 0.5cqw 0.75cqw;
   }
 
   .file {
     bottom: 0;
-    padding: 0.12cqw 0.25cqw;
+    padding: 0.38cqw 0.63cqw;
   }
 
   .on-light {

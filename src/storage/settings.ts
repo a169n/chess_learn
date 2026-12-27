@@ -53,10 +53,10 @@ export const REVIEW_DEPTH: Record<Settings['reviewDepth'], number> = {
 const STORAGE_KEY = 'cl.settings.v1';
 
 /**
- * Which look of the board stored settings know of. The first one had the "Standard" pieces as
- * its default, and as every setting is stored as soon as one of them is changed, "Standard" was
- * stored for people who never chose it. So it counts as a choice only beside this number: since
- * then the default is "Carved", and whoever stores "Standard" has picked it.
+ * Which look of the board stored settings know of. The second one brought the "Carved" pieces,
+ * which everybody gets once: pieces that were stored without this number, or with a smaller
+ * one, were the default of their day or were chosen when there was nothing like the new ones.
+ * Whoever picks others since then has the number stored beside them and keeps them.
  */
 export const LOOK = 2;
 
@@ -111,11 +111,11 @@ function withAllowed(base: Settings, source: unknown): Settings {
 
 /**
  * The settings found in `value`, which may be anything: unknown keys are dropped, and a
- * missing or invalid value takes its default, and so do the pieces nobody chose (`LOOK`).
+ * missing or invalid value takes its default, and so do the pieces of an older look (`LOOK`).
  */
 export function settingsFrom(value: unknown): Settings {
   const settings = withAllowed(DEFAULT_SETTINGS, value);
-  if (settings.pieceSet !== 'standard') return settings;
+  if (settings.pieceSet === DEFAULT_SETTINGS.pieceSet) return settings;
   const { look } = value as { look?: unknown };
   if (typeof look === 'number' && look >= LOOK) return settings;
   return Object.freeze({ ...settings, pieceSet: DEFAULT_SETTINGS.pieceSet });

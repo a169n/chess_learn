@@ -64,13 +64,13 @@ export const LABEL_SIGNS: Record<DiscLabel, Sign> = {
 };
 
 /** The signs at the kings when a game is over. */
-export type EndSign = 'crown' | 'mate' | 'flag' | 'clock' | 'zero' | 'half';
+export type EndSign = 'crown' | 'mate' | 'flag' | 'clock' | 'cross' | 'half';
 
 export const END_SIGNS: Record<EndSign, Sign> = {
   crown: {
-    fill: 'M5.3 8.6l3.7 3.1L12 6.5l3 5.2 3.7-3.1-1.3 8.2H6.6z',
-    line: 'M5.3 8.6l3.7 3.1L12 6.5l3 5.2 3.7-3.1-1.3 8.2H6.6z',
-    width: 1.3,
+    fill: 'M5 8.3L8.8 11.4 12 6l3.2 5.4L19 8.3l-.7 8.1c-3.9 1.4-8.7 1.4-12.6 0z',
+    line: 'M5 8.3L8.8 11.4 12 6l3.2 5.4L19 8.3l-.7 8.1c-3.9 1.4-8.7 1.4-12.6 0z',
+    width: 1.1,
   },
   mate: { line: 'M10.3 6.2L8.7 17.8M15.3 6.2l-1.6 11.6M6.7 9.8h11.3M6 14.2h11.3', width: 2.2 },
   flag: {
@@ -79,7 +79,7 @@ export const END_SIGNS: Record<EndSign, Sign> = {
     width: 2.1,
   },
   clock: { line: 'M5.5 12a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0-13 0zM12 8.5V12l2.3 1.9', width: 2.1 },
-  zero: { line: 'M8 12c0-3.9 1.5-6 4-6s4 2.1 4 6-1.5 6-4 6-4-2.1-4-6z', width: 2.7 },
+  cross: { line: 'M7.8 7.8l8.4 8.4M16.2 7.8l-8.4 8.4', width: 3 },
   half: {
     line: 'M5.2 7.3L7.3 5.7v5.9M16.2 5.5L7.6 18.5M13.7 14.3c.1-1.2.9-1.8 2.1-1.8s2 .7 2 1.8c0 1.5-2.5 2.3-4.1 4.1h4.2',
     width: 2.1,

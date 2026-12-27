@@ -10,8 +10,9 @@
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.4);
 }
 
+/* A softer green than that of an answer that is right. */
 .won {
-  background: var(--sign-right);
+  background: #7db74a;
 }
 
 .lost {

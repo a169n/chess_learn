@@ -97,7 +97,7 @@ function backupFile() {
     app: 'chess-learn',
     version: 1,
     exportedAt: 1_766_760_000_000,
-    settings: SETTINGS,
+    settings: { ...SETTINGS, look: 2 },
     lessons: LESSONS,
     puzzleProfile: PROFILE,
     puzzleAttempts: ATTEMPTS,
@@ -516,10 +516,10 @@ describe('importBackup', () => {
     expect(settings.rulesSkipped).toBe(true);
   });
 
-  test('the old default pieces in an older backup are no choice, in a newer one they are', async () => {
+  test('the pieces of an older backup give way to the new ones, those of a newer one stay', async () => {
     const page = await loadPage();
     const file = backupFile();
-    file.settings.pieceSet = 'standard';
+    delete file.settings.look;
     expect(await page.importBackup(file)).toEqual({ ok: true });
     expect(page.getSettings()).toEqual({ ...SETTINGS, pieceSet: 'carved' });
 

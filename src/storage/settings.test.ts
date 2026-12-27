@@ -239,7 +239,7 @@ describe('snapshots', () => {
 
 describe('what is found in storage', () => {
   test('stored values are used', async () => {
-    store(CHANGED);
+    store({ ...CHANGED, look: 2 });
     const { getSettings } = await loadSettings();
     expect(getSettings()).toEqual(CHANGED);
   });
@@ -265,34 +265,30 @@ describe('what is found in storage', () => {
   });
 
   test('a setting that is not stored has its default', async () => {
-    store({ pieceSet: 'classic' });
+    store({ pieceSet: 'classic', look: 2 });
     const { getSettings } = await loadSettings();
     expect(getSettings()).toEqual({ ...DEFAULTS, pieceSet: 'classic' });
   });
 
   describe('the pieces, since "Carved" is the default', () => {
-    test('the old default, stored for whoever changed any setting, is no choice', async () => {
-      store({ ...CHANGED, pieceSet: 'standard' });
+    const OLD = ['standard', 'kaneo', 'classic'] as const;
+
+    test.each(OLD)('%s from before gives way to them once', async (pieceSet) => {
+      store({ ...CHANGED, pieceSet });
       const { getSettings } = await loadSettings();
       expect(getSettings()).toEqual({ ...CHANGED, pieceSet: 'carved' });
     });
 
-    test.each(['kaneo', 'classic'])('%s was chosen and stays', async (pieceSet) => {
+    test.each(OLD)('%s that is chosen from now on stays', async (pieceSet) => {
       store({ ...CHANGED, pieceSet });
-      const { getSettings } = await loadSettings();
-      expect(getSettings().pieceSet).toBe(pieceSet);
-    });
-
-    test('"Standard" that is chosen from now on stays', async () => {
-      store({ ...CHANGED, pieceSet: 'standard' });
       const first = await loadSettings();
-      first.updateSettings({ pieceSet: 'standard' });
-      expect(first.getSettings().pieceSet).toBe('standard');
+      first.updateSettings({ pieceSet });
+      expect(first.getSettings().pieceSet).toBe(pieceSet);
 
       const second = await loadSettings();
-      expect(second.getSettings().pieceSet).toBe('standard');
+      expect(second.getSettings().pieceSet).toBe(pieceSet);
       second.updateSettings({ sound: true });
-      expect((await loadSettings()).getSettings().pieceSet).toBe('standard');
+      expect((await loadSettings()).getSettings().pieceSet).toBe(pieceSet);
     });
 
     test.each(['2', null, 1, {}])('a damaged sign (%j) is none', async (look) => {
@@ -319,13 +315,13 @@ describe('what is found in storage', () => {
   );
 
   test('a volume out of range falls back to the default, the other settings stay', async () => {
-    store({ ...CHANGED, volume: 7 });
+    store({ ...CHANGED, look: 2, volume: 7 });
     const { getSettings } = await loadSettings();
     expect(getSettings()).toEqual({ ...CHANGED, volume: 0.6 });
   });
 
   test('an unknown board theme falls back to the default, the other settings stay', async () => {
-    store({ ...CHANGED, boardTheme: 'pink' });
+    store({ ...CHANGED, look: 2, boardTheme: 'pink' });
     const { getSettings } = await loadSettings();
     expect(getSettings()).toEqual({ ...CHANGED, boardTheme: 'wood' });
   });
@@ -355,7 +351,7 @@ describe('what is found in storage', () => {
     ['analysisLines', '2'],
     ['analysisLines', [2]],
   ] as const)('%s stored as %j falls back to its default only', async (key, value) => {
-    store({ ...CHANGED, [key]: value });
+    store({ ...CHANGED, look: 2, [key]: value });
     const { getSettings } = await loadSettings();
     expect(getSettings()).toEqual({ ...CHANGED, [key]: DEFAULTS[key] });
   });
@@ -394,7 +390,7 @@ describe('when storage cannot be used', () => {
   });
 
   test('with localStorage.getItem throwing, the defaults are used and can be changed', async () => {
-    store(CHANGED);
+    store({ ...CHANGED, look: 2 });
     spyOnLocalStorage('getItem', new DOMException('The operation is insecure.', 'SecurityError'));
     const { getSettings, updateSettings } = await loadSettings();
 
@@ -555,7 +551,7 @@ describe('useSettings', () => {
     const { useSettings } = await loadSettings();
     const { result } = renderHook(() => useSettings());
 
-    act(() => changeInAnotherTab({ ...DEFAULTS, pieceSet: 'classic' }));
+    act(() => changeInAnotherTab({ ...DEFAULTS, pieceSet: 'classic', look: 2 }));
 
     expect(result.current[0].pieceSet).toBe('classic');
   });

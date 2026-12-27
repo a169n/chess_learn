@@ -135,8 +135,8 @@
   }
 }
 
-/* What lies on a square, from the bottom up: texture, highlight, tone, check, coordinates, marker,
-   move hint, the piece, badge, the mark of the end of the game. Every layer but the piece lets a
+/* What lies on a square, from the bottom up: texture, highlight, tone, check, marker, move hint,
+   the piece, coordinates, badge, the mark of the end of the game. Every layer but the piece lets a
    press through to the square. */
 .texture,
 .highlight,
@@ -158,7 +158,16 @@
 
 /* A square coloured by the owner of the board, or marked by the learner. */
 .tone {
+  background: var(--tone);
   opacity: 0.8;
+}
+
+/* A hint and the last move on wood are neighbours in colour. So a hint is also a frame round
+   its square, and lets more of the wood through inside it. */
+.framed {
+  background: color-mix(in srgb, var(--tone) 48%, transparent);
+  box-shadow: inset 0 0 0 max(3px, 0.7cqw) var(--tone);
+  opacity: 0.95;
 }
 
 /* A king in check. */
@@ -173,26 +182,48 @@
 }
 
 /* Coordinates: the rank at the top left, the file at the bottom right, in the colours of
-   the theme (themes.ts). They are large and bold, 22% of the square, and close to the corner,
-   where no piece reaches far enough to hide one. They grow and shrink with the board, but
-   never below 11px: smaller letters are hard to read on wood. */
+   the theme (themes.ts). They are large and bold, 22% of the square. They grow and shrink with
+   the board, but never below 11px: smaller letters are hard to read on wood. */
 .coords {
+  z-index: 1;
   font-size: 11px;
   font-size: max(11px, 2.75cqw);
   font-weight: 700;
   line-height: 1;
 }
 
+/* They lie on the piece where the two meet, the foot of a bishop and its "c", with a thin edge
+   in the colour of the square that sets them off from it. */
+.overPiece {
+  --edge: max(1px, 0.16cqw);
+
+  text-shadow:
+    var(--edge) 0 0 var(--ground),
+    calc(-1 * var(--edge)) 0 0 var(--ground),
+    0 var(--edge) 0 var(--ground),
+    0 calc(-1 * var(--edge)) 0 var(--ground),
+    calc(0.7 * var(--edge)) calc(0.7 * var(--edge)) 0 var(--ground),
+    calc(-0.7 * var(--edge)) calc(0.7 * var(--edge)) 0 var(--ground),
+    calc(0.7 * var(--edge)) calc(-0.7 * var(--edge)) 0 var(--ground),
+    calc(-0.7 * var(--edge)) calc(-0.7 * var(--edge)) 0 var(--ground);
+}
+
 .onLight {
+  --ground: var(--board-light);
+
   color: var(--coord-on-light);
 }
 
 .onDark {
+  --ground: var(--board-dark);
+
   color: var(--coord-on-dark);
 }
 
 /* On a square that is marked, or coloured in another way, only a dark letter can be read. */
 .onMarked {
+  --ground: #cfa052;
+
   color: #2e1c0f;
 }
 
@@ -202,26 +233,26 @@
 }
 
 .rank {
-  top: 1%;
-  left: 4%;
+  top: 5.5%;
+  left: 6%;
 }
 
 .file {
-  right: 2%;
-  bottom: 1%;
+  right: 5%;
+  bottom: 3%;
 }
 
 /* On a small board the letters have stopped shrinking and the pieces have not: there the
-   letters move right into their corners, out from under the feet of the pieces. */
+   letters move into their corners, out from under the feet of the pieces. */
 @container (max-width: 400px) {
   .rank {
-    top: 0;
-    left: 2.5%;
+    top: 1%;
+    left: 3%;
   }
 
   .file {
-    right: 1%;
-    bottom: 0;
+    right: 2%;
+    bottom: 1%;
   }
 }
 

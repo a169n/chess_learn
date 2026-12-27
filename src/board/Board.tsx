@@ -986,16 +986,16 @@ export function Board({
         {(isSelected || isLastMove) && <span className={styles.highlight} />}
         {tone && (
           <span
-            className={styles.tone}
+            className={cx(styles.tone, tone === 'hint' && styles.framed)}
             data-tone={tone}
-            style={{ background: TONE_COLORS[tone] }}
+            style={{ '--tone': TONE_COLORS[tone] } as CSSProperties}
           />
         )}
         {mark && (
           <span
-            className={styles.tone}
+            className={cx(styles.tone, mark === 'hint' && styles.framed)}
             data-mark={mark}
-            style={{ background: ARROW_COLORS[mark] }}
+            style={{ '--tone': ARROW_COLORS[mark] } as CSSProperties}
           />
         )}
         {isCheck && <span className={styles.check} />}
@@ -1008,6 +1008,7 @@ export function Board({
                 : light
                   ? styles.onLight
                   : styles.onDark,
+              pieces[square] && styles.overPiece,
             )}
             aria-hidden="true"
           >

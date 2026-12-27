@@ -1,10 +1,12 @@
-// Draws the piece set "Carved": the twelve pictures in public/pieces/carved/.
+// Draws the piece set "Carved": the twelve pictures in public/pieces/carved/, and the figurines
+// that stand for it in lines of moves, in public/pieces/figurines/.
 //
 //     node scripts/build-pieces.mjs
 //
-// The shapes are those of the classic printed chess diagram, drawn here by hand; the light and
-// the grain of the wood are computed from noise with a fixed seed. No photograph and nobody
-// else's picture or path is in it, and the same script draws the same pieces again.
+// The shapes are those of the classic printed chess diagram, drawn here by hand. Their proportions
+// follow a picture of another site's board that the owner of this site supplied and wanted his
+// board to look like; no file, pixel or path of it is used. The light and the grain of the wood
+// are computed from noise with a fixed seed, so the same script draws the same pieces again.
 //
 // A piece is a list of carved parts, from the back to the front. Every part gets the light for
 // itself: bright at its upper left edge, dark at its lower right one, as if each were turned
@@ -20,7 +22,7 @@ const OVER = 3;
 const QUALITY = 0.86;
 
 /** The width of an outline, in hundredths of a square, as all measures of the shapes are. */
-const LINE = 1.9;
+const LINE = 1.6;
 
 // From the lit edge of a part to the one in shadow: how far along, and the colour there.
 const WOODS = {
@@ -41,12 +43,12 @@ const WOODS = {
   },
   b: {
     ramp: [
-      [0, '#aaa6a2'],
-      [0.1, '#8b8682'],
-      [0.22, '#6b6562'],
-      [0.36, '#56504d'],
-      [0.52, '#443e3b'],
-      [0.7, '#312b29'],
+      [0, '#948f8b'],
+      [0.1, '#7e7874'],
+      [0.22, '#696360'],
+      [0.36, '#5b5552'],
+      [0.52, '#48423f'],
+      [0.7, '#332d2b'],
       [1, '#191614'],
     ],
     under: ['#2d2927', '#1e1a18'],
@@ -85,17 +87,32 @@ const LOBE = `M 50,60.7 L 50,50.5 C 48.6,45.4 45.2,39.8 42.9,34.4 C 40.6,30.6 35
   C 17.2,29.2 9.9,37.2 9.9,47.1 C 9.9,55.8 14.9,61.9 23,64.1 C 31.6,61.7 40.6,60.7 50,60.7 Z`;
 
 const FOOT_OF_BISHOP = `M 50,76.5 C 50,85.4 46.4,89 38.6,89 C 32,89 28.8,87.2 23.8,87.2
-  C 20.6,87.2 18.2,87.9 16.3,89 L 12.4,81.3 C 15.4,79.2 18.8,78.4 22.4,78.4
+  C 20,87.2 17.4,87.9 15.2,89.2 L 10.7,81.1 C 14,79 18.8,78.4 22.4,78.4
   C 28,78.4 31.8,80.7 37.2,80.7 C 41,80.7 43.4,78.6 45.2,74.6 Z`;
 
-/** A spike of the queen's crown: the ball's place, then where it stands on the rim. */
-const spike = (x, y, left, right) => ({ fill: `M ${left} L ${x},${y} L ${right} Z`, ridge: true });
+/** Where the gaps between the spikes of the queen's crown end, and its two outer corners. */
+const GAPS = [
+  [21.8, 63.6],
+  [31.2, 56],
+  [43.3, 54.8],
+  [56.7, 54.8],
+  [68.8, 56],
+  [78.2, 63.6],
+];
+const TIPS = [
+  [14.4, 29],
+  [32, 22.4],
+  [50, 20.6],
+  [68, 22.4],
+  [85.6, 29],
+];
 
 const PIECES = {
   P: [
     {
       fill: `M 23.6,89 C 23.6,80.4 26.4,75.2 33.4,69.8 C 39,65.4 41.7,61.2 41.7,53.6 L 58.3,53.6
              C 58.3,61.2 61,65.4 66.6,69.8 C 73.6,75.2 76.4,80.4 76.4,89 Z`,
+      shade: 0.07,
     },
     {
       fill: `M 33,54 C 31.6,54 31.3,53 31.6,51.6 C 32.6,47.4 36.2,45 41,45 L 59,45
@@ -152,15 +169,22 @@ const PIECES = {
     { stroke: 'M 17.9,65.2 C 20.5,64.8 22.8,63.4 24.4,61.4', width: 1.7 },
   ],
   Q: [
-    spike(14.4, 29, '22,63.4', '32.6,58.6'),
-    spike(85.6, 29, '67.4,58.6', '78,63.4'),
-    spike(32, 22.4, '30.3,59.6', '45.2,58.6'),
-    spike(68, 22.4, '54.8,58.6', '69.7,59.6'),
-    spike(50, 20.6, '42.6,59', '57.4,59'),
+    // The spikes are cut from one piece of wood: each has light of its own, but no line parts
+    // them below the gaps.
+    ...TIPS.map((tip, i) => {
+      const [left, right] = [GAPS[i], GAPS[i + 1]];
+      return {
+        fill: `M ${left} L ${tip} L ${right} L ${Math.min(75, right[0] + 1)},65 L ${Math.max(25, left[0])},65 Z`,
+        ridge: [tip, [(left[0] + right[0]) / 2, 62]],
+        bare: true,
+      };
+    }),
+    { stroke: `M ${GAPS[0]} ${TIPS.map((tip, i) => `L ${tip} L ${GAPS[i + 1]}`).join(' ')}` },
     {
       fill: `M 21.9,64.2 L 23.8,58.8 C 27.6,61.8 33.4,61.4 36.4,55.4 C 39.6,59 46.6,59 50,54.7
              C 53.4,59 60.4,59 63.6,55.4 C 66.6,61.4 72.4,61.8 76.2,58.8 L 78.1,64.2 L 75.2,69
              C 60,63 40,63 24.8,69 Z`,
+      shade: 0.1,
     },
     ...foot('24.8,69', '24.9,75.2', [63, 70]),
     ...[
@@ -182,6 +206,38 @@ const PIECES = {
     ...foot('23.2,64.1', '24.6,73.4', [59.6, 69.4]),
   ],
 };
+
+/**
+ * The figurines in lines of moves: the same silhouettes in one light colour, with the few lines
+ * that can still be told apart at the size of a letter. `light` is what the silhouette has to
+ * have besides the parts of the piece.
+ */
+const FIGURINES = {
+  K: {
+    light: ['M 50,8 L 50,32', 'M 39,17.4 L 61,17.4'],
+    dark: [
+      'M 50,66 L 50,50 C 45.5,42 42.5,37 42,31',
+      'M 50,50 C 54.5,42 57.5,37 58,31',
+      'M 24,73.4 C 40,69 60,69 76,73.4',
+    ],
+  },
+  Q: { light: [], dark: ['M 23,69.4 C 40,63.4 60,63.4 77,69.4'] },
+  R: { light: [], dark: ['M 26,36.4 L 74,36.4', 'M 28,71.4 L 72,71.4'] },
+  B: {
+    light: [],
+    dark: ['M 50,34.5 L 50,53.5', 'M 40.5,44 L 59.5,44', 'M 37,62.6 C 46,60.6 54,60.6 63,62.6'],
+  },
+  N: { light: [], dark: ['M 27.5,37.4 L 34,33', 'M 52,32 C 62,44 66,60 65.6,90'] },
+};
+
+/** One figurine as an SVG file. */
+function figurine(kind) {
+  const { light, dark } = FIGURINES[kind];
+  const paths = (list) => list.map((d) => `<path d="${d.replace(/\s+/g, ' ')}"/>`).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="2 3 96 96" stroke-linecap="round" stroke-linejoin="round"><g fill="#f7efe5" stroke="#f7efe5" stroke-width="2.5">${paths(
+    PIECES[kind].filter(({ fill }) => fill).map(({ fill }) => fill),
+  )}</g><g fill="none" stroke="#f7efe5" stroke-width="8">${paths(light)}</g><g fill="none" stroke="#2a2622" stroke-width="5.5">${paths(dark)}</g></svg>\n`;
+}
 
 /* global document, Path2D, OffscreenCanvas */
 /** Runs in the page: draws one piece and returns it as a data URL. */
@@ -223,7 +279,9 @@ function drawPiece({ parts, wood, line, size, over, quality, seed }) {
     const fine = noise(along * 0.13, across * 2) - 0.5;
     const finer = noise(along * 0.28 + 40, across * 3.6 + 40) - 0.5;
     const broad = noise(along * 0.04 + 90, across * 0.35 + 90) - 0.5;
-    return fine * 0.8 + finer * 0.8 + broad * 0.35;
+    // Scratched and not printed: here the lines are strong, there they are nearly gone.
+    const strength = 0.25 + 1.6 * noise(along * 0.06 + 20, across * 0.4 + 60) ** 1.3;
+    return (fine + finer) * strength + broad * 0.35;
   };
 
   const layer = () => {
@@ -282,7 +340,12 @@ function drawPiece({ parts, wood, line, size, over, quality, seed }) {
           // A narrow part is turned less far away from the light than a wide one.
           const turn = Math.min(1, 0.5 + width / (60 * unit));
           let t = 0.48 + (u * 0.9 + v * 0.16 - 0.53) * turn;
-          if (part.ridge) t += u > 0.5 ? 0.12 : -0.08;
+          if (part.ridge) {
+            // A spike has two faces: the light one ends in shadow at the ridge between them.
+            const [[x0, y0], [x1, y1]] = part.ridge;
+            const off = x / unit - (x0 + ((x1 - x0) * (y / unit - y0)) / (y1 - y0));
+            t += (off < 0 ? 0.17 : -0.2) * Math.max(0, 1 - Math.abs(off) / 6);
+          }
           t += part.shade ?? 0;
           t -= part.light ?? 0;
           t -= slope * (slope > 0 ? 0.55 : 0.3);
@@ -305,6 +368,7 @@ function drawPiece({ parts, wood, line, size, over, quality, seed }) {
   out.strokeStyle = out.fillStyle = wood.line;
   for (const part of parts) {
     if (part.fill) out.drawImage(carve(part), 0, 0);
+    if (part.bare) continue;
     inUnits(() => {
       if (part.dot) {
         out.fill(new Path2D(part.dot));
@@ -353,3 +417,10 @@ for (const [colour, wood] of Object.entries(WOODS)) {
 }
 await browser.close();
 console.log(`public/pieces/carved/: 12 pictures, ${Math.round(total / 1024)} kB`);
+
+const small = new URL('../public/pieces/figurines/', import.meta.url);
+await mkdir(small, { recursive: true });
+for (const kind of Object.keys(FIGURINES)) {
+  await writeFile(new URL(`w${kind}.svg`, small), figurine(kind));
+}
+console.log('public/pieces/figurines/: 5 drawings for lines of moves');

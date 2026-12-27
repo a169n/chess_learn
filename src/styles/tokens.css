@@ -44,7 +44,7 @@
   /* The colour of Tai's coat, light enough to be read on --bg: the second half of the slogan. */
   --coat: #e6b071;
 
-  /* The discs of right and wrong, and of the winner and the loser, under a white sign: the
+  /* The discs of right and wrong, and that of the loser, under a white sign: the
      colours of the labels `best` and `blunder` (src/chess/labels.ts). */
   --sign-right: #63b52f;
   --sign-wrong: #ea2f2c;

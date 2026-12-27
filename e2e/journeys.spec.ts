@@ -259,15 +259,15 @@ test('settings: other board colours show on the boards of all sections', async (
   expect(problems).toEqual([]);
 });
 
-test('who never chose a piece set gets the carved pieces, and "Standard" can be chosen again', async ({
+test('the carved pieces replace those from before once, and "Classic" can be chosen again', async ({
   page,
 }) => {
   const heroPiece = page.locator('[data-hero] .piece').first();
   const boardPiece = page.getByTestId('settings-preview').locator('[data-square="e1"] img');
-  // As it was stored while "Standard" was the default, by a change of any other setting.
+  // As the settings were stored before there were carved pieces.
   await page.goto('./en/');
   await page.evaluate(() =>
-    localStorage.setItem('cl.settings.v1', '{"pieceSet":"standard","sound":false}'),
+    localStorage.setItem('cl.settings.v1', '{"pieceSet":"classic","sound":false}'),
   );
   await page.reload();
   await expect(heroPiece).toHaveAttribute('src', /\/pieces\/carved\//);
@@ -275,12 +275,12 @@ test('who never chose a piece set gets the carved pieces, and "Standard" can be 
   await expect(page.getByRole('radio', { name: 'Carved' })).toBeChecked();
   await expect(boardPiece).toHaveAttribute('src', /\/pieces\/carved\//);
 
-  await page.getByRole('radio', { name: 'Standard' }).check();
+  await page.getByRole('radio', { name: 'Classic' }).check();
   await page.reload();
-  await expect(page.getByRole('radio', { name: 'Standard' })).toBeChecked();
-  await expect(boardPiece).toHaveAttribute('src', /\/pieces\/standard\//);
+  await expect(page.getByRole('radio', { name: 'Classic' })).toBeChecked();
+  await expect(boardPiece).toHaveCount(0);
   await page.goto('./en/');
-  await expect(heroPiece).toHaveAttribute('src', /\/pieces\/standard\//);
+  await expect(heroPiece).toHaveAttribute('src', /^data:image\/svg/);
 });
 
 test('the language switch keeps the page', async ({ page, baseURL }) => {

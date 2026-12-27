@@ -30,7 +30,7 @@ describe('the marks at the end of a game', () => {
     ['checkmate', 'mate', 'Black is checkmated'],
     ['resigned', 'flag', 'Black resigned'],
     ['time', 'clock', 'Black ran out of time'],
-    ['other', 'zero', 'Black lost'],
+    ['other', 'cross', 'Black lost'],
   ] as const)('White wins, %s', (reason, sign, name) => {
     const { at } = renderBoard({ winner: 'w', reason });
     expect(at('g1')).toEqual(['crown', 'White wins']);

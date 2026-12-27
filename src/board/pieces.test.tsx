@@ -2,8 +2,9 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, test } from 'vitest';
 import { boardPieces, figurineSet, PIECE_CODES, PieceIcon, pieceImage } from './pieces';
 
-test('in a line of text the plain pieces stand for the carved ones', () => {
-  expect(figurineSet('carved')).toBe('standard');
+test('in a line of text plain drawings of the same shapes stand for the carved pieces', () => {
+  expect(figurineSet('carved')).toBe('figurines');
+  expect(pieceImage('wN', 'figurines')).toBe('/pieces/figurines/wN.svg');
   expect(figurineSet('kaneo')).toBe('kaneo');
   expect(figurineSet('classic')).toBe('classic');
 });

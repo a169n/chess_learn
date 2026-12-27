@@ -1197,7 +1197,7 @@ test.describe('pieces and colours', () => {
       if (request.url().includes('/pieces/')) fetched += 1;
     });
     await page.addInitScript(() =>
-      localStorage.setItem('cl.settings.v1', JSON.stringify({ pieceSet: 'classic' })),
+      localStorage.setItem('cl.settings.v1', JSON.stringify({ pieceSet: 'classic', look: 2 })),
     );
     await openPage(page, boardPage());
 
@@ -1258,91 +1258,91 @@ test.describe('pieces and colours', () => {
     await expect(page.getByTestId('board').locator('[data-coord]')).toHaveCount(16);
   });
 
-  test.describe('on a small board', () => {
+  test.describe('the coordinates and the pieces', () => {
     test.skip(({ isMobile }) => isMobile, 'the window is given its sizes here');
 
+    /** The board as pixels, with its pieces or without them. */
+    const picture = async (page: Page) =>
+      (await page.getByTestId('board').screenshot({ animations: 'disabled' })).toString('base64');
+
     /**
-     * How much of each coordinate lies under the piece on its square, in hundredths: the
-     * part of the letter's box that the picture of the piece covers. The letters lie
-     * under the pieces, so what is covered cannot be read.
+     * How much of each coordinate can be seen, in hundredths: of the pixels that have the
+     * colour of the letter while there are no pieces, those that keep it when there are.
      */
-    const hidden = (page: Page) =>
-      page.getByTestId('board').evaluate(async (board) => {
-        const shares: Record<string, number> = {};
-        for (const letter of board.querySelectorAll<HTMLElement>('[data-coord]')) {
-          const cell = letter.closest<HTMLElement>('[data-square]')!;
-          const image = cell.querySelector('img');
-          const name = `${letter.dataset.coord} ${letter.textContent}`;
-          if (!image) {
-            shares[name] = 0;
-            continue;
+    async function seen(page: Page): Promise<Record<string, number>> {
+      const full = await picture(page);
+      const hide = await page.addStyleTag({
+        content: '[data-square] [data-piece] { visibility: hidden !important }',
+      });
+      const bare = await picture(page);
+      await hide.evaluate((style) => style.parentNode!.removeChild(style));
+      return page.getByTestId('board').evaluate(
+        async (board, pictures) => {
+          const [shown, alone] = await Promise.all(
+            pictures.map(async (data) => {
+              const image = new Image();
+              image.src = `data:image/png;base64,${data}`;
+              await image.decode();
+              const canvas = document.createElement('canvas');
+              canvas.width = image.width;
+              canvas.height = image.height;
+              const context = canvas.getContext('2d')!;
+              context.drawImage(image, 0, 0);
+              return context;
+            }),
+          );
+          const frame = board.getBoundingClientRect();
+          const scale = shown.canvas.width / frame.width;
+          const shares: Record<string, number> = {};
+          for (const letter of board.querySelectorAll<HTMLElement>('[data-coord]')) {
+            const box = letter.getBoundingClientRect();
+            const at = [box.left - frame.left, box.top - frame.top, box.width, box.height].map(
+              (value) => Math.round(value * scale),
+            ) as [number, number, number, number];
+            const ink = getComputedStyle(letter).color.match(/\d+/g)!.map(Number);
+            const [a, b] = [alone, shown].map((context) => context.getImageData(...at).data);
+            const isInk = (data: Uint8ClampedArray, from: number) =>
+              ink.every((value, k) => Math.abs(data[from + k] - value) < 24);
+            let [all, left] = [0, 0];
+            for (let from = 0; from < a.length; from += 4) {
+              if (!isInk(a, from)) continue;
+              all += 1;
+              if (isInk(b, from)) left += 1;
+            }
+            shares[`${letter.dataset.coord} ${letter.textContent}`] =
+              all && Math.round((left / all) * 100);
           }
-          const text = document.createRange();
-          text.selectNodeContents(letter);
-          const box = text.getBoundingClientRect();
-          const piece = image.getBoundingClientRect();
-          // The picture of the piece, four times as large, to read what it covers.
-          const size = Math.round(piece.width * 4);
-          const scale = size / piece.width;
-          const canvas = document.createElement('canvas');
-          canvas.width = canvas.height = size;
-          const context = canvas.getContext('2d')!;
-          const picture = new Image();
-          picture.src = image.src;
-          await picture.decode();
-          context.drawImage(picture, 0, 0, size, size);
-          // The box of a line of text is taller than its letters: the upper quarter and
-          // the lowest eighth of it are empty.
-          const left = Math.max(0, Math.floor((box.left - piece.left) * scale));
-          const top = Math.max(0, Math.floor((box.top + box.height * 0.25 - piece.top) * scale));
-          const right = Math.min(size, Math.ceil((box.right - piece.left) * scale));
-          const bottom = Math.min(
-            size,
-            Math.ceil((box.bottom - box.height * 0.12 - piece.top) * scale),
-          );
-          const { data } = context.getImageData(
-            left,
-            top,
-            Math.max(1, right - left),
-            Math.max(1, bottom - top),
-          );
-          let covered = 0;
-          for (let i = 3; i < data.length; i += 4) if (data[i] > 128) covered += 1;
-          shares[name] = Math.round((covered / (data.length / 4)) * 100);
-        }
-        return shares;
-      });
+          return shares;
+        },
+        [full, bare],
+      );
+    }
 
-    // The board is 30 px narrower than the window: the evaluation bar stands beside it. The
-    // letters are large, so the foot of the bishop reaches a corner of the box of the "c": there
-    // the letter itself begins, and it can be read as long as it is no more than that.
-    for (const [width, most] of [
-      [480, 8],
-      [420, 8],
-      [390, 8],
-      [360, 12],
-      [320, 15],
-    ]) {
-      test(`in a window of ${width} px the coordinates keep clear of the pieces`, async ({
-        page,
-      }) => {
-        await page.setViewportSize({ width, height: 800 });
-        await openPage(page, boardPage());
-        const board = (await page.getByTestId('board').boundingBox())!;
-        expect(board.width).toBe(width - 30);
+    // Queens on the edge file and bishops on the first rank reach into the corners.
+    const CROWDED = 'q6k/K7/B7/N7/R7/P7/Q7/1QBQNRB1 w - - 0 1';
 
-        const shares = await hidden(page);
+    for (const pieceSet of ['carved', 'classic']) {
+      for (const width of [1280, 480, 390, 320]) {
+        test(`no ${pieceSet} piece hides a coordinate in a window of ${width} px`, async ({
+          page,
+        }) => {
+          await page.setViewportSize({ width, height: 800 });
+          await withSettings(page, { pieceSet, look: 2 });
+          await openPage(page, withFen(CROWDED));
 
-        expect(Object.keys(shares)).toHaveLength(16);
-        for (const [name, share] of Object.entries(shares)) {
-          expect(share, `${name} on a board of ${board.width} px`).toBeLessThanOrEqual(most);
-        }
-        // They can still be read: no letter is smaller than 11 px.
-        const size = await square(page, 'a1')
-          .locator('[data-coord="file"]')
-          .evaluate((letter) => parseFloat(getComputedStyle(letter).fontSize));
-        expect(size).toBeGreaterThanOrEqual(11);
-      });
+          const shares = await seen(page);
+
+          expect(Object.keys(shares)).toHaveLength(16);
+          for (const [name, share] of Object.entries(shares)) {
+            expect(share, name).toBeGreaterThanOrEqual(95);
+          }
+          // They can be read: no letter is smaller than 11 px.
+          const size = await square(page, 'a1')
+            .locator('[data-coord="file"]')
+            .evaluate((letter) => parseFloat(getComputedStyle(letter).fontSize));
+          expect(size).toBeGreaterThanOrEqual(11);
+        });
+      }
     }
   });
 
@@ -1911,7 +1911,7 @@ test.describe('the notation', () => {
       )
       .toBe(true);
     expect(new URL(await picture.evaluate((image: HTMLImageElement) => image.src)).pathname).toBe(
-      '/chess_learn/pieces/standard/wN.svg',
+      '/chess_learn/pieces/figurines/wN.svg',
     );
     // It is about as tall as the letters beside it, and the move stays on one line.
     const box = (await picture.boundingBox())!;

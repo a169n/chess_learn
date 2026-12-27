@@ -7,7 +7,7 @@ import styles from './EndMark.module.css';
 import { SignPaths } from './SignPaths';
 import { END_SIGNS, type EndSign } from './signs';
 
-const LOSS_SIGNS = { checkmate: 'mate', resigned: 'flag', time: 'clock', other: 'zero' } as const;
+const LOSS_SIGNS = { checkmate: 'mate', resigned: 'flag', time: 'clock', other: 'cross' } as const;
 
 export function EndMark({ ending, color }: { ending: Ending; color: Color }) {
   const { t } = useI18n();

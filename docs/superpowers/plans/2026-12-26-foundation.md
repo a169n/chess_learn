@@ -250,12 +250,17 @@ The site is **Тай Шахмат** (Kazakh and Russian) and **Tai Chess** (Engl
 
 The owner sent a picture of a wooden board and asked for one like it. The look is followed as closely as we could; the files are ours. Nothing of the picture is in the repository, and nothing may be traced or cut out of it.
 
-- `scripts/build-pieces.mjs` draws `public/pieces/carved/*.webp` (288 px, together about 80 kB). A piece is a list of parts from the back to the front, in hundredths of a square; each part gets light and grain of its own. The knight is not in the picture and is our own idea of one in that manner. Run the script after a change, then `scripts/build-brand.mjs`: the pawn of the sharing pictures is one of these files.
-- `scripts/build-wood.mjs` draws the wood: a sheet of 4 by 8 pieces for each colour, so all 64 squares differ (`squareTexture` in `themes.ts`, which `build-brand.mjs` has to follow).
-- The last move and the selected square take their colour from the theme (`mark`, in CSS `--board-mark`): amber on wood, yellow on the plain boards. `themes.test.ts` keeps the amber apart from the tones of hints and answers.
-- The coordinates are 22% of a square and never under 11 px. Letters lie under the pieces: they stand closer to the corners than in the picture, and the feet of the bishop and the knight are a little narrower, because a "c" or a "b" was half hidden otherwise. `e2e/board.spec.ts` measures how much is covered.
-- In lines of moves the figurines are those of "Standard" when the board has the carved pieces (`figurineSet`): at the size of a letter the carved ones run together.
-- "Carved" is the default. The old default, "standard", was stored for everybody who had ever changed any setting, so it counts as a choice only beside `look: 2` (`LOOK` in `settings.ts`), which is written with the settings and into backups since then. `HeroBoard.astro` reads the storage by itself and follows the same rule.
+- `scripts/build-pieces.mjs` draws `public/pieces/carved/*.webp` (288 px, together about 85 kB). A piece is a list of parts from the back to the front, in hundredths of a square; each part gets light and grain of its own. The outline is 1.6% of a square, as in the picture. The knight is not in the picture and is our own idea of one in that manner. Run the script after a change, then `scripts/build-brand.mjs`: the pawn and the wood of the sharing pictures are these files.
+- The same script draws `public/pieces/figurines/*.svg`: the five silhouettes in one light colour, which stand in lines of moves while the board has the carved pieces (`figurineSet`). The carved ones run together at the size of a letter.
+- `scripts/build-wood.mjs` draws the wood: a sheet of 4 by 8 pieces for each colour, so all 64 squares differ (`squareTexture` in `themes.ts`, which `build-brand.mjs` has to follow). Together about 220 kB; until they are there the plain colours of the squares show.
+- The last move and the selected square take their colour from the theme (`mark`, in CSS `--board-mark`): amber on wood, yellow on the plain boards. The orange of a hint is a neighbour of the amber, so a hint also has a frame round its square (`.framed`).
+- The coordinates are 22% of a square and never under 11 px. They lie on top of the pieces, with a thin edge in the colour of the square where there is a piece: the foot of a bishop would hide its "c" otherwise. `e2e/board.spec.ts` compares pixels with and without the pieces.
+- "Carved" is the default, and everybody gets it once: a stored piece set counts only beside `look: 2` (`LOOK` in `settings.ts`), which is written with the settings and into backups since then. The owner himself had "Classic" stored when he asked for the new pieces. Whoever picks another set afterwards keeps it. `HeroBoard.astro` reads the storage by itself and follows the same rule. For another new default, raise `LOOK`.
+
+**Badges and ends of games**
+
+- The signs on the badges and on the marks at the kings are paths of our own in `src/board/signs.ts`, in a box of 24 by 24, white on the colours of `LABELS` (`src/chess/labels.ts`). A sign on yellow or orange has a thin darker edge.
+- The marks at the kings are `EndMark.tsx`: a crown on green for the winner; on red the reason for the loser (#, flag, clock, a cross where the game does not say); ½ on grey for both kings of a draw. The board draws them for its prop `ending` (see "Board" above).
 
 ## As built: games from elsewhere
 
