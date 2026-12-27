@@ -194,7 +194,7 @@ test.describe('moving', () => {
   test('a king in check stands on a red glow', async ({ page }) => {
     await openPage(page, withFen('r1bqkbnr/pppp1Qpp/2n5/4p3/4P3/8/PPPP1PPP/RNB1KBNR b KQkq - 0 3'));
 
-    const glow = square(page, 'e8').locator('[data-check] > span').first();
+    const glow = square(page, 'e8').locator('[data-check] > span:not([data-texture])').first();
     await expect(square(page, 'e8').locator('[data-check]')).toHaveCount(1);
     await expect(glow).toHaveCSS('background-image', /radial-gradient\(.*rgba?\(255, 0, 0/);
     await expect(page.getByTestId('board').locator('[data-check]')).toHaveCount(1);
@@ -346,6 +346,7 @@ test.describe('dragging with the mouse', () => {
   test('a pawn dragged to the last rank stays there while the piece is chosen', async ({
     page,
   }) => {
+    await withSettings(page, { animation: 'slow' }); // a move takes 350 ms
     await openPage(page, withFen(WHITE_PROMOTES));
 
     await drag(page, 'a7', 'a8');
@@ -358,7 +359,7 @@ test.describe('dragging with the mouse', () => {
 
     await picker.getByRole('button', { name: 'Queen' }).click();
     // The queen stands there at once: the pawn does not linger for the length of a move.
-    expect(await pieceOn(page, 'a8').getAttribute('data-piece')).toBe('wQ');
+    await expect(pieceOn(page, 'a8')).toHaveAttribute('data-piece', 'wQ', { timeout: 200 });
     expect(await fenOf(page)).toMatch(/^Q7\//);
   });
 
@@ -1349,7 +1350,7 @@ test.describe('pieces and colours', () => {
     await openPage(page, boardPage());
 
     await square(page, 'e2').click();
-    const highlight = square(page, 'e2').locator('[data-selected] > span').first();
+    const highlight = square(page, 'e2').locator('[data-selected] > span:not([data-texture])').first();
     await expect(highlight).toHaveCSS('background-color', 'rgba(255, 255, 0, 0.5)');
     await expect(square(page, 'e4').locator('[data-hint="move"]')).toHaveCSS(
       'background-color',
@@ -1358,7 +1359,7 @@ test.describe('pieces and colours', () => {
 
     await square(page, 'e4').click();
     for (const name of ['e2', 'e4']) {
-      await expect(square(page, name).locator('[data-last-move] > span').first()).toHaveCSS(
+      await expect(square(page, name).locator('[data-last-move] > span:not([data-texture])').first()).toHaveCSS(
         'background-color',
         'rgba(255, 255, 0, 0.5)',
       );
