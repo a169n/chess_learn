@@ -84,8 +84,8 @@ So when you are winning, take care to leave your opponent a move, or to give che
       title: { en: 'Do not throw the win away', ru: 'Не упустите выигрыш' },
       board: { fen: 'k7/2K5/7Q/6p1/6P1/8/8/8 w - - 0 1' },
       prompt: {
-        en: 'You play White and you have an extra queen. Give checkmate. Take care: one tempting queen move gives stalemate instead.',
-        ru: 'Вы играете белыми, и у вас лишний ферзь. Поставьте мат. Осторожно: один заманчивый ход ферзём приводит к пату.',
+        en: 'You play White and you have an extra queen. Give checkmate in one move. Take care: one tempting queen move gives stalemate instead.',
+        ru: 'Вы играете белыми, и у вас лишний ферзь. Поставьте мат в один ход. Осторожно: один заманчивый ход ферзём приводит к пату.',
       },
       accept: ['Qa6#'],
       anyMate: true,
@@ -129,14 +129,14 @@ So when you are winning, take care to leave your opponent a move, or to give che
 
 King against king is the simplest case. A king with one bishop or one knight cannot mate a lone king either. The game is a draw at once.
 
-With a queen, a rook or even one pawn left, the game goes on.
+With a queen, a rook or even one pawn left, the game normally goes on.
 
 Players can also agree to a draw: one offers it, the other accepts.`,
         ru: `Ничья бывает и тогда, когда ни у кого не осталось сил поставить мат.
 
 Самый простой случай — король против короля. Король с одним слоном или одним конём тоже не поставит мат одинокому королю. Партия сразу заканчивается вничью.
 
-А пока на доске есть ферзь, ладья или хотя бы пешка, игра продолжается.
+А пока на доске есть ферзь, ладья или хотя бы пешка, игра обычно продолжается.
 
 Ещё игроки могут согласиться на ничью: один предлагает, другой соглашается.`,
       },
@@ -187,14 +187,18 @@ Players can also agree to a draw: one offers it, the other accepts.`,
       text: {
         en: `Two more rules keep a game from going on forever.
 
-Repetition. If the same position comes up three times, with the same player to move, the game is a draw. Most often one side keeps giving check and the king steps back and forth.
+Repetition. The same position comes up for the third time, with the same player to move. Most often one side keeps giving check and the king steps back and forth.
 
-The fifty-move rule. If both players make fifty moves in a row without a capture and without a pawn move, the game is a draw.`,
+The fifty-move rule. Each player has made fifty moves in a row, and nobody has captured anything or moved a pawn.
+
+In both cases the game is a draw as soon as one of the players claims it.`,
         ru: `Ещё два правила не дают партии длиться вечно.
 
-Повторение позиции. Если одна и та же позиция возникла в третий раз и ходить снова должен тот же игрок — ничья. Чаще всего одна сторона объявляет шах за шахом, а король ходит туда и обратно.
+Повторение позиции. Одна и та же позиция возникла в третий раз, и ходить снова должен тот же игрок. Чаще всего одна сторона объявляет шах за шахом, а король ходит туда и обратно.
 
-Правило пятидесяти ходов. Если оба игрока сделали по пятьдесят ходов подряд без единого взятия и без единого хода пешкой — тоже ничья.`,
+Правило пятидесяти ходов. Оба игрока сделали по пятьдесят ходов подряд без взятий и без ходов пешками.
+
+В обоих случаях это ничья, как только один из игроков её потребует.`,
       },
     },
     {
@@ -214,8 +218,8 @@ The fifty-move rule. If both players make fifty moves in a row without a capture
         ru: 'Найдите такой шах, после которого вашего ферзя нельзя взять, а у короля есть только одно поле.',
       },
       success: {
-        en: 'The king can only step from h8 to g8 and back and you give check each time, so the same position keeps coming back, and the third time it is a draw.',
-        ru: 'Король может только ходить с h8 на g8 и обратно, а вы каждый раз объявляете шах, поэтому позиция повторяется, и на третий раз это ничья.',
+        en: 'The king can only step from h8 to g8 and back and you give check each time, so the same position keeps coming back, and when it comes up for the third time you can claim a draw.',
+        ru: 'Король может только ходить с h8 на g8 и обратно, а вы каждый раз объявляете шах, поэтому позиция повторяется, и на третий раз вы можете потребовать ничью.',
       },
     },
     {
@@ -251,12 +255,14 @@ The fifty-move rule. If both players make fifty moves in a row without a capture
     },
     {
       type: 'move',
-      // The pawn on d5 attacks the queen and is the only black thing that can move:
-      // taking it is stalemate. The pawns on the a-file are blocked for good.
+      // The pawn on d5 attacks the queen and shuts her diagonal to g8. Taking it removes
+      // Black's last pawn move and the king's last square at once: stalemate. The pawns on
+      // the a-file are blocked for good. Several other moves mate a move later: hence "in
+      // one move" in the prompt, here and in step 4.
       board: { fen: '7k/8/6K1/3p4/2Q5/p7/P7/8 w - - 0 1' },
       prompt: {
-        en: 'You play White. Give checkmate.',
-        ru: 'Вы играете белыми. Поставьте мат.',
+        en: 'You play White. Give checkmate in one move.',
+        ru: 'Вы играете белыми. Поставьте мат в один ход.',
       },
       accept: ['Qc8#'],
       anyMate: true,
@@ -264,8 +270,8 @@ The fifty-move rule. If both players make fifty moves in a row without a capture
         {
           move: 'Qxd5',
           text: {
-            en: 'Stalemate: that pawn was the only thing Black could still move, and the king is not in check, so the game is a draw.',
-            ru: 'Пат: только этой пешкой чёрные ещё могли пойти, а шаха королю нет, поэтому ничья.',
+            en: 'Stalemate: from d5 the queen attacks g8 as well, the last black pawn is blocked, and the king is not in check, so the game is a draw.',
+            ru: 'Пат: с d5 ферзь держит под боем и поле g8, последняя чёрная пешка пойти не может, а шаха королю нет, поэтому ничья.',
           },
         },
         {
