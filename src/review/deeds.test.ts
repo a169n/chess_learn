@@ -172,11 +172,18 @@ describe('what the best move does', () => {
       [{ kind: 'frees', piece: 'n', from: 2, to: 5 }],
     ],
     [
-      'the reply is not possible after it',
-      'r1q1kb1r/ppp1pppp/n3b3/3P2N1/4p3/4BP2/PPP1P1PP/R2QKB1R b KQkq - 0 9',
-      'Bd7 Nxe4 e6 Bf2',
-      'exf3 dxe6 f6 exf3',
-      [{ kind: 'prevents', san: 'dxe6' }],
+      'the check that decides is not possible after it',
+      '2qb2k1/pp1r1r1p/n1ppQp1B/5p2/7p/PPNP1N2/R1P2PP1/4R2K b - - 3 21',
+      'Be7 Ne2 Nc7 Qxf5',
+      'Nc7 Qe8+ Nxe8 Rxe8+ Rf8 Rxf8#',
+      [{ kind: 'prevents', san: 'Qe8+' }],
+    ],
+    [
+      'an attacked pawn goes on',
+      '2rqk1r1/p4ppb/4p2p/1pPpQ3/P4B2/7P/2P2PP1/R3R1K1 b - - 0 21',
+      'b4 Qd4 Qd7 Re2',
+      'Qe7 axb5 Qxc5 Ra6',
+      [{ kind: 'saves', piece: 'p', square: 'b5', how: 'moves' }],
     ],
   ];
   test.each(cases)('%s', (_name, fen, best, played, expected) => {
@@ -195,7 +202,94 @@ describe('what the best move does', () => {
   });
 });
 
+describe('what comes first', () => {
+  const first = (fen: string, best: string, played: string) => deeds(fen, best, played)[0];
+
+  test('a queen that is taken, before the pawn that is defended by it', () => {
+    expect(
+      first(
+        '3rk3/1p4b1/1qp1p2r/2n1p1QP/P1N1P1p1/6P1/1p3P2/2R1K2R w - - 0 41',
+        'Nxb6 bxc1=Q+ Qxc1 Nd3+ Ke2 Nxc1+ Rxc1',
+        'Rb1 Nd3+ Kd1 Qb3+ Kd2 Qxc4',
+      ),
+    ).toEqual({ kind: 'takes', piece: 'q', square: 'b6' });
+  });
+
+  test('a trade of queens, before a pawn that is saved', () => {
+    expect(
+      first(
+        'r1b1k2r/ppp2ppp/2n2n2/b2pp3/Q1P5/q1NP1N2/PP1BPPPP/1R2KB1R b Kkq - 7 10',
+        'Qxa4 Nxa4 Bxd2+ Nxd2 dxc4 dxc4',
+        'Qf8 cxd5 Bxc3 bxc3 Nxd5 Nxe5',
+      ),
+    ).toEqual({ kind: 'trades', own: 'q', piece: 'q' });
+  });
+
+  test('a trade of knights, before the pawn that the knight attacked', () => {
+    expect(
+      first(
+        '6k1/1B3p2/p2b2N1/3Pn1p1/2p3P1/P1P5/4KP2/R1B4r w - - 2 35',
+        'Nxe5 Bxe5 d6 Rh6 Be3 Bxd6',
+        'Ra2 Rxc1 Nxe5 Bxe5 Bxa6 Rxc3',
+      ),
+    ).toEqual({ kind: 'trades', own: 'n', piece: 'n' });
+  });
+
+  test('but a queen that is saved, before the knight that is taken', () => {
+    expect(
+      first(
+        '1n3k1r/1rq1p3/bp1p1bp1/pN1p2Pp/P6P/1P3Q1B/2P2P2/1RBR2K1 b - - 3 23',
+        'Bxb5 axb5 Qc3 Be3 Nd7 gxf6',
+        'Rh7 Nxc7 Rxc7 gxf6 Ke8 fxe7',
+      ),
+    ).toMatchObject({ kind: 'saves', piece: 'q' });
+  });
+
+  test('a trade of queens is not the same as the trade of bishops that was played', () => {
+    expect(
+      first(
+        '1nbqk1nr/1p3p1p/r3p1pb/p1p5/P1P1P3/2N4N/1PP2PPP/R1BQ1RK1 b k - 0 9',
+        'Qxd1 Rxd1 Bxc1 Raxc1 Nc6 f4',
+        'Bxc1 Qxc1 Nc6 Nb5 e5 Qe3',
+      ),
+    ).toEqual({ kind: 'trades', own: 'q', piece: 'q' });
+  });
+
+  test('an attacked piece goes to safety, though a pawn falls elsewhere', () => {
+    expect(
+      deeds(
+        '8/1p2kp1p/3R4/p1p5/P1P1P1rP/1P4P1/1P6/RN4K1 w - - 1 28',
+        'Rd3 Rxe4 Nc3 Rd4 Re1+ Kf8',
+        'Nd2 Kxd6 Kf2 Rg6 b4 cxb4',
+      )[0],
+    ).toEqual({ kind: 'saves', piece: 'r', square: 'd6', how: 'moves' });
+    expect(
+      deeds(
+        'rnbqk1nr/p3ppbp/1pp3p1/3p4/2B1P3/N4P2/PPPB2PP/R2QK1NR w KQkq - 2 8',
+        'Bb3 Bxb2 Nb5 Bb7 Rb1 Bg7',
+        'Nh3 dxc4 Nxc4 Bxh3 gxh3 b5',
+      )[0],
+    ).toEqual({ kind: 'saves', piece: 'b', square: 'c4', how: 'moves' });
+    // That it takes a knight afterwards and is taken back is another matter.
+    expect(
+      deeds(
+        '5k2/1B3p2/p2b4/1p1Pn1p1/2P2N2/P1P3P1/4KP2/R1B4r w - - 0 33',
+        'Nd3 bxc4 Nxe5 Bxe5 d6 Rh6',
+        'g4 gxf4 cxb5 f3+ Ke3 axb5',
+      )[0],
+    ).toEqual({ kind: 'saves', piece: 'n', square: 'f4', how: 'moves' });
+  });
+});
+
 describe('what is not said', () => {
+  test('that a passed pawn is stopped by a piece that it takes', () => {
+    const fen = '3rkb2/1p6/n1p1p2r/4p2P/Ppp1P1pR/3qQ1P1/3N1P2/2RK4 w - - 4 34';
+    const line = 'c3 Qxd3 Rxd3 Rc2 Nc5 Kc1';
+    expect(deeds(fen, 'Qxd3 cxd3 Nb3 Rd6 Na5 Rd7', `Rh2 ${line}`)).toEqual([
+      { kind: 'trades', own: 'q', piece: 'q' },
+    ]);
+  });
+
   test('what the played move does as well', () => {
     // Both moves put a pawn in the centre and open the way for a bishop.
     expect(deeds(START, 'e4 e5 Nf3 Nc6', 'e4 e5 Nf3 Nc6')).toEqual([]);
@@ -223,6 +317,17 @@ describe('what is not said', () => {
       { kind: 'develops' },
       { kind: 'checks' },
     ]);
+  });
+
+  test('that a plain move of the king is prevented', () => {
+    // Both moves bring the rook out of danger. After 1...Rh2 there is no Kg2: that is no reason.
+    const fen = '5k2/1B3p2/pp1b2p1/3Pn3/2p2N1r/PPP3P1/5P2/R1B2K2 b - - 0 30';
+    expect(deeds(fen, 'Rh2 b4 g5 Ne6+', 'Rh1+ Kg2 Re1 Nxg6+')).toEqual([]);
+  });
+
+  test('that a piece is brought out of danger to a square where it is traded', () => {
+    const fen = 'N2k1r2/p5p1/1p1B4/8/P2P2Kb/7B/1P5P/1bR5 b - - 8 39';
+    expect(deeds(fen, 'Be7 Bxe7+ Kxe7 Rxb1', 'Re8 Kxh4 Rh8+ Kg3')).toEqual([]);
   });
 
   test('that a capture is prevented which there was not before', () => {
