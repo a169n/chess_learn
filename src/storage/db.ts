@@ -10,6 +10,10 @@ export interface LessonProgress {
   completed: boolean;
   mistakes: number;
   updatedAt: number;
+  /** The places of the steps that were skipped and not solved. Not there when there are none. */
+  skippedSteps?: number[];
+  /** The learner has skipped the lesson. It goes with the next thing that is done in it. */
+  skipped?: true;
 }
 
 export interface PuzzleProfile {

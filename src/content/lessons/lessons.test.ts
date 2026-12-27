@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import { isPuzzleTheme } from '@/chess';
 import { LOCALES } from '@/i18n/config';
-import { LESSON_ORDER, UNITS, groupByUnit, inTeachingOrder } from './curriculum';
+import { LESSON_ORDER, UNITS, groupByUnit, inTeachingOrder, levelOf } from './curriculum';
 import { LESSON_TITLES_KK, UNIT_TITLES_KK } from './kazakhTitles';
 import { LESSONS, getLesson, lessonsByUnit, nextLesson } from './index';
 import type { Lesson } from './schema';
@@ -161,6 +161,7 @@ describe('the curriculum', () => {
       ...Array<number>(planned(0)).fill(0),
       ...Array<number>(planned(1)).fill(1),
     ]);
+    expect(LESSON_ORDER.map(({ id }) => levelOf(id))).toEqual(levels);
     expect(LESSON_ORDER[0].id).toBe('the-board');
     expect(LESSON_ORDER[planned(0) - 1].id).toBe('at-the-board');
   });

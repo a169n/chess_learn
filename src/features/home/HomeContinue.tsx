@@ -9,7 +9,7 @@ import { useI18n } from '@/i18n/react';
 import { levelInPlay } from '@/lib/currentGame';
 import { cx } from '@/lib/cx';
 import { localePath } from '@/lib/paths';
-import { db, learnerOf, outcomeFor, type StoredGame } from '@/storage';
+import { db, getSettings, learnerOf, outcomeFor, type StoredGame } from '@/storage';
 import { AppShell } from '@/ui';
 import {
   continueFrom,
@@ -128,14 +128,16 @@ function useContinueItems(lessons: HomeLesson[]): Shown | null {
         db.games.list(),
       ]);
       if (isGone) return;
+      const { rulesSkipped } = getSettings();
       const items = continueFrom(lessons, {
         lessons: saved,
         profile,
         games,
         inPlay: levelInPlay(),
+        rulesSkipped,
       });
       const count = countOf(items);
-      const stage = stageOf(lessons, saved);
+      const stage = stageOf(lessons, saved, rulesSkipped);
       const next = items.lesson?.lesson.id ?? null;
       rememberHome({ count, stage, lesson: next });
 

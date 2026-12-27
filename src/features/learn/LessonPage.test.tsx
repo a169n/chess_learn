@@ -337,6 +337,42 @@ describe('LessonPage', () => {
     expect(screen.getAllByRole('link')).toHaveLength(1);
   });
 
+  test('a step is skipped, and the lesson has no perfect end', async () => {
+    await open(lessonOf([EXPLAIN, CHOICE, LINE]));
+    expect(screen.queryByRole('button', { name: 'Skip step' })).toBeNull();
+    await press('Continue');
+    await press('Skip step');
+    expect(screen.getByTestId('step-count')).toHaveTextContent('Step 3 of 3');
+    expect(screen.getByTestId('step-text')).toHaveFocus();
+    await press('Back');
+    await press('Two');
+    expect(screen.queryByRole('button', { name: 'Skip step' })).toBeNull();
+    await press('Continue');
+    await press('Skip step');
+
+    const result = within(screen.getByTestId('lesson-result'));
+    expect(result.getByRole('img', { name: '2 of 3 stars' })).toBeVisible();
+    expect(result.getByText('No mistakes · 1 step skipped')).toBeVisible();
+    await waitFor(async () =>
+      expect(await db.lessons.get('made-up')).toMatchObject({ completed: true, skippedSteps: [2] }),
+    );
+  });
+
+  test('a double click on Skip skips one step', async () => {
+    await open(lessonOf([CHOICE, LINE, CHOICE]));
+    await userEvent.dblClick(screen.getByRole('button', { name: 'Skip step' }));
+    expect(screen.getByTestId('step-count')).toHaveTextContent('Step 2 of 3');
+  });
+
+  test('a lesson in which everything was skipped does not say it was solved', async () => {
+    await open(lessonOf([CHOICE]));
+    await press('Skip step');
+    const result = within(screen.getByTestId('lesson-result'));
+    expect(result.getByRole('img', { name: '0 of 3 stars' })).toBeVisible();
+    expect(result.getByRole('heading')).toHaveTextContent('End of the lesson');
+    expect(result.getByText('1 step skipped')).toBeVisible();
+  });
+
   test('goes on at the saved step', async () => {
     await db.lessons.put({
       lessonId: 'made-up',

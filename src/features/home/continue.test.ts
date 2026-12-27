@@ -1,11 +1,18 @@
 import { describe, expect, test } from 'vitest';
 import type { LessonProgress, PuzzleProfile, StoredGame } from '@/storage';
-import { continueFrom, countOf, scoreText, stageOf } from './continue';
+import {
+  continueFrom,
+  countOf,
+  HOME_KEY,
+  rememberRulesSkipped,
+  scoreText,
+  stageOf,
+} from './continue';
 
 const LESSONS = [
-  { id: 'the-board', title: 'The board' },
-  { id: 'the-rook', title: 'The rook' },
-  { id: 'the-bishop', title: 'The bishop' },
+  { id: 'the-board', title: 'The board', level: 0 as const },
+  { id: 'the-rook', title: 'The rook', level: 0 as const },
+  { id: 'the-bishop', title: 'The bishop', level: 1 as const },
 ];
 
 const lesson = (lessonId: string, completed: boolean): LessonProgress => ({
@@ -32,7 +39,7 @@ const game = (id: string): StoredGame => ({
   source: 'play',
   createdAt: 1,
 });
-const nothing = { lessons: [], profile: profile(), games: [], inPlay: null };
+const nothing = { lessons: [], profile: profile(), games: [], inPlay: null, rulesSkipped: false };
 
 describe('what the learner can go on with', () => {
   test('nothing is saved: nothing is offered', () => {
@@ -78,22 +85,33 @@ describe('what the learner can go on with', () => {
 
 describe('how far the learner is in the course', () => {
   test('no lesson of the course is saved: the first lesson is still to come', () => {
-    expect(stageOf(LESSONS, [])).toBe('new');
-    expect(stageOf(LESSONS, [lesson('a-lesson-of-old', true)])).toBe('new');
+    expect(stageOf(LESSONS, [], false)).toBe('new');
+    expect(stageOf(LESSONS, [lesson('a-lesson-of-old', true)], false)).toBe('new');
   });
 
   test('some are done, or one was only opened: there is a lesson to go on with', () => {
-    expect(stageOf(LESSONS, [lesson('the-board', false)])).toBe('begun');
-    expect(stageOf(LESSONS, [lesson('the-board', true), lesson('the-rook', true)])).toBe('begun');
+    expect(stageOf(LESSONS, [lesson('the-board', false)], false)).toBe('begun');
+    expect(stageOf(LESSONS, [lesson('the-board', true), lesson('the-rook', true)], false)).toBe(
+      'begun',
+    );
   });
 
   test('all are done', () => {
     const all = LESSONS.map(({ id }) => lesson(id, true));
-    expect(stageOf(LESSONS, all)).toBe('done');
+    expect(stageOf(LESSONS, all, false)).toBe('done');
+  });
+
+  test('the rules are skipped: it goes on after them, also with nothing done', () => {
+    expect(stageOf(LESSONS, [], true)).toBe('begun');
+    expect(continueFrom(LESSONS, { ...nothing, rulesSkipped: true }).lesson).toEqual({
+      lesson: LESSONS[2],
+      isBegun: false,
+    });
+    expect(stageOf(LESSONS, [lesson('the-bishop', true)], true)).toBe('done');
   });
 
   test('a site without lessons has nothing that is done', () => {
-    expect(stageOf([], [])).toBe('new');
+    expect(stageOf([], [], false)).toBe('new');
   });
 });
 
@@ -105,4 +123,18 @@ test.each([
   ['', ''],
 ])('the result %s is written "%s"', (result, text) => {
   expect(scoreText(result)).toBe(text);
+});
+
+test('skipping the rules is remembered for the next visit, beside what was there', () => {
+  localStorage.removeItem(HOME_KEY);
+  const memory = () => JSON.parse(localStorage.getItem(HOME_KEY)!) as unknown;
+  rememberRulesSkipped('the-bishop');
+  expect(memory()).toEqual({ count: 1, stage: 'begun', lesson: 'the-bishop' });
+  localStorage.setItem(HOME_KEY, '{"count":2,"stage":"new","lesson":null}');
+  rememberRulesSkipped('the-bishop');
+  expect(memory()).toEqual({ count: 3, stage: 'begun', lesson: 'the-bishop' });
+  localStorage.setItem(HOME_KEY, 'damaged');
+  rememberRulesSkipped('the-bishop');
+  expect(memory()).toEqual({ count: 1, stage: 'begun', lesson: 'the-bishop' });
+  localStorage.removeItem(HOME_KEY);
 });

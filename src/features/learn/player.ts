@@ -7,10 +7,12 @@
 // moment is over. An action that does not fit the state gives back the very same state, so
 // a late timer, a second click or a move made too early has no effect.
 //
-// Two rules that are not obvious:
+// Three rules that are not obvious:
 // - A step counts as done when it is solved, not when the learner goes on: who closes the
 //   page in between is not asked again.
 // - A step that was done before may be tried again (`back`), and nothing is counted then.
+// - A step that was skipped is behind the learner but not solved. It counts as solved once the
+//   learner has gone back and solved it.
 import { soundFor, type BoardMove, type SoundKind } from '@/board';
 import { applyMove, freeDests, movePiece, pieceAt, type Square } from '@/chess';
 import type { CollectStep, Lesson, Step, Text } from '@/content/lessons/schema';
@@ -77,6 +79,8 @@ export interface LessonState {
   reached: number;
   /** The mistakes made on this way through the lesson. */
   mistakes: number;
+  /** The places of the steps that were skipped and not solved since. */
+  skipped: number[];
   /** Whether the lesson was ever finished. */
   completed: boolean;
   /** The step that is shown; null when the lesson is over. */
@@ -96,6 +100,8 @@ export type LessonAction =
   | { type: 'choose'; option: number }
   | { type: 'hint' }
   | { type: 'continue' }
+  /** Goes on without an answer. */
+  | { type: 'skip' }
   | { type: 'back' }
   | { type: 'restart' };
 
@@ -104,12 +110,30 @@ export interface SavedLesson {
   stepIndex: number;
   completed: boolean;
   mistakes: number;
+  /** Not there when no step was skipped. */
+  skippedSteps?: number[];
+  /** The lesson was skipped: by its link, or step by step. Not there otherwise. */
+  skipped?: true;
 }
 
 /** One to three stars for a finished lesson. */
 export function starsFor(mistakes: number): 1 | 2 | 3 {
   if (mistakes <= 1) return 3;
   return mistakes <= 4 ? 2 : 1;
+}
+
+/**
+ * The stars of a lesson that is over. A step that was skipped weighs as much as two mistakes,
+ * so one of them is enough to miss the third star; who has solved nothing gets no star.
+ */
+export function starsOf({ lesson, mistakes, skipped }: LessonState): 0 | 1 | 2 | 3 {
+  return hasSolvedNothing({ lesson, skipped }) ? 0 : starsFor(mistakes + 2 * skipped.length);
+}
+
+/** Whether every question of the lesson was skipped. */
+export function hasSolvedNothing({ lesson, skipped }: Pick<LessonState, 'lesson' | 'skipped'>) {
+  const questions = lesson.steps.filter(({ type }) => type !== 'explain');
+  return skipped.length > 0 && skipped.length >= questions.length;
 }
 
 function standingAtStart(step: Step): Standing {
@@ -142,7 +166,10 @@ function freshStep(step: Step | undefined): StepState | null {
 }
 
 /** Opens a lesson, where the learner left it. A lesson that is done opens with its result. */
-export function openLesson(lesson: Lesson, saved?: SavedLesson): LessonState {
+export function openLesson(lesson: Lesson, found?: SavedLesson): LessonState {
+  // Who has skipped it step by step to its end begins anew.
+  const isLeft = found?.skipped && found.stepIndex >= lesson.steps.length;
+  const saved = isLeft ? undefined : found;
   const completed = saved?.completed ?? false;
   // A lesson can have fewer steps than on the last visit. One that is not done has at
   // least one step left.
@@ -153,6 +180,7 @@ export function openLesson(lesson: Lesson, saved?: SavedLesson): LessonState {
     index,
     reached: index,
     mistakes: saved?.mistakes ?? 0,
+    skipped: (saved?.skippedSteps ?? []).filter((place) => place < lesson.steps.length),
     completed,
     step: freshStep(lesson.steps[index]),
     cue: null,
@@ -160,7 +188,11 @@ export function openLesson(lesson: Lesson, saved?: SavedLesson): LessonState {
 }
 
 export function progressOf(state: LessonState): SavedLesson {
-  return { stepIndex: state.reached, completed: state.completed, mistakes: state.mistakes };
+  const { reached: stepIndex, completed, mistakes, skipped } = state;
+  const saved: SavedLesson = { stepIndex, completed, mistakes };
+  if (skipped.length > 0) saved.skippedSteps = skipped;
+  if (!completed && stepIndex >= state.lesson.steps.length) saved.skipped = true;
+  return saved;
 }
 
 /** Whether the learner may go on: the step is there to be read, is solved, or was solved before. */
@@ -173,6 +205,11 @@ export function canContinue(state: LessonState): boolean {
   );
 }
 
+/** Whether the step may be skipped: it asks something and has not been done. */
+export function canSkip(state: LessonState): boolean {
+  return state.step !== null && !canContinue(state);
+}
+
 function goTo(state: LessonState, index: number): LessonState {
   return { ...state, index, step: freshStep(state.lesson.steps[index]), cue: null };
 }
@@ -180,7 +217,8 @@ function goTo(state: LessonState, index: number): LessonState {
 /** The step that is shown is done. */
 function withStepDone(state: LessonState): LessonState {
   const reached = Math.max(state.reached, state.index + 1);
-  const completed = state.completed || reached >= state.lesson.steps.length;
+  const isOver = reached >= state.lesson.steps.length;
+  const completed = state.completed || (isOver && !hasSolvedNothing(state));
   return { ...state, reached, completed };
 }
 
@@ -193,6 +231,7 @@ function solve(
 ): LessonState {
   return withStepDone({
     ...state,
+    skipped: state.skipped.filter((place) => place !== state.index),
     step: {
       ...step,
       ...change,
@@ -210,10 +249,12 @@ function fail(
   change: Partial<StepState>,
   feedback: Omit<Feedback, 'tone'>,
 ): LessonState {
+  // A step that was solved before is only tried again.
+  const counts = state.index >= state.reached || state.skipped.includes(state.index);
   return {
     ...state,
     step: { ...step, ...change, feedback: { tone: 'wrong', ...feedback }, said: step.said + 1 },
-    mistakes: state.index < state.reached ? state.mistakes : state.mistakes + 1,
+    mistakes: counts ? state.mistakes + 1 : state.mistakes,
     cue: 'illegal',
   };
 }
@@ -385,7 +426,7 @@ export function hintOf(step: Step): Text | undefined {
 }
 
 export function lessonReducer(state: LessonState, action: LessonAction): LessonState {
-  if (action.type === 'restart') return goTo({ ...state, reached: 0, mistakes: 0 }, 0);
+  if (action.type === 'restart') return goTo({ ...state, reached: 0, mistakes: 0, skipped: [] }, 0);
 
   const { step } = state;
   if (!step) return state;
@@ -418,6 +459,11 @@ export function lessonReducer(state: LessonState, action: LessonAction): LessonS
     }
     case 'continue':
       return canContinue(state) ? goTo(withStepDone(state), state.index + 1) : state;
+    case 'skip': {
+      if (!canSkip(state)) return state;
+      const skipped = [...state.skipped, state.index];
+      return goTo(withStepDone({ ...state, skipped }), state.index + 1);
+    }
     case 'back':
       return state.index > 0 ? goTo(state, state.index - 1) : state;
   }

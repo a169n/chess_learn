@@ -64,6 +64,10 @@
   outline: none;
 }
 
+.mistakes::first-letter {
+  text-transform: uppercase;
+}
+
 .mistakes {
   margin-top: var(--space-1);
   color: var(--text-dim);

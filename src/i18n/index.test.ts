@@ -119,6 +119,7 @@ describe('dictionaries', () => {
         'learn',
         'about',
         'explain',
+        'skip',
       ]),
     );
   });

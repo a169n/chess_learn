@@ -19,6 +19,7 @@ import { play } from './play';
 import { puzzles } from './puzzles';
 import { review } from './review';
 import { settings } from './settings';
+import { skip } from './skip';
 
 export const en = {
   common,
@@ -32,4 +33,5 @@ export const en = {
   learn,
   about,
   explain,
+  skip,
 };

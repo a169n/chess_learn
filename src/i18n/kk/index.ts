@@ -22,6 +22,7 @@ import { play } from './play';
 import { puzzles } from './puzzles';
 import { review } from './review';
 import { settings } from './settings';
+import { skip } from './skip';
 
 export const kk: typeof en = {
   common,
@@ -35,4 +36,5 @@ export const kk: typeof en = {
   learn,
   about,
   explain,
+  skip,
 };

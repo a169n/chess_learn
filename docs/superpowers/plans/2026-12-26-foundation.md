@@ -207,6 +207,12 @@ Kazakh (`kk`, қазақша, Cyrillic script) is the third language of the whol
 - The review keeps the side at the bottom with the place in the game (`src/features/review/place.ts`).
 - `e2e/sideways.spec.ts` checks every screen with a board on phones held sideways.
 
+## As built: skipping
+
+- "I can already play" is the setting `rulesSkipped` (`Settings`; the home page and the course map set it, the map takes it back). Nothing is written into the 19 lessons: `nextLesson(course, saved, rulesSkipped)` and `courseProgress` leave the lessons of level 0 out, `statusOf` calls those that are not done `skipped`, so every list of lessons handed to them carries its `level` (`levelOf` in `curriculum.ts`).
+- "Skip lesson" sets `skipped` on the row of the lesson, and the next thing done in it takes that off; "Skip step" notes the place of the step in `skippedSteps`, which weighs as much as two mistakes (`starsOf`) until the step is solved after all. A lesson in which every question was skipped is `skipped`, not done. Both fields are optional: older rows and backups have neither.
+- The words are in the namespace `skip`. "Skip step" stands in the line of the progress bar and not beside Hint, where 320 px have no room for it; "Skip lesson" stands above the player and, because a phone scrolls that line away, in the empty place of Hint on a step to read.
+
 ## Review Focus
 
 1. **Non-root base path.** Under `/chess_learn/`, the engine worker, its `.wasm`, piece images, fonts and data files must all load. Tests: Task 1 smoke test, Task 5 engine page test, Task 6 piece-image test, all run under the base path.

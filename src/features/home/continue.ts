@@ -1,10 +1,9 @@
 // What the home page offers a learner who comes back, from what is saved in the browser.
-import { nextLesson, type NextLesson } from '@/lib/nextLesson';
+import { nextLesson, type CourseLesson, type NextLesson } from '@/lib/nextLesson';
 import type { LessonProgress, PuzzleProfile, StoredGame } from '@/storage';
 
 /** What the home page knows of a lesson; the title is ready to be shown. */
-export interface HomeLesson {
-  id: string;
+export interface HomeLesson extends CourseLesson {
   title: string;
 }
 
@@ -15,6 +14,8 @@ export interface SavedWork {
   games: StoredGame[];
   /** The level of the game against the computer that is not finished; null without one. */
   inPlay: number | null;
+  /** The learner has said that the rules are known. */
+  rulesSkipped: boolean;
 }
 
 /** Each is null when there is nothing of its kind to go on with. */
@@ -29,9 +30,10 @@ export interface ContinueItems {
 
 /** `course` is every lesson on the site, in teaching order. */
 export function continueFrom(course: HomeLesson[], saved: SavedWork): ContinueItems {
-  const { lessons, profile, games, inPlay } = saved;
+  const { lessons, profile, games, inPlay, rulesSkipped } = saved;
+  const stage = stageOf(course, lessons, rulesSkipped);
   return {
-    lesson: stageOf(course, lessons) === 'begun' ? nextLesson(course, lessons) : null,
+    lesson: stage === 'begun' ? nextLesson(course, lessons, rulesSkipped) : null,
     rating: profile.solved + profile.failed > 0 ? Math.round(profile.rating) : null,
     inPlay,
     game: inPlay === null ? (games[0] ?? null) : null,
@@ -42,10 +44,15 @@ export function continueFrom(course: HomeLesson[], saved: SavedWork): ContinueIt
     the next one, `done` to the puzzles. */
 export type CourseStage = 'new' | 'begun' | 'done';
 
-export function stageOf(course: HomeLesson[], lessons: LessonProgress[]): CourseStage {
-  const isBegun = course.some(({ id }) => lessons.some((row) => row.lessonId === id));
+export function stageOf(
+  course: HomeLesson[],
+  lessons: LessonProgress[],
+  rulesSkipped: boolean,
+): CourseStage {
+  const isBegun =
+    rulesSkipped || course.some(({ id }) => lessons.some((row) => row.lessonId === id));
   if (!isBegun) return 'new';
-  return nextLesson(course, lessons) ? 'begun' : 'done';
+  return nextLesson(course, lessons, rulesSkipped) ? 'begun' : 'done';
 }
 
 export function countOf(items: ContinueItems): number {
@@ -80,6 +87,18 @@ export function rememberHome(memory: HomeMemory): void {
   } catch {
     // Storage is blocked or full: the next visit starts like the first.
   }
+}
+
+/** The rules are skipped: the next visit begins with the first lesson after them. */
+export function rememberRulesSkipped(lesson: string): void {
+  let before = 0;
+  try {
+    const { count } = JSON.parse(localStorage.getItem(HOME_KEY) ?? '{}') as Partial<HomeMemory>;
+    before = count ?? 0;
+  } catch {
+    // Storage is blocked, or the note is damaged.
+  }
+  rememberHome({ count: Math.min(before + 1, 3), stage: 'begun', lesson });
 }
 
 /** The link that leads a learner who has begun the course to the next lesson. */

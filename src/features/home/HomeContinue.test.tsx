@@ -1,17 +1,18 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { getDict } from '@/i18n';
-import { db } from '@/storage';
+import { db, DEFAULT_SETTINGS, updateSettings } from '@/storage';
 import { HOME_KEY, NEXT_LINK_ID } from './continue';
 import { HomeContinue } from './HomeContinue';
 
 const LESSONS = [
-  { id: 'the-board', title: 'The board' },
-  { id: 'the-rook', title: 'The rook' },
+  { id: 'the-board', title: 'The board', level: 0 as const },
+  { id: 'the-rook', title: 'The rook', level: 1 as const },
 ];
 
 beforeEach(async () => {
   await db.clear();
+  updateSettings(DEFAULT_SETTINGS);
   localStorage.clear();
 });
 afterEach(() => {
@@ -105,9 +106,19 @@ describe('"Continue" on the home page', () => {
     expect(document.documentElement.dataset.course).toBe('done');
   });
 
+  test('the rules are skipped: the page leads to the first lesson after them', async () => {
+    updateSettings({ rulesSkipped: true });
+    render(<HomeContinue lang="en" lessons={LESSONS} />);
+    expect(await screen.findByRole('link', { name: 'Next lesson The rook' })).toHaveAttribute(
+      'href',
+      '/en/learn/the-rook/',
+    );
+    expect(document.documentElement.dataset.course).toBe('begun');
+  });
+
   test('in Russian', async () => {
     await saveWork();
-    render(<HomeContinue lang="ru" lessons={[{ id: 'the-rook', title: 'Ладья' }]} />);
+    render(<HomeContinue lang="ru" lessons={[{ id: 'the-rook', title: 'Ладья', level: 0 }]} />);
     const { continue: words } = getDict('ru').home;
     expect(await screen.findByText(words.rating(845))).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: words.title })).toBeInTheDocument();

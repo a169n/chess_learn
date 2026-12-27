@@ -8,7 +8,7 @@ import { localePath } from '@/lib/paths';
 import { Button, LinkButton } from '@/ui';
 import type { NextLesson } from './LessonPlayer';
 import styles from './LessonResult.module.css';
-import { starsFor, type LessonAction, type LessonState } from './player';
+import { hasSolvedNothing, starsOf, type LessonAction, type LessonState } from './player';
 
 export interface LessonResultProps {
   state: LessonState;
@@ -22,7 +22,10 @@ export function LessonResult({ state, next, isOpening, act }: LessonResultProps)
   const { lang, t } = useI18n();
   const words = t.learn.result;
   const { puzzleTheme } = state.lesson;
-  const stars = starsFor(state.mistakes);
+  const stars = starsOf(state);
+  const isEmpty = hasSolvedNothing(state);
+  const { skipped, mistakes } = state;
+  const skippedSteps = skipped.length > 0 && t.skip.result.steps(skipped.length);
   const course = localePath(lang, 'learn');
 
   const heading = useRef<HTMLHeadingElement>(null);
@@ -46,9 +49,11 @@ export function LessonResult({ state, next, isOpening, act }: LessonResultProps)
           ))}
         </div>
         <h2 ref={heading} tabIndex={-1} className={styles.title}>
-          {words.title}
+          {isEmpty ? t.skip.result.title : words.title}
         </h2>
-        <p className={styles.mistakes}>{words.mistakes(state.mistakes)}</p>
+        <p className={styles.mistakes}>
+          {[!isEmpty && words.mistakes(mistakes), skippedSteps].filter(Boolean).join(' · ')}
+        </p>
 
         <div className={styles.actions}>
           {next ? (

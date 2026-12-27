@@ -20,10 +20,12 @@ interface Props {
 }
 
 const { lang, lessons } = Astro.props;
-const { common, home: t } = getDict(lang);
+const { common, home: t, skip } = getDict(lang);
 
 const [firstLesson] = lessons;
 const start = localePath(lang, firstLesson ? `learn/${firstLesson.id}` : 'learn');
+/** Where the course goes on for who can play already. */
+const pastRules = lessons.find(({ level }) => level > 0);
 /** The address of a lesson, with a place for its id. */
 const LESSON_URL = localePath(lang, 'learn/LESSON');
 
@@ -65,6 +67,15 @@ const promises = [t.free.pay, t.free.ads, t.free.account];
             {t.solve}
           </LinkButton>
         </div>
+        {pastRules && (
+          <LinkButton
+            href={localePath(lang, `learn/${pastRules.id}`)}
+            size="lg"
+            data-skip-rules={pastRules.id}
+          >
+            {skip.canPlay}
+          </LinkButton>
+        )}
         <LinkButton href={localePath(lang, 'learn')} size="lg">
           {t.allLessons}
         </LinkButton>
@@ -84,6 +95,17 @@ const promises = [t.free.pay, t.free.ads, t.free.account];
         } catch {
           // Storage is blocked, and nothing is saved either; or the note is damaged.
         }
+      </script>
+      <script>
+        import { updateSettings } from '@/storage';
+        import { rememberRulesSkipped } from './continue';
+
+        document
+          .querySelector('[data-skip-rules]')
+          ?.addEventListener('click', ({ currentTarget }) => {
+            updateSettings({ rulesSkipped: true });
+            rememberRulesSkipped((currentTarget as HTMLElement).dataset.skipRules!);
+          });
       </script>
       <ul class="promise" role="list">
         {Object.values(t.promise).map((line) => (
@@ -222,6 +244,11 @@ const promises = [t.free.pay, t.free.ads, t.free.account];
   :global(html[data-course='begun']) .main-action > :global([data-stage='begun']),
   :global(html[data-course='done']) .main-action > :global([data-stage='done']) {
     visibility: visible;
+  }
+
+  /* Only who has not begun the course is asked. */
+  :global(html[data-course]) .buttons > :global([data-skip-rules]) {
+    display: none;
   }
 
   .promise {

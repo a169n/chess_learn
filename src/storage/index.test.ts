@@ -60,6 +60,7 @@ test('settings work from memory', () => {
     autoQueen: false,
     reviewDepth: 'standard',
     analysisLines: 1,
+    rulesSkipped: false,
   });
   expect(seen).toEqual(['russian']);
 });

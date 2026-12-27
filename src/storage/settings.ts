@@ -16,6 +16,8 @@ export interface Settings {
   autoQueen: boolean;
   reviewDepth: 'fast' | 'standard' | 'deep';
   analysisLines: 1 | 2 | 3;
+  /** The learner can play already: the course goes on after the lessons on the rules. */
+  rulesSkipped: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = Object.freeze({
@@ -30,6 +32,7 @@ export const DEFAULT_SETTINGS: Settings = Object.freeze({
   autoQueen: false,
   reviewDepth: 'standard',
   analysisLines: 1,
+  rulesSkipped: false,
 });
 
 /** How long a move takes to slide across the board, in milliseconds. */
@@ -70,6 +73,7 @@ const ALLOWED: { [K in keyof Settings]: Check<Settings[K]> } = {
   autoQueen: isBoolean,
   reviewDepth: oneOf('fast', 'standard', 'deep'),
   analysisLines: oneOf(1, 2, 3),
+  rulesSkipped: isBoolean,
 };
 
 const KEYS = Object.keys(ALLOWED) as (keyof Settings)[];
@@ -104,13 +108,14 @@ function sameSettings(a: Settings, b: Settings): boolean {
   return KEYS.every((key) => a[key] === b[key]);
 }
 
-function readStored(): Settings {
+/** What is stored; `unreadable` when there is no way to know. */
+function readStored(unreadable = DEFAULT_SETTINGS): Settings {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     return settingsFrom(raw === null ? null : JSON.parse(raw));
   } catch {
     // There is no localStorage, the browser refuses access to it, or what it holds is not JSON.
-    return DEFAULT_SETTINGS;
+    return unreadable;
   }
 }
 
@@ -134,7 +139,15 @@ function notify(): void {
 /** Another tab has changed the storage. `key` is null when the whole storage was emptied. */
 function onStorage(event: StorageEvent): void {
   if (event.key !== null && event.key !== STORAGE_KEY) return;
-  const next = readStored();
+  take(readStored());
+}
+
+/** The browser shows this page again as it was left. Of a change in between it heard nothing. */
+function onPageShow(event: PageTransitionEvent): void {
+  if (event.persisted) take(readStored(getSettings()));
+}
+
+function take(next: Settings): void {
   if (sameSettings(next, getSettings())) return;
   current = next;
   notify();
@@ -142,7 +155,10 @@ function onStorage(event: StorageEvent): void {
 
 function start(): Settings {
   current = readStored();
-  if (typeof window !== 'undefined') window.addEventListener('storage', onStorage);
+  if (typeof window !== 'undefined') {
+    window.addEventListener('storage', onStorage);
+    window.addEventListener('pageshow', onPageShow);
+  }
   return current;
 }
 

@@ -374,3 +374,64 @@ test.describe('what the sections have in common', () => {
     expect(await status.evaluate((box) => box.scrollHeight <= box.clientHeight + 1)).toBe(true);
   });
 });
+
+test.describe('who can play already', () => {
+  test('is past the rules with one press on the home page, and can take it back', async ({
+    page,
+    baseURL,
+  }) => {
+    const problems = watch(page, baseURL);
+    await page.goto('./en/');
+    await main(page).getByRole('link', { name: 'I can already play' }).click();
+    await expect(page).toHaveURL(/\/en\/learn\/two-rook-mate\/$/);
+    await boardReady(page);
+
+    // The home page goes on from there, from its first moment.
+    await page.goto('./en/', { waitUntil: 'commit' });
+    const first = main(page).getByRole('link').first();
+    await expect(first).toHaveText('Continue learning');
+    await expect(first).toHaveAttribute('href', /two-rook-mate/);
+    await expect(main(page).getByRole('link', { name: 'I can already play' })).toHaveCount(0);
+    await expect(main(page).getByRole('link', { name: 'Next lesson Two-rook mate' })).toBeVisible();
+
+    await page.goto('./en/learn/');
+    const goOn = main(page).getByRole('link', { name: 'Start', exact: true });
+    await expect(goOn).toHaveAttribute('href', /two-rook-mate/);
+    await expect(page.locator('[data-status="skipped"]')).toHaveCount(19);
+    await expect(main(page).getByText(/^Lessons done: 0 of \d+ · rules skipped$/)).toBeVisible();
+    // They stay open.
+    await expect(page.locator('a[href$="/learn/the-rook/"]')).toBeVisible();
+
+    await button(page, 'Bring the rules back').click();
+    await expect(page.locator('[data-status="skipped"]')).toHaveCount(0);
+    await expect(goOn).toHaveAttribute('href', /the-board/);
+    await page.goto('./en/');
+    await expect(main(page).getByRole('link', { name: 'I can already play' })).toBeVisible();
+    expect(problems).toEqual([]);
+  });
+
+  test('skips them on the course map; it is on the home page after Back too', async ({ page }) => {
+    await page.goto('./ru/');
+    await main(page).getByRole('link', { name: 'Все уроки' }).click();
+    const panel = page.locator('.progress');
+    const height = async () => (await panel.boundingBox())!.height;
+    await expect(button(page, 'Пропустить правила')).toBeVisible();
+    const before = await height();
+    await button(page, 'Пропустить правила').click();
+    await expect(button(page, 'Вернуть правила')).toBeVisible();
+    expect(await height()).toBe(before);
+    await page.goBack();
+    await expect(main(page).getByRole('link').first()).toHaveAttribute('href', /two-rook-mate/);
+  });
+
+  test('is not sent to the lessons from the other sections', async ({ page }) => {
+    for (const path of ['puzzles', 'play', 'review', 'analysis']) {
+      await page.goto(`./ru/${path}/`);
+      await expect(main(page).getByRole('heading', { level: 1 }).first()).toBeVisible();
+      await page.waitForLoadState('networkidle');
+      await expect(page).toHaveURL((url) => url.pathname === `/chess_learn/ru/${path}/`);
+      await expect(main(page).locator('a[href*="/ru/learn/"]')).toHaveCount(0);
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+    }
+  });
+});

@@ -171,6 +171,12 @@ export const LESSON_ORDER: LessonOutline[] = [
   ),
 ];
 
+/** The level a lesson belongs to: 0 for the rules. */
+export function levelOf(id: string): Unit['level'] {
+  const unit = LESSON_ORDER.find((each) => each.id === id)?.unit;
+  return UNITS.find((each) => each.id === unit)?.level ?? 0;
+}
+
 /**
  * The lessons of the course among these, in the order they are taught. A lesson whose id
  * the curriculum does not have is no part of the course and is left out. The list that
