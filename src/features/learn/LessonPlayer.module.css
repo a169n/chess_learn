@@ -510,6 +510,6 @@
     bottom: calc(-1 * var(--space-2));
     align-self: flex-end;
     height: var(--seen);
-    margin: 0 -5px calc(-1 * var(--space-2)) -10px;
+    margin: 0 -9px calc(-1 * var(--space-2)) -12px;
   }
 }
