@@ -332,11 +332,11 @@ for (const [name, width, height] of [
 ] as const) {
   test(`the sign for more text covers no board and hardly any text: ${name}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    await openRookAt(page, 6);
+    await openRookAt(page, 7);
     // As a learner comes to the step: from the one before it.
     await page.getByRole('button', { name: 'Back' }).click();
     await next(page).click();
-    await expect(count(page)).toHaveText('Step 7 of 9');
+    await expect(count(page)).toHaveText('Step 8 of 9');
 
     const sign = page.getByTestId('more-below');
     const expectItSmall = async () => {
