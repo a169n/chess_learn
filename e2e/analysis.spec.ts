@@ -279,7 +279,7 @@ test('a game handed over by another page is loaded once', async ({ page }) => {
   await openPage(page, analysisPage());
   expect(await written(page)).toContain('4. ♕xf7#');
   await expect(page.getByTestId('fen')).toHaveText(AFTER_E4);
-  await expect(page.getByTestId('board-below')).toContainText('Boris');
+  await expect(page.getByTestId('board-below')).toContainText('Student');
   expect(await page.evaluate(() => sessionStorage.getItem('cl.analysis.handed'))).toBeNull();
 });
 

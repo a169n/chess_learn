@@ -294,7 +294,7 @@ test('the list of themes opens a theme, and "Back" goes back', async ({ page }) 
   await expect(page).toHaveURL(/\/en\/puzzles\/#themes$/);
   await expect(page.getByTestId('themes').getByRole('link')).toHaveCount(33);
 
-  await page.getByRole('link', { name: 'Fork' }).click();
+  await page.getByRole('link', { name: /^Fork/ }).click();
   await expect(page).toHaveURL(/\/en\/puzzles\/\?theme=fork$/);
   await expect(page.getByTestId('theme')).toContainText('Fork');
   await boardReady(page);
@@ -493,7 +493,7 @@ test.describe('layout', () => {
 
       await solveTwoMoves(page);
       await toTheEnd();
-      await page.getByTestId('about').getByRole('button', { name: 'Retry' }).click();
+      await page.getByTestId('about').getByRole('button', { name: 'Try again' }).click();
       await expect(status(page)).toContainText(TASK);
       await expect(status(page)).toBeInViewport({ ratio: 1 });
     });
@@ -531,7 +531,7 @@ test.describe('layout', () => {
         });
       });
     expect(await isInside()).toBe(true);
-    await page.getByTestId('about').getByRole('button', { name: 'Повторить' }).click();
+    await page.getByTestId('about').getByRole('button', { name: 'Ещё раз' }).click();
     await expect(status(page)).toContainText('Это просто тренировка.');
     expect(await isInside()).toBe(true);
   });

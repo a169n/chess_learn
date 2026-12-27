@@ -1409,7 +1409,7 @@ test.describe('in Russian', () => {
     await expect(theirs).toHaveAttribute('aria-live', 'off');
     await pawn.focus();
     await page.keyboard.press('Space');
-    await expect(said).toHaveText('Взята фигура: Белая пешка, e2.');
+    await expect(said).toHaveText('Выбрана фигура: белая пешка, e2.');
     await expect(theirs).toHaveText('');
     await page.waitForTimeout(100);
     // Each press of an arrow key is one square, and each square is said.
@@ -1428,7 +1428,7 @@ test.describe('in Russian', () => {
     // A piece that is put down where it cannot go, and one that is put back with Escape.
     await square(page, 'b8').getByRole('button').focus();
     await page.keyboard.press('Space');
-    await expect(said).toHaveText('Взята фигура: Чёрный конь, b8.');
+    await expect(said).toHaveText('Выбрана фигура: чёрный конь, b8.');
     await page.waitForTimeout(100);
     await page.keyboard.press('ArrowDown');
     await expect(said).toHaveText('Чёрная пешка, b7');
