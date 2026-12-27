@@ -14,10 +14,12 @@ export interface BoardTheme {
    * the colour of the squares of the other kind.
    */
   coords?: { onLight: string; onDark: string };
+  /** What lies over the squares of the last move and of the selected piece; else yellow. */
+  mark?: string;
   /** The dots and rings where a piece can go; faint where the squares are plain and light. */
   hint?: string;
   /**
-   * Pictures that cover the squares: each a sheet of 4 by 4 pieces, of which a square shows
+   * Pictures that cover the squares: each a sheet of 4 by 8 pieces, of which a square shows
    * one. The two colours above are what they come to, and what is seen until they are loaded.
    */
   texture?: { light: string; dark: string };
@@ -26,10 +28,13 @@ export interface BoardTheme {
 /** The square colours of each board theme. */
 export const BOARD_THEMES: Record<Settings['boardTheme'], BoardTheme> = {
   wood: {
-    light: '#caa972',
-    dark: '#82573a',
-    // The two woods are close to each other, and the grain hides what is faint on them.
-    coords: { onLight: '#4a2c17', onDark: '#f7e8c8' },
+    light: '#c8a873',
+    dark: '#845d38',
+    // Large and bold, they need three times the lightness of the square or a third of it.
+    coords: { onLight: '#725049', onDark: '#ead5b1' },
+    // Amber: it makes the light wood #c99c4e and the dark #ab7932.
+    mark: 'rgba(202, 145, 45, 0.53)',
+    // The grain hides what is faint.
     hint: 'rgba(0, 0, 0, 0.4)',
     // Drawn by scripts/build-wood.mjs.
     texture: {
@@ -45,28 +50,34 @@ export const BOARD_THEMES: Record<Settings['boardTheme'], BoardTheme> = {
 
 /**
  * The piece of a theme's texture that covers a square, as styles; null for a theme of plain
- * colours. A square has the same piece whichever way the board is turned, and squares of one
- * colour that touch at a corner have different ones.
+ * colours. A square has the same piece whichever way the board is turned, and no two squares
+ * of a board have the same.
  */
 export function squareTexture(theme: BoardTheme, square: Square): CSSProperties | null {
   if (!theme.texture) return null;
   const file = square.charCodeAt(0) - 97;
   const rank = Number(square[1]) - 1;
-  const piece = (file * 3 + rank * 5) % 16;
   return {
     backgroundImage: `url("${(file + rank) % 2 === 0 ? theme.texture.dark : theme.texture.light}")`,
-    backgroundPosition: `${((piece % 4) * 100) / 3}% ${(Math.floor(piece / 4) * 100) / 3}%`,
-    backgroundSize: '400% 400%',
+    backgroundPosition: `${(Math.floor(file / 2) * 100) / 3}% ${(rank * 100) / 7}%`,
+    backgroundSize: '400% 800%',
   };
 }
 
 /** The colours of a theme for the styles of a board (Board.module.css, HeroBoard.astro). */
-export function themeColors({ light, dark, coords, hint }: BoardTheme): Record<string, string> {
+export function themeColors({
+  light,
+  dark,
+  coords,
+  mark,
+  hint,
+}: BoardTheme): Record<string, string> {
   return {
     '--board-light': light,
     '--board-dark': dark,
     '--coord-on-light': coords?.onLight ?? dark,
     '--coord-on-dark': coords?.onDark ?? light,
+    '--board-mark': mark ?? 'rgba(255, 255, 0, 0.5)',
     '--board-hint': hint ?? 'rgba(0, 0, 0, 0.14)',
   };
 }

@@ -153,7 +153,7 @@
 
 /* The last move and the selected piece. */
 .highlight {
-  background: rgba(255, 255, 0, 0.5);
+  background: var(--board-mark);
 }
 
 /* A square coloured by the owner of the board, or marked by the learner. */
@@ -173,13 +173,13 @@
 }
 
 /* Coordinates: the rank at the top left, the file at the bottom right, in the colours of
-   the theme (themes.ts). They are small and close to the corner, where the foot of a piece
-   on the square does not reach them. They grow and shrink with the board; on the board of a
-   phone they are 10 to 11px, and never less than 8px: smaller letters cannot be read. */
+   the theme (themes.ts). They are large and bold, 22% of the square, and close to the corner,
+   where no piece reaches far enough to hide one. They grow and shrink with the board, but
+   never below 11px: smaller letters are hard to read on wood. */
 .coords {
   font-size: 11px;
-  font-size: max(8px, min(11px, 2.8cqw), 2.3cqw);
-  font-weight: 650;
+  font-size: max(11px, 2.75cqw);
+  font-weight: 700;
   line-height: 1;
 }
 
@@ -191,7 +191,7 @@
   color: var(--coord-on-dark);
 }
 
-/* On a square that is yellow, or coloured in another way, only a dark letter can be read. */
+/* On a square that is marked, or coloured in another way, only a dark letter can be read. */
 .onMarked {
   color: #2e1c0f;
 }
@@ -202,26 +202,26 @@
 }
 
 .rank {
-  top: 3%;
+  top: 1%;
   left: 4%;
 }
 
 .file {
-  right: 3.5%;
-  bottom: 3%;
+  right: 2%;
+  bottom: 1%;
 }
 
 /* On a small board the letters have stopped shrinking and the pieces have not: there the
    letters move right into their corners, out from under the feet of the pieces. */
 @container (max-width: 400px) {
   .rank {
-    top: 2%;
+    top: 0;
     left: 2.5%;
   }
 
   .file {
-    right: 1.5%;
-    bottom: 1%;
+    right: 1%;
+    bottom: 0;
   }
 }
 

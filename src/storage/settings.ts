@@ -5,7 +5,7 @@ import { useSyncExternalStore } from 'react';
 
 export interface Settings {
   boardTheme: 'wood' | 'green' | 'brown' | 'blue' | 'grey';
-  pieceSet: 'standard' | 'kaneo' | 'classic';
+  pieceSet: 'carved' | 'standard' | 'kaneo' | 'classic';
   showCoordinates: boolean;
   showLegalMoves: boolean;
   animation: 'off' | 'fast' | 'normal' | 'slow';
@@ -22,7 +22,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = Object.freeze({
   boardTheme: 'wood',
-  pieceSet: 'standard',
+  pieceSet: 'carved',
   showCoordinates: true,
   showLegalMoves: true,
   animation: 'normal',
@@ -52,6 +52,19 @@ export const REVIEW_DEPTH: Record<Settings['reviewDepth'], number> = {
 
 const STORAGE_KEY = 'cl.settings.v1';
 
+/**
+ * Which look of the board stored settings know of. The first one had the "Standard" pieces as
+ * its default, and as every setting is stored as soon as one of them is changed, "Standard" was
+ * stored for people who never chose it. So it counts as a choice only beside this number: since
+ * then the default is "Carved", and whoever stores "Standard" has picked it.
+ */
+export const LOOK = 2;
+
+/** Settings as they are written into the storage and into a backup. */
+export type StoredSettings = Settings & { look: typeof LOOK };
+
+export const toStored = (settings: Settings): StoredSettings => ({ ...settings, look: LOOK });
+
 type Check<T> = (value: unknown) => value is T;
 
 function oneOf<const T extends readonly (string | number)[]>(...allowed: T): Check<T[number]> {
@@ -63,7 +76,7 @@ const isBoolean: Check<boolean> = (value) => typeof value === 'boolean';
 /** What each setting accepts. Any other value, in storage or in a patch, is not taken. */
 const ALLOWED: { [K in keyof Settings]: Check<Settings[K]> } = {
   boardTheme: oneOf('wood', 'green', 'brown', 'blue', 'grey'),
-  pieceSet: oneOf('standard', 'kaneo', 'classic'),
+  pieceSet: oneOf('carved', 'standard', 'kaneo', 'classic'),
   showCoordinates: isBoolean,
   showLegalMoves: isBoolean,
   animation: oneOf('off', 'fast', 'normal', 'slow'),
@@ -98,10 +111,14 @@ function withAllowed(base: Settings, source: unknown): Settings {
 
 /**
  * The settings found in `value`, which may be anything: unknown keys are dropped, and a
- * missing or invalid value takes its default.
+ * missing or invalid value takes its default, and so do the pieces nobody chose (`LOOK`).
  */
 export function settingsFrom(value: unknown): Settings {
-  return withAllowed(DEFAULT_SETTINGS, value);
+  const settings = withAllowed(DEFAULT_SETTINGS, value);
+  if (settings.pieceSet !== 'standard') return settings;
+  const { look } = value as { look?: unknown };
+  if (typeof look === 'number' && look >= LOOK) return settings;
+  return Object.freeze({ ...settings, pieceSet: DEFAULT_SETTINGS.pieceSet });
 }
 
 function sameSettings(a: Settings, b: Settings): boolean {
@@ -121,7 +138,7 @@ function readStored(unreadable = DEFAULT_SETTINGS): Settings {
 
 function save(settings: Settings): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(toStored(settings)));
   } catch {
     // Storage is missing, blocked or full. The settings stay in memory until the page is closed.
   }

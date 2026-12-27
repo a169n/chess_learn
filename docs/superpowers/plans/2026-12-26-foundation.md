@@ -233,7 +233,7 @@ The site is **Тай Шахмат** (Kazakh and Russian) and **Tai Chess** (Engl
 
 **Where the pictures are**
 
-- `src/brand/`: `mark.svg` (the face, `Logo.astro`, never under 32 px), `short-*.svg` and `long-*.svg` (the name as outlines of Geologica, `SiteName.astro`, with the name in words for screen readers), `app-icon.svg`, `bust.svg` and `pawn.svg` (the sharing picture).
+- `src/brand/`: `mark.svg` (the face, `Logo.astro`, never under 32 px), `short-*.svg` and `long-*.svg` (the name as outlines of Geologica, `SiteName.astro`, with the name in words for screen readers), `app-icon.svg` and `bust.svg` (the sharing picture; its pawn and its board are those of the site).
 - `src/ui/Tai.tsx`: Tai down to the chest, `<Tai mood="thinking" | "pleased" | "sorry" className>`. The class gives the height; the hoodie is cut off below, so Tai stands on something: a board, a card, a line. Tai is on the puzzle screen, at the board of the home page, on the last screen of a lesson, on the tab without games, on the 404 and about pages. That is enough.
 - `public/ranks/`: the six ranks. `public/favicon.svg` has a drawing of its own for 16 px inside.
 - `scripts/build-brand.mjs` draws `favicon.ico`, `apple-touch-icon.png`, `icons/` and `og-{en,ru,kk}.png`. `og.png` is a copy of the English one: links that were shared before point there.
@@ -245,6 +245,17 @@ The site is **Тай Шахмат** (Kazakh and Russian) and **Tai Chess** (Engl
 - `src/lib/ranks.ts`: the ages of a horse by the level of the puzzles (`src/lib/level.ts`). The levels 1, 2, 5, 10, 15 and 25, which are 0, 5, 50, 225, 525 and 1500 solved puzzles, begin құлын, тай, құнан, дөнен, бесті and тұлпар. Nothing is stored: to move a rank, change `FIRST_LEVEL`.
 - They are shown in the bubble when a puzzle brings one (`statusText.ts`, in the place of the sign), over the list of themes (`RankCard.tsx`), in "Pick up where you left off" and on the about page (`#ranks`). The puzzle screen has no other place for them on purpose.
 - In Russian they are written as Russian texts about Kazakh horses write them: кулын, тай, кунан, донен, бесты, тулпар. A tulpar is no age but the winged horse of legends, and is never explained as "the next age".
+
+## As built: the carved pieces and the wood
+
+The owner sent a picture of a wooden board and asked for one like it. The look is followed as closely as we could; the files are ours. Nothing of the picture is in the repository, and nothing may be traced or cut out of it.
+
+- `scripts/build-pieces.mjs` draws `public/pieces/carved/*.webp` (288 px, together about 80 kB). A piece is a list of parts from the back to the front, in hundredths of a square; each part gets light and grain of its own. The knight is not in the picture and is our own idea of one in that manner. Run the script after a change, then `scripts/build-brand.mjs`: the pawn of the sharing pictures is one of these files.
+- `scripts/build-wood.mjs` draws the wood: a sheet of 4 by 8 pieces for each colour, so all 64 squares differ (`squareTexture` in `themes.ts`, which `build-brand.mjs` has to follow).
+- The last move and the selected square take their colour from the theme (`mark`, in CSS `--board-mark`): amber on wood, yellow on the plain boards. `themes.test.ts` keeps the amber apart from the tones of hints and answers.
+- The coordinates are 22% of a square and never under 11 px. Letters lie under the pieces: they stand closer to the corners than in the picture, and the feet of the bishop and the knight are a little narrower, because a "c" or a "b" was half hidden otherwise. `e2e/board.spec.ts` measures how much is covered.
+- In lines of moves the figurines are those of "Standard" when the board has the carved pieces (`figurineSet`): at the size of a letter the carved ones run together.
+- "Carved" is the default. The old default, "standard", was stored for everybody who had ever changed any setting, so it counts as a choice only beside `look: 2` (`LOOK` in `settings.ts`), which is written with the settings and into backups since then. `HeroBoard.astro` reads the storage by itself and follows the same rule.
 
 ## As built: games from elsewhere
 

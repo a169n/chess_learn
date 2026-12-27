@@ -7,7 +7,7 @@ const KEY = 'cl.settings.v1';
 // code they check.
 const DEFAULTS = {
   boardTheme: 'wood',
-  pieceSet: 'standard',
+  pieceSet: 'carved',
   showCoordinates: true,
   showLegalMoves: true,
   animation: 'normal',
@@ -142,7 +142,7 @@ describe('changing settings', () => {
   test('settings are saved as JSON under cl.settings.v1', async () => {
     const { updateSettings } = await loadSettings();
     updateSettings({ notation: 'latin' });
-    expect(stored()).toEqual({ ...DEFAULTS, notation: 'latin' });
+    expect(stored()).toEqual({ ...DEFAULTS, notation: 'latin', look: 2 });
   });
 
   test('a value that is not allowed is ignored, the rest of the patch is applied', async () => {
@@ -151,7 +151,7 @@ describe('changing settings', () => {
     updateSettings({ boardTheme: 'pink' } as never);
     updateSettings({ colour: 'red' } as never);
     expect(getSettings()).toEqual({ ...DEFAULTS, sound: false });
-    expect(stored()).toEqual({ ...DEFAULTS, sound: false });
+    expect(stored()).toEqual({ ...DEFAULTS, sound: false, look: 2 });
   });
 });
 
@@ -246,7 +246,7 @@ describe('what is found in storage', () => {
 
   test.each([
     ['boardTheme', ['wood', 'green', 'brown', 'blue', 'grey']],
-    ['pieceSet', ['standard', 'kaneo', 'classic']],
+    ['pieceSet', ['carved', 'standard', 'kaneo', 'classic']],
     ['showCoordinates', [true, false]],
     ['showLegalMoves', [true, false]],
     ['animation', ['off', 'fast', 'normal', 'slow']],
@@ -258,7 +258,7 @@ describe('what is found in storage', () => {
     ['analysisLines', [1, 2, 3]],
   ] as const)('every value %s can have is accepted', async (key, values) => {
     for (const value of values) {
-      store({ [key]: value });
+      store({ [key]: value, look: 2 });
       const { getSettings } = await loadSettings();
       expect(getSettings()).toEqual({ ...DEFAULTS, [key]: value });
     }
@@ -268,6 +268,39 @@ describe('what is found in storage', () => {
     store({ pieceSet: 'classic' });
     const { getSettings } = await loadSettings();
     expect(getSettings()).toEqual({ ...DEFAULTS, pieceSet: 'classic' });
+  });
+
+  describe('the pieces, since "Carved" is the default', () => {
+    test('the old default, stored for whoever changed any setting, is no choice', async () => {
+      store({ ...CHANGED, pieceSet: 'standard' });
+      const { getSettings } = await loadSettings();
+      expect(getSettings()).toEqual({ ...CHANGED, pieceSet: 'carved' });
+    });
+
+    test.each(['kaneo', 'classic'])('%s was chosen and stays', async (pieceSet) => {
+      store({ ...CHANGED, pieceSet });
+      const { getSettings } = await loadSettings();
+      expect(getSettings().pieceSet).toBe(pieceSet);
+    });
+
+    test('"Standard" that is chosen from now on stays', async () => {
+      store({ ...CHANGED, pieceSet: 'standard' });
+      const first = await loadSettings();
+      first.updateSettings({ pieceSet: 'standard' });
+      expect(first.getSettings().pieceSet).toBe('standard');
+
+      const second = await loadSettings();
+      expect(second.getSettings().pieceSet).toBe('standard');
+      second.updateSettings({ sound: true });
+      expect((await loadSettings()).getSettings().pieceSet).toBe('standard');
+    });
+
+    test.each(['2', null, 1, {}])('a damaged sign (%j) is none', async (look) => {
+      store({ pieceSet: 'standard', look });
+      const { getSettings } = await loadSettings();
+      expect(getSettings()).toEqual(DEFAULTS);
+      expect(Object.isFrozen(getSettings())).toBe(true);
+    });
   });
 
   test('corrupt JSON gives the defaults', async () => {
@@ -339,7 +372,7 @@ describe('what is found in storage', () => {
     expect(getSettings()).toEqual({ ...DEFAULTS, boardTheme: 'blue' });
 
     updateSettings({ sound: false });
-    expect(stored()).toEqual({ ...DEFAULTS, boardTheme: 'blue', sound: false });
+    expect(stored()).toEqual({ ...DEFAULTS, boardTheme: 'blue', sound: false, look: 2 });
   });
 });
 

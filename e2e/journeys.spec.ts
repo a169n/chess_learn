@@ -286,7 +286,7 @@ test('the language switch keeps the page', async ({ page, baseURL }) => {
 
 test.describe('what the sections have in common', () => {
   test('a picture that does not load leaves the board as it is', async ({ page }) => {
-    await page.route('**/pieces/standard/bP.svg', (route) => route.abort());
+    await page.route('**/pieces/carved/bP.webp', (route) => route.abort());
     await openPage(page, './en/analysis/');
     const board = (await page.getByTestId('board').boundingBox())!;
     const corner = (await square(page, 'h8').boundingBox())!;

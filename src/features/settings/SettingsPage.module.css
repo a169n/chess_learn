@@ -104,7 +104,7 @@
   padding: 2px 4px;
   border-radius: var(--radius-sm);
   /* The light wood of the board: the dark pieces do not show on the panel. */
-  background: #caa972;
+  background: #c8a873;
 }
 
 .piece {

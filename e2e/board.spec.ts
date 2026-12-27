@@ -1187,7 +1187,7 @@ test.describe('pieces and colours', () => {
     expect(new Set(images.map((image) => image.url)).size).toBe(12);
     for (const image of images) {
       expect(image.status, image.url).toBe(200);
-      expect(image.url).toMatch(/^\/chess_learn\/pieces\/standard\/[wb][KQRBNP]\.svg$/);
+      expect(image.url).toMatch(/^\/chess_learn\/pieces\/carved\/[wb][KQRBNP]\.webp$/);
     }
   });
 
@@ -1313,15 +1313,15 @@ test.describe('pieces and colours', () => {
         return shares;
       });
 
-    // The board is 30 px narrower than the window: the evaluation bar stands beside it.
-    // On the smallest phone there is, a board of 290 px, the "e" may touch the foot of
-    // the king beside it; before, a quarter of it lay under the king.
+    // The board is 30 px narrower than the window: the evaluation bar stands beside it. The
+    // letters are large, so the foot of the bishop reaches a corner of the box of the "c": there
+    // the letter itself begins, and it can be read as long as it is no more than that.
     for (const [width, most] of [
-      [480, 5],
-      [420, 5],
-      [390, 5],
-      [360, 5],
-      [320, 8],
+      [480, 8],
+      [420, 8],
+      [390, 8],
+      [360, 12],
+      [320, 15],
     ]) {
       test(`in a window of ${width} px the coordinates keep clear of the pieces`, async ({
         page,
@@ -1337,23 +1337,25 @@ test.describe('pieces and colours', () => {
         for (const [name, share] of Object.entries(shares)) {
           expect(share, `${name} on a board of ${board.width} px`).toBeLessThanOrEqual(most);
         }
-        // They can still be read: no letter is smaller than 8 px.
+        // They can still be read: no letter is smaller than 11 px.
         const size = await square(page, 'a1')
           .locator('[data-coord="file"]')
           .evaluate((letter) => parseFloat(getComputedStyle(letter).fontSize));
-        expect(size).toBeGreaterThanOrEqual(8);
+        expect(size).toBeGreaterThanOrEqual(11);
       });
     }
   });
 
-  test('the selected square and the last move are yellow', async ({ page }) => {
+  test('the selected square and the last move are amber on wood and yellow elsewhere', async ({
+    page,
+  }) => {
     await openPage(page, boardPage());
 
     await square(page, 'e2').click();
     const highlight = square(page, 'e2')
       .locator('[data-selected] > span:not([data-texture])')
       .first();
-    await expect(highlight).toHaveCSS('background-color', 'rgba(255, 255, 0, 0.5)');
+    await expect(highlight).toHaveCSS('background-color', 'rgba(202, 145, 45, 0.53)');
     await expect(square(page, 'e4').locator('[data-hint="move"]')).toHaveCSS(
       'background-color',
       'rgba(0, 0, 0, 0.4)',
@@ -1363,8 +1365,18 @@ test.describe('pieces and colours', () => {
     for (const name of ['e2', 'e4']) {
       await expect(
         square(page, name).locator('[data-last-move] > span:not([data-texture])').first(),
-      ).toHaveCSS('background-color', 'rgba(255, 255, 0, 0.5)');
+      ).toHaveCSS('background-color', 'rgba(202, 145, 45, 0.53)');
     }
+
+    await page.addInitScript(() =>
+      localStorage.setItem('cl.settings.v1', JSON.stringify({ boardTheme: 'green' })),
+    );
+    await openPage(page, boardPage());
+    await square(page, 'e2').click();
+    await expect(square(page, 'e2').locator('[data-selected] > span').first()).toHaveCSS(
+      'background-color',
+      'rgba(255, 255, 0, 0.5)',
+    );
   });
 
   test('the Russian page has a Russian board', async ({ page }) => {
@@ -1899,7 +1911,7 @@ test.describe('the notation', () => {
       )
       .toBe(true);
     expect(new URL(await picture.evaluate((image: HTMLImageElement) => image.src)).pathname).toBe(
-      '/chess_learn/pieces/standard/wN.svg',
+      '/chess_learn/pieces/carved/wN.webp',
     );
     // It is about as tall as the letters beside it, and the move stays on one line.
     const box = (await picture.boundingBox())!;
@@ -2401,18 +2413,6 @@ test.describe('labels', () => {
     expect(badge.y - a8.y).toBeLessThan(a8.height * 0.06);
     expect(badge.y).toBeGreaterThanOrEqual(a8.y);
   });
-});
-
-test.describe('on a phone', () => {
-  test.skip(({ isMobile }) => !isMobile, 'phones only');
-
-  test('tap to move on a phone without scrolling', async ({ page, baseURL }) => {
-    const problems = watch(page, baseURL);
-    await openPage(page, boardPage());
-    // The page is taller than the screen, so it could scroll.
-    expect(
-      await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight),
-    ).toBe(true);
 
   test('when the game is over a mark stands on the corner of each king, and stays on the board', async ({
     page,
@@ -2436,6 +2436,18 @@ test.describe('on a phone', () => {
     expect(mark.y + mark.height / 2).toBeCloseTo(e1.y + e1.height * 0.05, 0);
     expect((await won.boundingBox())!.y).toBeGreaterThanOrEqual(e8.y - 0.5);
   });
+});
+
+test.describe('on a phone', () => {
+  test.skip(({ isMobile }) => !isMobile, 'phones only');
+
+  test('tap to move on a phone without scrolling', async ({ page, baseURL }) => {
+    const problems = watch(page, baseURL);
+    await openPage(page, boardPage());
+    // The page is taller than the screen, so it could scroll.
+    expect(
+      await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight),
+    ).toBe(true);
 
     await square(page, 'e2').tap();
     await expect(square(page, 'e4').locator('[data-hint="move"]')).toBeVisible();

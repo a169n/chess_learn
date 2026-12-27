@@ -48,7 +48,7 @@ const font = (script, range) => `@font-face {
 const board = Array.from({ length: FILES * RANKS }, (_, index) => {
   const file = index % FILES;
   const rank = Math.floor(index / FILES);
-  const shift = `${-(file % 4) * SQUARE}px ${-((file * 3 + rank + 2) % 4) * SQUARE}px`;
+  const shift = `${-(file % 4) * SQUARE}px ${-((file * 3 + rank + 2) % 8) * SQUARE}px`;
   const tone = (file + rank) % 2 ? 'light' : 'dark';
   return `<i class="${tone}" style="left:${file * SQUARE}px;top:${rank * SQUARE}px;background-position:${shift}"></i>`;
 }).join('');
@@ -74,10 +74,10 @@ body > * { position: absolute; }
   perspective: 1000px; perspective-origin: 50% -150px; background: #895d39; }
 .plane { position: absolute; left: -170px; top: 0; width: ${FILES * SQUARE}px; height: ${RANKS * SQUARE}px;
   transform-origin: 50% 0; transform: rotateX(74.5deg); }
-.plane i { position: absolute; width: ${SQUARE}px; height: ${SQUARE}px; background-size: ${4 * SQUARE}px; }
+.plane i { position: absolute; width: ${SQUARE}px; height: ${SQUARE}px; background-size: ${4 * SQUARE}px ${8 * SQUARE}px; }
 .light { background-image: url(${woodOf('light')}); }
 .dark { background-image: url(${woodOf('dark')}); }
-.pawn { left: 553px; top: 462px; width: 94px; }`;
+.pawn { left: 534px; top: 437px; width: 132px; }`;
 
 const drawing = (path, name) => read(path).replace('<svg ', `<svg class="${name}" `);
 
@@ -91,7 +91,7 @@ ${drawing(`src/brand/long-${lang === 'en' ? 'en' : 'kk-ru'}.svg`, 'name')}
 </div>
 ${drawing('src/brand/bust.svg', 'tai')}
 <div class="board"><div class="plane">${board}</div></div>
-${drawing('src/brand/pawn.svg', 'pawn')}
+<img class="pawn" src="${dataUrl('public/pieces/carved/wP.webp', 'image/webp')}" alt="">
 </body></html>`;
 }
 

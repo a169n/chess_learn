@@ -1,6 +1,6 @@
 // A sentence with moves in it. With figurine notation the piece is the same picture that
 // the move list has, not a character of whatever font the device has for it.
-import { PieceIcon } from '@/board';
+import { figurineSet, PieceIcon } from '@/board';
 import type { PieceCode } from '@/board';
 import { useSettings } from '@/storage';
 import styles from './MoveWords.module.css';
@@ -18,7 +18,7 @@ export function MoveWords({ text }: { text: string }) {
           PIECES[piece] ? (
             <span className={styles.figurine} key={at}>
               <span className="visually-hidden">{piece}</span>
-              <PieceIcon piece={PIECES[piece]} set={pieceSet} />
+              <PieceIcon piece={PIECES[piece]} set={figurineSet(pieceSet)} />
             </span>
           ) : (
             piece

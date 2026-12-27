@@ -11,13 +11,19 @@ import {
   type StoredGame,
 } from './db';
 import { analysisFrom, replaceAnalysis, savedAnalysis, type SavedAnalysis } from './lastAnalysis';
-import { getSettings, settingsFrom, updateSettings, type Settings } from './settings';
+import {
+  getSettings,
+  settingsFrom,
+  toStored,
+  updateSettings,
+  type StoredSettings,
+} from './settings';
 
 export interface Backup {
   app: 'chess-learn';
   version: 1;
   exportedAt: number;
-  settings: Settings;
+  settings: StoredSettings;
   lessons: LessonProgress[];
   puzzleProfile: PuzzleProfile;
   puzzleAttempts: PuzzleAttempt[];
@@ -33,7 +39,7 @@ export async function exportBackup(): Promise<Backup> {
     app: 'chess-learn',
     version: 1,
     exportedAt: Date.now(),
-    settings: getSettings(),
+    settings: toStored(getSettings()),
     ...saved,
     ...(analysis && { analysis }),
   };
@@ -201,7 +207,7 @@ function backupFrom(data: unknown): Backup | null {
     exportedAt,
     // Settings follow their own rule, the one for what is found in localStorage:
     // an unknown key is dropped, and a missing or invalid value takes its default.
-    settings: settingsFrom(settings),
+    settings: toStored(settingsFrom(settings)),
     lessons,
     puzzleProfile,
     puzzleAttempts,

@@ -1,6 +1,6 @@
 # Chess pieces: Standard
 
-The piece set the board shows unless the learner chooses another one.
+The piece set "Standard": the board showed it by default until `../carved/` came.
 
 - **Queens, rooks, bishops, knights and pawns** are the Kaneo pieces by Kadagaden
   (<https://github.com/Kadagaden/chess-pieces>), licensed under
