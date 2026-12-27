@@ -31,8 +31,9 @@ import {
   type BoardArrow,
   type BoardMove,
 } from '@/board';
-import { GameTree, materialBalance, openingName, START_FEN, turnOf } from '@/chess';
+import { GameTree, materialBalance, START_FEN, turnOf } from '@/chess';
 import type { Lang } from '@/i18n/config';
+import { openingName } from '@/i18n/openingName';
 import { useI18n } from '@/i18n/react';
 import { useSettings, type Settings } from '@/storage';
 import { AppShell, Button, IconButton, Modal, Select, Toggle, useToast } from '@/ui';

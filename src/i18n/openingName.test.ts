@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
-import { openingName } from './openingNames';
-import type { OpeningsData } from './openings';
+import { openingName } from './openingName';
+import type { OpeningsData } from '@/chess';
 
 const data = JSON.parse(readFileSync('public/data/openings.json', 'utf8')) as OpeningsData;
 const names = [...new Set(Object.values(data.names).map(([, name]) => name))];
@@ -27,6 +27,14 @@ describe('openingName in Russian', () => {
     // A declined or accepted gambit is named after the gambit.
     ["Queen's Gambit Declined", 'Отказанный ферзевый гамбит'],
     ['Benko Gambit Accepted', 'Принятый волжский гамбит'],
+    [
+      "Queen's Gambit Declined: Tartakower Defense",
+      'Отказанный ферзевый гамбит, защита Тартаковера',
+    ],
+    ["Barnes Opening: Fool's Mate", 'Дебют Барнса, дурацкий мат'],
+    ["King's Pawn Game: Wayward Queen Attack", 'Дебют королевской пешки, ранний выход ферзя'],
+    ['Scotch Game: Göring Gambit', 'Шотландская партия, гамбит Гёринга'],
+    ["King's Indian Defense: Semi-Averbakh System", 'Староиндийская защита, система полу-Авербаха'],
     // The dash between two surnames does not begin a line.
     [
       'Caro-Kann Defense: Advance Variation',
