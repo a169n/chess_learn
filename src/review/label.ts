@@ -23,12 +23,27 @@ export interface MoveFigures {
 /** Above this chance of winning no move is praised for being hard to find. */
 const WON = 97;
 
+/**
+ * Above this one, about eight pawns, giving up material is no sacrifice: it wins anyway.
+ * 13.Rxd7 of Morphy's Opera Game, played from about 94, is still one.
+ */
+const WON_FOR_SACRIFICE = 95;
+
 export function labelOf(move: MoveFigures): Label {
   const { winBefore, winAfter, isFirstChoice, leadOverSecond } = move;
   const loss = winBefore - winAfter;
   if (move.inTheory) return 'theory';
   if (move.legalMoves === 1) return 'forced';
-  if (loss <= 2 && winAfter >= 50 && winBefore <= WON && move.givesUpMaterial()) return 'superb';
+  const isBest = isFirstChoice || loss <= 0.5;
+  if (
+    isBest &&
+    loss <= 2 &&
+    winAfter >= 50 &&
+    winBefore <= WON_FOR_SACRIFICE &&
+    move.givesUpMaterial()
+  ) {
+    return 'superb';
+  }
   if (
     isFirstChoice &&
     leadOverSecond !== null &&
@@ -38,7 +53,7 @@ export function labelOf(move: MoveFigures): Label {
   ) {
     return 'strong';
   }
-  if (isFirstChoice || loss <= 0.5) return 'best';
+  if (isBest) return 'best';
   if (loss <= 2) return 'excellent';
   if (loss <= 5) return 'good';
   if (loss <= 10) return 'inaccuracy';

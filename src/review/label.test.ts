@@ -65,17 +65,39 @@ const cases: [name: string, changes: Parameters<typeof figures>[0], label: Label
   ['at 97', { isFirstChoice: true, leadOverSecond: 30, winBefore: 97 }, 'strong'],
   ['won anyway', { isFirstChoice: true, leadOverSecond: 30, winBefore: 97.1 }, 'best'],
 
-  // Superb: a sacrifice that costs nothing.
-  ['a sacrifice', { givesUpMaterial: () => true, loss: 2 }, 'superb'],
+  // Superb: a sacrifice that costs nothing, in a game that is still to be won.
+  ['a sacrifice', { givesUpMaterial: () => true, loss: 0.5 }, 'superb'],
+  [
+    'a sacrifice, the first choice, that seems to cost 2',
+    { givesUpMaterial: () => true, isFirstChoice: true, loss: 2 },
+    'superb',
+  ],
+  [
+    'a sacrifice where a better move was there',
+    { givesUpMaterial: () => true, loss: 0.6 },
+    'excellent',
+  ],
   [
     'a sacrifice that is also the only strong move',
     { givesUpMaterial: () => true, isFirstChoice: true, leadOverSecond: 30 },
     'superb',
   ],
   ['a sacrifice that costs 2.1', { givesUpMaterial: () => true, loss: 2.1 }, 'good'],
+  [
+    'the first choice, but it costs 2.1',
+    { givesUpMaterial: () => true, isFirstChoice: true, loss: 2.1 },
+    'best',
+  ],
   ['a sacrifice that leaves 50', { givesUpMaterial: () => true, winBefore: 50 }, 'superb'],
   ['a sacrifice in a worse position', { givesUpMaterial: () => true, winBefore: 49.9 }, 'best'],
-  ['a sacrifice when all is won', { givesUpMaterial: () => true, winBefore: 97.1 }, 'best'],
+  ['a sacrifice at 95', { givesUpMaterial: () => true, winBefore: 95 }, 'superb'],
+  ['a sacrifice when all is won', { givesUpMaterial: () => true, winBefore: 95.1 }, 'best'],
+  // 16…Qxg1+ with nine pawns more: the queen for a rook, and Qd8 was better.
+  [
+    'material thrown away',
+    { givesUpMaterial: () => true, winBefore: 96.2, loss: 1.5 },
+    'excellent',
+  ],
 ];
 
 describe('labelOf', () => {
