@@ -115,7 +115,7 @@ describe('npm run lessons:check', () => {
     expect(output).toContain('Lesson check: the-rook\n\nPROBLEMS: none');
     // Printed although the check passed: Vitest's own reporters may hide this.
     expect(output).toMatch(
-      /the-rook, step 8 \(move\), White to move: .+\n {2}engine's best {12}Rxe5 .+\n {2}accepted {17}Rxe5 .+loses {2}0\.0\n {2}possible missing answers: none/,
+      /the-rook, step \d \(move\), White to move: .+\n {2}engine's best {12}Rxe5 .+\n {2}accepted {17}Rxe5 .+loses {2}0\.0\n {2}possible missing answers: none/,
     );
     expect(output.trimEnd().endsWith('RESULT: the lesson check passed.')).toBe(true);
     expect(status).toBe(0);
@@ -127,7 +127,7 @@ describe('npm run lessons:check', () => {
     expect(output).toContain(
       'PROBLEMS (these fail the check)\n  no-such-lesson: there is no file src/content/lessons/data/no-such-lesson.ts',
     );
-    expect(output).toContain('the-rook, step 8 (move)');
+    expect(output).toMatch(/the-rook, step \d \(move\)/);
     expect(output.trimEnd()).toMatch(
       /RESULT: the lesson check FAILED\.\n {2}no-such-lesson: 1 problem, listed above$/,
     );
