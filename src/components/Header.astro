@@ -296,8 +296,21 @@ function current(target: string): 'page' | 'true' | undefined {
     }
   }
 
-  /* The name of the site stays for screen readers, and the mark for everybody. */
+  /* The five words stand closer. In Kazakh, which has the longest, they and the name of the site
+     fit from 590 px. */
   @media (min-width: 560px) and (max-width: 779px) and (max-height: 480px) {
+    .section {
+      padding-inline: var(--space-2);
+    }
+
+    .section[aria-current]::after {
+      right: var(--space-2);
+      left: var(--space-2);
+    }
+  }
+
+  /* On the smallest phones the name stays for screen readers, and the mark for everybody. */
+  @media (min-width: 560px) and (max-width: 599px) and (max-height: 480px) {
     .brand :global(.site-name) {
       position: absolute;
       width: 1px;
@@ -310,15 +323,6 @@ function current(target: string): 'page' | 'true' | undefined {
     .brand {
       justify-content: center;
       min-width: 44px;
-    }
-
-    .section {
-      padding-inline: var(--space-2);
-    }
-
-    .section[aria-current]::after {
-      right: var(--space-2);
-      left: var(--space-2);
     }
   }
 </style>
