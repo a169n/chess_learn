@@ -92,6 +92,11 @@ function Dialog({ onClose, title, children, actions }: Omit<ModalProps, 'open'>)
     };
   }, [returnFocusTo]);
 
+  useEffect(() => {
+    const backdrop = dialogRef.current?.parentElement;
+    return backdrop ? keepBelowToasts(backdrop) : undefined;
+  }, []);
+
   // A click closes the dialog only when it both starts and ends outside it, so that
   // selecting text with the mouse and letting go outside does not close it.
   function onMouseDown(event: MouseEvent) {
@@ -140,6 +145,28 @@ function placesToReturnFocusTo(): HTMLElement[] {
   if (!(active instanceof HTMLElement)) return [];
   const around = openDialogs.find((dialog) => dialog.element.contains(active));
   return around ? [active, around.element, ...around.returnFocusTo] : [active];
+}
+
+/**
+ * While a dialog is open on a small screen the toasts stand at its upper edge
+ * (Toast.module.css). The dialog leaves them the room they take, and keeps it free when they
+ * have gone: its buttons must not move under the finger.
+ */
+function keepBelowToasts(backdrop: HTMLElement): (() => void) | undefined {
+  const toasts = document.querySelector('[data-toasts]');
+  if (!toasts) return;
+  let room = 0;
+  const look = () => {
+    const { top, height } = toasts.getBoundingClientRect();
+    if (toasts.childElementCount === 0 || top > 0 || height <= room) return;
+    room = Math.ceil(height);
+    backdrop.style.setProperty('--toast-room', `${room}px`);
+  };
+  look();
+  if (typeof ResizeObserver === 'undefined') return;
+  const observer = new ResizeObserver(look);
+  observer.observe(toasts);
+  return () => observer.disconnect();
 }
 
 /** Tab from the last control goes to the first, Shift+Tab from the first to the last. */

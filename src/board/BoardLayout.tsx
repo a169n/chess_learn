@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { cx } from '@/lib/cx';
 import styles from './BoardLayout.module.css';
+import { keepBoardInView } from './startOfScreen';
 
 export interface BoardLayoutProps {
   /** The `<Board>`. It ends up inside `[data-testid="board"]`, where the end-to-end tests look for it. */
@@ -23,6 +24,11 @@ export interface BoardLayoutProps {
  * 380 px wide and as tall as the board with its bars. A panel with more in it than that
  * scrolls inside; give the part that should scroll `flex: 1; min-height: 0; overflow: auto`,
  * and what stands above and below it stays in view.
+ *
+ * In a low window (a phone held sideways, see sideBySide.ts) they stand side by side as well.
+ * There the board is as tall as the window, which begins with it (startOfScreen.ts): the page
+ * is scrolled past what stands above. The bars above and below the board move to the panel,
+ * one at each end of it.
  *
  * In a narrower window the board takes the full width, from edge to edge of a phone, and
  * the panel follows under it at its own height.
@@ -99,8 +105,15 @@ export function BoardLayout({ board, side, evalBar, above, below }: BoardLayoutP
     };
   }, [hasAbove, hasBelow]);
 
+  useLayoutEffect(keepBoardInView, []);
+
   return (
-    <div className={styles.layout} ref={layout} data-testid="board-layout">
+    <div
+      className={cx(styles.layout, evalBar != null && styles.hasEval)}
+      ref={layout}
+      data-board-layout
+      data-testid="board-layout"
+    >
       <div className={cx(styles.stage, evalBar != null && styles.withEval)}>
         {hasAbove && (
           <div className={styles.above} ref={aboveBar} data-testid="board-above">

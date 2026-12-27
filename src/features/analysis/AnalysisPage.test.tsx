@@ -221,6 +221,25 @@ describe('opening the page', () => {
     second.unmount();
   });
 
+  test('another day begins with the last analysis, not with a position that was only opened', () => {
+    const first = open();
+    move('e2', 'e4');
+    first.unmount();
+    sessionStorage.clear(); // The tab is closed.
+    const second = open(`?fen=${encodeURIComponent(KINGS)}`);
+    expect(fen()).toBe(KINGS);
+    second.unmount();
+    sessionStorage.clear();
+    const third = open();
+    expect(fen()).toBe(AFTER_E4);
+    // A board that was emptied by hand stays empty.
+    fireEvent.click(button('Reset'));
+    third.unmount();
+    sessionStorage.clear();
+    open();
+    expect(fen()).toBe(START);
+  });
+
   test('a page the Back button brings back as it was is the one a reload finds', () => {
     open(`?fen=${encodeURIComponent(KINGS)}`);
     move('h1', 'h7');

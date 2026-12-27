@@ -1,5 +1,5 @@
-// Everything the site keeps in the learner's browser: settings in localStorage and saved
-// data in IndexedDB. Both work from memory where the browser offers no storage.
+// Everything the site keeps in the learner's browser: settings and the last analysis in
+// localStorage, and saved data in IndexedDB. Both work from memory where the browser offers no storage.
 export {
   ANIMATION_MS,
   DEFAULT_SETTINGS,
@@ -16,6 +16,9 @@ export type { LessonProgress, PuzzleAttempt, PuzzleProfile, StoredGame, StoredRe
 
 export { learnerOf, outcomeFor } from './games';
 export type { Outcome } from './games';
+
+export { saveAnalysis, savedAnalysis } from './lastAnalysis';
+export type { PackedGame, SavedAnalysis } from './lastAnalysis';
 
 export { exportBackup, importBackup } from './backup';
 export type { Backup } from './backup';

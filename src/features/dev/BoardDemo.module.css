@@ -127,7 +127,7 @@
  * buttons that step through the game come first, right under the board where a thumb
  * reaches them, and the move list is a box that scrolls once it is five lines high.
  */
-@media (max-width: 899px) {
+@media (max-width: 559px), (max-width: 899px) and (min-height: 481px) {
   .title {
     order: -2;
   }

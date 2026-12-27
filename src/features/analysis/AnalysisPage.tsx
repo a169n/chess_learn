@@ -4,8 +4,8 @@
 //
 // The game lives in `useGameTree`; what is told apart from it here is how it is looked at
 // (the side at the bottom, the engine) and the game that Restore brings back. The game and
-// the side at the bottom are kept for the tab after every change (saved.ts), so that a
-// reload or the other language finds them again.
+// the side at the bottom are kept after every change (saved.ts), so that a reload, the other
+// language and a visit on another day find them again.
 import {
   BookOpen,
   CircleAlert,
@@ -16,7 +16,7 @@ import {
   Undo2,
   X,
 } from 'lucide-react';
-import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Board,
   BoardLayout,
@@ -37,21 +37,14 @@ import { openingName } from '@/i18n/openingName';
 import { siteName } from '@/i18n/playerNames';
 import { useI18n } from '@/i18n/react';
 import { forgetHandedGame } from '@/lib/handOver';
-import { useSettings, type Settings } from '@/storage';
+import { saveAnalysis, useSettings, type PackedGame, type Settings } from '@/storage';
 import { AppShell, Button, IconButton, Modal, Toggle, useToast } from '@/ui';
 import styles from './AnalysisPage.module.css';
 import type { LoadedText } from './load';
 import { LoadDialog } from './LoadDialog';
 import { describePosition, resultAt } from './position';
 import { keepResultTrue } from './result';
-import {
-  packGame,
-  readEngineOn,
-  saveEngineOn,
-  saveScreen,
-  unpackGame,
-  type PackedGame,
-} from './saved';
+import { packGame, readEngineOn, saveEngineOn, unpackGame } from './saved';
 import { readStart } from './start';
 import { useOpening } from './useOpening';
 import { useSteadyAnalysis } from './useSteadyAnalysis';
@@ -106,9 +99,16 @@ function AnalysisScreen() {
   const [toCopy, setToCopy] = useState<string | null>(null);
 
   useEffect(forgetHandedGame, []);
+  // An empty board, or a position that was only opened, does not take the place of the last
+  // analysis, which another day begins with. One that was emptied by hand does.
+  const isWorth = useRef(false);
   useEffect(() => {
-    const save = () =>
-      saveScreen({ game: packGame(game.tree, game.currentId), orientation, asked });
+    const save = () => {
+      const analysis = { game: packGame(game.tree, game.currentId), orientation, asked };
+      saveAnalysis(analysis, 'tab');
+      isWorth.current ||= analysis.game.moves.length > 0;
+      if (isWorth.current) saveAnalysis(analysis, 'browser');
+    };
     save();
     // The Back button can bring this page back as it was, without loading it. Another
     // analysis may have been saved since then.

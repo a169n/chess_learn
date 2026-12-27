@@ -40,10 +40,10 @@ export function readBackupFile(text: string): object | null {
   }
 }
 
-/** Whether something would be lost if what is saved were replaced: lessons, puzzles or games. */
+/** Whether something would be lost if what is saved were replaced: lessons, puzzles, games or an analysis. */
 export async function hasSavedWork(): Promise<boolean> {
-  const { lessons, puzzleAttempts, games } = await exportBackup();
-  return lessons.length + puzzleAttempts.length + games.length > 0;
+  const { lessons, puzzleAttempts, games, analysis } = await exportBackup();
+  return !!analysis || lessons.length + puzzleAttempts.length + games.length > 0;
 }
 
 /** The language is chosen by the links and the header, and is no part of what is saved. */

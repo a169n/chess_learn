@@ -63,3 +63,11 @@
 .active::after {
   background: var(--accent);
 }
+
+/* A narrow phone: four tabs fit, also with letters a little larger. */
+@media (max-width: 389px) {
+  .tab {
+    padding-inline: var(--space-1);
+    font-size: var(--fs-sm);
+  }
+}

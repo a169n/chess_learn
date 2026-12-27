@@ -154,6 +154,19 @@ test('the keys step through a loaded game and turn the board', async ({ page }) 
   await expect(page.getByTestId('board-below')).toContainText('Student');
 });
 
+test('the last analysis is there again after the tab was closed', async ({ page, context }) => {
+  await openPage(page, './en/analysis/');
+  await clickMove(page, 'e2', 'e4');
+  await clickMove(page, 'c7', 'c5');
+  const fen = await fenOf(page);
+  await page.getByRole('button', { name: 'Flip board' }).click();
+  await page.close();
+  const another = await context.newPage();
+  await openPage(another, './ru/analysis/');
+  await expect(another.getByTestId('fen')).toHaveText(fen);
+  await expect(another.getByTestId('board-below')).toContainText('Чёрные');
+});
+
 test('?fen= opens that position, and a game played from there survives a reload', async ({
   page,
 }) => {

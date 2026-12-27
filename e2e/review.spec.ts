@@ -160,9 +160,16 @@ test('a reload, the Back button and the language switch keep the game', async ({
   await page.getByRole('button', { name: /Anna – Boris/ }).click();
   await reportReady(page);
 
+  await expect(page.getByTestId('board-below')).toContainText('Anna');
+  await page.getByRole('button', { name: 'Flip board' }).click();
   await switchLanguage(page, 'Русский');
   await reportReady(page);
   await expect(page).toHaveURL(/\/ru\/review\/\?game=/);
+  // The board stays as it was turned.
+  await expect(page.getByTestId('board-below')).toContainText('Boris');
+  await page.reload();
+  await reportReady(page);
+  await expect(page.getByTestId('board-below')).toContainText('Boris');
 });
 
 test('nothing jumps while the game is clicked through, and the board stays in view', async ({
@@ -216,6 +223,38 @@ test('the skip link and the way back from the analysis page keep the place', asy
   await reportReady(page);
   await expect(page.getByTestId('fen')).toHaveText(AFTER_ERROR);
 });
+
+for (const [width, height] of [
+  [1280, 800],
+  [1366, 768],
+]) {
+  test(`all kinds of errors and the longest words are in view at ${width}x${height}`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'a phone has the panel under the board');
+    await page.setViewportSize({ width, height });
+    await page.goto('./ru/review/');
+    await paste(page, SCHOLARS_MATE, 'Разобрать партию');
+    await reportReady(page);
+    const table = page.locator('[data-view="report"] [role="tabpanel"]');
+    const bottom = await table.evaluate((box) => box.getBoundingClientRect().bottom);
+    for (const label of ['blunder', 'mistake', 'missed', 'inaccuracy']) {
+      const row = (await table.locator(`[data-label="${label}"]`).boundingBox())!;
+      expect(row.y + row.height, label).toBeLessThanOrEqual(bottom);
+    }
+    // One of the longest explanations: both of its sentences are long ones.
+    const grown = await page.getByTestId('coach-text').evaluate((text) => {
+      const before = text.clientHeight;
+      text.textContent =
+        'После exd8=Ф+ чёрные отвечают Крxd8, а следующим ходом забирают ферзя: Лxg7+. ' +
+        'Белые упустили взятие ладьи: ход Фxa8+ выигрывал материал.';
+      const panel = document.querySelector('[data-testid="board-side"] > div')!;
+      return [text.clientHeight - before, panel.scrollHeight - panel.clientHeight];
+    });
+    expect(grown).toEqual([0, 0]);
+  });
+}
 
 test('Cancel stops the analysis and leads back to the start', async ({ page }) => {
   await withSettings(page, { reviewDepth: 'deep' });

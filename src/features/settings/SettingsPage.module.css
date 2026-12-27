@@ -84,6 +84,13 @@
   border-radius: var(--radius-sm);
 }
 
+@media (max-width: 389px) {
+  .swatch {
+    width: 24px;
+    height: 24px;
+  }
+}
+
 .wood {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -103,6 +110,17 @@
 .piece {
   width: 28px;
   height: 28px;
+}
+
+@media (max-width: 479px) {
+  .pieces {
+    padding-inline: 2px;
+  }
+
+  .piece {
+    width: 24px;
+    height: 24px;
+  }
 }
 
 /* ---------- Languages ---------- */

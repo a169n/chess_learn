@@ -67,6 +67,10 @@
   .title {
     font-size: 0.875rem;
   }
+
+  .buttons > button {
+    font-size: 0.8125rem;
+  }
 }
 
 /*
@@ -116,6 +120,17 @@
   min-height: var(--control-sm);
 }
 
+/* Two long names side by side, and a longer one under them. */
+@media (max-width: 479px) {
+  .buttons > button {
+    padding-inline: 6px;
+  }
+
+  .buttons ~ button {
+    padding-inline: var(--space-1);
+  }
+}
+
 .item {
   white-space: nowrap;
 }
@@ -151,4 +166,33 @@
 
 .lineMove[aria-current] {
   background: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+/* A phone held sideways: the card with its buttons is in view beside the board. */
+@media (min-width: 560px) and (max-height: 480px) {
+  .card {
+    gap: 6px;
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .said {
+    gap: var(--space-1);
+  }
+
+  .text {
+    --lines: 3;
+  }
+}
+
+/* A small one: the words on the buttons need the room round them. */
+@media (min-width: 560px) and (max-width: 779px) and (max-height: 480px) {
+  .buttons > button {
+    padding-inline: 2px;
+    font-size: 0.8125rem;
+  }
+
+  .buttons ~ button {
+    padding-inline: var(--space-1);
+    font-size: var(--fs-sm);
+  }
 }

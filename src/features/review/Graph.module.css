@@ -19,6 +19,13 @@
   border-radius: inherit;
 }
 
+/* The screen of a laptop: the figures above it need the room more. */
+@media (min-width: 900px) and (max-height: 820px) {
+  .graph {
+    height: 56px;
+  }
+}
+
 .white {
   fill: #d9d6d0;
 }

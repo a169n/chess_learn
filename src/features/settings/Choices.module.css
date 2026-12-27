@@ -1,6 +1,7 @@
 .options {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  /* Wide enough for the longest name beside its picture; two on a phone. */
+  grid-template-columns: repeat(auto-fill, minmax(min(164px, 50% - var(--space-1)), 1fr));
   gap: var(--space-2);
   margin-top: var(--space-2);
 }
@@ -61,4 +62,12 @@
 .input:focus-visible + .face {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* A narrow phone: the longest name of a colour stands beside its picture, as the others do. */
+@media (max-width: 389px) {
+  .face {
+    gap: var(--space-1) 6px;
+    padding-inline: 6px;
+  }
 }

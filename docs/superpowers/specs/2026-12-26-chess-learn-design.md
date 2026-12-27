@@ -123,6 +123,7 @@ Explanations are rule-based and built from facts the engine line confirms, never
 - Engine panel: on or off, 1 to 3 lines, depth shown, evaluation bar, best-move arrow.
 - Load a FEN or a PGN (main line), copy FEN, copy PGN, flip, reset.
 - Opening name for the current position.
+- The last analysis is there again on another day.
 - Keyboard: left and right arrows step through moves, up and down jump to start and end, `f` flips.
 
 ### 5.6 Settings
@@ -156,7 +157,7 @@ Look and behaviour *(values from third-party reproductions, tuned by eye; own co
 - **Pages**: `/` picks a language; everything else lives under `/en/` and `/ru/`. Each page is an Astro file that renders the layout and mounts one React component with `client:only="react"`.
 - **Base path**: `BASE_PATH` environment variable (default `/`; `/chess_learn/` on GitHub Pages). Every URL goes through helpers in `src/lib/paths.ts`.
 - **Text**: one typed dictionary per language, split into namespaces. Russian must satisfy the English type, so a missing string is a compile error. Values are strings or functions (for numbers and plural forms).
-- **State**: settings in `localStorage`; progress, games and cached reviews in IndexedDB. Both fall back to memory when storage is unavailable.
+- **State**: settings and the last analysis in `localStorage`; progress, games and cached reviews in IndexedDB. Both fall back to memory when storage is unavailable.
 - **Styling**: CSS variables for design tokens, CSS Modules for components. Dark theme.
 
 ```
@@ -198,7 +199,7 @@ Dark, warm grey, green accent; its own identity, not a copy.
 --font: 'Inter Variable', system-ui, sans-serif;  base 16px, line-height 1.5
 ```
 
-Layout: board on the left (as large as fits the viewport without scrolling, up to 720 px), panel on the right (380 px) from 900 px wide; below that, board on top at full width and the panel underneath. Touch targets at least 44 px.
+Layout: board on the left (as large as fits the viewport without scrolling, up to 720 px), panel on the right (380 px) from 900 px wide; below that, board on top at full width and the panel underneath. A phone held sideways (at least 560 px wide, at most 480 px high) has them side by side too: the board as tall as the window, the page scrolled past the header, and all that is needed to go on in the panel, which scrolls by itself. Touch targets at least 44 px.
 
 ## 9. Data
 

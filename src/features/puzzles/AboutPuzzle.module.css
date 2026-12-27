@@ -82,7 +82,7 @@
  * Beside the board it takes the room that is left between the results and the buttons at the
  * foot, and scrolls in it. The space round it is for the focus ring of what stands at its edge.
  */
-@media (min-width: 900px) {
+@media (min-width: 900px), (min-width: 560px) and (max-height: 480px) {
   .about {
     flex: 1 1 0;
     min-height: 100px;

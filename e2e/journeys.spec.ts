@@ -287,16 +287,68 @@ test.describe('what the sections have in common', () => {
     for (const path of ['play', 'puzzles', 'analysis', 'learn/the-rook']) {
       await page.goto(`./ru/${path}/`);
       await expect(main(page).getByRole('heading', { level: 1 }).first()).toBeVisible();
-      const panel = page.locator('[data-testid="board-side"] > div').first();
-      if ((await panel.count()) === 0) continue; // The start of a game on a phone.
-      const scrolls = await panel.evaluate(
-        (box) =>
-          box.scrollWidth > box.clientWidth &&
-          ['auto', 'scroll'].includes(getComputedStyle(box).overflowX),
+      const panel = page.locator('[data-testid="board-side"] > div');
+      // There is none at the start of a game on a phone.
+      const scrolls = await panel.evaluateAll((boxes) =>
+        boxes.some(
+          (box) =>
+            box.scrollWidth > box.clientWidth &&
+            ['auto', 'scroll'].includes(getComputedStyle(box).overflowX),
+        ),
       );
       expect(scrolls, path).toBe(false);
     }
   });
+
+  for (const width of [360, 390]) {
+    test(`letters a tenth larger keep the names on the buttons in one line at ${width}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 740 });
+      await page.addInitScript(() => {
+        document.addEventListener('DOMContentLoaded', () => {
+          document.documentElement.style.fontSize = '110%';
+        });
+      });
+      /** The names in the panel that take a second line or do not fit. */
+      const broken = () =>
+        main(page).evaluate((root) =>
+          [...root.querySelectorAll('button, [role="tab"], label:has([type="radio"])')]
+            .filter((control) => control.checkVisibility() && control.textContent.trim() !== '')
+            .filter((control) => !control.closest('[data-testid="board"], [data-testid="bar"]'))
+            .filter((control) => {
+              const walker = document.createTreeWalker(control, NodeFilter.SHOW_TEXT);
+              const range = document.createRange();
+              while (walker.nextNode()) {
+                range.selectNodeContents(walker.currentNode);
+                const lines = new Set(
+                  [...range.getClientRects()].map(({ top }) => Math.round(top)),
+                );
+                if (lines.size > 1) return true;
+              }
+              // A move in a line of the engine reaches out for the finger.
+              return !control.closest('ol') && control.scrollWidth > control.clientWidth + 2;
+            })
+            .map((control) => control.textContent),
+        );
+      await page.goto('./ru/play/');
+      await expect(main(page).getByRole('heading', { level: 1 })).toBeVisible();
+      await expect(main(page).getByRole('button', { name: 'Начать' })).toBeVisible();
+      expect(await broken()).toEqual([]);
+      await main(page).getByRole('button', { name: 'Начать' }).click();
+      await expect(main(page).getByRole('button', { name: 'Взять ход назад' })).toBeVisible();
+      expect(await broken()).toEqual([]);
+      for (const [path, name] of [
+        ['analysis', 'Копировать PGN'],
+        ['settings', 'Сбросить всё'],
+        ['review', 'Разобрать партию'],
+      ]) {
+        await page.goto(`./ru/${path}/`);
+        await expect(main(page).getByRole('button', { name })).toBeVisible();
+        expect(await broken(), path).toEqual([]);
+      }
+    });
+  }
 
   test('letters twice as large fit on every page', async ({ page }) => {
     await page.addInitScript(() => {

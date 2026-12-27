@@ -62,7 +62,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       {createPortal(
         // The region is always there, so that screen readers announce what appears in it.
-        <div className={styles.viewport} aria-live="polite">
+        <div className={styles.viewport} aria-live="polite" data-toasts>
           {toasts.map((toast) => (
             <ToastView key={toast.id} toast={toast} onDismiss={dismiss} />
           ))}

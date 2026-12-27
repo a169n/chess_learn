@@ -53,7 +53,7 @@ const OG_LOCALES: Record<Lang, string> = { en: 'en_US', ru: 'ru_RU', kk: 'kk_KZ'
 <html lang={lang}>
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex" />}
@@ -125,9 +125,12 @@ const OG_LOCALES: Record<Lang, string> = { en: 'en_US', ru: 'ru_RU', kk: 'kk_KZ'
     flex-direction: column;
   }
 
+  /* The page goes on under the notch of a phone held sideways (viewport-fit=cover): what is on
+     it keeps clear of that. */
   main {
     flex: 1 0 auto;
     min-width: 0;
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   }
 
   .no-scripts {

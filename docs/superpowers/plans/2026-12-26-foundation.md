@@ -48,7 +48,7 @@ Tasks 1 to 5 are merged. Where this plan and the code differ, the code wins: rea
 - `BaseLayout` owns `<main>`; a page component never renders another one. `<main>` has no padding. Pages of text or cards put their content in `<div class="container">` (1120 px) or `class="container narrow"` (720 px).
 - The page component wraps itself in `<AppShell lang={lang}>` (see the comment in `src/ui/AppShell.tsx`); React context does not pass from one island to another. `useI18n()` and `useToast()` throw outside it, and `Modal`, `Spinner` and toasts need it, also in unit tests: render inside `<AppShell lang="en">`. A component that crashes inside `AppShell` shows "Something went wrong" instead of throwing.
 - The global reset removes all margins and leaves a plain `<button>` looking like text: use the UI kit's controls and set the spacing yourself.
-- Layout numbers: `--header-height` is 56 px from 900 px wide; below 900 px the header has two rows and is 102 px high; the header is not sticky; the footer is about 57 px on a desktop.
+- Layout numbers: `--header-height` is 56 px from 900 px wide; below 900 px the header has two rows and is 102 px high; in a low window (a phone held sideways) it is one row of 44 px; the header is not sticky; the footer is about 57 px on a desktop.
 - UI kit beyond this plan's list: `LinkButton` (a link that looks like a button; a button inside a link is invalid HTML), `aria-label` on `Select`, `Slider` and `ProgressBar`, `disabled` on `Toggle`, `Select` and `Slider`. Helpers: `cx` (`@/lib/cx`), `SECTIONS` and `sectionOf` (`@/components/nav`).
 
 **Languages**
@@ -110,7 +110,7 @@ Everything comes from `@/board` (`src/board/index.ts`); the comment on each prop
 **Layout**
 
 - `<BoardLayout board side evalBar above below />`. It measures what stands above it on the page (a lesson's title, say) and fits the board into the rest of the window; nothing has to be told to it. What stands below it may be scrolled to.
-- From 900 px wide the panel is as tall as the board and scrolls inside: give the part that scrolls (the move list) `flex: 1; min-height: 0; overflow: auto`. Narrower, the panel follows under the board.
+- From 900 px wide the panel is as tall as the board and scrolls inside: give the part that scrolls (the move list) `flex: 1; min-height: 0; overflow: auto`. Narrower, the panel follows under the board, except in a low window: see "small and low screens" below.
 - A screen whose evaluation bar comes and goes keeps its place with `<EvalBar score={null} />`; otherwise the board jumps.
 
 **A game**
@@ -161,6 +161,7 @@ Everything comes from `@/board` (`src/board/index.ts`); the comment on each prop
 ## As built: the sections together
 
 - `src/lib/handOver.ts`: a game is handed to the analysis board with the move and the side it was looked at (`handOver`, `handedGame`). A position goes in the address: `?fen=…&side=black`.
+- `src/storage/lastAnalysis.ts`: the analysis board as it was left, for the tab and for the browser. It is part of a backup (`analysis`, not there in older files) and of a reset.
 - `src/lib/returning.ts`: `hasReturned()` tells a reload, the Back button and the language switch from a new visit. A page that keeps something for the tab asks it.
 - `src/lib/nextLesson.ts`: the one answer to "Continue", for the home page and the course map. `src/lib/currentGame.ts`: whether a game against the computer waits.
 - `src/i18n/playerNames.ts`: names of players are never shown as they were saved: `playerNames(game, t)`, `siteName(name, t)`.
@@ -195,6 +196,16 @@ Kazakh (`kk`, қазақша, Cyrillic script) is the third language of the whol
 - Seven of the Kazakh letters are in the font file `cyrillic-ext` (25 kB). Kazakh pages preload it; other pages load it when the menu is opened.
 - A test that compares whole sentences names its languages (`['en', 'ru']`); a test of a rule goes through `LOCALES`.
 - `public/og.png` has English and Russian on it; `scripts/build-og-image.mjs` draws it.
+
+## As built: small and low screens
+
+- `src/board/sideBySide.ts` holds the three media queries of the screens with a board, and says how style sheets write them: side by side (`(min-width: 900px), (min-width: 560px) and (max-height: 480px)`), one under the other, and a low window. A screen never asks for `(min-width: 900px)` alone about its panel; `sideBySide.test.ts` finds those that do. In a component: `useSideBySide()` and `isSideBySide()` from `@/board`.
+- In a low window `BoardLayout` is as tall as the window, puts the bars above and below the board at the two ends of the panel, and the page is scrolled to it (`src/board/startOfScreen.ts`). A page that shows another view calls `scrollToStart()` and not `window.scrollTo(0, 0)`.
+- There the panel of the review and of the analysis scrolls as one, with the `GameNav` staying at its head; `MoveList` scrolls only its own box and leaves the panel alone.
+- Pages have `viewport-fit=cover`. The header, the footer, `<main>`, dialogs and toasts keep clear of `env(safe-area-inset-*)`; something that is fixed to an edge of the window has to do so by itself. Tests set the insets with the CDP command `Emulation.setSafeAreaInsetsOverride`.
+- While a dialog is open on a small screen the toasts stand at the upper edge, and the dialog keeps its place below them (`Modal`).
+- The review keeps the side at the bottom with the place in the game (`src/features/review/place.ts`).
+- `e2e/sideways.spec.ts` checks every screen with a board on phones held sideways.
 
 ## Review Focus
 

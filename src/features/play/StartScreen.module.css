@@ -170,7 +170,7 @@
   margin-top: var(--space-2);
 }
 
-@media (min-width: 900px) {
+@media (min-width: 900px), (min-width: 560px) and (max-height: 480px) {
   /* The ring of a focused tile at the edge must not be cut off by the box that scrolls. */
   .choices {
     flex: 0 1 auto;
@@ -181,7 +181,7 @@
 }
 
 /* On a phone the tiles are a little lower and closer, so that Start is on the first screen. */
-@media (max-width: 899px) {
+@media (max-width: 559px), (max-width: 899px) and (min-height: 481px) {
   .form,
   .choices {
     gap: var(--space-3);
@@ -193,12 +193,25 @@
   }
 }
 
+/* Phones: room for the longest name in letters that are a little larger. */
+@media (max-width: 429px) {
+  .levels .option {
+    gap: var(--space-2);
+    padding-inline: 6px;
+  }
+
+  .levels .number {
+    width: 1em;
+    font-size: 1.125rem;
+  }
+}
+
 /* Narrow phones: the longest name still stands in one piece, so that all tiles are of one
    height. */
 @media (max-width: 389px) {
   .levels .option {
-    gap: var(--space-2);
-    padding-inline: var(--space-2);
+    gap: 5px;
+    padding-inline: 6px;
   }
 
   .levels .number {
@@ -226,5 +239,43 @@
 
   .levels .name {
     font-size: 0.8125rem;
+  }
+}
+
+/* A phone held sideways: the tiles stand closer, and the heading leaves them its room. */
+@media (min-width: 560px) and (max-height: 480px) {
+  .form,
+  .choices {
+    gap: var(--space-2);
+  }
+
+  .title {
+    font-size: var(--fs-lg);
+  }
+
+  .legend {
+    margin-bottom: var(--space-1);
+  }
+
+  .option {
+    min-height: 48px;
+    padding-block: var(--space-1);
+  }
+
+  .levels .option {
+    gap: var(--space-2);
+    padding-inline: var(--space-2);
+  }
+
+  .levels .number {
+    font-size: 1.125rem;
+  }
+
+  .levels .name {
+    font-size: var(--fs-sm);
+  }
+
+  .levels .rating {
+    font-size: var(--fs-xs);
   }
 }

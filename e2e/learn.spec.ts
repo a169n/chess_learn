@@ -309,7 +309,7 @@ for (const [name, width, height] of [
     const inView = async (element: Locator) => {
       const box = (await element.boundingBox())!;
       const dock = (await feedback(page).boundingBox())!;
-      const top = width >= 900 ? (await count(page).boundingBox())!.y : 0;
+      const top = width >= 900 || height < 480 ? (await count(page).boundingBox())!.y : 0;
       return box.y >= top && box.y + box.height <= dock.y && dock.y + dock.height <= height;
     };
     await page.getByRole('button', { name: 'One move' }).click();
@@ -354,14 +354,12 @@ for (const [name, width, height] of [
       const board = (await page.getByTestId('board').boundingBox())!;
       const box = (await sign.boundingBox())!;
       const isShown = (await sign.evaluate((element) => getComputedStyle(element).opacity)) > '0';
-      if (isShown) expect(box.y).toBeGreaterThanOrEqual(board.y + board.height);
+      const isBeside = box.x >= board.x + board.width;
+      if (isShown && !isBeside) expect(box.y).toBeGreaterThanOrEqual(board.y + board.height);
       expect(box.height).toBeLessThanOrEqual(16);
       expect(box.width).toBeLessThanOrEqual(40);
-      return isShown;
     };
-    const shownAtStart = await expectItSmall();
-    // Sideways the board fills the window, and all of the text is below it.
-    if (width > height) expect(shownAtStart).toBe(true);
+    await expectItSmall();
 
     await page.getByRole('button', { name: 'Hint' }).click();
     await expect(feedback(page)).toContainText('The knight stands on the same file');

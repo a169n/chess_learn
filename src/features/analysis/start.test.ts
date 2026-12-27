@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { GameTree, START_FEN } from '@/chess';
-import { packGame, type SavedScreen } from './saved';
+import type { SavedAnalysis } from '@/storage';
+import { packGame } from './saved';
 import { chooseStart, type Opening } from './start';
 
 const KINGS = '4k3/8/8/8/8/8/8/4K2R w K - 0 1';
@@ -9,14 +10,14 @@ const handed = (pgn: string, at = 0) => ({ pgn, at, orientation: 'white' as cons
 const query = (fen: string) => `?fen=${encodeURIComponent(fen)}`;
 
 /** The board as the tab had it: 1. d4 d5, played on the page with that `fen` in its address. */
-function saved(asked: string | null = null): SavedScreen {
+function saved(asked: string | null = null): SavedAnalysis {
   const tree = GameTree.fromFen();
   const d4 = tree.addMove(tree.rootId, 'd4')!;
   tree.addMove(d4.id, 'd5');
   return { game: packGame(tree, d4.id), orientation: 'black', asked };
 }
 /** A board without a move, as the page saves it when it has just been opened. */
-const untouched = (asked: string | null): SavedScreen => {
+const untouched = (asked: string | null): SavedAnalysis => {
   const tree = GameTree.fromFen();
   return { game: packGame(tree, tree.rootId), orientation: 'white', asked };
 };
@@ -163,13 +164,13 @@ describe('chooseStart', () => {
       expect(beforeOf({ search: query(KINGS), saved: untouched(null) })).toBeNull();
       const damaged = { ...saved(), game: { fen: 'x', moves: [[0, 'e2e4']] } };
       expect(
-        beforeOf({ search: query(KINGS), saved: damaged as unknown as SavedScreen }),
+        beforeOf({ search: query(KINGS), saved: damaged as unknown as SavedAnalysis }),
       ).toBeNull();
     });
   });
 
   test('a saved game that is damaged is passed over', () => {
-    const damaged = { game: { fen: 'x' }, orientation: 'up' } as unknown as SavedScreen;
+    const damaged = { game: { fen: 'x' }, orientation: 'up' } as unknown as SavedAnalysis;
     expect(choose({ saved: damaged })).toEqual(FRESH);
   });
 });

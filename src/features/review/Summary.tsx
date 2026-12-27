@@ -58,10 +58,10 @@ export function Summary({ game, review, side, onSide }: SummaryProps) {
         />
         <span className={styles.nameText}>{nameOf[color]}</span>
       </span>
+      <span className="visually-hidden">{words.accuracy}: </span>
       <strong className={styles.accuracy} data-testid={`accuracy-${color}`}>
         {accuracyOf(color)}
       </strong>
-      <span className={styles.caption}>{words.accuracy}</span>
     </div>
   );
 
@@ -69,13 +69,19 @@ export function Summary({ game, review, side, onSide }: SummaryProps) {
     <div className={styles.summary}>
       <div className={styles.players}>
         {player('w')}
-        <span className={styles.result}>
+        <span className={styles.between}>
           {result !== '*' && (
             <>
               <span className="visually-hidden">{words.result}: </span>
-              {result === '1/2-1/2' ? '½–½' : result.replace('-', '–')}
+              <strong className={styles.result}>
+                {result === '1/2-1/2' ? '½–½' : result.replace('-', '–')}
+              </strong>
             </>
           )}
+          {/* It names the two figures beside it. */}
+          <span className={styles.caption} aria-hidden="true">
+            {words.accuracy}
+          </span>
         </span>
         {player('b')}
       </div>
