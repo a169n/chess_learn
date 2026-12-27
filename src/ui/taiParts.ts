@@ -38,9 +38,7 @@ export const head = (turn: number, x = 0, y = 0) =>
   `translate(${x}px, ${y}px) ${round(33, 60, turn)}`;
 export const nearBrow = (turn: number, y = 0) => `translate(0, ${y}px) ${round(20.6, 18.2, turn)}`;
 export const farBrow = (turn: number, y = 0) => `translate(0, ${y}px) ${round(46, 18.6, turn)}`;
-export const eyes = (sy: number) => round(33, 32, 0, 1, sy);
 export const eye = (x: number, y: number, size: number) => round(x, y, 0, size, size);
-export const mouth = (sx: number, sy: number) => round(37, 52, 0, sx, sy);
 export const lids = (y: number) => `translate(0, ${y}px)`;
 /** Turned round the hoof. */
 export const arm = (turn: number, x: number, y: number) =>

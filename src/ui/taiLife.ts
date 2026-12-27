@@ -5,18 +5,7 @@
 //
 // It needs no React: the pages without scripts of their own use it through LivingTai.astro.
 import { EASE, moves, play, watchMoves } from './motion';
-import {
-  type Act,
-  actTakes,
-  anotherOf,
-  gazeTo,
-  type Glad,
-  GLAD,
-  moodTakes,
-  nextAct,
-  type Sorry,
-  SORRY,
-} from './taiActs';
+import { type Act, actTakes, anotherOf, gazeTo, nextAct } from './taiActs';
 import {
   type Feeling,
   lengthOf,
@@ -29,12 +18,7 @@ import type { Mood } from './taiMoods';
 import type { Part, Take } from './taiParts';
 
 export interface TaiLife {
-  /**
-   * The mood that is drawn now, by a movement from the one before; from null into the first one.
-   * `much`: glad about more than a move.
-   */
-  feel(mood: Mood, from: Mood | null, much?: boolean): void;
-  /** The mood that is drawn, as nothing new. */
+  /** Another mood is drawn. Nothing moves for it until `react` says how. */
   settle(mood: Mood): void;
   /** The pupils go to an element of the page; null: to the bubble, or to the learner. */
   look(at: Element | null): void;
@@ -66,6 +50,12 @@ const CLOCK_MS = 1000;
 /** How long it takes to come to rest when something else begins. */
 export const REST_MS = 100;
 
+/**
+ * What was played last for each feeling, by any Tai of the page: one that is there anew with every
+ * answer, or at the end of every game, does not begin with the same again.
+ */
+const lastWay = new Map<Feeling | 'small', Reaction>();
+
 export function bringToLife(
   svg: SVGSVGElement,
   { mood: first, chance = Math.random, clock }: TaiLifeOptions,
@@ -73,8 +63,6 @@ export function bringToLife(
   let mood = first;
   /** The mood that was drawn before that. */
   let before = first;
-  let lastGlad: Glad | null = null;
-  let lastSorry: Sorry | null = null;
   let since = performance.now();
   let done = new Set<Act>();
   let last: Act | null = null;
@@ -84,8 +72,7 @@ export function bringToLife(
   let isSeen = typeof IntersectionObserver === 'undefined';
   let between: Animation[] = [];
   let reaction: { part: Part; animation: Animation }[] = [];
-  /** What was played last for each feeling, and the last ones of all, the newest at the end. */
-  const lastWay = new Map<Feeling | 'small', Reaction>();
+  /** What was felt last, the newest at the end. */
   let felt: Feeling[] = [];
 
   const partOf = (part: Part | 'gaze') =>
@@ -209,17 +196,6 @@ export function bringToLife(
       return lengthOf(takes);
     },
     rest,
-    feel(to, from, much = false) {
-      before = mood;
-      mood = to;
-      if (to === 'pleased')
-        lastGlad = anotherOf<Glad>(GLAD[much ? 'large' : 'small'], lastGlad, chance);
-      if (to === 'sorry') lastSorry = anotherOf(SORRY, lastSorry, chance);
-      const variant = to === 'pleased' ? lastGlad : to === 'sorry' ? lastSorry : null;
-      notice();
-      playAll(moodTakes(from, to, variant ?? undefined));
-      turnEyes(gaze);
-    },
     settle(to) {
       before = mood;
       mood = to;

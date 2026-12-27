@@ -1,8 +1,26 @@
 // Answers what happens in a puzzle with a movement on the board, and tells Tai where to look.
 // What has happened and where Tai looks is decided in moments.ts.
 import { type PointerEvent, type RefObject, useEffect, useLayoutEffect, useRef } from 'react';
-import { flash, glow, setUp, shakeHead, shine, type Stop, type TaiLife, tipKing } from '@/ui';
-import { type Glance, type Moment, glancesFor, matedBy, momentOf, pieceOf } from './moments';
+import {
+  flash,
+  glow,
+  setUp,
+  shakeHead,
+  shine,
+  type Stop,
+  type TaiCues,
+  tipKing,
+  untilOvertaken,
+} from '@/ui';
+import {
+  feelingAt,
+  type Glance,
+  glancesFor,
+  matedBy,
+  type Moment,
+  momentOf,
+  pieceOf,
+} from './moments';
 import type { SolverState } from './solver';
 
 /** Whatever the last moment has started and is not over goes with the next one. */
@@ -34,7 +52,7 @@ export interface MomentsOptions {
   words: string;
   /** An element with the board in it. */
   board: RefObject<HTMLElement | null>;
-  tai: RefObject<Pick<TaiLife, 'look' | 'notice'> | null>;
+  tai: RefObject<TaiCues | null>;
 }
 
 /** Gives a function for a press on the board: Tai looks where the learner's hand goes. */
@@ -42,6 +60,9 @@ export function useMoments({ solver, words, board, tai }: MomentsOptions) {
   const before = useRef<{ solver: SolverState | null; words: string }>({ solver: null, words: '' });
   const stops = useRef<Stop[]>([]);
   const glances = useRef<number[]>([]);
+  const forget = useRef<Stop>(null);
+  /** The wrong moves in the puzzle that is on the board. */
+  const wrongs = useRef(0);
 
   function lookAround(all: Glance[]): void {
     for (const timer of glances.current) window.clearTimeout(timer);
@@ -65,7 +86,13 @@ export function useMoments({ solver, words, board, tai }: MomentsOptions) {
       stops.current = answer(board.current, moment);
     }
     if (moment || last.words !== words) {
+      if (last.solver?.puzzle !== solver?.puzzle) wrongs.current = 0;
+      if (moment?.kind === 'move' && moment.how === 'wrong') wrongs.current += 1;
       tai.current?.notice();
+      forget.current?.();
+      tai.current?.react(feelingAt(moment, solver, wrongs.current));
+      // The next press goes first: Tai is at rest in a moment.
+      forget.current = untilOvertaken(() => tai.current?.rest());
       lookAround(glancesFor(moment, solver));
     }
   });
@@ -74,6 +101,7 @@ export function useMoments({ solver, words, board, tai }: MomentsOptions) {
     () => () => {
       for (const stop of stops.current) stop();
       for (const timer of glances.current) window.clearTimeout(timer);
+      forget.current?.();
       // An effect that runs twice begins anew.
       stops.current = [];
       glances.current = [];

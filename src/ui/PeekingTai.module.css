@@ -2,7 +2,7 @@
  * Tai looks out from behind the edge below: --seen is how much of Tai stands above it. The ears may
  * go a little higher for a moment, the hoof comes from below. No press ends here.
  */
-.coach {
+.peeking {
   --tall: calc(var(--seen) / 0.77);
 
   position: absolute;
@@ -14,7 +14,11 @@
   pointer-events: none;
 }
 
-.coach > svg {
+.peeking > svg {
   height: var(--tall);
   max-width: none;
+}
+
+.peeking[data-away] {
+  visibility: hidden;
 }

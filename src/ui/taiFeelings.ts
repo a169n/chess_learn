@@ -44,7 +44,11 @@ export type Feeling =
   | 'joy'
   | 'comfort'
   /** A move that was tried is no better. */
-  | 'not-quite';
+  | 'not-quite'
+  /** At a hint, or at what is worth a thought: hm, let us see. */
+  | 'ponder'
+  /** Neither good nor bad: so be it. */
+  | 'shrug';
 
 type Keys<Place extends number[]> = readonly (readonly [at: number, ...place: Place | []])[];
 
@@ -430,6 +434,65 @@ export const REACTIONS = {
       ],
     },
   },
+  ponder: {
+    /** The hoof goes to the chin. */
+    chin: {
+      ms: 900,
+      from: 60,
+      head: [[60, 0, 0, -0.6], [300, -5, -0.8, 0.6], [640, -4, -0.6, 0.4], [900]],
+      ears: [[60, -4, -4], [320, 10, -8], [620, 10, -8], [860]],
+      brows: [
+        [60, 0, -1.4, 0, -1.4], [320, 9, 1.4, 4, -3.2], [640, 9, 1.4, 4, -3.2], [860],
+      ],
+      lids: [[160, 0], [340, 8], [640, 8], [840]],
+      arm: [
+        [60, 0, -4, 60], [310, 14, 12, 21], [420, 14, 12, 19.4], [530, 14, 12, 21],
+        [640, 14, 12, 20], [890, 0, -4, 60],
+      ],
+    },
+    /** The head goes to one side, and an ear turns after it. */
+    aside: {
+      ms: 820,
+      from: 60,
+      head: [[60, 0, 0, -0.6], [280, -9, -1.2, 0], [560, -9, -1.2, 0], [820]],
+      ears: [[60, -4, -4], [260, -12, 14], [420, -12, 2], [560, -12, 14], [800]],
+      brows: [[60, 0, -1.4, 0, -1.4], [280, -8, -3.6, 8, 0.6], [560, -8, -3.6, 8, 0.6], [800]],
+    },
+    /** The brows draw together, and then one of them has an idea. */
+    frown: {
+      ms: 860,
+      from: 60,
+      head: [[60, 0, 0, -0.6], [260, 3, 0.4, 1.8], [460, 3, 0.4, 1.8], [600, -2, 0, -1.4], [860]],
+      ears: [[60, -4, -4], [260, 16, 16], [460, 16, 16], [600, -10, -10], [860]],
+      brows: [
+        [60, 0, -1.4, 0, -1.4], [260, 13, 2, -12, 2], [460, 13, 2, -12, 2],
+        [600, -4, -4.6, 5, -3], [840],
+      ],
+      lids: [[120, 0], [260, 9], [460, 9], [580, 0], [860]],
+    },
+  },
+  shrug: {
+    /** The shoulders go up, the head between them, and down again. */
+    shoulders: {
+      ms: 860,
+      head: [[230, 0, 0, -0.8], [400, -6, -0.8, 5.6], [580, -6, -0.8, 5.6], [800]],
+      ears: [[230, -7, -7], [410, 32, 32], [580, 32, 32], [820]],
+      brows: [[230, 0, -1.4, 0, -1.4], [390, -10, -5, 14, -5], [600, -10, -5, 14, -5], [820]],
+      body: [[230, 1, 1], [400, 1.02, 1.05], [580, 1.02, 1.05], [780]],
+      lids: [[260, 0], [400, 9], [600, 9], [820]],
+    },
+    /** To the one side and to the other: this way or that. */
+    'this-or-that': {
+      ms: 880,
+      head: [
+        [230, 0, 0, -0.8], [390, -9, -1.4, 0.6], [480, -9, -1.4, 0.6], [660, 7, 1.2, 0.6], [880],
+      ],
+      ears: [[230, -7, -7], [390, 4, 20], [480, 4, 20], [660, 20, 4], [880]],
+      brows: [
+        [230, 0, -1.4, 0, -1.4], [390, -6, -4.4, 8, -4.4], [660, -8, -4, 6, -4.4], [860],
+      ],
+    },
+  },
 } as const satisfies Record<Feeling, Record<string, Reaction>>;
 
 /** After the same feeling twice in a row, a small sign of it: the pose says the rest. */
@@ -563,7 +626,9 @@ export function reactionTakes(reaction: Reaction | null, before: Mood, now: Mood
 
   for (const [name, channel] of Object.entries(CHANNELS)) {
     const key = name as keyof typeof CHANNELS;
-    const keys = trackOf(tracks[key], {
+    // Eyes that are closed for gladness have no lids to shut over them.
+    const written = key === 'lids' && rest.isGlad ? undefined : tracks[key];
+    const keys = trackOf(written, {
       was: channel.of(was),
       rest: channel.of(rest),
       notice: from > 0 ? NOTICE[key] : undefined,

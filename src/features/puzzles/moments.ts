@@ -1,7 +1,10 @@
 // What has just happened in a puzzle, so that the screen can answer it with a movement, and where
 // Tai looks meanwhile. Two states of the solver in, one word out: nothing here moves anything.
 import { type Color, type MoveResult, type Square, kingSquare } from '@/chess';
+import type { Feeling, Glance } from '@/ui';
 import { type SolverState, movePlayed } from './solver';
+
+export type { Glance } from '@/ui';
 
 export type Moment =
   /** Another puzzle stands on the board, before the opponent's first move. */
@@ -52,10 +55,34 @@ export function matedBy({ fen, color, isCheckmate }: MoveResult): Square | null 
   return isCheckmate ? kingSquare(fen, other) : null;
 }
 
-export interface Glance {
-  at: 'words' | 'board' | { square: Square };
-  /** After how many ms. */
-  after: number;
+/** So many moves of the learner's make a long puzzle. */
+const LONG = 3;
+
+/**
+ * What Tai feels at a moment, on the way to the face of what is said (statusText.ts). `wrongs`
+ * counts the wrong moves in this puzzle, this one included: the second is not felt as the first.
+ */
+export function feelingAt(
+  moment: Moment | null,
+  solver: SolverState | null,
+  wrongs = 1,
+): Feeling | null {
+  if (moment?.kind === 'hint') return 'ponder';
+  if (moment?.kind !== 'move') return null;
+  switch (moment.how) {
+    case 'page':
+      return null;
+    case 'right':
+      return 'nod';
+    case 'wrong':
+      return (['wince', 'not-quite', 'regret'] as const)[(wrongs - 1) % 3];
+    case 'late':
+      return 'nod';
+    case 'solved':
+      if (solver && solver.solution.length / 2 >= LONG) return 'pride';
+      // Many short ones in a row are not all felt the same: at some Tai whistles.
+      return (solver?.puzzle.id.at(-1)?.charCodeAt(0) ?? 0) % 3 === 0 ? 'respect' : 'joy';
+  }
 }
 
 /**

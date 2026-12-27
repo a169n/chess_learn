@@ -53,23 +53,10 @@ it('waits for nothing in a hidden tab, nor where nothing is to move', () => {
   expect(vi.getTimerCount()).toBe(1);
   updateSettings({ animation: 'off' });
   expect(vi.getTimerCount()).toBe(0);
-  life.feel('pleased', 'thinking');
+  life.react('joy');
   life.look(document.body);
   expect(moved).toEqual([]);
   expect(svg.querySelector<SVGElement>('[data-part="gaze"]')!.style.transform).toBe('');
-  life.end();
-});
-
-it('is glad in another way each time', () => {
-  const life = bringToLife(svg, { mood: 'thinking', chance: () => 0 });
-  const ways: string[] = [];
-  for (let puzzle = 0; puzzle < 4; puzzle++) {
-    moved = [];
-    life.feel('pleased', 'thinking', true);
-    ways.push(moved.join());
-    life.feel('thinking', 'pleased');
-  }
-  for (let puzzle = 1; puzzle < 4; puzzle++) expect(ways[puzzle]).not.toBe(ways[puzzle - 1]);
   life.end();
 });
 
@@ -114,6 +101,19 @@ it('never answers twice in a row in the same way, and the third time only a litt
     expect(life.react('alarm')).toBeGreaterThan(900);
     life.end();
   }
+});
+
+it('that is there anew does not begin with the way that was the last one', () => {
+  const ways = [0, 1, 2].map(() => {
+    const life = bringToLife(svg, { mood: 'thinking', chance: () => 0 });
+    const all = recorded();
+    life.settle('pleased');
+    life.react('joy');
+    life.end();
+    return all.join();
+  });
+  expect(ways[1]).not.toBe(ways[0]);
+  expect(ways[2]).not.toBe(ways[1]);
 });
 
 it('comes to rest from wherever it is as soon as something else begins', () => {

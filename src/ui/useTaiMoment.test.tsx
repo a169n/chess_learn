@@ -58,6 +58,11 @@ it('is not surprised by what is there from the start', () => {
   expect(cues.look).toHaveBeenCalledWith(words);
 });
 
+it('answers what has brought Tai to the screen', () => {
+  render(<Screen moment={{ feeling: 'joy', isStep: false, isNews: true }} />);
+  expect(cues.react).toHaveBeenCalledExactlyOnceWith('joy', { isLate: false });
+});
+
 it('answers a step at once, follows it with the eyes and then reads', () => {
   const { show } = stepper();
   show({ key: '1', feeling: 'alarm' });

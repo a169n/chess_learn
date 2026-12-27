@@ -89,7 +89,7 @@ describe('a reaction', () => {
 
   it('begins with noticing: the ears go up before anything else happens', () => {
     for (const { feeling, name, reaction } of ALL) {
-      if (['nod', 'joy', 'not-quite'].includes(feeling)) continue;
+      if (['nod', 'joy', 'not-quite', 'ponder'].includes(feeling)) continue;
       const ear = reactionTakes(reaction, 'thinking', 'worried').find(
         ({ part }) => part === 'near-ear',
       )!;
@@ -117,6 +117,15 @@ it('eyes that end closed for gladness do not open again before that', () => {
     ({ part }) => part === 'arcs',
   )!;
   expect(arcs.frames.map(({ opacity }) => opacity)).toEqual([0, 1, 1]);
+});
+
+it('no lids are shut over eyes that are closed for gladness', () => {
+  for (const { name, reaction } of ALL) {
+    const lids = reactionTakes(reaction, 'thinking', 'pleased').filter(
+      ({ part }) => part === 'lids',
+    );
+    expect(lids, name).toEqual([]);
+  }
 });
 
 it('from a mood to itself nothing moves without a reason', () => {

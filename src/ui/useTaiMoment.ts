@@ -1,10 +1,10 @@
-// Tai notices what happens on a screen: the hook that brings Tai.tsx (`isLed`) from one moment to
+// Tai notices what happens on a screen: the hook that brings Tai.tsx from one moment to
 // the next. A screen says what has happened (`TaiMoment`): what Tai feels at it, and where the eyes
 // go. Here is when: at once, or, while the learner steps through many of them, once they stay.
 //
 //     const tai = useRef<TaiCues>(null);
 //     useTaiMoment(tai, { key: 'game 12', feeling: 'alarm', isStep: true, glances }, places);
-//     return <Tai mood="worried" isLed life={tai} />;
+//     return <Tai mood="worried" life={tai} />;
 //
 // The mood is drawn at once, whatever moves. Any press ends what is going on within 0.15 s.
 import { type RefObject, useEffect, useLayoutEffect, useRef } from 'react';
@@ -29,6 +29,11 @@ export interface TaiMoment {
    * step (a better line, a try) is no news.
    */
   isStep?: boolean;
+  /**
+   * It has happened just now, although Tai was not there before: the end of a game brings Tai with
+   * it. Read where Tai comes only; otherwise what is there when a screen opens is no news.
+   */
+  isNews?: boolean;
   /** Where Tai looks, one after the other; `ms` is how long the reaction takes. */
   glances: (ms: number) => Glance[];
 }
@@ -106,7 +111,7 @@ export function useTaiMoment(
         look('words');
       });
     };
-    if (isFirst) {
+    if (isFirst && !moment.isNews) {
       // As it was left: nothing has happened yet.
       if (moment.isStep) own.answered = moment.key;
       look('words');

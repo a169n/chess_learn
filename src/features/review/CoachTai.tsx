@@ -5,8 +5,7 @@
 //
 // This is the only place of the review that draws the coach. What is felt is in feels.ts.
 import { type Ref, useImperativeHandle, useRef } from 'react';
-import { Tai, type TaiCues, useTaiMoment } from '@/ui';
-import styles from './CoachTai.module.css';
+import { PeekingTai, type TaiCues, useTaiMoment } from '@/ui';
 import { feltAt, glancesAt, type Scene } from './feels';
 
 export interface CoachTaiProps {
@@ -37,9 +36,5 @@ export function CoachTai({ scene, at, board, watcher }: CoachTaiProps) {
     { words, board },
   );
   useImperativeHandle(watcher, () => look);
-  return (
-    <div className={styles.coach} data-testid="coach-tai" aria-hidden="true">
-      <Tai mood={mood} isLed facesLeft life={tai} />
-    </div>
-  );
+  return <PeekingTai mood={mood} facesLeft life={tai} data-testid="coach-tai" />;
 }

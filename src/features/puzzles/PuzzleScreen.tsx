@@ -205,13 +205,7 @@ export function PuzzleScreen({ state, trainer, source, watch }: PuzzleScreenProp
           <ChevronRight aria-hidden="true" />
         </a>
       </header>
-      <Talk
-        said={text}
-        change={earnedChange(state)}
-        headingRef={said}
-        isGreat={phase === 'solved' && !solver?.isPractice && !!solver?.result?.solved}
-        tai={tai}
-      />
+      <Talk said={text} change={earnedChange(state)} headingRef={said} tai={tai} />
     </div>
   );
   const bar = (

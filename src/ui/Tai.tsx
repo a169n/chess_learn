@@ -4,8 +4,8 @@
 // (қошқар мүйіз) on the chest. The head is turned a little to the right, at what Tai says, and the
 // face follows how it goes. Tai is decoration: what is said stands in words beside the picture.
 //
-// Tai blinks, breathes and changes the mood by a movement: taiActs.ts says what moves, taiLife.ts
-// plays it on the parts marked with `data-part`. What is drawn here is where every movement ends.
+// Tai blinks and breathes (taiActs.ts), and feels what happens (taiFeelings.ts); taiLife.ts plays it
+// on the parts marked with `data-part`. What is drawn here is where every movement ends.
 //
 // It has no state, so an .astro page can use it without a client directive; LivingTai.astro is the
 // one that moves there. The height is given by the class of whoever shows it; the hoodie ends at
@@ -178,19 +178,13 @@ function Mouth({ mood }: { mood: Mood }) {
 export interface TaiProps {
   mood: Mood;
   className?: string;
-  /** Glad about more than a move: a whole puzzle, a lesson. */
-  isMuch?: boolean;
-  /** Tai comes with this mood as news, and not as it was left. */
-  isNews?: boolean;
   /** What Tai looks at after a long wait. */
   clock?: () => Element | null;
-  /** Tells Tai where to look, and how to answer. */
-  life?: Ref<TaiCues>;
   /**
-   * A change of the mood is drawn and nothing moves by itself: whoever holds `life` says with
-   * `react` what Tai does about it.
+   * Tells Tai where to look, and with `react` what to do about something. A change of the mood is
+   * only drawn: useTaiMoment.ts has the rest.
    */
-  isLed?: boolean;
+  life?: Ref<TaiCues>;
   /** Tai stands at the right of what is spoken of, and is turned to it. */
   facesLeft?: boolean;
 }
@@ -198,39 +192,18 @@ export interface TaiProps {
 /** What a screen may tell Tai to do. */
 export type TaiCues = Pick<TaiLife, 'look' | 'notice' | 'react' | 'rest'>;
 
-export function Tai({
-  mood,
-  className,
-  isMuch = false,
-  isNews = false,
-  clock,
-  life,
-  isLed = false,
-  facesLeft = false,
-}: TaiProps) {
+export function Tai({ mood, className, clock, life, facesLeft = false }: TaiProps) {
   const svg = useRef<SVGSVGElement>(null);
   const alive = useRef<TaiLife>(null);
-  const felt = useRef<{ mood: Mood | null; isMuch: boolean }>({ mood: null, isMuch: false });
   const clockOf = useRef(clock);
 
-  // The life begins before the first mood is felt, and outlives every mood.
+  // The life begins before the first mood is drawn, and outlives every mood.
   useLayoutEffect(() => {
-    const at = felt.current;
-    const own = bringToLife(svg.current!, {
-      mood: at.mood ?? 'thinking',
-      clock: clockOf.current,
-    });
+    const own = bringToLife(svg.current!, { mood: 'thinking', clock: clockOf.current });
     alive.current = own;
     return () => own.end();
   }, []);
-  useLayoutEffect(() => {
-    const before = felt.current;
-    felt.current = { mood, isMuch };
-    if (before.mood === mood && (before.isMuch || !isMuch)) return;
-    if (isLed || (before.mood === null && !isNews)) alive.current?.settle(mood);
-    // The same mood once more is a larger gladness after a small one.
-    else alive.current?.feel(mood, before.mood === mood ? null : before.mood, isMuch);
-  }, [mood, isMuch, isNews, isLed]);
+  useLayoutEffect(() => alive.current?.settle(mood), [mood]);
   useImperativeHandle(life, () => ({
     look: (at) => alive.current?.look(at),
     notice: () => alive.current?.notice(),

@@ -12,6 +12,7 @@ export { Modal, type ModalProps } from './Modal';
 export { EASE, hurry, play } from './motion';
 export { flash, glow, setUp, shakeHead, shine, type Stop, tipKing } from './onBoard';
 export { overtake, untilOvertaken } from './overtake';
+export { ComingTai, PeekingTai } from './PeekingTai';
 export { ProgressBar, type ProgressBarProps } from './ProgressBar';
 export { Select, type SelectProps } from './Select';
 export { Slider, type SliderProps } from './Slider';
