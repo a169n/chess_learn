@@ -423,9 +423,9 @@ describe('the list of themes', () => {
     const heading = screen.getByRole('heading', { level: 1, name: words.picker.title });
     expect(heading).toHaveFocus();
     const links = within(screen.getByTestId('themes')).getAllByRole('link');
-    // The learner's own mistakes, all themes mixed, and each of the 32.
-    expect(links).toHaveLength(34);
-    expect(links[1]).toHaveAttribute('aria-current', 'true');
+    // The puzzle of the day, the learner's own mistakes, all themes mixed, and each of the 32.
+    expect(links).toHaveLength(35);
+    expect(links[2]).toHaveAttribute('aria-current', 'true');
 
     await userEvent.click(links.find((link) => link.dataset.theme === 'fork')!);
     expect(window.location.search + window.location.hash).toBe('?theme=fork');
