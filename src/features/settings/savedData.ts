@@ -4,6 +4,7 @@ import {
   db,
   DEFAULT_SETTINGS,
   exportBackup,
+  replaceDays,
   replaceMistakes,
   replaceOpeningRows,
   updateSettings,
@@ -49,10 +50,10 @@ export function readBackupFile(text: string): object | null {
 }
 
 /** Whether something would be lost if what is saved were replaced: lessons, puzzles,
-    games, openings, mistakes or an analysis. */
+    games, openings, mistakes, days or an analysis. */
 export async function hasSavedWork(): Promise<boolean> {
-  const { lessons, puzzleAttempts, games, analysis, openings, mistakes } = await exportBackup();
-  if (analysis || openings || mistakes) return true;
+  const { lessons, puzzleAttempts, games, ...others } = await exportBackup();
+  if (others.analysis || others.openings || others.mistakes || others.days) return true;
   return lessons.length + puzzleAttempts.length + games.length > 0;
 }
 
@@ -75,6 +76,7 @@ export async function resetEverything(): Promise<void> {
   updateSettings(DEFAULT_SETTINGS);
   replaceOpeningRows([]);
   replaceMistakes(null);
+  replaceDays({});
   try {
     removeOurKeys(localStorage);
     removeOurKeys(sessionStorage);

@@ -1,6 +1,6 @@
 // A backup is everything the site has saved in this browser, as one object that can be
 // written to a file as JSON: the settings, lesson progress, puzzle results, games, the openings,
-// the learner's own mistakes and the last analysis.
+// the learner's own mistakes, the days of the puzzle of the day and the last analysis.
 // Cached reviews are left out, because they can be worked out again.
 import {
   readSavedData,
@@ -11,6 +11,7 @@ import {
   type StoredGame,
 } from './db';
 import { isCount, isDate, isObject, isTimeOfSaving } from './checks';
+import { dayBook, daysFrom, replaceDays, type DayBook } from './days';
 import { analysisFrom, replaceAnalysis, savedAnalysis, type SavedAnalysis } from './lastAnalysis';
 import {
   mistakeBook,
@@ -43,6 +44,8 @@ export interface Backup {
   openings?: OpeningProgress[];
   /** The learner's own mistakes as puzzles. Not there when there are none, or in an older file. */
   mistakes?: StoredMistakes;
+  /** On which days the puzzle of the day was solved. Not there when on none, or in an older file. */
+  days?: DayBook;
 }
 
 export async function exportBackup(): Promise<Backup> {
@@ -50,6 +53,7 @@ export async function exportBackup(): Promise<Backup> {
   const analysis = savedAnalysis('browser');
   const openings = Object.values(openingRows());
   const mistakes = mistakeBook();
+  const days = dayBook();
   return {
     app: 'chess-learn',
     version: 1,
@@ -61,6 +65,7 @@ export async function exportBackup(): Promise<Backup> {
     ...(mistakes.rows.length + mistakes.looked.length > 0 && {
       mistakes: toStoredMistakes(mistakes),
     }),
+    ...(Object.keys(days).length > 0 && { days }),
   };
 }
 
@@ -79,6 +84,7 @@ export async function importBackup(
   replaceAnalysis(backup.analysis ?? null);
   replaceOpeningRows(backup.openings ?? []);
   replaceMistakes(mistakesFrom(backup.mistakes));
+  replaceDays(backup.days ?? {});
   return { ok: true };
 }
 
@@ -204,6 +210,8 @@ function backupFrom(data: unknown): Backup | null {
   if (!openings) return null;
   const mistakes = data.mistakes === undefined ? undefined : mistakesFrom(data.mistakes, true);
   if (mistakes === null) return null;
+  const days = data.days === undefined ? undefined : daysFrom(data.days, true);
+  if (days === null) return null;
   return {
     app: 'chess-learn',
     version: 1,
@@ -218,5 +226,6 @@ function backupFrom(data: unknown): Backup | null {
     ...(analysis && { analysis }),
     ...(openings.length > 0 && { openings }),
     ...(mistakes && { mistakes: toStoredMistakes(mistakes) }),
+    ...(days && { days }),
   };
 }
