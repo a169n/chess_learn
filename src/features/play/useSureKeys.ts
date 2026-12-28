@@ -5,8 +5,8 @@ import { type RefObject, useEffect, useEffectEvent, useRef } from 'react';
 /** What has the Escape key to itself: a dialog, the picker of a promotion, a piece that is carried. */
 const BUSY = '[role="dialog"], [data-carried-over], details[open]';
 
-/** How long a piece that goes back is waited for, in ms. */
-const RETURNS = 400;
+/** How long a piece that goes back is waited for, in ms: a slow device may need long to draw it. */
+const RETURNS = 2000;
 
 const pieceOn = (square?: string) =>
   document.querySelector<HTMLElement>(
@@ -31,8 +31,8 @@ export function useSureKeys({
   keep: () => void;
 }) {
   const isInBox = () => box.current?.contains(document.activeElement) ?? false;
-  const timer = useRef<number>(undefined);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const frame = useRef(0);
+  useEffect(() => () => cancelAnimationFrame(frame.current), []);
 
   function answerBack(): void {
     const wasInBox = isInBox();
@@ -42,14 +42,24 @@ export function useSureKeys({
     back();
     if (!wasInBox && !wasOnPiece) return;
     if (wasInBox) heading.current?.focus({ preventScroll: true });
-    // The piece is drawn anew where it came from.
-    timer.current = window.setTimeout(() => {
+    // The piece is drawn anew where it came from, and what had the focus is gone with the old one:
+    // once it has slid there, and perhaps once more after that.
+    const until = performance.now() + RETURNS;
+    let given: HTMLElement | null = null;
+    const look = () => {
       const { activeElement } = document;
       const isFree = !activeElement || activeElement === document.body || activeElement === old;
       if (isFree || activeElement === heading.current) {
-        pieceOn(move?.from)?.focus({ preventScroll: true });
+        given = pieceOn(move?.from);
+        given?.focus({ preventScroll: true });
+      } else if (activeElement !== given) {
+        // The learner has gone elsewhere.
+        return;
       }
-    }, RETURNS);
+      if (performance.now() < until) frame.current = requestAnimationFrame(look);
+    };
+    cancelAnimationFrame(frame.current);
+    look();
   }
 
   function answerKeep(): void {
