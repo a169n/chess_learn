@@ -112,6 +112,7 @@ export function useComputerGame(
     live,
     before,
     isOver: over !== null && over.reason !== 'stalemate',
+    onNoEngine: () => setFailed(true),
   });
   const { isHeld, asked, question } = sure;
   const open = useMemo(
@@ -285,17 +286,26 @@ export function useComputerGame(
     sure.answer(false);
   }
 
+  /** The reason, on the board that it is about. */
+  function toggleWhy(): void {
+    goTo(live.id);
+    // Whoever comes back to it from an earlier position wants to see it.
+    if (atLive || !question?.isWhy) sure.toggleWhy();
+  }
+
   function takeBack(): void {
     if (takeBackId === null) return;
     hasPlayed.current = true;
     owesEnd.current = false;
+    const { parentId, move } = tree.get(takeBackId);
     if (question) sure.answer(true);
-    else sure.hush();
+    else if (parentId !== null && move) {
+      sure.tookBack({ fen: tree.get(parentId).fen, uci: move.uci });
+    }
     dropHint();
     setFailed(false);
-    const before = tree.get(takeBackId).parentId;
     remove(takeBackId);
-    if (before !== null) goTo(before);
+    if (parentId !== null) goTo(parentId);
   }
 
   function resign(): void {
@@ -336,7 +346,7 @@ export function useComputerGame(
       said: sure.said,
       asked,
       keep,
-      toggleWhy: sure.toggleWhy,
+      toggleWhy,
     },
     move,
     askForHint,

@@ -29,6 +29,7 @@ import { engineRuns } from '@/engine';
 import { BOT_LEVELS } from '@/engine/bot';
 import type { Dict } from '@/i18n';
 import { useI18n } from '@/i18n/react';
+import { getSureSpeech, type SureSpeech } from '@/i18n/sureSpeech';
 import { localePath } from '@/lib/paths';
 import { cx } from '@/lib/cx';
 import { updateSettings } from '@/storage';
@@ -49,9 +50,10 @@ import {
 } from './game';
 import styles from './GameScreen.module.css';
 import { SpeakingTai, type Speech } from './SpeakingTai';
-import { countsOf, destsWhileAsked } from './sure';
-import { waysToAsk, whyNot } from './sureWords';
+import { countsOf, destsWhileAsked, turnOf } from './sure';
+import { adviceAfter, waysToAsk, whyNot } from './sureWords';
 import { useComputerGame, type ComputerGame, type GameOrigin } from './useComputerGame';
+import type { Said } from './useSure';
 import { useSureKeys } from './useSureKeys';
 
 /** How long the last move is looked at before the dialog with the result covers it. */
@@ -169,7 +171,7 @@ export function GameScreen({
   const box = useRef<HTMLDivElement>(null);
   const { back, keep } = useSureKeys({
     isAsking: asks !== null,
-    from: last?.from ?? null,
+    move: last,
     box,
     heading,
     back: play.takeBack,
@@ -324,7 +326,10 @@ export function GameScreen({
                 data-testid="status"
               >
                 {asks ? `${speech?.text} ${t.sure.escape}` : status}
-                {said && <span className="visually-hidden"> {speech?.text}</span>}
+              </p>
+              {/* What Tai says besides, in a line of its own: it is read once, whatever the game does. */}
+              <p className="visually-hidden" role="status" data-testid="said">
+                {said && speech?.text}
               </p>
               {asks && (
                 <>
@@ -453,7 +458,8 @@ export function GameScreen({
         <div className={styles.result}>
           <p ref={told}>{reason}</p>
           <p className={styles.facts}>
-            {names[otherSide(learner)]}. {helpHad(play, t)}
+            {/* No line ends after the hyphen of «4-деңгей». */}
+            {names[otherSide(learner)].replaceAll('-', '-\u2060')}. {helpHad(play, t)}
           </p>
           {outcome && (
             <ComingTai
@@ -480,28 +486,39 @@ function helpHad({ hints, sure }: ComputerGame, { play, sure: words }: Dict): st
 
 /** What Tai says at the moment, and how; null when Tai is not there. */
 function useSpeech({ sure, setup }: ComputerGame, last: MoveResult | null): Speech | null {
-  const { t } = useI18n();
+  const { lang } = useI18n();
+  const words = getSureSpeech(lang);
   const { question, said, asked } = sure;
   if (question && last) {
     const { id, danger, way, isWhy, isNews } = question;
+    const ways = waysToAsk(words, danger);
+    const own = setup.learner === 'white' ? 'w' : 'b';
     return {
       ...feltAsking(question, last, asked.length),
       key: `asks ${id} ${isWhy}`,
-      text: isWhy
-        ? whyNot(t, danger, setup.learner === 'white' ? 'w' : 'b')
-        : waysToAsk(t, danger)[way % waysToAsk(t, danger).length],
+      text: isWhy ? whyNot(words, danger, own, turnOf(asked, danger)) : ways[way % ways.length],
       isNews,
     };
   }
   if (!said) return null;
-  const { after, good, last: noMore } = t.sure;
-  const text =
-    said.what === 'advice'
-      ? after[said.kind]
-      : said.what === 'good'
-        ? good[said.way % good.length]
-        : noMore;
-  return { ...feltSaying(said), key: `${said.what} ${said.at}`, text, isNews: true };
+  return {
+    ...feltSaying(said),
+    key: `${said.what} ${said.at}`,
+    text: wordsFor(words, said),
+    isNews: true,
+  };
+}
+
+function wordsFor(words: SureSpeech, said: Said): string {
+  switch (said.what) {
+    case 'advice':
+      return adviceAfter(words, said, said.turn);
+    case 'good':
+      return words.good[said.way % words.good.length];
+    case 'least':
+    case 'last':
+      return words[said.what];
+  }
 }
 
 /** The moves of the game in a box that scrolls. */

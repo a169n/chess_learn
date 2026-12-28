@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { answerSearches, stubEngineWorker, type EngineWorkerStub } from '@/engine/testing';
 import { getDict } from '@/i18n';
+import { getSureSpeech } from '@/i18n/sureSpeech';
 import { db, DEFAULT_SETTINGS, updateSettings } from '@/storage';
 import { PlayPage } from './PlayPage';
 
@@ -18,7 +19,7 @@ vi.mock('@/board', async (importOriginal) => ({
 vi.setConfig({ testTimeout: 30_000 });
 configure({ asyncUtilTimeout: 15_000 });
 
-const t = getDict('en').sure;
+const t = { ...getDict('en').sure, ...getSureSpeech('en') };
 
 const OPENING = ['e2e4', 'e7e5', 'g1f3', 'b8c6'];
 const HERE = 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R';
@@ -144,8 +145,10 @@ describe('an answer', () => {
     await blunder();
     await press(t.actions.back);
     expect(pieces()).toBe(HERE);
-    expect(status()).toContain('Your move');
-    expect(words()).toBe(t.after.piece);
+    // The words have a line of their own: this one changes with the game, and they are not read again.
+    expect(status()).toBe('Your move');
+    expect(screen.getByTestId('said')).toHaveTextContent(t.after.piece.free[0]);
+    expect(words()).toBe(t.after.piece.free[0]);
     expect(kept()).toMatchObject({
       moves: OPENING,
       asked: [{ ply: 5, uci: 'f3d4', kind: 'piece', back: true }],
@@ -168,10 +171,25 @@ describe('an answer', () => {
     await waitFor(() => expect(isComputersTurn()).toBe(false));
     expect(kept().asked).toMatchObject([{ uci: 'f3d4', back: false }]);
 
+    // It is taken back after all, and counts as taken back.
     await press('Take back');
+    expect(kept().asked).toMatchObject([{ uci: 'f3d4', back: true }]);
     await play('f3', 'd4');
     await waitFor(() => expect(isComputersTurn()).toBe(false));
     expect(kept().asked).toHaveLength(1);
+  });
+
+  test('no praise where a piece is lost all the same: Tai says that', async () => {
+    // The bishop has gone where a pawn takes it, and the best move does not save it either.
+    const LOST = 'r1bqkb1r/pppp1ppp/B1n2n2/4p3/4P3/5N2/PPPP1PPP/RNBQK2R';
+    sees[LOST] = [-300, 'b1c3 b7a6 d2d3 f8b4'];
+    sees[LOST.replace('5N2', '8').replace('4P3', '3NP3')] = [650, 'e5d4 d2d3 f8e7 b1d2 e8g8'];
+    sees[LOST.replace('5N2', '2N2N2').replace('RNB', 'R1B')] = [310, 'b7a6 d2d3 f8b4 c1d2 e8g8'];
+    open([...OPENING, 'f1a6', 'g8f6']);
+    await blunder();
+    await press(t.actions.back);
+    await play('b1', 'c3');
+    await waitFor(() => expect(words()).toBe(t.least));
   });
 
   test('the second bad move there is asked about with its reason at once, a third not at all', async () => {
@@ -180,7 +198,8 @@ describe('an answer', () => {
     await press(t.actions.back);
     await play('f3', 'g5');
     await waitFor(() => expect(button(t.actions.keep)).toBeVisible());
-    expect(words()).toBe('The queen takes your knight for free.');
+    // The second of its kind, and so in other words than the first.
+    expect(words()).toBe('The queen takes on g5, and nothing can take back.');
     await press(t.actions.back);
     sees['r1bqkbnr/pppp1ppp/2n5/4p3/4P2N/8/PPPP1PPP/RNBQKB1R'] = [330, 'd8h4 d2d3 g8f6 b1c3 f8b4'];
     await play('f3', 'h4');
@@ -228,24 +247,54 @@ describe('an answer', () => {
     await press('Previous move');
     expect(pieces()).toBe(HERE);
     expect(t.ask.moved).toContain(words());
+    // The reason is about the move: it comes with the board that it is seen on, and stays.
+    await press(t.actions.why);
+    expect(pieces()).toBe(HANGS);
+    expect(words()).toBe('The pawn takes your knight for free.');
+    await press('Previous move');
+    await press(t.actions.why);
+    expect(pieces()).toBe(HANGS);
+    expect(words()).toBe('The pawn takes your knight for free.');
+    await press('Previous move');
     await press(t.actions.keep);
     expect(pieces()).toBe(HANGS);
     await waitFor(() => expect(isComputersTurn()).toBe(false));
   });
 
+  const FOUR = [1, 2, 3, 4].map((n) => ({
+    ...{ fen: `${n}`, uci: 'a1a2', ply: -99, kind: 'mate', loss: null, worth: 1 },
+    ...{ back: true, danger: `mate ${n}` },
+  }));
+
   test('after the fifth question Tai says that it was the last', async () => {
-    const at = (n: number) => ({ fen: `${n}`, uci: 'a1a2', ply: -99, kind: 'mate', worth: 1 });
-    const asked = [1, 2, 3, 4].map((n) => ({ ...at(n), back: true, danger: `mate ${n}` }));
-    open(OPENING, { asked });
+    open(OPENING, { asked: FOUR });
     await blunder();
     await press(t.actions.back);
-    expect(words()).toBe(t.after.piece);
+    expect(words()).toBe(t.after.piece.free[0]);
     await play('b1', 'c3');
     expect(words()).toBe(t.last);
     await waitFor(() => expect(isComputersTurn()).toBe(false));
     expect(words()).toBe(t.last);
     await play('a2', 'a3');
     expect(words()).toBeNull();
+  });
+
+  test('Tai says so as well when the pieces have answered the fifth', async () => {
+    open(OPENING, { asked: FOUR });
+    await blunder();
+    await play('b1', 'c3');
+    expect(kept().asked).toHaveLength(5);
+    expect(words()).toBe(t.last);
+  });
+
+  test('and when a hint came in between', async () => {
+    open(OPENING, { asked: FOUR });
+    await blunder();
+    await press(t.actions.back);
+    await press('Hint');
+    await waitFor(() => expect(words()).toBeNull());
+    await play('b1', 'c3');
+    expect(words()).toBe(t.last);
   });
 });
 
@@ -284,6 +333,8 @@ describe('the engine', () => {
     open();
     await play('f3', 'd4');
     await waitFor(() => expect(status()).toMatch(/not answering/));
+    // Once when the page was opened and once for the move: not another time for the reply.
+    expect(stub.engines).toHaveLength(2);
     expect(words()).toBeNull();
     expect(button('Take back')).toBeEnabled();
   });

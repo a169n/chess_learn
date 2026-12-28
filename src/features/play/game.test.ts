@@ -49,6 +49,7 @@ const MATE: Danger = {
   isMoved: false,
   loss: null,
   took: null,
+  other: null,
 };
 const G4 = { ply: 3, uci: 'g2g4', fen: 'before' };
 const ASKED = [answered(G4, MATE, true), answered(G4, MATE, false)];

@@ -13,22 +13,29 @@ import {
   materialBalance,
   positionStatus,
 } from '@/chess';
-import type { Color, MoveResult, Square } from '@/chess';
+import type { Color, MoveResult, PieceSymbol, Square } from '@/chess';
 import type { Score } from '@/engine';
-import { piecesOf, threatTo } from './board';
+import { attacks, piecesOf, threatTo, type Standing } from './board';
 import type { Danger, DangerKind, Loss } from './dangers';
 import { factsOf } from './facts';
-import { READ_PLIES, bestLine } from './lines';
+import { READ_PLIES, bestLine, exchangeGain, givenUp, untilQuiet } from './lines';
 import type { Fact, PositionEval } from './types';
 
 export interface Verdict {
   /** What the move has cost, in centipawns; null where that is not known. */
   cost: number | null;
   danger: Danger | null;
+  /**
+   * Of a move that is hardly worse than the best one, what may be said in its praise. `safe`:
+   * nothing of the mover's is lost. `least`: a piece is, and no move would have saved it.
+   */
+  good: 'safe' | 'least' | null;
 }
 
 /** The least a move costs that is asked about, in centipawns. */
 const COSTLY = 200;
+/** What costs less than this is a good move. */
+const GOOD = 60;
 /** A game that stands at more than this, in centipawns, counts as this: it is won anyway. */
 const MOST = 2000;
 const MATE = 10_000;
@@ -44,8 +51,10 @@ function rulesFor(level: number) {
   return {
     /** A mate in so many moves can be seen. */
     mateIn: level <= 2 ? 1 : level <= 5 ? 2 : 3,
-    /** Beyond this the game is decided, one way or the other: nothing is asked. */
-    decided: level <= 2 ? 900 : level <= 5 ? 700 : 500,
+    /** Beyond this the game is won anyway: nothing is asked. */
+    won: level <= 2 ? 900 : level <= 5 ? 700 : 500,
+    /** Beyond this it is lost. Beginners win such games back for long. */
+    lost: level <= 5 ? 1200 : 500,
     forks: level >= 3,
   };
 }
@@ -95,6 +104,66 @@ export function stalemateBy(move: MoveResult, before: PositionEval | null): Dang
   return danger('stalemate', { piece: 'k' });
 }
 
+/**
+ * The pieces of the mover that can be taken at once, where counting on the square loses two pawns
+ * or more. What the move itself has taken there is paid for already.
+ */
+function hanging(move: MoveResult): (Standing & { worth: number })[] {
+  return piecesOf(move.fen)
+    .filter(
+      ({ color, type }) => color === move.color && type !== 'k' && PIECE_VALUE[type] >= A_PIECE,
+    )
+    .map((piece) => {
+      const paid = piece.square === move.to && move.captured ? PIECE_VALUE[move.captured] : 0;
+      return { ...piece, worth: threatTo(move.fen, piece.square) - paid };
+    })
+    .filter(({ worth }) => worth >= WORTH_ASKING);
+}
+
+/**
+ * What the mover has lost, in pawns, when these moves and the next `plies` of the engine's line
+ * behind them are played. What the mover could have taken anyway, before the move, does not pay
+ * for it.
+ */
+function lostIn(before: string, moves: MoveResult[], then: PositionEval, plies: number): number {
+  const { color } = moves[0];
+  const line = untilQuiet(bestLine(then, READ_PLIES), plies);
+  const wasThere = line.filter(
+    (move) => move.color === color && move.captured && exchangeGain(before, move.to) >= 1,
+  );
+  return givenUp([...moves, ...line.filter((move) => !wasThere.includes(move))], color);
+}
+
+/** What may be said of a move that is hardly worse than the best one. */
+function praiseFor(move: MoveResult, before: PositionEval, after: PositionEval): Verdict['good'] {
+  const is = scoreOf(after, move.color);
+  const [reply, , second] = bestLine(after, READ_PLIES);
+  if (is === null || is < -MATE / 2 || reply?.promotion || second?.promotion) return null;
+  const hangs = hanging(move);
+  if (hangs.length === 0) return factsOf(move, before, after).some(isLoss) ? null : 'safe';
+  // It is lost where the engine takes it and nothing comes back at once. Otherwise nothing is said.
+  const isLost =
+    hangs.some(({ square }) => square === reply?.to) &&
+    lostIn(before.fen, [move], after, 2) >= WORTH_ASKING;
+  return isLost ? 'least' : null;
+}
+
+/** The other piece that a fork attacks beside the one that is taken; null where it gives check. */
+function forkedWith(reply: MoveResult, taken: Square): PieceSymbol | null {
+  if (reply.isCheck) return null;
+  const [other] = piecesOf(reply.fen)
+    .filter(
+      ({ square, type, color }) =>
+        color !== reply.color &&
+        square !== taken &&
+        PIECE_VALUE[type] >= A_PIECE &&
+        attacks(reply.fen, reply.to, square) &&
+        threatTo(reply.fen, square) >= 1,
+    )
+    .sort((a, b) => PIECE_VALUE[b.type] - PIECE_VALUE[a.type]);
+  return other?.type ?? null;
+}
+
 function danger(kind: DangerKind, rest: Partial<Danger>): Danger {
   return {
     kind,
@@ -107,6 +176,7 @@ function danger(kind: DangerKind, rest: Partial<Danger>): Danger {
     isMoved: false,
     loss: null,
     took: null,
+    other: null,
     ...rest,
   };
 }
@@ -133,10 +203,12 @@ export async function judge(
   const rules = rulesFor(level);
   const was = scoreOf(before, move.color);
   const is = scoreOf(after, move.color);
-  if (was === null || is === null) return { cost: null, danger: null };
+  if (was === null || is === null) return { cost: null, danger: null, good: null };
   const cost = costOf(was, is);
-  const nothing: Verdict = { cost, danger: null };
-  if (cost < COSTLY || was <= -rules.decided || is >= rules.decided) return nothing;
+  const good = cost < GOOD ? praiseFor(move, before, after) : null;
+  const nothing: Verdict = { cost, danger: null, good };
+  const ask = (danger: Danger): Verdict => ({ ...nothing, danger });
+  if (cost < COSTLY || was <= -rules.lost || is >= rules.won) return nothing;
 
   const line = bestLine(after, READ_PLIES);
   const [reply, , second] = line;
@@ -147,34 +219,24 @@ export async function judge(
   const mate = facts.find((fact) => fact.kind === 'allows-mate');
   if (mate) {
     if (mate.n > rules.mateIn) return nothing;
-    return { cost, danger: danger('mate', { ...first, moves: [reply.uci], mateIn: mate.n }) };
+    return ask(danger('mate', { ...first, moves: [reply.uci], mateIn: mate.n }));
   }
 
   const passes = facts.some((fact) => fact.kind === 'lets-through');
-  const queens = [reply, passes ? second : undefined].find((each) => each?.promotion === 'q');
-  if (queens) {
-    const moves = [queens.uci];
-    return {
-      cost,
-      danger: danger('queening', { ...first, piece: 'p', square: queens.from, moves }),
-    };
+  const promotes = [reply, passes ? second : undefined].find((each) => each?.promotion);
+  const isTaken = promotes && canTakeOn(promotes.fen, promotes.to);
+  // A pawn that takes a piece on its last rank and is taken there has won that piece, and no queen.
+  if (promotes?.captured && isTaken) return ask(taken(promotes));
+  if (promotes && (promotes.promotion === 'q' || !isTaken)) {
+    const moves = [promotes.uci];
+    return ask(danger('queening', { ...first, piece: 'p', square: promotes.from, moves }));
   }
 
-  // The engine says that material is lost.
+  // The engine says that material is lost. Where it says that something else was wrong, a piece
+  // is asked about only when the line behind its capture proves that it is lost (`winsAsWell`).
   const lost = facts.find(isLoss);
-  if (!lost) return nothing;
 
-  // A piece that can be taken at once, and counting on its square loses two pawns or more. What
-  // the move itself has taken there is paid for already.
-  const [hangs] = piecesOf(move.fen)
-    .filter(
-      ({ color, type }) => color === move.color && type !== 'k' && PIECE_VALUE[type] >= A_PIECE,
-    )
-    .map((piece) => {
-      const paid = piece.square === move.to && move.captured ? PIECE_VALUE[move.captured] : 0;
-      return { ...piece, worth: threatTo(move.fen, piece.square) - paid };
-    })
-    .filter(({ worth }) => worth >= WORTH_ASKING)
+  const [hangs] = hanging(move)
     // First what the engine takes at once, then what it takes next, then the dearest.
     .sort(
       (a, b) =>
@@ -183,42 +245,47 @@ export async function judge(
         b.worth - a.worth,
     );
   if (hangs) {
-    const { square, type } = hangs;
+    const { square } = hangs;
     const isReply = square === reply.to;
     const now = second?.to === square ? applyMove(move.fen, second.uci) : null;
     const take = isReply ? reply : (now ?? takerOf(move.fen, square, reply.color));
-    if (take && (isReply || (await winsAsWell(take)))) {
-      const loss = lossOf(move, take);
-      return {
-        cost,
-        danger: danger('piece', {
-          by: take.piece,
-          isCheck: take.isCheck,
-          piece: type,
-          square,
-          moves: [take.uci],
-          isMoved: square === move.to,
-          loss,
-          took: loss === 'little' ? move.captured! : null,
-        }),
-      };
-    }
-    if (lost.kind !== 'loses-next') return nothing;
+    if (take && ((isReply && (lost || passes)) || (await winsAsWell(take))))
+      return ask(taken(take));
+    if (lost?.kind !== 'loses-next') return nothing;
   }
 
-  if (rules.forks && lost.kind === 'loses-next' && lost.isFork && second) {
+  if (rules.forks && lost?.kind === 'loses-next' && lost.isFork && second) {
     const moves = [reply.uci, second.uci];
     const { piece } = lost;
-    return { cost, danger: danger('fork', { ...first, piece, square: second.to, moves }) };
+    const other = forkedWith(reply, second.to);
+    return ask(danger('fork', { ...first, piece, square: second.to, moves, other }));
   }
   return nothing;
+
+  function taken(take: MoveResult): Danger {
+    const loss = lossOf(move, take);
+    return danger('piece', {
+      by: take.piece,
+      isCheck: take.isCheck,
+      piece: take.captured!,
+      square: take.to,
+      moves: [take.uci],
+      isMoved: take.to === move.to,
+      loss,
+      took: loss === 'little' ? move.captured! : null,
+    });
+  }
 
   /** It is not what the engine would do first: whether taking the piece at once wins too. */
   async function winsAsWell(take: MoveResult): Promise<boolean> {
     const { isStalemate, isCheckmate } = positionStatus(take.fen);
     if (isStalemate) return false;
     if (isCheckmate) return true;
-    const then = scoreOf(await look(take.fen), move.color);
-    return then !== null && costOf(was!, then) >= COSTLY && then < rules.decided;
+    const seen = await look(take.fen);
+    const then = scoreOf(seen, move.color);
+    if (then === null || costOf(was!, then) < COSTLY || then >= rules.won) return false;
+    if (lost) return true;
+    // Nor is it paid for: neither at once nor with the move after that.
+    return [1, 3].every((plies) => lostIn(before.fen, [move, take], seen, plies) >= 1);
   }
 }

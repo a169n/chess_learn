@@ -1,8 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { getDict } from '../src/i18n';
 import type { Lang } from '../src/i18n/config';
+import { getSureSpeech } from '../src/i18n/sureSpeech';
 import {
   boardReady,
+  centre,
   clickMove,
   drag,
   fenOf,
@@ -38,8 +40,11 @@ const DANGER = {
   isMoved: true,
   loss: 'free',
   took: null,
+  other: null,
 };
 const OPEN = { moves: [...MOVES, 'f3d4'], open: { danger: DANGER, way: 0 } };
+
+const textsOf = (lang: Lang) => ({ ...getDict(lang).sure, ...getSureSpeech(lang) });
 
 const SIZES = {
   desktop: [
@@ -111,7 +116,7 @@ test('asked and taken back: the game goes on from before the mistake', async ({
   isMobile,
 }) => {
   const problems = watch(page, baseURL);
-  const t = getDict('ru').sure;
+  const t = textsOf('ru');
   await open(page, 'ru');
   await playMove(page, isMobile, 'f3', 'd4');
   await expect(words(page)).toBeVisible({ timeout: REPLY });
@@ -134,7 +139,7 @@ test('asked and taken back: the game goes on from before the mistake', async ({
   expect(await fenOf(page)).toContain(HANGS);
   await press(page, isMobile, t.actions.back);
   await expect(page.getByTestId('fen')).toContainText(HERE);
-  await expect(words(page)).toHaveText(t.after.piece);
+  await expect(words(page)).toHaveText(t.after.piece.free[0]);
 
   // Castling is a good move here: a word of Tai, the reply, and Tai is gone.
   await playMove(page, isMobile, 'e1', 'g1');
@@ -145,7 +150,7 @@ test('asked and taken back: the game goes on from before the mistake', async ({
 });
 
 test('asked and left: the computer replies, and the game keeps it', async ({ page, isMobile }) => {
-  const t = getDict('kk').sure;
+  const t = textsOf('kk');
   await open(page, 'kk');
   await playMove(page, isMobile, 'f3', 'd4');
   await expect(words(page)).toBeVisible({ timeout: REPLY });
@@ -173,7 +178,7 @@ test('the pieces answer as well, at once', async ({ page, isMobile }) => {
   if (isMobile) await tapMove(page, 'd4', 'f3');
   else await drag(page, 'd4', 'f3');
   await expect(page.getByTestId('fen')).toContainText(HERE);
-  await expect(words(page)).toHaveText(getDict('en').sure.after.piece);
+  await expect(words(page)).toHaveText(getSureSpeech('en').after.piece.free[0]);
 });
 
 test('another piece moves in the place of the first one', async ({ page, isMobile }) => {
@@ -185,9 +190,31 @@ test('another piece moves in the place of the first one', async ({ page, isMobil
   expect((await kept(page)).moves[MOVES.length]).toBe('d2d3');
 });
 
+test('a press on the piece that has moved picks it up, whatever was picked up before', async ({
+  page,
+  isMobile,
+}) => {
+  // The queen on d1 sees d4, where the knight stands.
+  await open(page, 'en', {
+    moves: 'e2e4 e7e5 g1f3 b8c6 d2d4 e5d4 f1c4 g8f6 f3d4'.split(' '),
+    open: { danger: { ...DANGER, moves: ['c6d4'], by: 'n' }, way: 0 },
+  });
+  await expect(words(page)).toBeVisible();
+  const asked = await fenOf(page);
+  await playMove(page, isMobile, 'd1', 'd4');
+  await page.waitForTimeout(400);
+  expect(await fenOf(page)).toBe(asked);
+  // The knight is in the hand now.
+  const back = await centre(page, 'f3');
+  if (isMobile) await page.touchscreen.tap(back.x, back.y);
+  else await page.mouse.click(back.x, back.y);
+  await expect(page.getByTestId('fen')).not.toContainText(asked.split(' ')[0]);
+  expect((await kept(page)).asked).toMatchObject([{ uci: 'f3d4', back: true }]);
+});
+
 test('by keyboard: Escape, the answers and the pieces', async ({ page, isMobile }) => {
   test.skip(isMobile, 'a keyboard');
-  const t = getDict('en').sure;
+  const t = textsOf('en');
   await open(page, 'en', OPEN);
   await expect(page.getByTestId('status')).toContainText(t.escape);
   // A dialog has the key to itself.
@@ -195,11 +222,14 @@ test('by keyboard: Escape, the answers and the pieces', async ({ page, isMobile 
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByTestId('fen')).toContainText(HANGS);
+  // The focus is where the move by keyboard has left it: it goes back with the piece.
+  const piece = (name: string) => square(page, name).locator('[role="button"]');
+  await piece('d4').focus();
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('fen')).toContainText(HERE);
+  await expect(piece('f3')).toBeFocused();
 
   // The same move is not asked about again: the bishop goes to a6, where another pawn takes it.
-  const piece = (name: string) => square(page, name).locator('[role="button"]');
   await piece('c4').focus();
   for (const key of ['Space', 'ArrowLeft', 'ArrowLeft', 'ArrowUp', 'ArrowUp', 'Space']) {
     await page.keyboard.press(key);
@@ -208,7 +238,7 @@ test('by keyboard: Escape, the answers and the pieces', async ({ page, isMobile 
   // The focus stays with the piece. While it is in the air Escape only puts it back.
   await expect(piece('a6')).toBeFocused();
   // It is the second one here, and comes with its reason.
-  await expect(words(page)).toHaveText('The pawn takes your bishop for free.');
+  await expect(words(page)).toHaveText('The pawn takes on a6, and nothing can take back.');
   await page.keyboard.press('Space');
   await expect(page.locator('[data-carried-over]')).toBeAttached();
   await page.keyboard.press('Escape');
@@ -236,7 +266,7 @@ test('a question that is open is there again after a reload', async ({ page, isM
 });
 
 test('it can be switched off from the question', async ({ page, isMobile }) => {
-  const t = getDict('en').sure;
+  const t = textsOf('en');
   await open(page, 'en', OPEN);
   await press(page, isMobile, t.actions.off);
   await expect(page.getByText(t.isOff)).toBeVisible();
@@ -247,7 +277,7 @@ test('it can be switched off from the question', async ({ page, isMobile }) => {
 });
 
 test('a stalemate may be taken back; one that is kept is a draw', async ({ page, isMobile }) => {
-  const t = getDict('ru').sure;
+  const t = textsOf('ru');
   const moves =
     'e2e3 a7a5 d1h5 a8a6 h5a5 h7h5 h2h4 a6h6 a5c7 f7f6 c7d7 e8f7 d7b7 d8d3 b7b8 d3h7 b8c8 f7g6';
   await open(page, 'ru', { moves: moves.split(' ') });
@@ -321,24 +351,24 @@ test('nothing moves when Tai comes, and nothing is covered', async ({ page, isMo
 
 test('every text of Tai fits into its place', async ({ page, isMobile }) => {
   for (const lang of ['kk', 'ru', 'en'] as const) {
-    const t = getDict(lang).sure;
-    const loses = { by: 'p', piece: 'q', own: 'w' } as const;
+    const t = textsOf(lang);
     const all = [
       ...Object.values(t.ask).flat(),
-      ...(['q', 'r', 'b', 'n'] as const).flatMap((piece) =>
-        (['k', 'q', 'r', 'b', 'n', 'p'] as const).flatMap((by) => [
-          t.why.free({ by, piece, own: 'b' }),
-          t.why.cheaper({ by, piece, own: 'b' }),
-          t.why.little({ by, piece, own: 'b' }, 'p'),
-          t.why.outnumbered({ by, piece, own: 'b' }),
-        ]),
-      ),
-      t.why.fork(loses),
-      ...[t.why.mateNext, t.why.mateLater, t.why.queening, t.why.stalemate],
-      ...Object.values(t.after),
-      ...t.good,
-      t.last,
-    ];
+      ...Object.values(t.ask.defence),
+      ...(['q', 'r', 'b', 'n'] as const).flatMap((piece) => [
+        ...(['k', 'q', 'r', 'b', 'n', 'p'] as const).flatMap((by) =>
+          Object.values(t.why.piece)
+            .flat()
+            .map((say) => say({ by, piece, own: 'b', square: 'e5', took: 'p' })),
+        ),
+        t.why.forkByCheck('b', piece),
+        ...(['q', 'r', 'b', 'n'] as const).map((other) => t.why.fork('b', piece, other)),
+      ]),
+      ...[t.why.forkOfTwo, t.why.mateNext, t.why.mateLater, t.why.queening, t.why.stalemate],
+      ...Object.values(t.after.piece).flat(),
+      ...[t.after.fork, t.after.mate, t.after.queening, t.after.stalemate],
+      ...[...t.good, t.least, t.last],
+    ].filter((text) => typeof text === 'string');
     await open(page, lang, OPEN);
     for (const [width, height] of [...sizesFor(isMobile), ...(isMobile ? [[568, 320]] : [])]) {
       await page.setViewportSize({ width, height });
@@ -391,6 +421,40 @@ test('the switch before a game is the one of the settings, and Start is in view'
       await page.goto(`./${lang}/play/`);
       const start = button(page, getDict(lang).play.setup.start);
       await expect(start, `${lang}, ${width}x${height}`).toBeInViewport({ ratio: 1 });
+      // The switch is seen without scrolling on every phone of today, and nobody has to look for it.
+      if (height < 640 && width < 560) continue;
+      const label = page.getByText(getDict(lang).sure.setting, { exact: true });
+      const [seen, foot] = [(await label.boundingBox())!, (await start.boundingBox())!];
+      if (width < 560) {
+        expect(seen.y + seen.height / 2, `${lang}, ${width}x${height}`).toBeLessThan(foot.y - 12);
+      }
+    }
+  }
+});
+
+test('what the Tab key comes to before a game is not under the button', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'a keyboard');
+  for (const [width, height] of [
+    [390, 664],
+    [700, 600],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('./ru/play/');
+    await page.getByRole('radio').first().focus();
+    for (let stop = 0; stop < 4; stop += 1) {
+      const covered = await page.evaluate(() => {
+        const { left, right, top, bottom } = document.activeElement!.getBoundingClientRect();
+        const foot = document.querySelector('button[type="submit"]')!.parentElement!;
+        const isStart = foot.contains(document.activeElement);
+        return !isStart && left < right && top >= 0
+          ? Math.max(0, bottom - foot.getBoundingClientRect().top)
+          : 0;
+      });
+      expect(covered, `${width}x${height}, stop ${stop}`).toBe(0);
+      await page.keyboard.press('Tab');
     }
   }
 });

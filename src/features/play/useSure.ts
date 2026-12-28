@@ -5,23 +5,26 @@
 // The game never waits for long: when there is no verdict in time, when the engine or the rules
 // cannot be loaded, or when the switch is turned off, it goes on as it would without Tai.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { turnOf, type TreeNode } from '@/chess';
+import { turnOf as sideToMove, type TreeNode } from '@/chess';
 import { useI18n } from '@/i18n/react';
+import { getSureSpeech } from '@/i18n/sureSpeech';
 import type { Verdict } from '@/review/danger';
-import type { DangerKind } from '@/review/dangers';
-import { useSettings } from '@/storage';
+import type { DangerKind, Loss } from '@/review/dangers';
+import { ANIMATION_MS, useSettings } from '@/storage';
 import type { EngineKeeper } from './engineKeeper';
 import { sideOf, type CurrentGame } from './game';
 import { Looks } from './looks';
 import {
-  LANDING,
   MAX_QUESTIONS,
   PATIENCE,
   answered,
   isAnswered,
   isSecond,
+  landingAfter,
   mayAsk,
   nextWay,
+  takenBack,
+  turnOf,
   type Open,
 } from './sure';
 import { waysToAsk } from './sureWords';
@@ -38,15 +41,14 @@ export interface Question extends Open {
 
 /** What Tai says when nothing is asked. `at`: the node of the game that it belongs to. */
 export type Said =
-  | { what: 'advice'; at: string; kind: DangerKind }
+  | { what: 'advice'; at: string; kind: DangerKind; loss: Loss | null; turn: number }
   | { what: 'good'; at: string; way: number }
+  | { what: 'least'; at: string }
   | { what: 'last'; at: string };
 
 /** How long the word for a good move stands there, in ms. */
 const PRAISE = 1800;
-
-/** A second move that costs less than this, in centipawns, is a good one. */
-const GOOD = 60;
+const LONGER_PRAISE = 3200;
 
 const pause = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
 
@@ -60,6 +62,7 @@ export function useSure({
   live,
   before,
   isOver,
+  onNoEngine,
 }: {
   keeper: EngineKeeper;
   initial: CurrentGame;
@@ -70,9 +73,11 @@ export function useSure({
   before: TreeNode | null;
   /** The game has ended, and not only by a stalemate that may still be taken back. */
   isOver: boolean;
+  /** The engine could not be started: it need not be waited for a second time. */
+  onNoEngine: () => void;
 }) {
-  const { t } = useI18n();
-  const [{ asksSure: isOn }] = useSettings();
+  const { lang } = useI18n();
+  const [{ asksSure: isOn, animation }] = useSettings();
   const { level, learner } = initial.setup;
   const [asked, setAsked] = useState(initial.asked);
   const [question, setQuestion] = useState<Question | null>(
@@ -86,6 +91,8 @@ export function useSure({
   /** The move that the computer may answer: nothing is asked about it. */
   const [released, setReleased] = useState(isFound ? null : live.id);
   const [said, setSaid] = useState<Said | null>(null);
+  /** After the last question that it was the last: owed until it is said, whatever comes between. */
+  const owesLast = useRef(initial.asked.length < MAX_QUESTIONS);
 
   const { move } = live;
   const place =
@@ -127,7 +134,7 @@ export function useSure({
   }, [isOn]);
 
   // While the learner thinks: what the move will be measured against.
-  const isLearnersTurn = !isOver && sideOf(turnOf(live.fen)) === learner;
+  const isLearnersTurn = !isOver && sideOf(sideToMove(live.fen)) === learner;
   const watches = mayStillAsk && isLearnersTurn;
   useEffect(() => {
     if (watches) void looks.at(live.fen);
@@ -144,13 +151,13 @@ export function useSure({
     if (!isJudging || !move || !place) return;
     let isWanted = true;
     // The time is counted from when the engine can work: the computer has to wait for that too.
-    const late = keeper
-      .ready()
-      .then(() => pause(PATIENCE))
-      .then(
-        () => null,
-        () => null,
-      );
+    const starts = keeper.ready().then(
+      () => true,
+      () => false,
+    );
+    const late = starts
+      .then((hasStarted) => (hasStarted ? pause(PATIENCE) : undefined))
+      .then(() => null);
     const inTime = <T>(answer: Promise<T>) => Promise.race([answer, late]);
 
     async function judged(): Promise<Verdict | null> {
@@ -158,7 +165,7 @@ export function useSure({
       if (!rules || !move) return null;
       const was = await inTime(looks.at(place!.fen));
       const stalemate = rules.stalemateBy(move, was);
-      if (stalemate) return { cost: null, danger: stalemate };
+      if (stalemate) return { cost: null, danger: stalemate, good: null };
       const is = was && !isMate(live) && (await inTime(looks.at(live.fen)));
       if (!was || !is) return null;
       const look = async (fen: string) => {
@@ -169,7 +176,7 @@ export function useSure({
       return inTime(rules.judge(move, was, is, level, look));
     }
 
-    const landed = pause(LANDING);
+    const landed = pause(landingAfter(ANIMATION_MS[animation]));
     void judged()
       .catch(() => null)
       .then(async (verdict) => {
@@ -177,11 +184,13 @@ export function useSure({
         // Whatever the engine is still at is not needed any more.
         looks.stop();
         const { asked, said } = now.current;
+        if (!verdict && !(await starts) && isWanted) onNoEngine();
+        if (!isWanted) return;
         const danger = verdict?.danger;
         if (danger && mayAsk(asked, place, danger)) {
           await landed;
           if (!isWanted) return;
-          const ways = waysToAsk(t, danger);
+          const ways = waysToAsk(getSureSpeech(lang), danger);
           const way = nextWay(ways, asked.length, lastWords.current);
           lastWords.current = ways[way];
           setSaid(null);
@@ -196,9 +205,9 @@ export function useSure({
         }
         setReleased(live.id);
         const isSecondTry = said?.what === 'advice' && said.at === live.parentId;
-        const cost = verdict?.cost ?? null;
-        const isGood = isSecondTry && cost !== null && cost < GOOD;
-        setSaid(isGood ? { what: 'good', at: live.id, way: asked.length } : null);
+        const good = isSecondTry && verdict?.good;
+        if (good === 'safe') setSaid({ what: 'good', at: live.id, way: asked.length });
+        else setSaid(good === 'least' ? { what: 'least', at: live.id } : null);
       });
     return () => {
       isWanted = false;
@@ -210,8 +219,9 @@ export function useSure({
   }, [keeper, looks, isJudging, live.id]);
 
   useEffect(() => {
-    if (said?.what !== 'good') return;
-    const timer = window.setTimeout(() => setSaid(null), PRAISE);
+    if (said?.what !== 'good' && said?.what !== 'least') return;
+    const reads = said.what === 'good' ? PRAISE : LONGER_PRAISE;
+    const timer = window.setTimeout(() => setSaid(null), reads);
     return () => window.clearTimeout(timer);
   }, [said]);
 
@@ -220,10 +230,20 @@ export function useSure({
     if (!isAsking || question === null) return;
     settle(back);
     if (back && live.parentId !== null) {
-      setSaid({ what: 'advice', at: live.parentId, kind: question.danger.kind });
+      const { kind, loss } = question.danger;
+      const turn = turnOf(asked, question.danger);
+      setSaid({ what: 'advice', at: live.parentId, kind, loss, turn });
     } else {
-      setSaid(asked.length + 1 === MAX_QUESTIONS ? { what: 'last', at: live.id } : null);
+      sayLast(live.id);
     }
+  }
+
+  /** That it was the last question, or nothing where that is not so. */
+  function sayLast(at: string): void {
+    // (An open question has its answer by now, although it is not counted here yet.)
+    const isLast = asked.length + (isAsking ? 1 : 0) >= MAX_QUESTIONS && owesLast.current;
+    if (isLast) owesLast.current = false;
+    setSaid(isLast ? { what: 'last', at } : null);
   }
 
   return {
@@ -239,8 +259,12 @@ export function useSure({
     hush: () => setSaid(null),
     /** To be called with a move of the learner, before it is judged. */
     moved(id: string): void {
-      if (said?.what === 'advice' && asked.length >= MAX_QUESTIONS)
-        setSaid({ what: 'last', at: id });
+      if (asked.length + (isAsking ? 1 : 0) >= MAX_QUESTIONS) sayLast(id);
+    },
+    /** A move goes back that was not asked about, or was left at first. */
+    tookBack(place: { fen: string; uci: string }): void {
+      setAsked(takenBack(asked, place));
+      setSaid(null);
     },
   };
 }

@@ -28,6 +28,8 @@ export interface Danger {
   /** Of a piece that is taken. `little`: the move itself took something, `took`, but too little. */
   loss: Loss | null;
   took: PieceSymbol | null;
+  /** Of a fork without a check: the piece that is attacked beside `piece`. One of them is saved. */
+  other: PieceSymbol | null;
 }
 
 const PIECES = ['p', 'n', 'b', 'r', 'q', 'k'];
@@ -38,7 +40,10 @@ const isSquare = (value: unknown) => typeof value === 'string' && /^[a-h][1-8]$/
 /** Whether a value that was kept in the browser is a danger that can be told. */
 export function isDanger(value: unknown): value is Danger {
   if (typeof value !== 'object' || value === null) return false;
-  const { kind, piece, square, moves, by, mateIn, loss, took } = value as Record<string, unknown>;
+  const { kind, piece, square, moves, by, mateIn, loss, took, other } = value as Record<
+    string,
+    unknown
+  >;
   return (
     isOneOf(DANGERS, kind) &&
     isPiece(piece) &&
@@ -49,6 +54,7 @@ export function isDanger(value: unknown): value is Danger {
     typeof mateIn === 'number' &&
     (loss === null || isOneOf(LOSSES, loss)) &&
     (took === null || isPiece(took)) &&
+    (other === null || isPiece(other)) &&
     // What the sentences for it are made of.
     (kind === 'stalemate' || moves.length > 0) &&
     (kind !== 'piece' || (by !== null && loss !== null && (loss !== 'little' || took !== null)))

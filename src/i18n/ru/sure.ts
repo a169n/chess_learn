@@ -1,72 +1,12 @@
-import type { PieceSymbol } from '@/chess';
-import type { Loses, sure as en } from '../en/sure';
+import type { sure as en } from '../en/sure';
+import { plural } from '../plural';
 
-// The names of the pieces are in explain.ts as well, which only the review loads.
-const PIECES: Record<PieceSymbol, { who: string; what: string }> = {
-  k: { who: 'Король', what: 'короля' },
-  q: { who: 'Ферзь', what: 'ферзя' },
-  r: { who: 'Ладья', what: 'ладью' },
-  b: { who: 'Слон', what: 'слона' },
-  n: { who: 'Конь', what: 'коня' },
-  p: { who: 'Пешка', what: 'пешку' },
-};
-
-// About Tai nothing in the past tense and no adjective: Tai is neither he nor she.
-const NBSP = '\u00A0';
-const what = (piece: PieceSymbol) => PIECES[piece].what;
-const takes = ({ by, piece }: Loses) => `${PIECES[by].who} возьмёт ${what(piece)}`;
+const asks = (n: number) =>
+  `Вопрос «Точно?» прозвучал ${n} ${plural('ru', n, { one: 'раз', few: 'раза', other: 'раз' })}`;
+const moves = (n: number) =>
+  `${n} ${plural('ru', n, { one: 'ход', few: 'хода', many: 'ходов', other: 'хода' })}`;
 
 export const sure: typeof en = {
-  ask: {
-    moved: [
-      'Точно? Посмотрите, что теперь может взять компьютер.',
-      'Не спешите. Там, куда вы пошли, безопасно?',
-      'Уверены? Кто теперь смотрит на это поле?',
-    ],
-    another: [
-      'Точно? Одна из ваших фигур осталась под ударом.',
-      'Подождите. Все ли фигуры под защитой?',
-      'Уверены? Что компьютер возьмёт первым делом?',
-    ],
-    fork: [
-      'Точно? Поищите у\u00A0компьютера двойной удар.',
-      'Не спешите. Один ответ заденет сразу две цели.',
-      'Уверены? Какой ход компьютера вам неприятнее всего?',
-    ],
-    mate: [
-      'Точно? Посмотрите, спокойно ли вашему королю.',
-      'Не спешите. Сначала проверьте короля.',
-    ],
-    mateByCheck: 'Подождите. Куда уйдёт ваш король, если будет шах?',
-    queening: [
-      'Точно? Посмотрите, куда идёт чужая пешка.',
-      'Не спешите. Одной пешке до цели совсем близко.',
-    ],
-    stalemate: [
-      'Точно? А\u00A0компьютеру есть чем пойти?',
-      'Подождите. Какой ход останется у\u00A0компьютера?',
-    ],
-  },
-  why: {
-    free: (loses) => `${takes(loses)}, а${NBSP}взять в${NBSP}ответ нечем.`,
-    cheaper: (loses) => `${takes(loses)}: размен не в${NBSP}вашу пользу.`,
-    little: (loses, took) => `${takes(loses)}: за${NBSP}${what(took)} это дорого.`,
-    outnumbered: (loses) => `${takes(loses)}: защитников не хватает.`,
-    fork: ({ piece }) => `Двойной удар: ${what(piece)} спасти уже не успеть.`,
-    mateNext: 'Следующим ходом компьютер поставит мат.',
-    mateLater: 'С\u00A0этого хода начинается мат: от него уже не уйти.',
-    queening: 'Пешка станет ферзём, и\u00A0её уже не остановить.',
-    stalemate: 'Ходить нечем, шаха нет: это пат, и\u00A0партия вничью.',
-  },
-  after: {
-    piece: 'Ищите ход, после которого всё под защитой.',
-    fork: 'Ищите ход, после которого двойного удара нет.',
-    mate: 'Сначала защитите короля.',
-    queening: 'Сначала остановите пешку.',
-    stalemate: 'Оставьте компьютеру хотя бы один ход.',
-  },
-  good: ['Так надёжнее.', 'Вот это другое дело.', 'Теперь всё на месте.'],
-  last: 'Это был последний вопрос за партию. Дальше сами!',
   actions: {
     back: 'Вернуть ход',
     keep: 'Оставить',
@@ -82,9 +22,9 @@ export const sure: typeof en = {
   result: (asked, back) =>
     asked === 0
       ? 'Вопросов «Точно?» не было.'
-      : `Вопросов «Точно?»: ${asked}, ходов взято назад: ${back}.`,
+      : `${asks(asked)}, ${back === 0 ? 'ходов вы не возвращали' : `${moves(back)} вы вернули`}.`,
   review: (asked, back) =>
     back === 0
-      ? `Вопросов «Точно?»: ${asked}. Ходов назад не взято.`
-      : `Вопросов «Точно?»: ${asked}. Ходов взято назад: ${back}, в${NBSP}разборе их нет.`,
+      ? `${asks(asked)}. Ходов вы не возвращали.`
+      : `${asks(asked)}. ${moves(back)} вы вернули, в\u00A0разборе ${back === 1 ? 'его' : 'их'} нет.`,
 };

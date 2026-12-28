@@ -3,7 +3,7 @@
 // for in useSure.ts. Nothing here touches the page, the storage or the engine.
 import { PIECE_VALUE, applyMove, legalDests, type MoveResult, type Square } from '@/chess';
 import type { BoardMove } from '@/board';
-import { DANGERS, isDanger, type Danger, type DangerKind } from '@/review/dangers';
+import { DANGERS, isDanger, type Danger, type DangerKind, type Loss } from '@/review/dangers';
 
 /** So many questions a game, and so many in one position. After "Keep it" so many moves of peace. */
 export const MAX_QUESTIONS = 5;
@@ -12,8 +12,8 @@ const PEACE = 2;
 
 /** How long the learner's move may wait for a verdict, in ms. After that the computer replies. */
 export const PATIENCE = 600;
-/** The question comes when the piece has arrived, in ms after the move. */
-export const LANDING = 250;
+/** The question comes when the piece has arrived, in ms after the move: later than any slide. */
+export const landingAfter = (slide: number) => Math.max(250, slide + 50);
 
 /** A move of the learner: the position before it, and its number in the game. */
 export interface Place {
@@ -25,6 +25,7 @@ export interface Place {
 /** A question that was asked and answered. */
 export interface Asked extends Place {
   kind: DangerKind;
+  loss: Loss | null;
   /** The move was taken back. */
   back: boolean;
   /** Which danger it was, and how much is at stake: not to ask about the same one again. */
@@ -44,6 +45,7 @@ const nameOf = ({ kind, piece, square, moves }: Danger): string =>
 export const answered = (place: Place, danger: Danger, back: boolean): Asked => ({
   ...place,
   kind: danger.kind,
+  loss: danger.loss,
   back,
   danger: nameOf(danger),
   worth: worthOf(danger),
@@ -52,6 +54,16 @@ export const answered = (place: Place, danger: Danger, back: boolean): Asked => 
 /** Whether Tai has asked about this very move in this position. */
 export const isAnswered = (asked: Asked[], { fen, uci }: Pick<Place, 'fen' | 'uci'>): boolean =>
   asked.some((each) => each.fen === fen && each.uci === uci);
+
+/** A move that was left at first and is taken back later, with the reply of the computer. */
+export const takenBack = (asked: Asked[], { fen, uci }: Pick<Place, 'fen' | 'uci'>): Asked[] =>
+  asked.some((each) => !each.back && each.fen === fen && each.uci === uci)
+    ? asked.map((each) => (each.fen === fen && each.uci === uci ? { ...each, back: true } : each))
+    : asked;
+
+/** How many questions of this kind there were: the sentences about it take turns. */
+export const turnOf = (asked: Asked[], { kind, loss }: Pick<Danger, 'kind' | 'loss'>): number =>
+  asked.filter((each) => each.kind === kind && each.loss === loss).length;
 
 /** Whether a danger that was found is asked about. */
 export function mayAsk(asked: Asked[], place: Place, danger: Danger): boolean {
@@ -82,7 +94,8 @@ export function nextWay(ways: readonly string[], count: number, last: string | n
 
 /**
  * Where the pieces can go while the learner's move waits: as before it, only that the piece that
- * has moved is picked up where it stands now, and may go back as well.
+ * has moved is picked up where it stands now, and may go back as well. No other piece goes to
+ * where it stands: a press there picks it up.
  */
 export function destsWhileAsked(before: string, move: MoveResult): Map<Square, Square[]> {
   const dests = new Map(legalDests(before));
@@ -90,14 +103,10 @@ export function destsWhileAsked(before: string, move: MoveResult): Map<Square, S
   dests.delete(move.from);
   // What has become another piece, or has brought one with it, only goes back.
   const isWhole = !move.promotion && !move.isCastle;
-  if (move.isCastle) {
-    const rook = move.to[0] === 'g' ? `f${move.to[1]}` : `d${move.to[1]}`;
-    for (const [from, squares] of dests) {
-      dests.set(
-        from,
-        squares.filter((square) => square !== move.to && square !== rook),
-      );
-    }
+  const rook = move.isCastle ? `${move.to[0] === 'g' ? 'f' : 'd'}${move.to[1]}` : null;
+  for (const [from, squares] of dests) {
+    const free = squares.filter((square) => square !== move.to && square !== rook);
+    dests.set(from, free);
   }
   dests.set(move.to, [move.from, ...(isWhole ? others.filter((to) => to !== move.to) : [])]);
   return dests;

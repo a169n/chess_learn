@@ -1,17 +1,22 @@
 import { describe, expect, test } from 'vitest';
 import { applyMove, START_FEN } from '@/chess';
 import type { Danger } from '@/review/dangers';
+import { ANIMATION_MS } from '@/storage';
 import {
+  PATIENCE,
   answered,
   countsOf,
   destsWhileAsked,
   insteadOf,
   isSecond,
   keptOf,
+  landingAfter,
   mayAsk,
   nextWay,
   readAsked,
   readOpen,
+  takenBack,
+  turnOf,
   type Asked,
   type Place,
 } from './sure';
@@ -27,6 +32,7 @@ const danger = (more: Partial<Danger> = {}): Danger => ({
   isMoved: true,
   loss: 'free',
   took: null,
+  other: null,
   ...more,
 });
 const at = (ply: number, uci = 'f3e5', fen = `position ${ply}`): Place => ({ ply, uci, fen });
@@ -92,6 +98,31 @@ describe('how often Tai asks', () => {
   });
 });
 
+test('a move that was left and is taken back later counts as taken back', () => {
+  const asked = [answered(at(9), danger(), false), answered(at(19), danger(), false)];
+  expect(takenBack(asked, at(9)).map(({ back }) => back)).toEqual([true, false]);
+  // Any other move changes nothing.
+  expect(takenBack(asked, at(9, 'a2a3'))).toBe(asked);
+});
+
+test('questions of one kind are counted, for their sentences to take turns', () => {
+  const asked = [
+    answered(at(9), danger(), true),
+    answered(at(19), danger({ loss: 'cheaper' }), true),
+    answered(at(29), danger(), false),
+  ];
+  expect(turnOf(asked, danger())).toBe(2);
+  expect(turnOf(asked, danger({ loss: 'cheaper' }))).toBe(1);
+  expect(turnOf(asked, danger({ kind: 'mate', loss: null }))).toBe(0);
+});
+
+test('the question comes after the slide of the piece, however slow that is', () => {
+  for (const slide of Object.values(ANIMATION_MS)) {
+    expect(landingAfter(slide)).toBeGreaterThan(slide);
+    expect(landingAfter(slide)).toBeLessThan(PATIENCE);
+  }
+});
+
 test('no question begins as the one before it', () => {
   const ways = ['Sure? One.', 'Wait. Two.', 'Really? Three.'];
   expect([0, 1, 2, 3].map((count) => nextWay(ways, count, null))).toEqual([0, 1, 2, 0]);
@@ -114,10 +145,10 @@ describe('the pieces while the question is open', () => {
     expect(insteadOf(START_FEN, E4, { from: 'g1', to: 'f3' })).toEqual({ from: 'g1', to: 'f3' });
   });
 
-  test('another piece can take where the first one stands', () => {
+  test('no other piece goes to where it stands: a press there picks it up', () => {
     const before = '4k3/8/8/3p4/4P3/2N5/8/4K3 w - - 0 1';
     const taken = applyMove(before, 'Nxd5')!;
-    expect(destsWhileAsked(before, taken).get('e4')).toContain('d5');
+    expect(destsWhileAsked(before, taken).get('e4')).toEqual(['e5']);
   });
 
   test('what a pawn has become only goes back, and so does a king that has castled', () => {

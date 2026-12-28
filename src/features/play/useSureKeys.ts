@@ -8,17 +8,22 @@ const BUSY = '[role="dialog"], [data-carried-over], details[open]';
 /** How long a piece that goes back is waited for, in ms. */
 const RETURNS = 400;
 
+const pieceOn = (square?: string) =>
+  document.querySelector<HTMLElement>(
+    `[data-testid="board"] [data-square="${square}"] [role="button"]`,
+  );
+
 export function useSureKeys({
   isAsking,
-  from,
+  move,
   box,
   heading,
   back,
   keep,
 }: {
   isAsking: boolean;
-  /** Where the piece that has moved came from. */
-  from: string | null;
+  /** The move that Tai asks about. */
+  move: { from: string; to: string } | null;
   /** The box with the answers. */
   box: RefObject<HTMLElement | null>;
   heading: RefObject<HTMLElement | null>;
@@ -30,16 +35,20 @@ export function useSureKeys({
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   function answerBack(): void {
-    const hadFocus = isInBox();
+    const wasInBox = isInBox();
+    // Whoever has moved with the keyboard still has the focus on the piece.
+    const old = document.activeElement;
+    const wasOnPiece = pieceOn(move?.to)?.contains(old) ?? false;
     back();
-    if (!hadFocus) return;
-    heading.current?.focus({ preventScroll: true });
+    if (!wasInBox && !wasOnPiece) return;
+    if (wasInBox) heading.current?.focus({ preventScroll: true });
     // The piece is drawn anew where it came from.
     timer.current = window.setTimeout(() => {
-      if (document.activeElement !== heading.current) return;
-      document
-        .querySelector<HTMLElement>(`[data-testid="board"] [data-square="${from}"] [role="button"]`)
-        ?.focus({ preventScroll: true });
+      const { activeElement } = document;
+      const isFree = !activeElement || activeElement === document.body || activeElement === old;
+      if (isFree || activeElement === heading.current) {
+        pieceOn(move?.from)?.focus({ preventScroll: true });
+      }
     }, RETURNS);
   }
 

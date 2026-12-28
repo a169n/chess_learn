@@ -295,5 +295,6 @@
   .after > * {
     padding-inline: 1px;
     font-size: var(--fs-xs);
+    letter-spacing: -0.03em;
   }
 }

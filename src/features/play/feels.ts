@@ -71,6 +71,7 @@ export function feltSaying({ what }: Said): Feels {
       return { feeling: 'nod', mood: 'watching', glances };
     case 'good':
       return { feeling: 'nod', mood: 'pleased', glances };
+    case 'least':
     case 'last':
       return { feeling: 'nod', mood: 'calm', glances };
   }
