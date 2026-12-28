@@ -42,7 +42,7 @@ import { parseArgs } from 'node:util';
 import { createZstdDecompress } from 'node:zlib';
 import { PUZZLE_THEMES } from '../src/chess/puzzleThemes.ts';
 
-const SOURCE = 'https://database.lichess.org/lichess_db_puzzle.csv.zst';
+export const SOURCE = 'https://database.lichess.org/lichess_db_puzzle.csv.zst';
 const OUTPUT = fileURLToPath(new URL('../public/data/puzzles', import.meta.url));
 
 const MIN_POPULARITY = 80;
@@ -111,7 +111,7 @@ class Best {
 }
 
 /** @param {AsyncIterable<string>} chunks Text cut anywhere. Yields its lines. */
-async function* linesOf(chunks) {
+export async function* linesOf(chunks) {
   let rest = '';
   for await (const chunk of chunks) {
     const lines = (rest + chunk).split('\n');
@@ -365,7 +365,7 @@ export async function* readZstd(path) {
 }
 
 /** @param {string} url Yields the text of a file on the web packed with zstd, in pieces. */
-async function* downloadZstd(url) {
+export async function* downloadZstd(url) {
   const response = await fetch(url);
   if (!response.ok || !response.body) {
     throw new Error(`Could not download ${url}: HTTP ${response.status}`);
