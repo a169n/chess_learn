@@ -47,9 +47,9 @@ export interface BarProps {
   more: () => void;
   /**
    * At the end of a puzzle that has no next one of its kind, that of the day: where the way goes on,
-   * or `retry` when it is to be played first.
+   * or `retry` when it is to be played first. `onFollow` when that is another puzzle on this screen.
    */
-  onward?: { href: string; name: string } | 'retry' | null;
+  onward?: { href: string; name: string; onFollow?: () => void } | 'retry' | null;
   /** The button that leads on, which takes the focus when the one that was pressed is gone. */
   lead: Ref<HTMLElement>;
   /** Gives an element the focus: see useMoveFocus.ts. */
@@ -181,8 +181,13 @@ export function Bar(props: BarProps) {
         icon={<SkipForward />}
         href={onward.href}
         onClick={(event) => {
-          if (isSettling()) event.preventDefault();
-          else follow(event);
+          if (isSettling()) {
+            event.preventDefault();
+            return;
+          }
+          follow(event);
+          // Not when it was opened in another tab: then nothing begins here.
+          if (event.defaultPrevented) onward.onFollow?.();
         }}
         ref={lead as Ref<HTMLAnchorElement>}
       >

@@ -27,7 +27,7 @@ export async function loadDay(date: string): Promise<Puzzle> {
 
 /**
  * How the puzzle of a day stands when it is opened: one that is solved at its end, so that the page
- * says so at once. One that was tried before and not solved begins anew; that try has had its
+ * says so at once, and just "Solved!", for how it came to that is known only roughly. One that was tried before and not solved begins anew; that try has had its
  * result, and the day still counts when it is solved.
  */
 export function startDay(
@@ -36,11 +36,10 @@ export function startDay(
   wasTried: boolean,
 ): SolverState {
   if (!solved && !wasTried) return startPuzzle(puzzle);
-  const isClean = solved === 'c';
   return resumePuzzle(puzzle, {
     hinted: false,
-    result: { solved: isClean, hinted: false },
+    result: { solved: !!solved, hinted: false },
     end: solved ? 'solved' : null,
-    isPractice: !isClean,
+    isPractice: false,
   });
 }

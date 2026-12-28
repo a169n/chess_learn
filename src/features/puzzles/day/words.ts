@@ -4,7 +4,7 @@
 import type { Dict } from '@/i18n';
 import type { Lang } from '@/i18n/config';
 import { dayText as dateText } from '@/i18n/format';
-import { type Thing, dayFrom, localDate, thingAt, trailOf } from '@/lib/days';
+import { type Thing, dayFrom, localDate, thingAt, trailOf, weekdayOf } from '@/lib/days';
 import { rankAtLevel } from '@/lib/ranks';
 import type { DayBook } from '@/storage';
 import { goalOf } from '../goal';
@@ -40,21 +40,47 @@ export interface DayWords {
   isBack?: boolean;
 }
 
+const SUNDAY = 6;
+
 /** The text below "Solved!". */
 function trailText(date: string, { t, lang, days, today }: DayWords): string {
   const words = t.day.status;
   const day = dayFrom(date)!;
   const counted = trailDays(days);
+  // The very first one was an earlier puzzle, which a friend had sent.
+  const isFirst = Object.keys(days).length === 1;
+  if (days[date] === 'l' && isFirst) return words.welcome;
   // Of a puzzle that does not count for the trail, or that others have come after, only that it is done.
-  if (days[date] === 'l' || counted.some((each) => each > day)) {
+  // A day that is still to come, from a clock that was ahead, is none that has come after.
+  if (days[date] === 'l' || counted.some((each) => each > day && each <= today)) {
     return words.print(dateText(localDate(day), lang));
   }
   const { days: length, best, rested } = trailOf(counted, Math.max(day, today));
   if (length === 0) return words.print(dateText(localDate(day), lang));
   if (today > day) return words.waits(length);
   if (length === 1) return words.again(best);
-  if (rested) return words.rested(length);
+  // The puzzle of a friend further east can be a day ahead: then yesterday is today.
+  if (rested && day === today) return words.rested(length);
+  if (weekdayOf(day) === SUNDAY) {
+    const isWhole = Array.from({ length: 7 }, (_, i) => day - i).every((d) => counted.includes(d));
+    return isWhole ? words.week(length) : words.sunday(length);
+  }
   return words.more[day % words.more.length](length);
+}
+
+/**
+ * What there is to do, where the usual question names nothing: that the queen is taken in the end is
+ * worth saying, as it is of any other piece.
+ */
+function dayTask(solver: SolverState, date: string, { t }: DayWords): string {
+  const { queen, gain } = t.day.status;
+  if (goalOf(solver.solution).kind !== 'material') {
+    return taskText({ ...solver, isPractice: false }, t.puzzles.status);
+  }
+  const color = learnerColor(solver.puzzle);
+  const takesQueen = solver.solution.some((move) => move.color === color && move.captured === 'q');
+  const from = takesQueen ? queen : gain;
+  return from[dayFrom(date)! % from.length];
 }
 
 /** null where what is said at any other puzzle is right here as well. */
@@ -74,18 +100,19 @@ export function dayText(state: TrainerState, options: DayWords): StatusText | nu
     const { shown: title } = t.puzzles.status;
     return { sign: 'solution', title, text: words.shown, tone: 'plain' };
   }
-  if (solver.phase === 'solving' && solver.isPractice && !isSolved) {
-    // It is worth the whole day still: no word of practice.
+  if (solver.phase === 'solving' && !isSolved) {
     const isFirst = solver.moves.length === 1 && !solver.hintSquare;
     if (!isFirst || options.isBack) return null;
-    const text = taskText({ ...solver, isPractice: false }, t.puzzles.status);
+    // Also in another try it is worth the whole day: no word of practice.
+    const text = dayTask(solver, date, options);
     const turn = learnerColor(solver.puzzle);
     return { sign: turn, title: t.puzzles.status.toMove[turn], text, tone: 'plain' };
   }
   if (solver.phase !== 'solved' || !isSolved) return null;
 
   const { solved, solvedLate } = t.puzzles.status;
-  const title = days[date] === 'c' || solver.result?.solved ? solved : solvedLate;
+  const isFirstTry = days[date] === 'c' || solver.result?.solved;
+  const title = isFirstTry ? solved : state.wasShown ? words.repeated : solvedLate;
   const end = { sign: 'right', title, tone: 'right' } as const;
   const level = levelReached(state);
   if (level !== null && rankAtLevel(level)) return null;

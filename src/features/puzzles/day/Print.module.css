@@ -2,22 +2,33 @@
   display: block;
   width: 24px;
   height: 24px;
+  fill: none;
   stroke: var(--coat);
-  stroke-width: 1.8;
+  stroke-width: 3.6;
+  stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-.whole {
+.frog {
   fill: var(--coat);
+  stroke-width: 1.8;
 }
 
-.outline {
+.light {
+  stroke-width: 1.6;
+}
+
+.light .frog {
   fill: none;
+  stroke-width: 1.4;
 }
 
 /* Smaller, and as quiet as it is: it belongs to the calendar and not to the trail. */
 .late {
-  fill: var(--text-faint);
   stroke: var(--text-faint);
   transform: scale(0.72);
+}
+
+.late .frog {
+  fill: var(--text-faint);
 }

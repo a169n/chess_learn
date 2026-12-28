@@ -19,6 +19,8 @@ export interface SavedWork {
   rulesSkipped: boolean;
   /** How many of the learner's own mistakes there are to solve today. */
   mistakes?: number;
+  /** On how many days the puzzle of the day was solved. */
+  days?: number;
 }
 
 /** Each is null when there is nothing of its kind to go on with. */
@@ -36,12 +38,15 @@ export interface ContinueItems {
 
 /** `course` is every lesson on the site, in teaching order. */
 export function continueFrom(course: HomeLesson[], saved: SavedWork): ContinueItems {
-  const { lessons, profile, games, inPlay, rulesSkipped, mistakes = 0 } = saved;
+  const { lessons, profile, games, inPlay, rulesSkipped, mistakes = 0, days = 0 } = saved;
   const stage = stageOf(course, lessons, rulesSkipped);
+  // Whoever has only solved the puzzles of the days finds the next one on this page: there is nothing else
+  // to go on with, and a list of it would only push that puzzle down.
+  const others = Math.max(0, profile.solved - days) + profile.failed + profile.bestStreak;
   return {
     lesson: stage === 'begun' ? nextLesson(course, lessons, rulesSkipped) : null,
     puzzles:
-      profile.solved + profile.failed + mistakes > 0
+      others + mistakes > 0
         ? { rating: Math.round(profile.rating), rank: rankOf(profile.solved).rank, mistakes }
         : null,
     inPlay,

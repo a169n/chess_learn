@@ -23,7 +23,7 @@ import { limitForMore, mistakeRow, nextMistake, noteResult } from './mistakes/so
 import { nextPuzzle } from './picker';
 import { type FileSource, type Puzzle, type PuzzleSource, loadPuzzleIndex } from './puzzleData';
 import { type PuzzleResult, recordDay, recordResult } from './rating';
-import { forgetPuzzle, keepPuzzle, keptPuzzle } from './session';
+import { forgetPuzzle, isTouched, keepPuzzle, keptPuzzle } from './session';
 import {
   type SolverEvent,
   type SolverState,
@@ -48,10 +48,12 @@ export interface TrainerState {
   readonly limit: number;
   /**
    * Of the puzzle of the day: its date, and whether it was opened before that day was over. Then it
-   * counts for its day, also when midnight has passed since.
+   * counts for its day also when midnight has passed since, but no longer than a day (`isLate`).
    */
   readonly date: string | null;
   readonly isOnTime: boolean;
+  /** Its solution was looked at, in this tab. */
+  readonly wasShown: boolean;
   /** The puzzle on the board. */
   readonly solver: SolverState | null;
   /** The learner's figures; null until they have been read. */
@@ -78,6 +80,10 @@ export interface Trainer {
   /** Ten more of the learner's mistakes than the day has. */
   more(): void;
 }
+
+/** Whether the puzzle of a day that is solved today is one of the earlier ones. */
+const isLate = (day: number, today: number, isOnTime: boolean): boolean =>
+  day < today - 1 || (day === today - 1 && !isOnTime);
 
 export interface TrainerOptions {
   /** Told of each move that has come onto the board: for its sound. */
@@ -115,6 +121,7 @@ export function createTrainer({
     limit: A_DAY,
     date: null,
     isOnTime: false,
+    wasShown: false,
     solver: null,
     profile: null,
     change: null,
@@ -133,16 +140,16 @@ export function createTrainer({
   }
 
   function keep(): void {
-    const { source, game, date, isOnTime, solver, change } = state;
+    const { source, game, date, isOnTime, wasShown, solver, change } = state;
     if (!solver) return;
     const { puzzle, hinted, result, isPractice, phase } = solver;
     const end = phase === 'solved' || phase === 'shown' ? phase : null;
-    const which = { ...(game && { game }), ...(date && { date, isOnTime }) };
+    const which = { ...(game && { game }), ...(date && { date, isOnTime, wasShown }) };
     keepPuzzle({ source, ...which, puzzle, hinted, result, end, isPractice, change });
   }
 
   function fromBefore(source: PuzzleSource, used: ReadonlySet<string>) {
-    const kept = keptPuzzle();
+    const kept = keptPuzzle(source === 'day' ? 'day' : 'other');
     if (kept?.source !== source || (kept.game ?? null) !== state.game) return null;
     // The puzzle of a day that is solved, here or in another tab, stands at its end (`startDay`).
     if (source === 'day' && (kept.date !== state.date || dayBook()[kept.date!])) return null;
@@ -152,8 +159,11 @@ export function createTrainer({
     if (row && isWaiting(row, now()) === (kept.result !== null)) return null;
     if (kept.end ? !isBack() : !kept.result && used.has(kept.puzzle.id)) return null;
     try {
-      const { change, isOnTime = false } = kept;
-      return { solver: resumePuzzle(kept.puzzle, kept), change, isOnTime };
+      const { change, wasShown = false } = kept;
+      // One that was only looked at has not been begun: it is on time while its day lasts.
+      const isDays = source === 'day' && dayFrom(kept.date!)! >= dayOf(now());
+      const isOnTime = isDays || (!!kept.isOnTime && isTouched(kept));
+      return { solver: resumePuzzle(kept.puzzle, kept), change, isOnTime, wasShown };
     } catch {
       return null;
     }
@@ -259,7 +269,8 @@ export function createTrainer({
       const isSame = source === state.source && game === state.game && date === state.date;
       if (isOpen && isSame) return;
       isOpen = true;
-      set({ source, game, date, solver: null, change: null, noted: null });
+      const fresh = { solver: null, change: null, noted: null, isOnTime: false, wasShown: false };
+      set({ source, game, date, ...fresh });
       void pickPuzzle();
     },
     dispatch(event) {
@@ -293,9 +304,15 @@ export function createTrainer({
       const brings = result && profile && reckon(profile, after.puzzle, result, now());
       if (state.source === 'day' && after.phase === 'solved') {
         const isClean = result?.solved && !result.hinted;
-        noteDay(state.date!, !state.isOnTime ? 'l' : isClean ? 'c' : 's');
+        const late = isLate(dayFrom(state.date!)!, dayOf(now()), state.isOnTime);
+        noteDay(state.date!, late ? 'l' : isClean ? 'c' : 's');
       }
-      set({ solver: after, ...(brings && { profile: brings.profile, change: brings.change }) });
+      const wasShown = state.wasShown || after.phase === 'showing';
+      set({
+        solver: after,
+        wasShown,
+        ...(brings && { profile: brings.profile, change: brings.change }),
+      });
       keep();
       if (move) onMove?.(move);
       if (result) saving = saving.then(() => record(after.puzzle, result, reckon));

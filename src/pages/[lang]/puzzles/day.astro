@@ -22,7 +22,7 @@ const { day: t, common } = getDict(lang);
   title={t.metaTitle}
   description={t.description}
   path="puzzles/day"
-  picture={{ file: `og-day-${lang}.png`, text: t.picture }}
+  picture={{ file: `og-day-${lang}.png`, text: t.picture, words: `${t.title}. ${t.card}` }}
   needsScripts
 >
   <DayPage lang={lang} client:only="react">

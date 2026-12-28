@@ -11,7 +11,15 @@ import { cx } from '@/lib/cx';
 import { localePath } from '@/lib/paths';
 import { rankImage } from '@/lib/ranks';
 import { todayOf } from '@/mistakes/plan';
-import { db, getSettings, learnerOf, mistakeBook, outcomeFor, type StoredGame } from '@/storage';
+import {
+  dayBook,
+  db,
+  getSettings,
+  learnerOf,
+  mistakeBook,
+  outcomeFor,
+  type StoredGame,
+} from '@/storage';
 import { AppShell } from '@/ui';
 import {
   continueFrom,
@@ -153,6 +161,7 @@ function useContinueItems(lessons: HomeLesson[]): Shown | null {
         inPlay: levelInPlay(),
         rulesSkipped,
         mistakes: todayOf(mistakeBook().rows, Date.now()).next.length,
+        days: Object.keys(dayBook()).length,
       });
       const count = countOf(items);
       const stage = stageOf(lessons, saved, rulesSkipped);

@@ -11,7 +11,7 @@ import { dayBook } from '@/storage';
 import { AppShell } from '@/ui';
 import { dayUrl, readDayAddress } from '../address';
 import { PuzzleScreen } from '../PuzzleScreen';
-import { keptPuzzle } from '../session';
+import { isTouched, keptPuzzle } from '../session';
 import { isOver } from '../solver';
 import { createStopwatch } from '../stopwatch';
 import { type TrainerState, createTrainer } from '../trainer';
@@ -20,20 +20,23 @@ import { useView } from '../useView';
 import { Calendar } from './Calendar';
 
 /**
- * The day whose puzzle was begun before midnight and is not solved yet, when the page is loaded again
- * after that; null otherwise.
+ * The day before, when its puzzle was begun before midnight and is not solved yet and the page is loaded
+ * again after that; null otherwise.
  */
-function begunBefore(): number | null {
-  const kept = keptPuzzle();
-  if (kept?.source !== 'day' || !kept.date || !kept.isOnTime || kept.end) return null;
-  const isTouched = kept.hinted || kept.result !== null;
-  return isTouched && !dayBook()[kept.date] && hasReturned() ? dayFrom(kept.date) : null;
+function begunBefore(today: number): number | null {
+  const kept = keptPuzzle('day');
+  if (!kept?.date || !kept.isOnTime || kept.end || !isTouched(kept)) return null;
+  const isYesterdays = dayFrom(kept.date) === today - 1;
+  return isYesterdays && !dayBook()[kept.date] && hasReturned() ? today - 1 : null;
 }
 
-/** Whether another puzzle may take the place of the one on the board: nothing is lost with it. */
-function mayGo({ solver }: TrainerState): boolean {
-  if (!solver || isOver(solver)) return true;
-  return solver.moves.length <= 1 && !solver.hinted && !solver.result;
+/**
+ * Whether that of today may take the place of the puzzle on the board: nothing is lost with it. One that
+ * was begun waits for a day, as long as it still counts for its own.
+ */
+function mayGo({ solver, date }: TrainerState, today: number): boolean {
+  if (!solver || isOver(solver) || dayFrom(date)! < today - 1) return true;
+  return solver.moves.length <= 1 && !isTouched(solver);
 }
 
 function Day() {
@@ -47,12 +50,18 @@ function Day() {
 
   // The day that is open where the address names none. It does not change at midnight, before the
   // eyes of somebody who is thinking: only when the learner comes back to the page.
-  const [own, setOwn] = useState(() => begunBefore() ?? today);
+  const [own, setOwn] = useState(() => begunBefore(today) ?? today);
   useEffect(() => {
     const comeBack = () => {
-      if (document.visibilityState !== 'hidden' && mayGo(trainer.getState())) {
-        setOwn(dayOf(Date.now()));
-      }
+      if (document.visibilityState === 'hidden') return;
+      const state = trainer.getState();
+      const next = dayOf(Date.now());
+      // An earlier day that was asked for stays, and one from further east until it is over. But what
+      // was today's when it was opened is not for ever, also when the address names it.
+      if (asked !== null && (asked >= next || !state.isOnTime)) return;
+      if (!mayGo(state, next)) return;
+      setOwn(next);
+      if (asked !== null) replaceAddress(dayUrl(lang, null, isCalendar));
     };
     const comeFromMemory = (event: PageTransitionEvent) => {
       if (event.persisted) comeBack();
@@ -63,7 +72,7 @@ function Day() {
       document.removeEventListener('visibilitychange', comeBack);
       window.removeEventListener('pageshow', comeFromMemory);
     };
-  }, [trainer]);
+  }, [trainer, asked, isCalendar, lang]);
 
   const day = asked ?? own;
   useEffect(() => trainer.open('day', null, dateOf(day)), [trainer, day]);
@@ -72,16 +81,26 @@ function Day() {
     if (isWrong) replaceAddress(dayUrl(lang, null, isCalendar));
   }, [isWrong, isCalendar, lang]);
 
+  // An address without a date opens `own`, which may be the day before, begun before midnight.
+  const openToday = () => setOwn(today);
+
   const box = useView(isCalendar ? 'calendar' : 'puzzle');
   // The puzzle stays as it is while the calendar is looked at.
-  const back = dayUrl(lang, asked === null ? null : dateOf(asked));
+  const back = dayUrl(lang, asked === null || asked === today ? null : dateOf(asked));
 
   return (
     <div ref={box}>
       {isCalendar ? (
-        <Calendar day={day} back={back} today={today} />
+        <Calendar day={day} back={back} today={today} onToday={openToday} />
       ) : (
-        <PuzzleScreen state={state} trainer={trainer} source="day" watch={watch} now={now} />
+        <PuzzleScreen
+          state={state}
+          trainer={trainer}
+          source="day"
+          watch={watch}
+          now={now}
+          onToday={openToday}
+        />
       )}
     </div>
   );

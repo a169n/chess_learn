@@ -135,6 +135,32 @@ describe('later than its day', () => {
     expect(dayBook()).toEqual({ [MONDAY]: 's' });
   });
 
+  test('but not for longer than a day, and one that was only looked at not at all', async () => {
+    // Begun on Monday, and the page was left open until Wednesday.
+    const { trainer, setNow } = await opened(MONDAY, at(28, 23));
+    trainer.dispatch(STEP);
+    trainer.dispatch({ type: 'hint' });
+    setNow(at(30));
+    trainer.dispatch(RIGHT);
+    expect(dayBook()).toEqual({ [MONDAY]: 'l' });
+
+    // Opened on Tuesday and loaded again on Wednesday.
+    await opened(TUESDAY, at(29));
+    const { trainer: again } = await opened(TUESDAY, at(30));
+    expect(again.getState()).toMatchObject({ isOnTime: false });
+    again.dispatch(STEP);
+    again.dispatch(RIGHT);
+    expect(dayBook()).toMatchObject({ [TUESDAY]: 'l' });
+  });
+
+  test('somebody who thinks over midnight has the day', async () => {
+    const { trainer, setNow } = await opened(MONDAY, at(28, 23));
+    trainer.dispatch(STEP);
+    setNow(at(29, 0));
+    trainer.dispatch(RIGHT);
+    expect(dayBook()).toEqual({ [MONDAY]: 'c' });
+  });
+
   test('a friend further east has sent it: it is on time where that day comes later', async () => {
     const { trainer } = await opened(TUESDAY, at(28, 20));
     expect(trainer.getState().isOnTime).toBe(true);
@@ -153,9 +179,11 @@ describe('when it is opened again', () => {
     noteDay(TUESDAY, 's');
     trainer.open('day', null, TUESDAY);
     await settle();
+    // "Solved!" here too: how it came to that is known only roughly.
     expect(trainer.getState().solver).toMatchObject({
       phase: 'solved',
-      isPractice: true,
+      isPractice: false,
+      result: { solved: true },
       puzzle: { id: `of-${TUESDAY}` },
     });
   });
@@ -183,6 +211,33 @@ describe('when it is opened again', () => {
     again.dispatch(STEP);
     again.dispatch(RIGHT);
     expect(dayBook()).toEqual({ [MONDAY]: 's' });
+  });
+
+  test('that the solution was looked at is known after a reload too', async () => {
+    const { trainer } = await opened(MONDAY);
+    trainer.dispatch(STEP);
+    trainer.dispatch({ type: 'solution' });
+    expect(trainer.getState().wasShown).toBe(true);
+    const { trainer: again } = await opened(MONDAY);
+    expect(again.getState().wasShown).toBe(true);
+    again.open('day', null, TUESDAY);
+    expect(again.getState().wasShown).toBe(false);
+  });
+
+  test('the ordinary puzzle that was on the board is still there afterwards', async () => {
+    const other = { ...puzzle('other'), id: 'other' };
+    const options = { pick: async () => other, now: () => at(28), hasReturned: () => true };
+    const first = createTrainer(options);
+    first.open('mixed');
+    await settle();
+    first.dispatch(STEP);
+    first.dispatch({ type: 'hint' });
+    const { trainer } = await opened(MONDAY);
+    trainer.dispatch(STEP);
+    const second = createTrainer({ ...options, pick: async () => puzzle('another') });
+    second.open('mixed');
+    await settle();
+    expect(second.getState().solver).toMatchObject({ puzzle: { id: 'other' }, hinted: true });
   });
 
   test('another date is another puzzle', async () => {

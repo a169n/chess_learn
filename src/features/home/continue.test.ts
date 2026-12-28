@@ -96,6 +96,16 @@ describe('what the learner can go on with', () => {
   });
 });
 
+test('whoever has only solved the puzzles of the days has nothing to go on with', () => {
+  const profile = { rating: 800, solved: 4, failed: 0, streak: 0, bestStreak: 0 };
+  expect(continueFrom(LESSONS, { ...nothing, profile, days: 5 }).puzzles).toBeNull();
+  // One of the others is one, in whatever way it has ended.
+  for (const more of [{ solved: 6 }, { failed: 1 }, { bestStreak: 1 }]) {
+    const items = continueFrom(LESSONS, { ...nothing, profile: { ...profile, ...more }, days: 5 });
+    expect(items.puzzles).not.toBeNull();
+  }
+});
+
 describe('how far the learner is in the course', () => {
   test('no lesson of the course is saved: the first lesson is still to come', () => {
     expect(stageOf(LESSONS, [], false)).toBe('new');

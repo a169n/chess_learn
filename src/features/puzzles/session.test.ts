@@ -25,6 +25,17 @@ afterEach(() => {
 });
 
 describe('the puzzle on the board', () => {
+  test('of a day has a place of its own', () => {
+    const day: Kept = { ...KEPT, source: 'day', date: '2026-12-28', isOnTime: true, wasShown: true };
+    keepPuzzle(KEPT);
+    keepPuzzle(day);
+    expect(keptPuzzle()).toEqual(KEPT);
+    expect(keptPuzzle('day')).toEqual(day);
+    forgetPuzzle();
+    expect(keptPuzzle()).toBeNull();
+    expect(keptPuzzle('day')).toEqual(day);
+  });
+
   test('is kept as it was', () => {
     keepPuzzle(KEPT);
     expect(keptPuzzle()).toEqual(KEPT);

@@ -156,6 +156,28 @@ export function useFlame(streak: number | null, wait: number): RefObject<SVGSVGE
   return flame;
 }
 
+/** One more day on the trail: its print is set down, from above, as a hoof is. */
+export function usePrint(days: number | null, wait: number): RefObject<HTMLSpanElement | null> {
+  const print = useRef<HTMLSpanElement>(null);
+  const before = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const last = before.current;
+    before.current = days;
+    if (last === null || days === null || days <= last) return;
+    const steps = play(
+      print.current,
+      [
+        { transform: 'translateY(-7px) scale(1.35)', opacity: last === 0 ? 0 : 0.4 },
+        { transform: 'translateY(0) scale(0.92)', opacity: 1, offset: 0.6 },
+        { transform: 'none', opacity: 1 },
+      ],
+      { duration: 300, delay: WHEN.solved.flame + wait, fill: 'backwards', easing: EASE.both },
+    );
+    return untilOver(steps);
+  }, [days, wait]);
+  return print;
+}
+
 /** The bar fills up to where it is, by way of its end when that is a new level. */
 export function useWay(
   level: number | null,

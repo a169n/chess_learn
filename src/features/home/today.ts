@@ -38,10 +38,17 @@ export interface TodayOptions {
     solve: string;
     look: string;
     waits: string[];
-    /** By the plural form that the number of days asks for, with `#` for the number. */
-    done: Record<string, string>;
+    monday: string;
+    sunday: string;
+    goesOn: Forms[];
+    rested: Forms[];
+    done: Forms[];
+    doneSunday: Forms;
   };
 }
+
+/** A text by the plural form that the number of days asks for, with `#` for the number. */
+type Forms = Record<string, string>;
 
 type Row = [id: string, fen: string, moves: string, rating: number, themes: string, pieces: string];
 
@@ -158,7 +165,9 @@ export function showToday(options: TodayOptions, trailOf: typeof TrailOf): void 
   function tell(day: number): void {
     const days = read(options.daysKey);
     const isDone = Object.hasOwn(days, new Date(day * 864e5).toISOString().slice(0, 10));
+    const isThere = figure.dataset.today !== undefined;
     document.documentElement.toggleAttribute('data-day-solved', isDone);
+    document.documentElement.toggleAttribute('data-day-waits', isThere && !isDone);
     write('go', isDone ? words.look : words.solve);
     // Whoever is here for the first time is greeted: those words are in the page.
     const isKnown = Object.keys(days).length > 0 || Object.keys(read(options.homeKey)).length > 0;
@@ -166,25 +175,42 @@ export function showToday(options: TodayOptions, trailOf: typeof TrailOf): void 
     const counted = Object.entries(days).flatMap(([date, how]) =>
       how === 'c' || how === 's' ? [Date.parse(date) / 864e5] : [],
     );
-    const { days: length } = trailOf(counted, day);
-    hello.textContent =
-      isDone && length > 0
-        ? words.done[new Intl.PluralRules(options.lang).select(length)].replace('#', String(length))
-        : words.waits[day % words.waits.length];
+    const { days: length, rested } = trailOf(counted, day);
+    const at = <T>(list: T[]) => list[day % list.length];
+    const inDays = (forms: Forms) =>
+      forms[new Intl.PluralRules(options.lang).select(length)].replace('#', String(length));
+    /** 0 for Monday: 1 January 1970 was a Thursday. */
+    const weekday = (day + 3) % 7;
+    if (isDone && length > 0) {
+      hello.textContent = inDays(weekday === 6 ? words.doneSunday : at(words.done));
+    } else if (isThere) {
+      // That the trail is whole is worth most before the puzzle, and above all after a day of rest.
+      if (rested) hello.textContent = inDays(at(words.rested));
+      else if (length > 1 && day % 2 === 0) hello.textContent = inDays(at(words.goesOn));
+      else if (weekday === 0) hello.textContent = words.monday;
+      else hello.textContent = weekday === 6 ? words.sunday : at(words.waits);
+    } else {
+      // Over the famous position Tai does not speak of a new one.
+      hello.textContent = greeting;
+    }
   }
 
   const greeting = hello?.textContent ?? '';
   let shown: number | null = null;
   function update(): void {
     const day = today();
-    tell(day);
-    if (day === shown) return;
-    const isFirst = shown === null;
+    if (day === shown) {
+      tell(day);
+      return;
+    }
+    // Until a puzzle has come the famous position is on the board, and its pieces are hidden.
+    const isFirst = figure.dataset.today === undefined;
     shown = day;
     if (isFirst) {
       figure.dataset.today = 'waits';
       caption(day);
     }
+    tell(day);
     const { firstDay, listDays, daysAFile } = options;
     const at = (((day - firstDay) % listDays) + listDays) % listDays;
     fetch(`${options.files}${Math.floor(at / daysAFile)}.json`, {
@@ -198,13 +224,10 @@ export function showToday(options: TodayOptions, trailOf: typeof TrailOf): void 
         figure.dataset.today = 'there';
       })
       .catch(() => {
-        if (isFirst) {
-          delete figure.dataset.today;
-          // Over the famous position Tai does not speak of a new one.
-          if (hello && !document.documentElement.hasAttribute('data-day-solved')) {
-            hello.textContent = greeting;
-          }
-        } else shown = null; // Yesterday's is left as it is, and asked for again the next time.
+        shown = null; // It is asked for again when the visitor comes back to the page.
+        if (!isFirst) return; // Yesterday's is left as it is.
+        delete figure.dataset.today;
+        tell(day);
       });
   }
   update();

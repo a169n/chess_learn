@@ -35,7 +35,7 @@ interface Props {
   /** Ask search engines to leave the page out (pages for developers). */
   noindex?: boolean;
   /** What a messenger shows beside a link to the page, in place of the picture of the site. */
-  picture?: { file: string; text: string };
+  picture?: { file: string; text: string; words: string };
   /** The page does nothing without scripts: say so to a browser that runs none. */
   needsScripts?: boolean;
 }
@@ -94,6 +94,7 @@ const canonical = absolute(localePath(lang, path));
       url={canonical}
       picture={picture?.file}
       pictureText={picture?.text}
+      pictureWords={picture?.words}
     />
   </head>
   <body>

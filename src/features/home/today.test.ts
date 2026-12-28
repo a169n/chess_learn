@@ -6,6 +6,12 @@ const PIECES = [...'kqrbnp'].flatMap((piece) => [
   `w${piece.toUpperCase()}`,
   `b${piece.toUpperCase()}`,
 ]);
+const forms = (name: string) => ({
+  one: `${name} # день`,
+  few: `${name} # дня`,
+  many: `${name} # дней`,
+  other: `${name} # дня`,
+});
 const OPTIONS: TodayOptions = {
   colors: { blue: { '--board-dark': 'navy' } },
   look: 2,
@@ -25,7 +31,12 @@ const OPTIONS: TodayOptions = {
     solve: 'Solve',
     look: 'Look',
     waits: ['new 0', 'new 1', 'new 2'],
-    done: { one: '# день', few: '# дня', many: '# дней', other: '# дня' },
+    monday: 'monday',
+    sunday: 'sunday',
+    goesOn: [forms('goes on')],
+    rested: [forms('rested')],
+    done: [forms('done')],
+    doneSunday: forms('sunday is done'),
   },
 };
 // White has just moved the king to h2: Black is to move, and is at the bottom.
@@ -51,6 +62,7 @@ beforeEach(() => {
     return Response.json(rows);
   });
   document.documentElement.removeAttribute('data-day-solved');
+  document.documentElement.removeAttribute('data-day-waits');
   document.body.innerHTML = `
     <p data-hello>Hello!</p>
     <figure>
@@ -101,15 +113,57 @@ test('without the file the famous position stays', async () => {
 });
 
 test('Tai says whether it waits or is done', async () => {
-  localStorage.setItem('cl.days.v1', '{"2026-12-27":"c","2026-12-28":"s"}');
+  localStorage.setItem('cl.days.v1', '{"2026-12-28":"s"}');
   showToday(OPTIONS, trailOf);
   expect(hello()).toBe(`new ${(20815 + 1) % 3}`);
+  expect(document.documentElement).toHaveAttribute('data-day-waits');
   // The page is come back to when the puzzle is solved.
   localStorage.setItem('cl.days.v1', '{"2026-12-27":"c","2026-12-28":"s","2026-12-29":"c"}');
   window.dispatchEvent(new Event('storage'));
-  expect(hello()).toBe('3 дня');
+  expect(hello()).toBe('done 3 дня');
+  expect(document.documentElement).not.toHaveAttribute('data-day-waits');
   expect(text('go')).toBe('Look');
   expect(document.documentElement).toHaveAttribute('data-day-solved');
+});
+
+test.each([
+  // The 29th is a Tuesday with an even number: the trail is told before the puzzle, too.
+  ['2026-12-29', ['2026-12-27', '2026-12-28'], 'goes on 2 дня'],
+  ['2026-12-30', ['2026-12-28', '2026-12-29'], `new ${(20815 + 2) % 3}`],
+  // After a day of rest the learner hears that nothing is lost.
+  ['2026-12-30', ['2026-12-27', '2026-12-28'], 'rested 2 дня'],
+  ['2026-12-31', ['2026-12-28', '2026-12-29'], 'rested 2 дня'],
+  // Of a trail that is over nothing is said.
+  ['2027-01-01', ['2026-12-28', '2026-12-29'], `new ${(20815 + 4) % 3}`],
+  ['2027-01-03', ['2026-12-28'], 'sunday'],
+  ['2027-01-04', ['2026-12-28'], 'monday'],
+  ['2027-01-03', ['2027-01-02', '2027-01-03'], 'sunday is done 2 дня'],
+])('on %s, with %j, Tai says "%s"', (date, solved, text) => {
+  const [year, month, day] = date.split('-').map(Number);
+  vi.setSystemTime(new Date(year, month - 1, day, 9));
+  localStorage.setItem(
+    'cl.days.v1',
+    JSON.stringify(Object.fromEntries(solved.map((each) => [each, 'c']))),
+  );
+  showToday(OPTIONS, trailOf);
+  expect(hello()).toBe(text);
+});
+
+test('a file that did not load is asked for again, and until then no new puzzle is told of', async () => {
+  rows = null;
+  localStorage.setItem('cl.days.v1', '{"2026-12-28":"c"}');
+  showToday(OPTIONS, trailOf);
+  await settle();
+  const comeBack = () => document.dispatchEvent(new Event('visibilitychange'));
+  comeBack();
+  await settle();
+  expect(hello()).toBe('Hello!');
+  expect(document.documentElement).not.toHaveAttribute('data-day-waits');
+  rows = Array.from({ length: 28 }, () => WHITE);
+  comeBack();
+  await settle();
+  expect(figure().dataset.today).toBe('there');
+  expect(hello()).toMatch(/^new/);
 });
 
 test('a page that was open overnight has the new one when it is looked at again', async () => {

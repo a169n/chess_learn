@@ -19,6 +19,7 @@ describe('levelReached', () => {
     game: null,
     date: null,
     isOnTime: false,
+    wasShown: false,
     limit: 10,
     noted: null,
     source: 'mixed',

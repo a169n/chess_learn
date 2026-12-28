@@ -41,6 +41,25 @@
   fill: currentColor;
 }
 
+/* The trail of the days, where the flame is at the other puzzles. */
+.trail {
+  min-width: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.trail dd {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.trail span {
+  flex: none;
+}
+
 /* It burns larger with a longer streak, from the wick up. */
 .streak svg {
   transform-origin: 50% 90%;

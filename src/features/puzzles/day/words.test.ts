@@ -36,6 +36,7 @@ const STATE: TrainerState = {
   game: null,
   date: TODAY,
   isOnTime: true,
+  wasShown: false,
   limit: 10,
   solver: null,
   profile: { rating: 800, solved: 2, failed: 0, streak: 0, bestStreak: 0 },
@@ -55,7 +56,9 @@ const textOf = (book: DayBook, events = CLEAN) => said(solved(events), book)!;
 
 describe('what is said of the puzzle of the day', () => {
   test('nothing of its own while it is being solved, nor of any other puzzle', () => {
-    expect(said(solved([step]), {})).toBeNull();
+    expect(said(solved([step]), {})?.text).toBe('Can you find mate in two?');
+    expect(said(solved([]), {})).toBeNull();
+    expect(said(solved([step, { type: 'hint' }]), {})).toBeNull();
     expect(said(solved([step, wrong]), {})).toBeNull();
     expect(said(solved(CLEAN, { source: 'mixed' }), {})).toBeNull();
   });
@@ -65,6 +68,29 @@ describe('what is said of the puzzle of the day', () => {
     expect(said(solved(again), {})?.text).toBe('Can you find mate in two?');
     // Once it is, the usual word on practice is true.
     expect(said(solved(again), days(1))).toBeNull();
+  });
+
+  test('where the queen is won for a rook the question says so, and is not always the same', () => {
+    // 1. Qxc4 Re1+ 2. Rxe1 Qxc4: a queen for a rook, which the usual question calls material.
+    const puzzle: Puzzle = {
+      ...PUZZLE,
+      fen: '4r1k1/p5pp/8/2Pq4/1PpP1P2/2Q5/P4P1P/2R3K1 w - - 1 26',
+      moves: ['c3c4', 'e8e1', 'c1e1', 'd5c4'],
+    };
+    const solver = solve(startPuzzle(puzzle), step);
+    const texts = [0, 1, 2, 3].map(
+      (n) => said({ ...STATE, solver, date: dateOf(today + n) }, {}, today + n)?.text ?? '',
+    );
+    expect(new Set(texts).size).toBe(3);
+    for (const text of texts) expect(text).toContain('queen');
+    // Without a queen it stays open what it is. 1. Kh1 Bxe1 2. Rxe1: a rook for a bishop.
+    const exchange: Puzzle = {
+      ...PUZZLE,
+      fen: '6k1/5ppp/8/8/1b6/8/5PPP/3RR1K1 w - - 0 1',
+      moves: ['g1h1', 'b4e1', 'd1e1', 'g8f8'],
+    };
+    const other = solve(startPuzzle(exchange), step);
+    expect(t.day.status.gain).toContain(said({ ...STATE, solver: other }, {})?.text);
   });
 
   test('things are found on the first, third, seventh, 30th and 100th day', () => {
@@ -90,12 +116,18 @@ describe('what is said of the puzzle of the day', () => {
         said({ ...solved(CLEAN), date: dateOf(today + n) }, days(n, today + n), today + n)!.text,
     );
     expect(new Set(texts.map((text) => text.replace(/\d+/, ''))).size).toBe(4);
+    // The 14th of March is a Sunday, whose puzzle is the hardest; with the whole week it is a week.
+    const sunday = today + 4;
+    const state = { ...solved(CLEAN), date: dateOf(sunday) };
+    expect(said(state, days(10, sunday), sunday)?.text).toMatch(/^A whole week/);
+    const six = { ...days(3, sunday), ...days(6, sunday - 4) };
+    expect(said(state, six, sunday)?.text).toContain('The hardest puzzle of the week');
     for (const [i, text] of texts.entries()) expect(text).toContain(`${8 + i} days on the trail`);
   });
 
   test('a day of rest, and a new trail after the old one', () => {
     const rested = { ...days(1), ...days(4, today - 2) };
-    expect(textOf(rested).text).toBe('Yesterday was a rest. 5 days on the trail!');
+    expect(textOf(rested).text).toBe('You took a day off, and that is fine. 5 days on the trail!');
     const over = { ...days(1), ...days(12, today - 5) };
     expect(textOf(over).text).toBe('Back on the trail! Your longest one, 12 days, stays yours.');
     const short = { ...days(1), ...days(1, today - 5) };
@@ -110,6 +142,32 @@ describe('what is said of the puzzle of the day', () => {
     });
     expect(textOf(days(2, today, 's'), HELPED).text).toContain('2 days on the trail');
     expect(textOf(days(2)).title).toBe(t.puzzles.status.solved);
+  });
+
+  test('after a look at the solution nobody is told that they have found it', () => {
+    const shown: SolverEvent[] = [step, { type: 'solution' }, step, step, step];
+    const events = [...shown, { type: 'retry' } as const, ...CLEAN];
+    const book = days(2, today, 's');
+    expect(said(solved(events, { wasShown: true }), book)?.title).toBe(t.day.status.repeated);
+  });
+
+  test('a day that has not come yet does not silence the trail', () => {
+    const book = { ...days(5), '2027-06-01': 'c' as const };
+    expect(textOf(book).text).toContain('5 days on the trail');
+  });
+
+  test("a friend's puzzle that is a day ahead: yesterday was no rest", () => {
+    const state = solved(CLEAN, { date: dateOf(today + 1) });
+    const book = { ...days(1, today - 1), [dateOf(today + 1)]: 'c' as const };
+    expect(said(state, book)?.text).not.toContain('day off');
+    expect(said(state, book)?.text).toContain('2 days on the trail');
+  });
+
+  test('whoever begins with an earlier puzzle hears of the one of today', () => {
+    const date = dateOf(today - 1);
+    const state = solved(CLEAN, { date, isOnTime: false });
+    expect(said(state, { [date]: 'l' })?.text).toBe(t.day.status.welcome);
+    expect(said(state, { ...days(1), [date]: 'l' })?.text).toContain('is in your calendar');
   });
 
   test('an earlier puzzle has its print in the calendar', () => {
@@ -177,7 +235,9 @@ test('no text that is put together leaves a short word alone at the end of a lin
     const { status, things, share, calendar, home } = day;
     const texts = [1, 2, 5, 21].flatMap((n) => [
       ...status.more.map((text) => text(n)),
-      ...[status.rested(n), status.again(n), status.waits(n), home.done(n), calendar.best(n)],
+      ...[status.rested(n), status.again(n), status.waits(n), calendar.best(n)],
+      ...[status.sunday(n), status.week(n), home.doneSunday(n)],
+      ...[...home.done, ...home.goesOn, ...home.rested].map((text) => text(n)),
       ...Object.values(things).map(({ found }) => found(n)),
       ...[true, false].map((isClean) =>
         share.text({ date: '5\u00A0мая', turn: 'b', mateIn: n, isClean }),

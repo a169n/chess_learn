@@ -70,6 +70,8 @@ export interface PuzzleScreenProps {
   now: number;
   /** For the learner's own mistakes: the engine, the day, and how far the search for more is. */
   mistakes?: { pool: Pool; today: Today; search: Progress };
+  /** For the puzzle of the day: the learner goes on from an earlier one to that of today. */
+  onToday?: () => void;
 }
 
 /** The colours on the board: the hint, and whether the learner's move was right. */
@@ -103,7 +105,7 @@ function placeIn({ done, total }: Today, { status, solver }: TrainerState): numb
 }
 
 export function PuzzleScreen(props: PuzzleScreenProps) {
-  const { state, trainer, source, watch, now, mistakes } = props;
+  const { state, trainer, source, watch, now, mistakes, onToday } = props;
   const { lang, t } = useI18n();
   const words = t.puzzles;
   const isWide = useSideBySide();
@@ -184,10 +186,18 @@ export function PuzzleScreen(props: PuzzleScreenProps) {
     if (performance.now() - wrongSince.current < WRONG_STANDS_MS) return;
     flushSync(() => act({ type: 'retry' }));
   }
-  function next(): void {
+  /** Another puzzle comes, because the learner has asked for it. */
+  function begin(): void {
     hasActed.current = true;
     overtake();
     begins.current = true;
+  }
+  function goToToday(): void {
+    begin();
+    onToday?.();
+  }
+  function next(): void {
+    begin();
     trainer.next();
   }
 
@@ -246,10 +256,12 @@ export function PuzzleScreen(props: PuzzleScreenProps) {
   else theme = source === 'mixed' ? words.all.name : words.themes[source].name;
   const place = mistakes && source === 'mistakes' ? placeIn(mistakes.today, state) : null;
   // After the puzzle of a day: that of today, when it is another one, and then the others.
-  const isTodayOpen = date !== dateOf(today) && !(dateOf(today) in days);
+  const isToday = date === dateOf(today);
+  const isTodayOpen = !isToday && !(dateOf(today) in days);
   const onward = isTodayOpen
-    ? { href: dayUrl(lang, dateOf(today)), name: t.day.onward.today }
+    ? { href: dayUrl(lang), name: t.day.onward.today, onFollow: goToToday }
     : { href: puzzlesUrl(lang, 'mixed'), name: t.day.onward.more };
+  const calendar = dayUrl(lang, isToday ? null : date, true);
   const top = (
     <div className={styles.top} ref={start}>
       <header className={styles.header}>
@@ -266,7 +278,7 @@ export function PuzzleScreen(props: PuzzleScreenProps) {
         </h1>
         <a
           className={styles.theme}
-          href={isDay ? dayUrl(lang, date, true) : puzzlesUrl(lang, source, true, state.game)}
+          href={isDay ? calendar : puzzlesUrl(lang, source, true, state.game)}
           onClick={follow}
           title={theme}
           data-testid="theme"
@@ -297,8 +309,7 @@ export function PuzzleScreen(props: PuzzleScreenProps) {
       act={act}
       next={next}
       more={() => {
-        hasActed.current = true;
-        begins.current = true;
+        begin();
         trainer.more();
       }}
       onward={isDay ? (isDaySolved ? onward : 'retry') : null}
@@ -338,7 +349,12 @@ export function PuzzleScreen(props: PuzzleScreenProps) {
         side={
           <div className={styles.panel}>
             {isWide && top}
-            <Results profile={profile} watch={watch} solver={solver} />
+            <Results
+              profile={profile}
+              watch={watch}
+              solver={solver}
+              trail={isDay ? trailOf(trailDays(days), today) : null}
+            />
             {hasEnded && solver.puzzle.own && (
               <AboutMistake
                 key={solver.puzzle.id}
@@ -352,7 +368,15 @@ export function PuzzleScreen(props: PuzzleScreenProps) {
                 source={source}
                 onRetry={() => act({ type: 'retry' })}
               >
-                {isDay && date && <DayEnd solver={solver} date={date} days={days} today={today} />}
+                {isDay && date && (
+                  <DayEnd
+                    solver={solver}
+                    date={date}
+                    days={days}
+                    today={today}
+                    calendar={calendar}
+                  />
+                )}
               </AboutPuzzle>
             )}
             {mistakes && source === 'mistakes' && status === 'empty' && (

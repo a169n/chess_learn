@@ -92,8 +92,13 @@ const promises = [t.free.pay, t.free.ads, t.free.account];
         )}
         <LinkButton href={localePath(lang, 'puzzles/day')} size="lg" className="daily">
           {day.title}
-          <!-- Today's is solved (today.ts): on the corner, where it takes no width. -->
-          <span class="daily-done">
+          <!-- A print for today's (today.ts), on the corner, where it takes no width: a faint line as
+               long as it waits, and filled once it is solved. -->
+          <span class="daily-print daily-waits">
+            <Print how="s" />
+            <span class="visually-hidden">({day.isNew})</span>
+          </span>
+          <span class="daily-print daily-done">
             <Print how="c" />
             <span class="visually-hidden">({day.isDone})</span>
           </span>
@@ -299,7 +304,7 @@ const promises = [t.free.pay, t.free.ads, t.free.account];
     position: relative;
   }
 
-  .daily-done {
+  .daily-print {
     position: absolute;
     top: -9px;
     right: -7px;
@@ -309,11 +314,16 @@ const promises = [t.free.pay, t.free.ads, t.free.account];
     background: var(--bg);
   }
 
-  .daily-done :global(svg) {
+  .daily-print :global(svg) {
     width: 20px;
     height: 20px;
   }
 
+  .daily-waits :global(svg) {
+    stroke: var(--text-dim);
+  }
+
+  :global(html[data-day-waits]) .daily-waits,
   :global(html[data-day-solved]) .daily-done {
     display: block;
   }

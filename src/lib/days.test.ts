@@ -102,24 +102,42 @@ describe('the trail', () => {
     expect(trailOf([3, 1, 2], 3).days).toBe(3);
   });
 
-  test('has one day of rest in seven, which adds nothing', () => {
-    expect(trailOf(range(1, 9), 11)).toEqual({ days: 9, best: 9, rested: false });
-    expect(trailOf([...range(1, 9), 11], 11)).toEqual({ days: 10, best: 10, rested: true });
-    expect(trailOf([...range(1, 9), 11, 12], 12)).toEqual({ days: 11, best: 11, rested: false });
+  // In these days 4, 11 and 18 are Mondays, and 3, 10 and 17 are Sundays.
+  test('has one day of rest in each week from Monday to Sunday, which adds nothing', () => {
+    expect(localDate(4).getDay()).toBe(1);
+    expect(trailOf(range(4, 7), 9)).toEqual({ days: 4, best: 4, rested: true });
+    expect(trailOf([...range(4, 7), 9], 9)).toEqual({ days: 5, best: 5, rested: true });
+    expect(trailOf([...range(4, 7), 9, 10], 10)).toEqual({ days: 6, best: 6, rested: false });
     // Also right after the first day.
-    expect(trailOf([1, 3], 3).days).toBe(2);
-    // Six days after the first rest: too soon. Seven: fine.
-    expect(trailOf([...range(1, 9), ...range(11, 15), 17], 17).days).toBe(1);
-    expect(trailOf([...range(1, 9), ...range(11, 16), 18], 18).days).toBe(16);
+    expect(trailOf([4, 6], 6)).toEqual({ days: 2, best: 2, rested: true });
+    // Thursday of one week and Wednesday of the next one: one gap in each row of the calendar.
+    expect(trailOf([...range(4, 6), ...range(8, 12), 14], 14).days).toBe(9);
+    // Sunday and Monday are in two weeks, too.
+    expect(trailOf([...range(4, 9), ...range(12, 14)], 14)).toEqual({
+      days: 9,
+      best: 9,
+      rested: false,
+    });
+    expect(trailOf(range(4, 9), 12).days).toBe(6);
+    // Whichever day of each week it is, for a year.
+    const year = range(0, 51).flatMap((week) =>
+      range(4, 10)
+        .filter((_, i) => i !== (week * 5) % 7)
+        .map((day) => day + 7 * week),
+    );
+    expect(trailOf(year, year.at(-1)!).days).toBe(6 * 52);
   });
 
-  test('is over after two days, and the longest one stays', () => {
-    expect(trailOf(range(1, 9), 12)).toEqual({ days: 0, best: 9, rested: false });
-    expect(trailOf([...range(1, 9), 12], 12)).toEqual({ days: 1, best: 9, rested: false });
-    // The new one has a day of rest of its own.
-    expect(trailOf([...range(1, 9), 11, 14, 16], 16).days).toBe(2);
-    // One that comes every second day begins again each time the rest is used up.
-    expect(trailOf([1, 3, 5, 7], 7).days).toBe(2);
+  test('is over after two missed days in one week, and the longest one stays', () => {
+    expect(trailOf(range(4, 6), 9)).toEqual({ days: 0, best: 3, rested: false });
+    expect(trailOf([4, 5, 7, 9], 9)).toEqual({ days: 1, best: 3, rested: false });
+    // Today is not over yet: it is not missed.
+    expect(trailOf([4, 5, 7], 8).days).toBe(3);
+    expect(trailOf([4, 5, 7], 9).days).toBe(0);
+    // The new one has a day of rest of its own, also in the same week.
+    expect(trailOf([4, 7, 9], 9).days).toBe(2);
+    // Three days in a row are too many wherever they are.
+    expect(trailOf([...range(4, 8), 12], 12).days).toBe(1);
   });
 
   test('is not spoilt by a clock that was wrong once', () => {
@@ -128,6 +146,9 @@ describe('the trail', () => {
     expect(trailOf([...range(1, 9), 500], 10).days).toBe(9);
     // Somebody who has flown west has tomorrow's date already.
     expect(trailOf(range(1, 10), 9).days).toBe(10);
+    // Yesterday was a rest, tomorrow's is solved and today's is still to be had.
+    expect(trailOf([4, 5, 8], 7).days).toBe(3);
+    expect(trailOf([4, 5, 7, 8], 7).days).toBe(4);
   });
 
   test('is quick enough to be reckoned each time', () => {
@@ -139,7 +160,7 @@ describe('the trail', () => {
 
   test('stands alone: the home page has its text in a script', () => {
     const copy = new Function(`return (${trailOf})`)() as typeof trailOf;
-    expect(copy([...range(1, 9), 11], 11)).toEqual({ days: 10, best: 10, rested: true });
+    expect(copy([...range(4, 7), 9], 9)).toEqual({ days: 5, best: 5, rested: true });
   });
 });
 

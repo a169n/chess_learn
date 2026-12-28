@@ -4,7 +4,7 @@ import { CalendarDays, Share2 } from 'lucide-react';
 import { useState } from 'react';
 import { dayText as dateText, weekdayText } from '@/i18n/format';
 import { useI18n } from '@/i18n/react';
-import { dateOf, dayFrom, localDate, thingImage, trailOf } from '@/lib/days';
+import { dateOf, dayFrom, daysTo, localDate, thingImage } from '@/lib/days';
 import type { DayBook } from '@/storage';
 import { Button, LinkButton, useToast } from '@/ui';
 import { dayUrl } from '../address';
@@ -13,7 +13,7 @@ import { follow } from '../useAddress';
 import styles from './DayEnd.module.css';
 import { Print } from './Print';
 import { share } from './share';
-import { foundOn, shareText, trailDays } from './words';
+import { foundOn, shareText } from './words';
 
 export interface DayEndProps {
   solver: SolverState;
@@ -22,20 +22,23 @@ export interface DayEndProps {
   days: DayBook;
   /** The day of the learner's calendar. */
   today: number;
+  /** The address of the calendar. */
+  calendar: string;
 }
 
-export function DayEnd({ solver, date, days, today }: DayEndProps) {
+export function DayEnd({ solver, date, days, today, calendar }: DayEndProps) {
   const { lang, t } = useI18n();
   const { show } = useToast();
   const words = t.day;
   /** The address, for the learner to copy by hand. */
   const [toCopy, setToCopy] = useState<string | null>(null);
 
-  const { days: length } = trailOf(trailDays(days), today);
   const found = foundOn(date, days);
   const isSolved = date in days;
-  // The seven days up to that of the puzzle, when it is an old one.
-  const last = Math.abs(today - dayFrom(date)!) < 7 ? today : dayFrom(date)!;
+  // The seven days up to today, or to that of the puzzle when it is an old one. That of a friend
+  // further east can be solved a day ahead: then its print is there as well.
+  const newest = dateOf(today + 1) in days ? today + 1 : today;
+  const last = today - dayFrom(date)! < 7 ? newest : dayFrom(date)!;
 
   async function send(): Promise<void> {
     const text = shareText(solver, { t, lang, date, isClean: days[date] === 'c' });
@@ -47,10 +50,12 @@ export function DayEnd({ solver, date, days, today }: DayEndProps) {
 
   return (
     <section className={styles.end} aria-label={words.calendar.title} data-testid="day-end">
-      {length > 0 && (
+      {/* How long the trail is stands among the figures. What was found with this puzzle is here also
+          when a new rank had the bubble. */}
+      {found && (
         <p className={styles.trail}>
-          {found && <img src={thingImage(found)} alt="" width="28" height="28" />}
-          {words.onTrail(length)}
+          <img src={thingImage(found)} alt="" width="28" height="28" />
+          {words.things[found].name} · {words.inDays(daysTo(found))}
         </p>
       )}
       <ol className={styles.week} role="list" aria-label={words.calendar.week}>
@@ -75,7 +80,7 @@ export function DayEnd({ solver, date, days, today }: DayEndProps) {
             {words.share.button}
           </Button>
         )}
-        <LinkButton icon={<CalendarDays />} href={dayUrl(lang, date, true)} onClick={follow}>
+        <LinkButton icon={<CalendarDays />} href={calendar} onClick={follow}>
           {words.share.calendar}
         </LinkButton>
       </div>

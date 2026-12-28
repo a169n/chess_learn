@@ -19,7 +19,7 @@ import type { Lang } from '@/i18n/config';
 import { dayText } from '@/i18n/format';
 import { DAYS_A_FILE, FIRST_DAY, LIST_DAYS, trailOf } from '@/lib/days';
 import { localePath, withBase } from '@/lib/paths';
-import { DEFAULT_SETTINGS, LOOK } from '@/storage';
+import { DAYS_KEY, DEFAULT_SETTINGS, LOOK } from '@/storage';
 import LivingTai from '@/ui/LivingTai.astro';
 import { HOME_KEY } from './continue';
 import { HERO_ANSWER, HERO_FEN, HERO_LAST_MOVE, piecesOf } from './heroPosition';
@@ -79,7 +79,11 @@ const label = [
 
 const { home: today } = t.day;
 /** A number of days in each form that a language has for it: 1 день, 2 дня, 5 дней. */
-const done = { one: 1, few: 2, many: 5, other: 5 };
+const NUMBERS = { one: 1, few: 2, many: 5, other: 5 };
+const inForms = (text: (n: number) => string) =>
+  Object.fromEntries(
+    Object.entries(NUMBERS).map(([form, n]) => [form, text(n).replace(String(n), '#')]),
+  );
 const options: TodayOptions = {
   colors: COLORS,
   look: LOOK,
@@ -92,7 +96,7 @@ const options: TodayOptions = {
   firstDay: FIRST_DAY,
   listDays: LIST_DAYS,
   daysAFile: DAYS_A_FILE,
-  daysKey: 'cl.days.v1',
+  daysKey: DAYS_KEY,
   homeKey: HOME_KEY,
   lang,
   words: {
@@ -107,9 +111,12 @@ const options: TodayOptions = {
     solve: today.solve,
     look: today.look,
     waits: today.waits,
-    done: Object.fromEntries(
-      Object.entries(done).map(([form, n]) => [form, today.done(n).replace(String(n), '#')]),
-    ),
+    monday: today.monday,
+    sunday: today.sunday,
+    goesOn: today.goesOn.map(inForms),
+    rested: today.rested.map(inForms),
+    done: today.done.map(inForms),
+    doneSunday: inForms(today.doneSunday),
   },
 };
 // The text of the two functions, as they are after the build: see today.ts.

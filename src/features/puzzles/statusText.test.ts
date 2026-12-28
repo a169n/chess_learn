@@ -22,6 +22,7 @@ const NOTHING: TrainerState = {
   game: null,
   date: null,
   isOnTime: false,
+  wasShown: false,
   limit: 10,
   noted: null,
   status: 'loading',

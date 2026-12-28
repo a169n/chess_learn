@@ -75,7 +75,11 @@ export function readDayAddress(
   };
 }
 
-/** `date`: '2027-01-05', or null for today. */
+/**
+ * `date`: '2027-01-05', or null for today. Within the page today's is always written as null: an address
+ * with a date in it would still open that day tomorrow, in a tab that has stayed open. Only a link that
+ * goes to somebody else names today's date.
+ */
 export function dayUrl(lang: Lang, date: string | null = null, isCalendar = false): string {
   const query = date === null ? '' : `?date=${date}`;
   return `${localePath(lang, 'puzzles/day')}${query}${isCalendar ? CALENDAR : ''}`;
