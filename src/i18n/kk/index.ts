@@ -25,6 +25,7 @@ import { puzzles } from './puzzles';
 import { review } from './review';
 import { settings } from './settings';
 import { skip } from './skip';
+import { sure } from './sure';
 
 export const kk: typeof en = {
   brand,
@@ -40,5 +41,6 @@ export const kk: typeof en = {
   about,
   games,
   skip,
+  sure,
   openingTrainer,
 };

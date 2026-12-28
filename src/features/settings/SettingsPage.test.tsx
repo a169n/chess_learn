@@ -47,6 +47,7 @@ describe('each control changes its setting', () => {
     [t.sound.on, { sound: false }],
     [t.moves.autoQueen, { autoQueen: true }],
     [t.engine.hideBetter, { hideBetter: true }],
+    [getDict('en').sure.setting, { asksSure: true }],
   ] as const)('the switch %s', async (name, expected) => {
     open();
     await userEvent.click(screen.getByRole('switch', { name }));

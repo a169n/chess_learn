@@ -20,6 +20,8 @@ export interface Settings {
   analysisLines: 1 | 2 | 3;
   /** The learner can play already: the course goes on after the lessons on the rules. */
   rulesSkipped: boolean;
+  /** Tai asks "Are you sure?" after a gross mistake against the computer. It is help: off at first. */
+  asksSure: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = Object.freeze({
@@ -36,6 +38,7 @@ export const DEFAULT_SETTINGS: Settings = Object.freeze({
   hideBetter: false,
   analysisLines: 1,
   rulesSkipped: false,
+  asksSure: false,
 });
 
 /** How long a move takes to slide across the board, in milliseconds. */
@@ -91,6 +94,7 @@ const ALLOWED: { [K in keyof Settings]: Check<Settings[K]> } = {
   hideBetter: isBoolean,
   analysisLines: oneOf(1, 2, 3),
   rulesSkipped: isBoolean,
+  asksSure: isBoolean,
 };
 
 const KEYS = Object.keys(ALLOWED) as (keyof Settings)[];
