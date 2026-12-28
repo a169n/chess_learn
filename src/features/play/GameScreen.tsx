@@ -1,8 +1,16 @@
 // The game: the board, the players, and a panel with the state of the game, its moves and
 // what the learner can do. When the game is over a dialog says how it ended; the panel
 // then offers the same as the dialog, for whoever closes it to look at the board.
-import { ChartNoAxesColumn, Flag, Lightbulb, Plus, RotateCcw, Undo2 } from 'lucide-react';
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import {
+  ChartNoAxesColumn,
+  Flag,
+  Lightbulb,
+  MessageCircleOff,
+  Plus,
+  RotateCcw,
+  Undo2,
+} from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import {
   Board,
   BoardLayout,
@@ -13,18 +21,22 @@ import {
   playSound,
   soundFor,
   spokenMove,
+  useLowWindow,
   type BoardArrow,
 } from '@/board';
 import { matedBy, materialBalance, pieceOf, type GameTree, type MoveResult } from '@/chess';
 import { engineRuns } from '@/engine';
 import { BOT_LEVELS } from '@/engine/bot';
+import type { Dict } from '@/i18n';
 import { useI18n } from '@/i18n/react';
 import { localePath } from '@/lib/paths';
-import { Button, ComingTai, LinkButton, Modal, shine, tipKing } from '@/ui';
+import { cx } from '@/lib/cx';
+import { updateSettings } from '@/storage';
+import { Button, ComingTai, LinkButton, Modal, shine, tipKing, useToast } from '@/ui';
 import type { Side } from './choices';
 import { clearCurrent } from './current';
 import type { EngineKeeper } from './engineKeeper';
-import { feltAtResult } from './feels';
+import { feltAsking, feltAtResult, feltSaying } from './feels';
 import {
   endingFor,
   liveNode,
@@ -36,7 +48,11 @@ import {
   type Outcome,
 } from './game';
 import styles from './GameScreen.module.css';
-import { useComputerGame, type GameOrigin } from './useComputerGame';
+import { SpeakingTai, type Speech } from './SpeakingTai';
+import { countsOf, destsWhileAsked } from './sure';
+import { waysToAsk, whyNot } from './sureWords';
+import { useComputerGame, type ComputerGame, type GameOrigin } from './useComputerGame';
+import { useSureKeys } from './useSureKeys';
 
 /** How long the last move is looked at before the dialog with the result covers it. */
 const RESULT_DELAY = 900;
@@ -83,6 +99,7 @@ export function GameScreen({
   onChangedElsewhere,
 }: GameScreenProps) {
   const { lang, t } = useI18n();
+  const { show } = useToast();
   const play = useComputerGame(initial, origin, keeper, onChangedElsewhere);
   const { game, setup, outcome, hint } = play;
   const { learner } = setup;
@@ -129,7 +146,11 @@ export function GameScreen({
     learner: t.play.players.you,
     computer: t.play.players.computer,
   });
-  const turn: Side | null = outcome ? null : play.learnersTurn ? learner : otherSide(learner);
+  const turn: Side | null = outcome
+    ? null
+    : play.learnersTurn || play.sure.question
+      ? learner
+      : otherSide(learner);
   const playerBar = (side: Side) => (
     <PlayerBar
       name={names[side]}
@@ -139,10 +160,52 @@ export function GameScreen({
     />
   );
 
-  const arrows: BoardArrow[] | undefined = hint
-    ? [{ from: hint.from, to: hint.to, tone: 'hint' }]
-    : undefined;
+  const { sure } = play;
+  const { question: asks, said } = sure;
+  const speech = useSpeech(play, last);
+  const isLow = useLowWindow();
+  const taiLooks = useRef<(at: Element) => void>(null);
+  const speaking = <SpeakingTai speech={speech} watcher={taiLooks} />;
+  const box = useRef<HTMLDivElement>(null);
+  const { back, keep } = useSureKeys({
+    isAsking: asks !== null,
+    from: last?.from ?? null,
+    box,
+    heading,
+    back: play.takeBack,
+    keep: sure.keep,
+  });
 
+  // The question is about the move on the board: looking back at an earlier one leaves it open.
+  const asksHere = asks !== null && play.atLive && last !== null;
+  const beforeLast = asksHere ? game.tree.get(liveNode(game.tree).parentId!).fen : null;
+  const dests = useMemo(
+    () => (beforeLast && last ? destsWhileAsked(beforeLast, last) : undefined),
+    [beforeLast, last],
+  );
+
+  let arrows: BoardArrow[] | undefined;
+  if (hint) arrows = [{ from: hint.from, to: hint.to, tone: 'hint' }];
+  else if (asksHere && asks.isWhy) {
+    arrows = asks.danger.moves.map((uci) => ({
+      from: uci.slice(0, 2),
+      to: uci.slice(2, 4),
+      tone: 'threat',
+    }));
+  }
+
+  function press({ target }: PointerEvent): void {
+    const square = target instanceof Element && target.closest('[data-square]');
+    if (square) taiLooks.current?.(square);
+  }
+
+  function stopAsking(): void {
+    heading.current?.focus({ preventScroll: true });
+    updateSettings({ asksSure: false });
+    show(t.sure.isOff);
+  }
+
+  // While Tai asks, the answers stand in the place of it.
   let status = play.inCheck ? t.play.status.check : t.play.status.yourMove;
   if (outcome) status = `${result}. ${reason}`;
   else if (play.failed) status = engineRuns() ? t.play.status.failed : t.common.oldBrowser;
@@ -201,8 +264,17 @@ export function GameScreen({
   return (
     <>
       <BoardLayout
-        above={playerBar(otherSide(orientation))}
-        below={playerBar(orientation)}
+        above={
+          <div className={cx(styles.above, speech && styles.spokenOver)}>
+            {playerBar(otherSide(orientation))}
+            {isLow && speaking}
+          </div>
+        }
+        below={
+          <div className={cx(styles.below, speech && styles.spokenOver)}>
+            {playerBar(orientation)}
+          </div>
+        }
         evalBar={
           setup.evalBar ? (
             <EvalBar
@@ -213,22 +285,28 @@ export function GameScreen({
           ) : undefined
         }
         board={
-          <div ref={board}>
+          <div ref={board} onPointerDownCapture={press}>
             <Board
               fen={game.fen}
               orientation={orientation}
               movable={outcome || !play.atLive ? 'none' : learner}
+              dests={dests}
               onMove={play.move}
               // The hint names a piece: then the learner must be able to choose it.
               promotion={hint?.piece ? 'ask' : 'setting'}
               lastMove={game.lastMove}
               arrows={arrows}
+              // The learner's own move, so that the eye finds what Tai asks about.
+              squareTones={asksHere ? { [last.to]: 'hint' } : undefined}
               ending={outcome && play.atLive ? endingFor(outcome) : null}
             />
           </div>
         }
         side={
-          <div className={styles.panel}>
+          <div
+            className={cx(styles.panel, speech && styles.spokenOver)}
+            data-asks-sure={sure.isOn || undefined}
+          >
             <h1 className={styles.title} ref={heading} tabIndex={-1}>
               {t.play.levelTitle(setup.level, t.play.levels[setup.level - 1])}
               <span className={styles.rating}>
@@ -238,16 +316,31 @@ export function GameScreen({
               </span>
             </h1>
 
-            <div className={styles.status}>
-              <p role="status" data-testid="status">
-                {status}
+            <div className={cx(styles.status, asks && styles.asking)} ref={box}>
+              {!isLow && speaking}
+              <p
+                className={asks ? 'visually-hidden' : undefined}
+                role="status"
+                data-testid="status"
+              >
+                {asks ? `${speech?.text} ${t.sure.escape}` : status}
+                {said && <span className="visually-hidden"> {speech?.text}</span>}
               </p>
+              {asks && (
+                <>
+                  <Button onClick={back}>{t.sure.actions.back}</Button>
+                  <Button onClick={keep}>{t.sure.actions.keep}</Button>
+                  <Button variant="ghost" aria-pressed={asks.isWhy} onClick={sure.toggleWhy}>
+                    {t.sure.actions.why}
+                  </Button>
+                </>
+              )}
               {play.failed && (
                 <Button size="sm" onClick={play.retry}>
                   {t.common.actions.retry}
                 </Button>
               )}
-              {!outcome && !play.failed && !play.atLive && (
+              {!outcome && !play.failed && !play.atLive && !asks && (
                 <Button size="sm" onClick={play.backToGame}>
                   {t.play.status.backToGame}
                 </Button>
@@ -278,14 +371,21 @@ export function GameScreen({
               <div className={styles.after}>{afterGame(true)}</div>
             ) : (
               <div className={styles.buttons}>
-                <Button
-                  icon={<Lightbulb />}
-                  onClick={() => void play.askForHint()}
-                  disabled={!play.learnersTurn}
-                  aria-busy={play.lookingForHint}
-                >
-                  {t.common.actions.hint}
-                </Button>
+                {/* No hint can be had while Tai asks: its place is the way to be asked no more. */}
+                {asks ? (
+                  <Button icon={<MessageCircleOff />} onClick={stopAsking}>
+                    {t.sure.actions.off}
+                  </Button>
+                ) : (
+                  <Button
+                    icon={<Lightbulb />}
+                    onClick={() => void play.askForHint()}
+                    disabled={!play.learnersTurn}
+                    aria-busy={play.lookingForHint}
+                  >
+                    {t.common.actions.hint}
+                  </Button>
+                )}
                 <Button icon={<Undo2 />} onClick={play.takeBack} disabled={!play.canTakeBack}>
                   {t.play.actions.takeBack}
                 </Button>
@@ -348,11 +448,12 @@ export function GameScreen({
         title={result}
         actions={afterGame(false)}
       >
-        {/* During the game Tai is silent and unseen: a face at a mistake would be a hint. */}
+        {/* During the game Tai is silent and unseen, for whoever has not asked for "Are you sure?":
+            a face at a mistake would be a hint. */}
         <div className={styles.result}>
           <p ref={told}>{reason}</p>
           <p className={styles.facts}>
-            {names[otherSide(learner)]}. {t.play.result.hints(play.hints)}
+            {names[otherSide(learner)]}. {helpHad(play, t)}
           </p>
           {outcome && (
             <ComingTai
@@ -366,6 +467,41 @@ export function GameScreen({
       </Modal>
     </>
   );
+}
+
+/** What help the learner has had, for the result. "No hints" only where Tai has asked nothing. */
+function helpHad({ hints, sure }: ComputerGame, { play, sure: words }: Dict): string {
+  const { asked, back } = countsOf(sure.asked);
+  const said = [];
+  if (hints > 0 || asked === 0) said.push(play.result.hints(hints));
+  if (asked > 0 || sure.isOn) said.push(words.result(asked, back));
+  return said.join(' ');
+}
+
+/** What Tai says at the moment, and how; null when Tai is not there. */
+function useSpeech({ sure, setup }: ComputerGame, last: MoveResult | null): Speech | null {
+  const { t } = useI18n();
+  const { question, said, asked } = sure;
+  if (question && last) {
+    const { id, danger, way, isWhy, isNews } = question;
+    return {
+      ...feltAsking(question, last, asked.length),
+      key: `asks ${id} ${isWhy}`,
+      text: isWhy
+        ? whyNot(t, danger, setup.learner === 'white' ? 'w' : 'b')
+        : waysToAsk(t, danger)[way % waysToAsk(t, danger).length],
+      isNews,
+    };
+  }
+  if (!said) return null;
+  const { after, good, last: noMore } = t.sure;
+  const text =
+    said.what === 'advice'
+      ? after[said.kind]
+      : said.what === 'good'
+        ? good[said.way % good.length]
+        : noMore;
+  return { ...feltSaying(said), key: `${said.what} ${said.at}`, text, isNews: true };
 }
 
 /** The moves of the game in a box that scrolls. */

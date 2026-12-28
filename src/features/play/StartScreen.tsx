@@ -58,7 +58,7 @@ export interface StartScreenProps {
 
 export function StartScreen({ choices, onChange, onStart, focus, from }: StartScreenProps) {
   const { t } = useI18n();
-  const [{ pieceSet, boardTheme }] = useSettings();
+  const [{ pieceSet, boardTheme, asksSure }, updateSettings] = useSettings();
   const theme = BOARD_THEMES[boardTheme];
   const wide = useSideBySide();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -202,13 +202,24 @@ export function StartScreen({ choices, onChange, onStart, focus, from }: StartSc
           </div>
         </fieldset>
 
-        <div className={styles.evalBar}>
-          <Toggle
-            checked={choices.evalBar}
-            onChange={(evalBar) => onChange({ ...choices, evalBar })}
-            label={t.play.setup.evalBar}
-          />
-          <p className={styles.note}>{t.play.setup.evalBarNote}</p>
+        <div className={styles.switches}>
+          <div>
+            <Toggle
+              checked={choices.evalBar}
+              onChange={(evalBar) => onChange({ ...choices, evalBar })}
+              label={t.play.setup.evalBar}
+            />
+            <p className={styles.note}>{t.play.setup.evalBarNote}</p>
+          </div>
+          {/* The same switch as on the settings page. */}
+          <div>
+            <Toggle
+              checked={asksSure}
+              onChange={(asks) => updateSettings({ asksSure: asks })}
+              label={t.sure.setting}
+            />
+            <p className={styles.note}>{t.sure.settingNote}</p>
+          </div>
         </div>
       </div>
 
