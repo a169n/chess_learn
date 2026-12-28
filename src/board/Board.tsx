@@ -254,7 +254,12 @@ interface Carried {
   piece: string | undefined;
   over: Square;
   keys: boolean;
+  /** A key has put it down or back, and it goes no further: see `handleKeyDown`. */
+  ended?: boolean;
 }
+
+/** The keys with which the library ends a carry with the keyboard; Escape puts the piece back. */
+const ENDS_CARRY: readonly string[] = [' ', 'Enter', 'Tab', 'Escape'];
 
 /**
  * The square next to another one in the direction an arrow key points as the board is
@@ -775,6 +780,21 @@ export function Board({
   });
 
   /**
+   * The library listens for the keys only a moment after the piece is up (a timer of its own),
+   * and on a page that is busy, while the pieces of the last move still slide, that moment can be
+   * longer than a quick hand needs for a whole move. It has then not heard the key that ends the
+   * carry, and the piece would hang in the air until the next one. So the board looks after the
+   * library: a timer that is set later runs later, and by then the library listens and can be
+   * told to let the piece go. Where it has heard the key, the carry is over and nothing is done.
+   */
+  const endUnheard = useNewest((carry: Carried, key: string): void => {
+    // (Nor where the board has left the page since.)
+    if (carried.current !== carry || !root.current) return;
+    if (key !== 'Escape') putDown(carry.from, carry.over);
+    giveUpCarry();
+  });
+
+  /**
    * A piece that has the focus is picked up with Space, carried with the arrow keys and
    * put down with Space; Escape puts it back. The library begins and ends such a carry.
    * What the arrow keys do is the board's own: each press carries the piece one square.
@@ -791,10 +811,18 @@ export function Board({
    */
   const handleKeyDown = useNewest((event: KeyboardEvent): void => {
     const carry = carried.current;
+    if (carry?.keys && ENDS_CARRY.includes(event.key)) {
+      event.preventDefault();
+      if (carry.ended) return;
+      carry.ended = true;
+      window.setTimeout(() => endUnheard(carry, event.key), 0);
+      return;
+    }
     if (!carry || !event.key.startsWith('Arrow')) return;
     event.preventDefault();
     if (!carry.keys) return;
     event.stopPropagation();
+    if (carry.ended) return;
     const over = neighbour(carry.over, event.key, orientation);
     if (over === carry.over) return;
     carry.over = over;

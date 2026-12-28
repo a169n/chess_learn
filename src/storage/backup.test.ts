@@ -16,6 +16,7 @@ const DEFAULT_SETTINGS = {
   hideBetter: false,
   analysisLines: 1,
   rulesSkipped: false,
+  asksSure: false,
 } as const;
 
 const DEFAULT_PROFILE = { rating: 800, solved: 0, failed: 0, streak: 0, bestStreak: 0 };
@@ -39,6 +40,7 @@ const SETTINGS = {
   hideBetter: true,
   analysisLines: 2,
   rulesSkipped: true,
+  asksSure: true,
 } as const;
 
 const LESSONS = [
@@ -538,8 +540,9 @@ describe('importBackup', () => {
     const page = await loadPage();
     const file = backupFile();
     delete file.settings.rulesSkipped;
+    delete file.settings.asksSure;
     expect(await page.importBackup(file)).toEqual({ ok: true });
-    expect(page.getSettings()).toEqual({ ...SETTINGS, rulesSkipped: false });
+    expect(page.getSettings()).toEqual({ ...SETTINGS, rulesSkipped: false, asksSure: false });
     expect(await page.db.lessons.get('the-fork')).not.toHaveProperty('skipped');
   });
 

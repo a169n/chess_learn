@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, test } from 'vitest';
+import type { Danger } from '@/review/dangers';
 import { applyMove, endingAt, GameTree, parseGame, START_FEN } from '@/chess';
 import {
   endingFor,
@@ -14,6 +15,7 @@ import {
   writeGame,
   type GameSetup,
 } from './game';
+import { answered } from './sure';
 
 const SETUP: GameSetup = {
   id: 'g1',
@@ -35,6 +37,22 @@ function played(moves: string, from = START_FEN): GameTree {
   }
   return tree;
 }
+
+const MATE: Danger = {
+  kind: 'mate',
+  piece: 'k',
+  square: null,
+  moves: ['d8h4'],
+  by: 'q',
+  isCheck: true,
+  mateIn: 1,
+  isMoved: false,
+  loss: null,
+  took: null,
+  other: null,
+};
+const G4 = { ply: 3, uci: 'g2g4', fen: 'before' };
+const ASKED = [answered(G4, MATE, true), answered(G4, MATE, false)];
 
 describe('legalUciMoves', () => {
   test('lists the twenty first moves', () => {
@@ -181,7 +199,15 @@ describe('endingFor', () => {
     const tree = played('e4 e5');
     const setup = { ...SETUP, resigned: true };
     const outcome = outcomeOf(tree, setup)!;
-    const { pgn } = toStoredGame({ tree, setup, outcome, names: NAMES, hints: 0, now: 1 });
+    const { pgn } = toStoredGame({
+      tree,
+      setup,
+      outcome,
+      names: NAMES,
+      hints: 0,
+      asked: [],
+      now: 1,
+    });
     const saved = GameTree.fromPgn(pgn);
     expect(endingAt(saved, liveNode(saved).id)).toEqual(endingFor(outcome));
   });
@@ -199,7 +225,8 @@ describe('the saved game', () => {
   test('has the PGN headers White, Black, Result and Date, and all the moves', () => {
     const tree = played('f3 e5 g4 Qh4#');
     const outcome = outcomeOf(tree, SETUP)!;
-    const row = toStoredGame({ tree, setup: SETUP, outcome, names: NAMES, hints: 2, now: 1234 });
+    const more = { names: NAMES, hints: 2, asked: [], now: 1234 };
+    const row = toStoredGame({ tree, setup: SETUP, outcome, ...more });
 
     expect(row).toEqual({
       id: 'g1',
@@ -221,12 +248,24 @@ describe('the saved game', () => {
     });
     expect(parseGame(row.pgn)).not.toBeNull();
   });
+
+  test('keeps what Tai has asked, and says so in the PGN', () => {
+    const tree = played('f3 e5 g4 Qh4#');
+    const outcome = outcomeOf(tree, SETUP)!;
+    const more = { names: NAMES, hints: 1, asked: ASKED, now: 1 };
+    const row = toStoredGame({ tree, setup: SETUP, outcome, ...more });
+    expect(row.pgn).toContain('[Assistance "hints 1, questions 2, taken back 1"]');
+    expect(row.meta?.sure).toEqual([
+      { ply: 3, uci: 'g2g4', kind: 'mate', back: true },
+      { ply: 3, uci: 'g2g4', kind: 'mate', back: false },
+    ]);
+  });
 });
 
 describe('a game in progress', () => {
   test('comes back as it was written', () => {
     const tree = played('e4 e5 Nf3');
-    const text = writeGame({ setup: SETUP, tree, hints: 1 });
+    const text = writeGame({ setup: SETUP, tree, hints: 1, asked: [], open: null });
     const back = readGame(text)!;
     // Two tabs with the same game compare it as text.
     expect(writeGame(back)).toBe(text);
@@ -236,9 +275,32 @@ describe('a game in progress', () => {
     expect(back.tree.mainline().map((node) => node.move?.san)).toEqual(['e4', 'e5', 'Nf3']);
   });
 
+  test('keeps the questions of Tai, and the one that is open', () => {
+    const open = { danger: MATE, way: 1 };
+    const tree = played('f3 e5 g4');
+    const text = writeGame({ setup: SETUP, tree, hints: 0, asked: ASKED, open });
+    const back = readGame(text)!;
+    expect(back.asked).toEqual(ASKED);
+    expect(back.open).toEqual(open);
+    expect(writeGame(back)).toBe(text);
+
+    // One that was left behind by a game that has gone on is none.
+    const later = { setup: SETUP, tree: played('f3 e5 g4 Qh4#'), hints: 0, asked: [], open };
+    expect(readGame(writeGame(later))!.open).toBeNull();
+  });
+
+  test('of an older version has no questions, and is written as it was', () => {
+    const { setup, tree } = { setup: SETUP, tree: played('e4') };
+    const text = JSON.stringify({ ...setup, hints: 2, moves: ['e2e4'] });
+    expect(readGame(text)).toMatchObject({ hints: 2, asked: [], open: null });
+    expect(writeGame({ setup, tree, hints: 2, asked: [], open: null })).toBe(text);
+  });
+
   test('keeps a resignation', () => {
     const setup = { ...SETUP, resigned: true };
-    expect(readGame(writeGame({ setup, tree: played('e4'), hints: 0 }))!.setup).toEqual(setup);
+    expect(
+      readGame(writeGame({ setup, tree: played('e4'), hints: 0, asked: [], open: null }))!.setup,
+    ).toEqual(setup);
   });
 
   test.each([

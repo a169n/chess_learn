@@ -24,6 +24,7 @@ import { puzzles } from './puzzles';
 import { review } from './review';
 import { settings } from './settings';
 import { skip } from './skip';
+import { sure } from './sure';
 
 export const en = {
   brand,
@@ -39,6 +40,7 @@ export const en = {
   about,
   games,
   skip,
+  sure,
   openingTrainer,
   mistakes,
   day,

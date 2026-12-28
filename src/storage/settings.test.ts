@@ -19,6 +19,7 @@ const DEFAULTS = {
   hideBetter: false,
   analysisLines: 1,
   rulesSkipped: false,
+  asksSure: false,
 } as const;
 
 // A valid value for every setting, each one different from its default.
@@ -36,6 +37,7 @@ const CHANGED = {
   hideBetter: true,
   analysisLines: 3,
   rulesSkipped: true,
+  asksSure: true,
 } as const;
 
 /** A page load: the module starts over and finds whatever the browser has stored. */

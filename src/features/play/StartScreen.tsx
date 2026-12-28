@@ -58,7 +58,7 @@ export interface StartScreenProps {
 
 export function StartScreen({ choices, onChange, onStart, focus, from }: StartScreenProps) {
   const { t } = useI18n();
-  const [{ pieceSet, boardTheme }] = useSettings();
+  const [{ pieceSet, boardTheme, asksSure }, updateSettings] = useSettings();
   const theme = BOARD_THEMES[boardTheme];
   const wide = useSideBySide();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -165,7 +165,8 @@ export function StartScreen({ choices, onChange, onStart, focus, from }: StartSc
             ))}
           </div>
           <p className={styles.note}>
-            {t.play.setup.newcomer} {t.play.setup.ratingNote}
+            {t.play.setup.newcomer}{' '}
+            <span className={styles.ratingNote}>{t.play.setup.ratingNote}</span>
           </p>
         </fieldset>
 
@@ -202,19 +203,35 @@ export function StartScreen({ choices, onChange, onStart, focus, from }: StartSc
           </div>
         </fieldset>
 
-        <div className={styles.evalBar}>
-          <Toggle
-            checked={choices.evalBar}
-            onChange={(evalBar) => onChange({ ...choices, evalBar })}
-            label={t.play.setup.evalBar}
-          />
-          <p className={styles.note}>{t.play.setup.evalBarNote}</p>
+        <div className={styles.switches}>
+          {/* The same switch as on the settings page. */}
+          <div>
+            <Toggle
+              checked={asksSure}
+              onChange={(asks) => updateSettings({ asksSure: asks })}
+              label={t.sure.setting}
+            />
+            <p className={styles.note}>{t.sure.startNote}</p>
+          </div>
+          <div>
+            <Toggle
+              checked={choices.evalBar}
+              onChange={(evalBar) => onChange({ ...choices, evalBar })}
+              label={t.play.setup.evalBar}
+            />
+            <p className={styles.note}>{t.play.setup.evalBarNote}</p>
+          </div>
         </div>
       </div>
 
-      <Button type="submit" variant="primary" size="lg" fullWidth className={styles.start}>
-        {t.play.setup.start}
-      </Button>
+      <div className={styles.foot}>
+        <Button type="submit" variant="primary" size="lg" fullWidth className={styles.start}>
+          {t.play.setup.start}
+        </Button>
+      </div>
+      {/* On a phone held sideways the notes under the switches have no room, and this one alone has a
+          line at the end: the name of the switch does not explain itself. */}
+      <p className={styles.lowNote}>{t.sure.startNote}</p>
     </form>
   );
 

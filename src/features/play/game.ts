@@ -15,6 +15,7 @@ import {
 } from '@/chess';
 import type { StoredGame } from '@/storage';
 import { isLevel, type Side } from './choices';
+import { countsOf, keptOf, readAsked, readOpen, type Asked, type Open } from './sure';
 
 /** What is settled when a game starts, and whether the learner has given it up. */
 export interface GameSetup {
@@ -133,6 +134,18 @@ function pgnDate(time: number): string {
   return `${day.getFullYear()}.${two(day.getMonth() + 1)}.${two(day.getDate())}`;
 }
 
+/** The help the learner had, for whoever reads the game elsewhere. Only where Tai has asked. */
+function assistance(hints: number, asked: Asked[]): Record<string, string> {
+  if (asked.length === 0) return {};
+  const { back } = countsOf(asked);
+  const all = [
+    hints > 0 && `hints ${hints}`,
+    `questions ${asked.length}`,
+    back > 0 && `taken back ${back}`,
+  ];
+  return { Assistance: all.filter(Boolean).join(', ') };
+}
+
 /** A finished game as it is saved for the review page. */
 export function toStoredGame(finished: {
   tree: GameTree;
@@ -140,9 +153,10 @@ export function toStoredGame(finished: {
   outcome: Outcome;
   names: Names;
   hints: number;
+  asked: Asked[];
   now: number;
 }): StoredGame {
-  const { tree, setup, outcome, names, hints, now } = finished;
+  const { tree, setup, outcome, names, hints, asked, now } = finished;
   const { white, black } = playersOf(setup, names);
   const { pgn: result } = resultFor(outcome, setup.learner);
   tree.headers = {
@@ -152,6 +166,7 @@ export function toStoredGame(finished: {
     Date: pgnDate(setup.startedAt),
     // A mate, a resignation or a draw, as Lichess writes it: no clock runs here.
     Termination: 'Normal',
+    ...assistance(hints, asked),
   };
   return {
     id: setup.id,
@@ -161,7 +176,13 @@ export function toStoredGame(finished: {
     result,
     source: 'play',
     createdAt: now,
-    meta: { level: setup.level, learner: setup.learner, reason: outcome.reason, hints },
+    meta: {
+      level: setup.level,
+      learner: setup.learner,
+      reason: outcome.reason,
+      hints,
+      ...(asked.length > 0 && { sure: keptOf(asked) }),
+    },
   };
 }
 
@@ -171,10 +192,16 @@ export interface CurrentGame {
   tree: GameTree;
   /** How many hints the learner has had. */
   hints: number;
+  /** What Tai has asked with "Are you sure?" so far. */
+  asked: Asked[];
+  /** The question about the last move, which waits for its answer. */
+  open: Open | null;
 }
 
-export function writeGame({ setup, tree, hints }: CurrentGame): string {
-  return JSON.stringify({ ...setup, hints, moves: tree.mainline().map((node) => node.move?.uci) });
+export function writeGame({ setup, tree, hints, asked, open }: CurrentGame): string {
+  const moves = tree.mainline().map((node) => node.move?.uci);
+  const sure = { ...(asked.length > 0 && { asked }), ...(open && { open }) };
+  return JSON.stringify({ ...setup, hints, ...sure, moves });
 }
 
 /** Reads what `writeGame` wrote. null for anything that is not a game that can be played on. */
@@ -185,7 +212,8 @@ export function readGame(text: string | null): CurrentGame | null {
   } catch {
     return null;
   }
-  const { id, level, learner, evalBar, startedAt, resigned, hints, moves } = found ?? {};
+  const { id, level, learner, evalBar, startedAt, resigned, hints, moves, asked, open } =
+    found ?? {};
   if (typeof id !== 'string' || !isLevel(level)) return null;
   if (learner !== 'white' && learner !== 'black') return null;
   if (typeof startedAt !== 'number' || !Array.isArray(moves)) return null;
@@ -199,5 +227,14 @@ export function readGame(text: string | null): CurrentGame | null {
   }
   const setup: GameSetup = { id, level, learner, evalBar: evalBar === true, startedAt };
   if (resigned === true) setup.resigned = true;
-  return { setup, tree, hints: typeof hints === 'number' ? hints : 0 };
+  // A question is about the learner's own move.
+  const { move } = liveNode(tree);
+  const isOwn = move !== null && sideOf(move.color) === learner;
+  return {
+    setup,
+    tree,
+    hints: typeof hints === 'number' ? hints : 0,
+    asked: readAsked(asked),
+    open: isOwn ? readOpen(open) : null,
+  };
 }

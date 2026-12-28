@@ -31,6 +31,8 @@ function begin(
     setup: { id: newId(startedAt), level, learner: sideFor(color), evalBar, startedAt },
     tree,
     hints: 0,
+    asked: [],
+    open: null,
   };
 }
 
