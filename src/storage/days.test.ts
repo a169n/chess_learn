@@ -79,11 +79,13 @@ describe('in a backup', () => {
     expect(dayBook()).toEqual({ '2026-12-28': 'c', '2026-12-29': 'l' });
   });
 
-  test('an older file has none, and neither has a new one without any', async () => {
-    const file = await exportBackup();
-    expect(file).not.toHaveProperty('days');
+  test('an older file says nothing of them, so they stay; a new one says that there are none', async () => {
+    const { days, ...older } = await exportBackup();
+    expect(days).toEqual({});
     noteDay('2026-12-28', 'c');
-    expect(await importBackup(file)).toEqual({ ok: true });
+    expect(await importBackup(older)).toEqual({ ok: true });
+    expect(dayBook()).toEqual({ '2026-12-28': 'c' });
+    expect(await importBackup({ ...older, days })).toEqual({ ok: true });
     expect(dayBook()).toEqual({});
   });
 

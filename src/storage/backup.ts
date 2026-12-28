@@ -44,7 +44,7 @@ export interface Backup {
   openings?: OpeningProgress[];
   /** The learner's own mistakes as puzzles. Not there when there are none, or in an older file. */
   mistakes?: StoredMistakes;
-  /** On which days the puzzle of the day was solved. Not there when on none, or in an older file. */
+  /** On which days the puzzle of the day was solved. Not there in an older file. */
   days?: DayBook;
 }
 
@@ -65,7 +65,7 @@ export async function exportBackup(): Promise<Backup> {
     ...(mistakes.rows.length + mistakes.looked.length > 0 && {
       mistakes: toStoredMistakes(mistakes),
     }),
-    ...(Object.keys(days).length > 0 && { days }),
+    days,
   };
 }
 
@@ -84,7 +84,8 @@ export async function importBackup(
   replaceAnalysis(backup.analysis ?? null);
   replaceOpeningRows(backup.openings ?? []);
   replaceMistakes(mistakesFrom(backup.mistakes));
-  replaceDays(backup.days ?? {});
+  // A file from before there was a puzzle of the day says nothing of them: they stay.
+  if (backup.days) replaceDays(backup.days);
   return { ok: true };
 }
 

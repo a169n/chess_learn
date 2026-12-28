@@ -17,7 +17,8 @@ export type DaySolved = 'c' | 's' | 'l';
 /** By the date, '2026-12-28'. */
 export type DayBook = Readonly<Record<string, DaySolved>>;
 
-const KEY = 'cl.days.v1';
+/** The home page has it in a script of its own (HeroBoard.astro). */
+export const DAYS_KEY = 'cl.days.v1';
 
 const isSolved = (value: unknown): value is DaySolved =>
   value === 'c' || value === 's' || value === 'l';
@@ -55,7 +56,7 @@ export function dayBook(): DayBook {
   if (!isKept) return book;
   let text: string | null;
   try {
-    text = localStorage.getItem(KEY);
+    text = localStorage.getItem(DAYS_KEY);
   } catch {
     isKept = false;
     return book;
@@ -77,8 +78,8 @@ export function replaceDays(next: DayBook): void {
   book = next;
   try {
     lastText = Object.keys(next).length > 0 ? JSON.stringify(next) : null;
-    if (lastText === null) localStorage.removeItem(KEY);
-    else localStorage.setItem(KEY, lastText);
+    if (lastText === null) localStorage.removeItem(DAYS_KEY);
+    else localStorage.setItem(DAYS_KEY, lastText);
     isKept = true;
   } catch {
     isKept = false;

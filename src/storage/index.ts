@@ -56,7 +56,7 @@ export type {
   MistakePuzzle,
 } from './mistakes';
 
-export { areDaysKept, dayBook, noteDay, replaceDays, useDays } from './days';
+export { DAYS_KEY, areDaysKept, dayBook, noteDay, replaceDays, useDays } from './days';
 export type { DayBook, DaySolved } from './days';
 
 export { exportBackup, importBackup } from './backup';

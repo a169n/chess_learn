@@ -53,7 +53,8 @@ export function readBackupFile(text: string): object | null {
     games, openings, mistakes, days or an analysis. */
 export async function hasSavedWork(): Promise<boolean> {
   const { lessons, puzzleAttempts, games, ...others } = await exportBackup();
-  if (others.analysis || others.openings || others.mistakes || others.days) return true;
+  if (others.analysis || others.openings || others.mistakes) return true;
+  if (Object.keys(others.days ?? {}).length > 0) return true;
   return lessons.length + puzzleAttempts.length + games.length > 0;
 }
 
