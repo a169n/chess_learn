@@ -14,8 +14,8 @@ round glasses, gives the puzzles and learns along with you. The site has nothing
 - **Learn:** interactive lessons, from how the pieces move to first tactics and checkmates.
 - **Openings:** 22 of them for both colours, each move explained and then played from memory.
 - **Puzzles:** by theme and level, as many as you like, with ranks named after the ages of a horse.
-- **Play:** games against the computer at eight levels. If you like, Tai asks “Are you sure?” after a
-  gross mistake and offers the move back.
+- **Play:** games against the computer at eight levels.
+- **Are you sure?** If you like, Tai asks that after a gross mistake in a game and offers the move back.
 - **Review:** the engine goes through a game move by move, and the site explains the mistakes in
   plain words.
 - **Analysis:** a board with the engine for any position.
