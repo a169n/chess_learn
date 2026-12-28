@@ -31,11 +31,14 @@ export interface Puzzle {
 /** The files puzzles are drawn from: all themes mixed, or one theme. */
 export type FileSource = 'mixed' | PuzzleTheme;
 
-/** Where puzzles come from: a file, or the learner's own games. */
-export type PuzzleSource = FileSource | 'mistakes';
+/** Where puzzles come from: a file, the learner's own games, or the list of the days (./day). */
+export type PuzzleSource = FileSource | 'mistakes' | 'day';
 
 export const isPuzzleSource = (value: unknown): value is PuzzleSource =>
-  value === 'mixed' || value === 'mistakes' || (typeof value === 'string' && isPuzzleTheme(value));
+  value === 'mixed' ||
+  value === 'mistakes' ||
+  value === 'day' ||
+  (typeof value === 'string' && isPuzzleTheme(value));
 
 export interface PuzzleIndex {
   /** The lower end of every band of 100 rating points: 400, 500 … 2300. */
@@ -82,13 +85,14 @@ function readIndex(data: unknown): PuzzleIndex {
 
 const loading = new Map<string, Promise<unknown>>();
 
-function load<T>(path: string, read: (data: unknown) => T): Promise<T> {
+/** Fetches a file below data/ once for the life of the page; `read` throws on what it cannot be. */
+export function load<T>(path: string, read: (data: unknown) => T): Promise<T> {
   // A path is always read by the same function, so what is stored under it is a T.
   const started = loading.get(path) as Promise<T> | undefined;
   if (started) return started;
   // Starting inside a promise turns anything `fetch` throws at once into a rejection too.
   const promise = Promise.resolve()
-    .then(() => fetch(withBase(`data/puzzles/${path}`)))
+    .then(() => fetch(withBase(`data/${path}`)))
     .then((response) => (response.ok ? response.json() : null))
     .then(read)
     .catch(() => {
@@ -100,10 +104,10 @@ function load<T>(path: string, read: (data: unknown) => T): Promise<T> {
 }
 
 export function loadPuzzleIndex(): Promise<PuzzleIndex> {
-  return load('index.json', readIndex);
+  return load('puzzles/index.json', readIndex);
 }
 
 /** The puzzles of one file, best first. There is no file where the index counts 0 puzzles. */
 export function loadPuzzles(source: FileSource, band: number): Promise<Puzzle[]> {
-  return load(`${source}/${band}.json`, readRows);
+  return load(`puzzles/${source}/${band}.json`, readRows);
 }

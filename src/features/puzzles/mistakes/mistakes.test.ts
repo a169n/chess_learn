@@ -269,7 +269,8 @@ describe('what Tai says', () => {
     const solver = events.reduce<SolverState>(solve, startPuzzle(puzzleOfRow(row)));
     const state: TrainerState = {
       ...{ status: 'ready', source: 'mistakes', game: null, limit: 10, solver },
-      ...{ profile: null, change: null, noted: null },
+      ...{ profile: null, change: null, noted: null, date: null, isOnTime: false },
+      wasShown: false,
     };
     const text = mistakeText(state, {
       ...{ t: dict, rows: [row], now: NOW, say: (san) => `<${san}>`, reply: null, isBack: false },

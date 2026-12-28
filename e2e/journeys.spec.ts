@@ -493,7 +493,7 @@ test.describe('who can play already', () => {
 
   test('skips them on the course map; it is on the home page after Back too', async ({ page }) => {
     await page.goto('./ru/');
-    await main(page).getByRole('link', { name: 'Все уроки' }).click();
+    await page.getByRole('banner').getByRole('link', { name: 'Уроки', exact: true }).click();
     const panel = page.locator('.progress');
     const height = async () => (await panel.boundingBox())!.height;
     await expect(button(page, 'Пропустить правила')).toBeVisible();

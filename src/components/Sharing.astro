@@ -12,12 +12,16 @@ interface Props {
   description: string;
   /** The full address of the page, with the host. */
   url: string;
-  /** A file in public/, 1200 x 630 pixels, with the words of `lang`. */
+  /** A file in public/, 1200 x 630 pixels, with the words of `lang`, and what is to be seen on it. */
   picture?: string;
+  pictureText?: string;
+  /** The words that stand on it, below the name of the site. */
+  pictureWords?: string;
 }
 
 const { lang, title, description, url, picture = `og-${lang}.png` } = Astro.props;
 const { brand } = getDict(lang);
+const { pictureText = brand.share.picture, pictureWords = brand.line } = Astro.props;
 
 const OG_LOCALES: Record<Lang, string> = { en: 'en_US', ru: 'ru_RU', kk: 'kk_KZ' };
 ---
@@ -36,5 +40,5 @@ const OG_LOCALES: Record<Lang, string> = { en: 'en_US', ru: 'ru_RU', kk: 'kk_KZ'
 <meta property="og:image:type" content="image/png" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
-<meta property="og:image:alt" content={`${brand.share.picture} ${brand.fullName}. ${brand.line}`} />
+<meta property="og:image:alt" content={`${pictureText} ${brand.fullName}. ${pictureWords}`} />
 <meta name="twitter:card" content="summary_large_image" />

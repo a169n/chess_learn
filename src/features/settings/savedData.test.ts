@@ -3,7 +3,10 @@ import {
   db,
   DEFAULT_SETTINGS,
   exportBackup,
+  dayBook,
   getSettings,
+  noteDay,
+  replaceDays,
   saveAnalysis,
   savedAnalysis,
   updateSettings,
@@ -22,6 +25,7 @@ const ANALYSIS = {
 import { backupFileName, hasSavedWork, readBackupFile, resetEverything } from './savedData';
 
 async function clean() {
+  replaceDays({});
   await db.clear();
   updateSettings(DEFAULT_SETTINGS);
   localStorage.clear();
@@ -62,6 +66,11 @@ describe('whether there is anything to lose', () => {
     expect(await hasSavedWork()).toBe(true);
   });
 
+  test('a day on which the puzzle of the day was solved does', async () => {
+    noteDay('2026-12-28', 'l');
+    expect(await hasSavedWork()).toBe(true);
+  });
+
   test('an analysis does', async () => {
     saveAnalysis(ANALYSIS, 'browser');
     expect(await hasSavedWork()).toBe(true);
@@ -81,6 +90,7 @@ test('a reset removes everything the site has saved, but not the language', asyn
   localStorage.setItem('cl.home.v1', '1');
   saveAnalysis(ANALYSIS, 'browser');
   saveAnalysis(ANALYSIS, 'tab');
+  noteDay('2026-12-28', 'c');
   localStorage.setItem('cl.lang', 'ru');
   localStorage.setItem('another-site', 'kept');
   sessionStorage.setItem('cl.analysis.handed', '1. e4');
@@ -91,6 +101,7 @@ test('a reset removes everything the site has saved, but not the language', asyn
   expect(await db.lessons.all()).toEqual([]);
   expect(localStorage.getItem('cl.play.current')).toBeNull();
   expect(savedAnalysis('browser')).toBeNull();
+  expect(dayBook()).toEqual({});
   expect(savedAnalysis('tab')).toBeNull();
   expect(localStorage.getItem('cl.home.v1')).toBeNull();
   expect(localStorage.getItem('cl.lang')).toBe('ru');

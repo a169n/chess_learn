@@ -81,7 +81,7 @@ export const settings = {
   },
   data: {
     title: 'Your data',
-    text: 'Your settings, lesson progress, puzzle results, learnt openings, games and last analysis are kept in this browser only. Export them to a file to have a copy, or to move them to another device.',
+    text: 'Your settings, lesson progress, puzzle results, the calendar of the daily puzzle, learnt openings, games and last analysis are kept in this browser only. Export them to a file to have a copy, or to move them to another device.',
     export: 'Export to a file',
     exported: (file: string) => `Saved to the file ${file}`,
     exportFailed: 'The file could not be created. Please try again.',
@@ -91,14 +91,14 @@ export const settings = {
       `“${file}” is not a Tai Chess backup, or it is damaged. Nothing has been changed.`,
     replace: {
       title: 'Replace what is saved here?',
-      text: 'The settings, lesson progress, puzzle results, learnt openings, games and last analysis in this browser will be replaced with the ones in the file.',
+      text: 'The settings, lesson progress, puzzle results, the calendar of the daily puzzle, learnt openings, games and last analysis in this browser will be replaced with the ones in the file.',
       confirm: 'Replace',
     },
     reset: 'Reset everything',
     resetDone: 'Everything has been reset',
     resetQuestion: {
       title: 'Reset everything?',
-      text: 'Your settings, lesson progress, puzzle results, learnt openings, games and last analysis will be removed from this browser. This cannot be undone. If you may want them back, export them first.',
+      text: 'Your settings, lesson progress, puzzle results, the calendar of the daily puzzle, learnt openings, games and last analysis will be removed from this browser. This cannot be undone. If you may want them back, export them first.',
     },
   },
 };

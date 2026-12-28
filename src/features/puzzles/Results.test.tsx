@@ -2,6 +2,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { I18nProvider } from '@/i18n/react';
+import type { Trail } from '@/lib/days';
 import type { PuzzleProfile } from '@/storage';
 import { overtake } from '@/ui';
 import { Results } from './Results';
@@ -12,10 +13,10 @@ const BEFORE: PuzzleProfile = { rating: 861, solved: 6, failed: 0, streak: 2, be
 const AFTER: PuzzleProfile = { rating: 874, solved: 7, failed: 0, streak: 3, bestStreak: 3 };
 const LOST: PuzzleProfile = { ...BEFORE, rating: 846, failed: 1, streak: 0 };
 
-function shown(profile: PuzzleProfile) {
+function shown(profile: PuzzleProfile, trail: Trail | null = null) {
   return (
     <I18nProvider lang="en">
-      <Results profile={profile} watch={watch} solver={null} />
+      <Results profile={profile} watch={watch} solver={null} trail={trail} />
     </I18nProvider>
   );
 }
@@ -92,4 +93,20 @@ test('a press brings all of them to their end', () => {
   }
   pass(3000);
   expect(rating()).toBe('874');
+});
+
+test('at the puzzle of the day the trail stands where the streak is, and no row that never moves', () => {
+  const stats = () => screen.getByTestId('stats').textContent;
+  const { rerender } = render(shown(BEFORE, { days: 16, best: 16, rested: false }));
+  expect(stats()).toContain('On the trail16 days');
+  expect(stats()).toContain('Longest trail16 days');
+  expect(stats()).not.toMatch(/Streak|Failed|Best streak/);
+  expect(screen.getByTestId('stats').querySelector('.lucide-flame')).toBeNull();
+  played = [];
+  rerender(shown(BEFORE, { days: 17, best: 17, rested: false }));
+  expect(played).toHaveLength(1);
+  // One that is over is not spoken of; the longest one stays.
+  rerender(shown(BEFORE, { days: 0, best: 17, rested: false }));
+  expect(screen.queryByTestId('trail')).toBeNull();
+  expect(stats()).toContain('Longest trail17 days');
 });

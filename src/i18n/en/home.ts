@@ -13,7 +13,6 @@ export const home = {
   /** In place of `start` for a learner who has begun the course, and who has finished it. */
   goOn: 'Continue learning',
   solve: 'Solve puzzles',
-  allLessons: 'See all lessons',
   /** The promise in three short lines, under the buttons. */
   promise: { free: 'Free for everyone', ads: 'No ads', account: 'No account' },
   /** The position beside the headline, from a famous game, with its answer. */

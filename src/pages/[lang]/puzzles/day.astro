@@ -1,0 +1,31 @@
+---
+// The puzzle of the day: an address of its own, so that a link that is sent to a friend has its title
+// and its picture. Which day it is only the browser knows.
+import { BoardFallback } from '@/board';
+import { DayPage } from '@/features/puzzles/day/DayPage';
+import { getDict, langStaticPaths } from '@/i18n';
+import type { Lang } from '@/i18n/config';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+
+export const getStaticPaths = langStaticPaths;
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const { day: t, common } = getDict(lang);
+---
+
+<BaseLayout
+  lang={lang}
+  title={t.metaTitle}
+  description={t.description}
+  path="puzzles/day"
+  picture={{ file: `og-day-${lang}.png`, text: t.picture, words: `${t.title}. ${t.card}` }}
+  needsScripts
+>
+  <DayPage lang={lang} client:only="react">
+    <BoardFallback slot="fallback" title={t.title} text={common.loading} narrow="above" />
+  </DayPage>
+</BaseLayout>

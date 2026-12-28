@@ -9,7 +9,6 @@ export const home: typeof en = {
   start: 'Бірінші сабақты бастау',
   goOn: 'Оқуды жалғастыру',
   solve: 'Есеп шығару',
-  allLessons: 'Барлық сабақ',
   promise: { free: 'Барлығына тегін', ads: 'Жарнама жоқ', account: 'Тіркелу қажет емес' },
   hero: {
     board: 'Шахмат позициясы.',

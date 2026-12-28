@@ -14,6 +14,8 @@ round glasses, gives the puzzles and learns along with you. The site has nothing
 - **Learn:** interactive lessons, from how the pieces move to first tactics and checkmates.
 - **Openings:** 22 of them for both colours, each move explained and then played from memory.
 - **Puzzles:** by theme and level, as many as you like, with ranks named after the ages of a horse.
+- **Daily puzzle:** one good puzzle a day, the same for everybody, and a trail of hoofprints that grows
+  with every day on which you solve it. A day off now and then breaks nothing.
 - **Your own mistakes:** the errors of your games come back as puzzles until you have learnt from them.
 - **Play:** games against the computer at eight levels.
 - **Are you sure?** If you like, Tai asks that after a gross mistake in a game and offers the move back.
@@ -90,6 +92,7 @@ The results of these scripts are committed, so an ordinary build needs none of t
 | Command                           | What it writes                                                                        |
 | --------------------------------- | ------------------------------------------------------------------------------------- |
 | `node scripts/build-puzzles.mjs`  | `public/data/puzzles/`, from the Lichess puzzle database (it downloads about 300 MB)  |
+| `node scripts/build-day.mjs`      | `public/data/day/`, from the same database: weeks that are out never change           |
 | `node scripts/build-openings.mjs` | `public/data/openings.json`, from the opening names of Lichess                        |
 | `node scripts/vendor-engine.mjs`  | `public/engine/`, from the npm package `stockfish`                                    |
 | `node scripts/build-licenses.mjs` | `public/licenses.txt`. Run it after a dependency has changed; a unit test reminds you |

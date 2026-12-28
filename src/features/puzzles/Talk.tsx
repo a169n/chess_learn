@@ -4,6 +4,7 @@ import { Check, Eye, LoaderCircle, Trophy, X } from 'lucide-react';
 import { type Ref, useRef } from 'react';
 import { useI18n } from '@/i18n/react';
 import { cx } from '@/lib/cx';
+import { thingImage } from '@/lib/days';
 import { rankImage } from '@/lib/ranks';
 import { Tai, type TaiProps } from '@/ui';
 import { MoveWords } from '../review/MoveWords';
@@ -28,6 +29,7 @@ export function Talk({ said, change, headingRef, tai }: TalkProps) {
   const { t } = useI18n();
   const bubble = useRef<HTMLDivElement>(null);
   useBubble(bubble, said, change);
+  const picture = said.rank ? rankImage(said.rank) : said.thing && thingImage(said.thing);
   return (
     <div className={styles.talk}>
       <Tai mood={moodOf(said)} clock={clock} life={tai} className={styles.tai} />
@@ -38,15 +40,8 @@ export function Talk({ said, change, headingRef, tai }: TalkProps) {
         data-testid="status"
       >
         <span className="visually-hidden">{t.brand.says} </span>
-        {said.rank ? (
-          <img
-            className={styles.rank}
-            src={rankImage(said.rank)}
-            alt=""
-            width="28"
-            height="28"
-            data-sign=""
-          />
+        {picture ? (
+          <img className={styles.rank} src={picture} alt="" width="28" height="28" data-sign="" />
         ) : (
           <Sign sign={said.sign} />
         )}

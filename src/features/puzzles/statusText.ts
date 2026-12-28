@@ -1,7 +1,9 @@
 // What Tai says at each moment: a sign, a heading and a sentence; and the face that goes with it.
-// At a mistake of the learner's own ./mistakes/words.ts is asked first.
+// At a mistake of the learner's own ./mistakes/words.ts is asked first, and at the puzzle of the day
+// ./day/words.ts.
 import { type Color, turnOf } from '@/chess';
 import type { Dict } from '@/i18n';
+import type { Thing } from '@/lib/days';
 import { type Rank, rankAtLevel } from '@/lib/ranks';
 import type { Mood } from '@/ui';
 import { type Goal, goalOf } from './goal';
@@ -18,7 +20,9 @@ export interface StatusText {
   tone: 'plain' | 'right' | 'wrong';
   /** The rank that the puzzle has brought: its picture stands in the place of the sign. */
   rank?: Rank;
-  /** What that rank is called, to stand beside the picture while it is large. */
+  /** The same for what was found on the trail of the days. */
+  thing?: Thing;
+  /** What that is called, to stand beside the picture while it is large. */
   called?: { name: string; years: string };
 }
 
@@ -42,7 +46,7 @@ function goalText(goal: Goal, t: Words['goal']): string {
 }
 
 /** What there is to do, also in another try: then with a word on why it counts for nothing. */
-function task({ solution, isPractice }: SolverState, t: Words): string {
+export function taskText({ solution, isPractice }: SolverState, t: Words): string {
   const text = goalText(goalOf(solution), t.goal);
   return isPractice ? `${text} ${t.practice}` : text;
 }
@@ -73,7 +77,7 @@ export function statusText(
       if (earlier) return { ...toMove, text: t.lookingBack };
       if (solver.hintSquare) return { ...toMove, text: t.hint(solver.hintSquare) };
       if (solver.moves.length > 1) return { ...toMove, text: t.goOn };
-      return { ...toMove, text: task(solver, t) };
+      return { ...toMove, text: taskText(solver, t) };
     case 'replying':
       return { sign: 'right', title: t.right, text: t.reply, tone: 'right' };
     case 'wrong':
@@ -104,8 +108,9 @@ export function statusText(
  * its end or at its wrong move. null otherwise: in a practice try the same number would say
  * that the rating has moved once more.
  */
-export function earnedChange({ status, solver, change }: TrainerState): number | null {
-  if (!solver || solver.isPractice) return null;
+export function earnedChange({ status, source, solver, change }: TrainerState): number | null {
+  // The puzzle of the day moves no rating: a "0" beside it would be read as nothing gained.
+  if (!solver || solver.isPractice || source === 'day') return null;
   if (status !== 'ready' && status !== 'loading') return null;
   return solver.phase === 'wrong' || isOver(solver) ? change : null;
 }

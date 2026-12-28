@@ -1,9 +1,10 @@
 ---
-// The position beside the headline: a picture of a board made of HTML, there at once and
-// without a script. "Show the answer" plays the three moves of the answer on it; that too is
+// The board beside the headline: today's puzzle, and all of it a link to its page. Until a script has
+// put that there (today.ts), and where none runs, it is a picture of a famous position made of
+// HTML. "Show the answer" plays the three moves of the answer on it; that too is
 // CSS alone (`:has`, in every browser since the end of 2023). A browser without it shows the
-// answer in words. Before it is painted a small script gives it the colours, the pieces and
-// the coordinates the learner has chosen in the settings.
+// answer in words.
+import { ChevronRight } from 'lucide-react';
 import {
   BOARD_THEMES,
   PIECE_CODES,
@@ -15,9 +16,14 @@ import {
 import type { Square } from '@/chess';
 import { getDict } from '@/i18n';
 import type { Lang } from '@/i18n/config';
-import { DEFAULT_SETTINGS, LOOK } from '@/storage';
+import { dayText } from '@/i18n/format';
+import { DAYS_A_FILE, FIRST_DAY, LIST_DAYS, trailOf } from '@/lib/days';
+import { localePath, withBase } from '@/lib/paths';
+import { DAYS_KEY, DEFAULT_SETTINGS, LOOK } from '@/storage';
 import LivingTai from '@/ui/LivingTai.astro';
+import { HOME_KEY } from './continue';
 import { HERO_ANSWER, HERO_FEN, HERO_LAST_MOVE, piecesOf } from './heroPosition';
+import { showToday, type TodayOptions } from './today';
 
 interface Props {
   lang: Lang;
@@ -70,11 +76,58 @@ const label = [
   words.task,
   `${pieces.map(({ piece, square }) => t.board.pieceOn(t.board.pieces[piece], square)).join('; ')}.`,
 ].join(' ');
+
+const { home: today } = t.day;
+/** A number of days in each form that a language has for it: 1 день, 2 дня, 5 дней. */
+const NUMBERS = { one: 1, few: 2, many: 5, other: 5 };
+const inForms = (text: (n: number) => string) =>
+  Object.fromEntries(
+    Object.entries(NUMBERS).map(([form, n]) => [form, text(n).replace(String(n), '#')]),
+  );
+const options: TodayOptions = {
+  colors: COLORS,
+  look: LOOK,
+  sets: {
+    carved: pieceImage('wK', 'carved'),
+    standard: pieceImage('wK', 'standard'),
+    kaneo: pieceImage('wK', 'kaneo'),
+  },
+  files: withBase('data/day/'),
+  firstDay: FIRST_DAY,
+  listDays: LIST_DAYS,
+  daysAFile: DAYS_A_FILE,
+  daysKey: DAYS_KEY,
+  homeKey: HOME_KEY,
+  lang,
+  words: {
+    board: words.board,
+    toMove: { w: `${t.puzzles.status.toMove.w}.`, b: `${t.puzzles.status.toMove.b}.` },
+    pieceOn: Object.fromEntries(
+      PIECE_CODES.map((code) => [code, t.board.pieceOn(t.board.pieces[code], '#')]),
+    ),
+    captions: Array.from({ length: 12 }, (_, month) =>
+      today.caption(dayText(new Date(2026, month, 1), lang).replace('1', '#')),
+    ),
+    solve: today.solve,
+    look: today.look,
+    waits: today.waits,
+    monday: today.monday,
+    sunday: today.sunday,
+    goesOn: today.goesOn.map(inForms),
+    rested: today.rested.map(inForms),
+    done: today.done.map(inForms),
+    doneSunday: inForms(today.doneSunday),
+  },
+};
+// The text of the two functions, as they are after the build: see today.ts.
+const script = `(${showToday})(${JSON.stringify(options).replaceAll('<', '\\u003c')},${trailOf})`;
 ---
 
 <div class="hello">
   <LivingTai mood="thinking" className="tai" />
-  <p class="bubble">{t.brand.hello}</p>
+  <p class="bubble" data-hello>
+    {t.brand.hello}
+  </p>
 </div>
 <figure class="hero-board">
   <div class="board" role="img" aria-label={label} style={themeColors(theme)} data-hero>
@@ -123,53 +176,31 @@ const label = [
     })}
   </div>
   <template id="hero-classic">
-    {PIECE_CODES.filter((code) => pieces.some(({ piece }) => piece === code)).map((code) => (
+    {PIECE_CODES.map((code) => (
       <span data-piece={code}>
         <PieceIcon piece={code} set="classic" />
       </span>
     ))}
   </template>
-  <script
-    is:inline
-    define:vars={{
-      COLORS,
-      LOOK,
-      SETS: { standard: pieceImage('wK', 'standard'), kaneo: pieceImage('wK', 'kaneo') },
-    }}
-  >
-    try {
-      const saved = JSON.parse(localStorage.getItem('cl.settings.v1') || '{}');
-      const board = document.querySelector('[data-hero]');
-      const colors = Object.hasOwn(COLORS, saved.boardTheme) && COLORS[saved.boardTheme];
-      if (colors) {
-        for (const name in colors) board.style.setProperty(name, colors[name]);
-        for (const square of board.querySelectorAll('.wood')) square.remove();
-      }
-      if (saved.showCoordinates === false) {
-        for (const letter of board.querySelectorAll('.rank, .file')) letter.remove();
-      }
-      // Pieces that were stored before the carved ones came give way to them (settings.ts).
-      const chosen = saved.look >= LOOK ? saved.pieceSet : null;
-      const set = Object.hasOwn(SETS, chosen) && SETS[chosen];
-      for (const piece of board.querySelectorAll('.piece')) {
-        const code = piece.dataset.piece;
-        if (set) piece.src = set.replace('wK', code);
-        if (chosen !== 'classic') continue;
-        const drawing = document
-          .getElementById('hero-classic')
-          .content.querySelector(`[data-piece="${code}"] svg`);
-        const picture = new XMLSerializer().serializeToString(drawing);
-        piece.src = `data:image/svg+xml,${encodeURIComponent(picture)}`;
-      }
-    } catch {
-      // Storage is blocked or damaged: the board as it is.
-    }
-  </script>
   <figcaption>
-    <p>
+    <p class="today">
+      <a href={localePath(lang, 'puzzles/day')}>
+        <span>
+          <strong data-day="caption"></strong>{' '}
+          <span class="turn" data-day="turn">
+            {options.words.toMove.w}
+          </span>
+        </span>
+        <span class="go">
+          <span data-day="go">{today.solve}</span>
+          <ChevronRight size={18} aria-hidden="true" />
+        </span>
+      </a>
+    </p>
+    <p class="famous">
       <strong>{words.task}</strong> <span class="source">{words.source}</span>
     </p>
-    <details>
+    <details class="famous">
       <summary>
         <span class="closed">{words.show}</span>
         <span class="opened">{words.hide}</span>
@@ -177,6 +208,7 @@ const label = [
       <p>{words.answer}</p>
     </details>
   </figcaption>
+  <script is:inline set:html={script} />
 </figure>
 
 <style>
@@ -220,6 +252,68 @@ const label = [
   @media (min-width: 900px) and (max-height: 560px), (min-width: 640px) and (max-height: 480px) {
     .hello {
       display: none;
+    }
+  }
+
+  /* ---------- Today's puzzle ---------- */
+
+  .hero-board {
+    position: relative;
+  }
+
+  .hero-board:not([data-today]) .today,
+  .hero-board[data-today] .famous {
+    display: none;
+  }
+
+  /* The squares are there, the pieces are on their way. */
+  .hero-board[data-today='waits'] :is(.piece, .mark, .turn) {
+    visibility: hidden;
+  }
+
+  .today a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 var(--space-3);
+    min-height: var(--control-md);
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  /* All of it is the link, the board first of all. */
+  .today a::after {
+    content: '';
+    position: absolute;
+    z-index: 3;
+    inset: 0;
+    border-radius: var(--radius-sm);
+  }
+
+  .today a:focus-visible {
+    outline: none;
+  }
+
+  .today a:focus-visible::after {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  .turn {
+    color: var(--text-dim);
+  }
+
+  .go {
+    display: flex;
+    flex: none;
+    align-items: center;
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  @media (hover: hover) {
+    .today a:hover .go {
+      color: var(--accent-hover);
     }
   }
 

@@ -1,0 +1,34 @@
+.print {
+  display: block;
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: var(--coat);
+  stroke-width: 3.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.frog {
+  fill: var(--coat);
+  stroke-width: 1.8;
+}
+
+.light {
+  stroke-width: 1.6;
+}
+
+.light .frog {
+  fill: none;
+  stroke-width: 1.4;
+}
+
+/* Smaller, and as quiet as it is: it belongs to the calendar and not to the trail. */
+.late {
+  stroke: var(--text-faint);
+  transform: scale(0.72);
+}
+
+.late .frog {
+  fill: var(--text-faint);
+}

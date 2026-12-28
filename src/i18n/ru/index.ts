@@ -15,6 +15,7 @@ import { analysis } from './analysis';
 import { board } from './board';
 import { brand } from './brand';
 import { common } from './common';
+import { day } from './day';
 import { games } from './games';
 import { home } from './home';
 import { learn } from './learn';
@@ -44,4 +45,5 @@ export const ru: typeof en = {
   sure,
   openingTrainer,
   mistakes,
+  day,
 };

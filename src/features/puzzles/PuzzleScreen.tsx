@@ -1,5 +1,6 @@
 // A puzzle, from top to bottom: the level, the heading and the theme; Tai with what Tai
-// says; the board; the learner's results; the buttons. In a wide window the board stands at
+// says; the board; the learner's results; the buttons. The puzzle of the day (./day) is on this screen
+// as well, with its date where the theme is. In a wide window the board stands at
 // the left and everything else beside it, in the same order.
 import { ChevronRight } from 'lucide-react';
 import { type PointerEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
@@ -13,18 +14,22 @@ import {
   useSideBySide,
 } from '@/board';
 import { type Square, formatSan } from '@/chess';
+import { dayText as dateText } from '@/i18n/format';
 import { useI18n } from '@/i18n/react';
+import { dateOf, dayFrom, dayOf, localDate, thingAt, thingImage, trailOf } from '@/lib/days';
 import { levelOf } from '@/lib/level';
 import { localePath } from '@/lib/paths';
 import { rankAtLevel, rankImage, rankOf } from '@/lib/ranks';
 import type { Pool } from '@/mistakes/look';
 import type { Today } from '@/mistakes/plan';
 import type { Progress } from '@/mistakes/progress';
-import { useMistakes, useSettings } from '@/storage';
+import { useDays, useMistakes, useSettings } from '@/storage';
 import { LinkButton, overtake, type TaiCues } from '@/ui';
 import { AboutPuzzle } from './AboutPuzzle';
-import { collectUrl, puzzlesUrl } from './address';
+import { collectUrl, dayUrl, puzzlesUrl } from './address';
 import { Bar } from './Bar';
+import { DayEnd } from './day/DayEnd';
+import { dayText, trailDays } from './day/words';
 import { AFTER_RANK, WHEN } from './figures';
 import { LevelBadge } from './LevelBadge';
 import { AboutMistake } from './mistakes/AboutMistake';
@@ -62,11 +67,11 @@ export interface PuzzleScreenProps {
   trainer: Trainer;
   source: PuzzleSource;
   watch: Stopwatch;
-  /** For the learner's own mistakes: the engine, the day, and how far the search for more is. */
-  pool: Pool;
-  today: Today;
   now: number;
-  search: Progress;
+  /** For the learner's own mistakes: the engine, the day, and how far the search for more is. */
+  mistakes?: { pool: Pool; today: Today; search: Progress };
+  /** For the puzzle of the day: the learner goes on from an earlier one to that of today. */
+  onToday?: () => void;
 }
 
 /** The colours on the board: the hint, and whether the learner's move was right. */
@@ -100,7 +105,7 @@ function placeIn({ done, total }: Today, { status, solver }: TrainerState): numb
 }
 
 export function PuzzleScreen(props: PuzzleScreenProps) {
-  const { state, trainer, source, watch, pool, today, now, search } = props;
+  const { state, trainer, source, watch, now, mistakes, onToday } = props;
   const { lang, t } = useI18n();
   const words = t.puzzles;
   const isWide = useSideBySide();
@@ -181,10 +186,18 @@ export function PuzzleScreen(props: PuzzleScreenProps) {
     if (performance.now() - wrongSince.current < WRONG_STANDS_MS) return;
     flushSync(() => act({ type: 'retry' }));
   }
-  function next(): void {
+  /** Another puzzle comes, because the learner has asked for it. */
+  function begin(): void {
     hasActed.current = true;
     overtake();
     begins.current = true;
+  }
+  function goToToday(): void {
+    begin();
+    onToday?.();
+  }
+  function next(): void {
+    begin();
     trainer.next();
   }
 
@@ -202,12 +215,25 @@ export function PuzzleScreen(props: PuzzleScreenProps) {
     if (comes) new Image().src = rankImage(comes);
   }, [comes]);
 
-  const reply = useReply(solver, pool);
+  const reply = useReply(solver, mistakes?.pool ?? null);
   const { rows } = useMistakes();
   const [{ notation }] = useSettings();
   const say = (san: string) => formatSan(san, notation);
+
+  // Of the puzzle of the day: the trail, and what may be found on it with this one.
+  const days = useDays();
+  const today = dayOf(now);
+  const { date } = state;
+  const isDaySolved = date !== null && date in days;
+  const comesOnTrail =
+    date !== null && !isDaySolved ? thingAt(trailOf(trailDays(days), today).days + 1) : null;
+  useEffect(() => {
+    if (comesOnTrail) new Image().src = thingImage(comesOnTrail);
+  }, [comesOnTrail]);
+
   const text =
     mistakeText(state, { t, rows, now, say, reply, isBack }) ??
+    dayText(state, { t, lang, days, today, isBack }) ??
     statusText(state, t, isBack && shown ? shown.fen : null);
   const arrows = useMemo(
     () =>
@@ -222,13 +248,20 @@ export function PuzzleScreen(props: PuzzleScreenProps) {
   const tai = useRef<TaiCues>(null);
   const watchHand = useMoments({ solver, words: `${text.title} ${text.text}`, board, tai });
 
-  const isOwn = source === 'mistakes';
-  const theme = isOwn
-    ? t.mistakes.name
-    : source === 'mixed'
-      ? words.all.name
-      : words.themes[source].name;
-  const place = isOwn ? placeIn(today, state) : null;
+  // The link at the right of the heading: the theme of the puzzles, or the date of this one.
+  const isDay = source === 'day';
+  let theme: string;
+  if (isDay) theme = date ? dateText(localDate(dayFrom(date)!), lang) : '';
+  else if (source === 'mistakes') theme = t.mistakes.name;
+  else theme = source === 'mixed' ? words.all.name : words.themes[source].name;
+  const place = mistakes && source === 'mistakes' ? placeIn(mistakes.today, state) : null;
+  // After the puzzle of a day: that of today, when it is another one, and then the others.
+  const isToday = date === dateOf(today);
+  const isTodayOpen = !isToday && !(dateOf(today) in days);
+  const onward = isTodayOpen
+    ? { href: dayUrl(lang), name: t.day.onward.today, onFollow: goToToday }
+    : { href: puzzlesUrl(lang, 'mixed'), name: t.day.onward.more };
+  const calendar = dayUrl(lang, isToday ? null : date, true);
   const top = (
     <div className={styles.top} ref={start}>
       <header className={styles.header}>
@@ -241,23 +274,25 @@ export function PuzzleScreen(props: PuzzleScreenProps) {
           <span className="visually-hidden">{words.level(level)}</span>
         </span>
         <h1 className={styles.title} tabIndex={-1}>
-          {words.title}
+          {isDay ? t.day.title : words.title}
         </h1>
         <a
           className={styles.theme}
-          href={puzzlesUrl(lang, source, true, state.game)}
+          href={isDay ? calendar : puzzlesUrl(lang, source, true, state.game)}
           onClick={follow}
           title={theme}
           data-testid="theme"
         >
-          <span className="visually-hidden">{words.theme}: </span>
+          <span className="visually-hidden">{isDay ? t.day.calendarOf : `${words.theme}:`} </span>
           <span className={styles.themeName}>{theme}</span>
           {place !== null && (
             <span className={styles.place} data-testid="place">
               <span aria-hidden="true">
-                {place}/{today.total}
+                {place}/{mistakes!.today.total}
               </span>
-              <span className="visually-hidden">{t.mistakes.place(place, today.total)}</span>
+              <span className="visually-hidden">
+                {t.mistakes.place(place, mistakes!.today.total)}
+              </span>
             </span>
           )}
           <ChevronRight aria-hidden="true" />
@@ -274,10 +309,10 @@ export function PuzzleScreen(props: PuzzleScreenProps) {
       act={act}
       next={next}
       more={() => {
-        hasActed.current = true;
-        begins.current = true;
+        begin();
         trainer.more();
       }}
+      onward={isDay ? (isDaySolved ? onward : 'retry') : null}
       lead={lead}
       moveFocus={moveFocus}
     />
@@ -314,7 +349,12 @@ export function PuzzleScreen(props: PuzzleScreenProps) {
         side={
           <div className={styles.panel}>
             {isWide && top}
-            <Results profile={profile} watch={watch} solver={solver} />
+            <Results
+              profile={profile}
+              watch={watch}
+              solver={solver}
+              trail={isDay ? trailOf(trailDays(days), today) : null}
+            />
             {hasEnded && solver.puzzle.own && (
               <AboutMistake
                 key={solver.puzzle.id}
@@ -327,11 +367,21 @@ export function PuzzleScreen(props: PuzzleScreenProps) {
                 puzzle={solver.puzzle}
                 source={source}
                 onRetry={() => act({ type: 'retry' })}
-              />
+              >
+                {isDay && date && (
+                  <DayEnd
+                    solver={solver}
+                    date={date}
+                    days={days}
+                    today={today}
+                    calendar={calendar}
+                  />
+                )}
+              </AboutPuzzle>
             )}
-            {isOwn && status === 'empty' && (
+            {mistakes && source === 'mistakes' && status === 'empty' && (
               <div className={own.links} data-testid="rest">
-                {today.waiting > 0 && (
+                {mistakes.today.waiting > 0 && (
                   <LinkButton href={collectUrl(lang)} onClick={follow}>
                     {t.mistakes.actions.collect}
                   </LinkButton>
@@ -344,9 +394,9 @@ export function PuzzleScreen(props: PuzzleScreenProps) {
                 </LinkButton>
               </div>
             )}
-            {isOwn && isUnfinished(search) && (
+            {mistakes && source === 'mistakes' && isUnfinished(mistakes.search) && (
               <a className={own.line} href={collectUrl(lang)} onClick={follow}>
-                {searchText(search, t.mistakes.collect)}
+                {searchText(mistakes.search, t.mistakes.collect)}
               </a>
             )}
             {isWide && bar}

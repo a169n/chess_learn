@@ -2,8 +2,8 @@
 // learner's own mistakes. Which of them, and which theme, is in the address (address.ts). The
 // trainer, the clock and the search outlive the change between them: the puzzle is where it was when
 // the list is closed.
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { playSound, scrollToStart, soundFor } from '@/board';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { playSound, soundFor } from '@/board';
 import { EnginePool } from '@/engine';
 import type { Lang } from '@/i18n/config';
 import { useI18n } from '@/i18n/react';
@@ -19,6 +19,7 @@ import { createStopwatch } from './stopwatch';
 import { ThemePicker } from './ThemePicker';
 import { createTrainer } from './trainer';
 import { replaceAddress, useAddress } from './useAddress';
+import { useView } from './useView';
 
 function Puzzles() {
   const { lang } = useI18n();
@@ -51,16 +52,7 @@ function Puzzles() {
     if (view === 'puzzle' && hasNew) trainer.next();
   }, [view, hasNew, trainer]);
 
-  // Whoever goes from one view to the other begins at its top, with the heading in focus:
-  // the link that led here is gone. A page that has just been loaded leaves both alone.
-  const box = useRef<HTMLDivElement>(null);
-  const shown = useRef(view);
-  useEffect(() => {
-    if (shown.current === view) return;
-    shown.current = view;
-    scrollToStart();
-    box.current?.querySelector('h1')?.focus({ preventScroll: true });
-  }, [view]);
+  const box = useView(view);
 
   return (
     <div ref={box}>
@@ -87,10 +79,8 @@ function Puzzles() {
           trainer={trainer}
           source={source}
           watch={watch}
-          pool={pool}
-          today={today}
           now={now}
-          search={search.progress}
+          mistakes={{ pool, today, search: search.progress }}
         />
       )}
     </div>

@@ -39,6 +39,21 @@ export function dateText(date: Date, lang: Lang, { year, time }: DateParts = {})
   });
 }
 
+/** A day with its month in full, without the year: '28 December', «28 декабря», «28 желтоқсан». */
+export function dayText(date: Date, lang: Lang): string {
+  if (lang === 'kk') return `${date.getDate()}\u00A0${KAZAKH_WHOLE_MONTHS[date.getMonth()]}`;
+  const text = date.toLocaleString(LOCALE[lang], { day: 'numeric', month: 'long' });
+  return text.replace(' ', '\u00A0');
+}
+
+const KAZAKH_WEEKDAYS = ['жс', 'дс', 'сс', 'ср', 'бс', 'жм', 'сб'];
+
+/** The day of the week, as short as over a column of a calendar: 'Mon', «пн», «дс». */
+export function weekdayText(date: Date, lang: Lang): string {
+  if (lang === 'kk') return KAZAKH_WEEKDAYS[date.getDay()];
+  return date.toLocaleString(LOCALE[lang], { weekday: 'short' });
+}
+
 /** A month with its year: 'December 2026', «декабрь 2026», «2026 ж. желтоқсан». */
 export function monthText(date: Date, lang: Lang): string {
   const year = date.getFullYear();
