@@ -31,6 +31,11 @@ const figure = (page: Page, name: string) =>
     .filter({ has: page.getByText(name, { exact: true }) })
     .locator('dd');
 const TASK = 'Can you find mate in two?';
+/** The days of the trail among the figures. */
+const trail = (page: Page) => page.getByTestId('trail');
+/** The learner leaves the tab and comes back to it. */
+const comeBack = (page: Page) =>
+  page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
 
 /** Sets the clock of the page: '2026-12-28', and the hour where the learner is. */
 const at = (date: string, time = '09:00') => new Date(`${date}T${time}:00${ALMATY}`);
@@ -105,6 +110,7 @@ test('from the board of the home page to the first print, and back', async ({
   await expect(figureOf).toContainText('Daily puzzle, 28 December. White to move.');
   await expect(page.locator('[data-hello]')).toContainText('Tai, a young horse');
   await expect(page.locator('.daily-done')).toBeHidden();
+  await expect(page.locator('.daily-waits')).toBeVisible();
   // The board itself is the way to the puzzle.
   const board = page.locator('[data-hero]');
   await board.scrollIntoViewIfNeeded();
@@ -126,15 +132,19 @@ test('from the board of the home page to the first print, and back', async ({
   // It is one more solved puzzle, and moves nothing else; no change is shown, also not "0".
   await expect(figure(page, 'Solved')).toHaveText('1');
   await expect(figure(page, 'Rating')).toHaveText('800');
-  await expect(figure(page, 'Streak')).toHaveText('0');
+  // The trail stands where the streak is at the other puzzles: no flame with a 0 beside it.
+  await expect(trail(page)).toContainText('1 day');
+  await expect(page.getByTestId('stats')).not.toContainText(/streak|failed/i);
   await expect(page.getByTestId('change')).toHaveCount(0);
   await expect(link(page, 'More puzzles')).toHaveAttribute('href', '/chess_learn/en/puzzles/');
 
   await page.goto('./en/');
   await expect(page.locator('[data-hello]')).toHaveText(
-    '1 day on the trail. There will be a new one tomorrow.',
+    '1 day on the trail. A new puzzle comes tomorrow.',
   );
   await expect(page.locator('.daily-done')).toBeVisible();
+  // Nothing else is there to go on with, so no list of it pushes the board down.
+  await expect(page.getByRole('heading', { name: 'Pick up where you left off' })).toHaveCount(0);
   await page.getByRole('link', { name: 'Daily puzzle (solved today)' }).click();
   // It stands at its end, and Tai still says so.
   await expect(status(page)).toContainText('Your first print!');
@@ -165,10 +175,11 @@ test('a wrong move, a reload, a hint and the solution cost nothing', async ({ pa
   await page.getByTestId('bar').getByRole('button', { name: 'Try again' }).click();
   await expect(status(page)).toContainText(TASK);
   await solve(page, isMobile);
+  // Nobody is told that they have found what they were shown.
+  await expect(status(page)).toContainText('You did it!');
   await expect(status(page)).toContainText('Your first print!');
   expect(await keptDays(page)).toEqual({ '2026-12-28': 's' });
   await expect(figure(page, 'Rating')).toHaveText('800');
-  await expect(figure(page, 'Failed')).toHaveText('0');
   await expect(figure(page, 'Solved')).toHaveText('0');
 });
 
@@ -212,9 +223,16 @@ test('ten days: what is found, a day of rest, a trail that ends and a new one', 
 test('a day of rest is told as what it is', async ({ page, isMobile }) => {
   await begin(page, '2027-01-07');
   await withDays(page, { '2027-01-03': 'c', '2027-01-04': 's', '2027-01-05': 'c' });
+  // Before the puzzle, too, the trail is whole, and Tai says so.
+  await page.goto('./en/');
+  await expect(page.locator('[data-hello]')).toContainText('3 days');
+  await expect(page.locator('[data-hello]')).toContainText('rest');
   await open(page);
+  await expect(trail(page)).toContainText('3 days');
   await solve(page, isMobile);
-  await expect(status(page)).toContainText('Yesterday was a rest. 4 days on the trail!');
+  await expect(status(page)).toContainText(
+    'You took a day off, and that is fine. 4 days on the trail!',
+  );
 });
 
 test('midnight: what was begun stays and counts, what was not gives way', async ({
@@ -225,8 +243,7 @@ test('midnight: what was begun stays and counts, what was not gives way', async 
   await open(page);
   await button(page, 'Hint').click();
   await page.clock.setSystemTime(at('2026-12-29', '00:10'));
-  const comeBack = () => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-  await comeBack();
+  await comeBack(page);
   // It is there in another language as well, as after a reload (which a page with a clock of the
   // test cannot see as one).
   await switchLanguage(page, 'Русский');
@@ -245,9 +262,100 @@ test('midnight: what was begun stays and counts, what was not gives way', async 
   await page.goto('./en/puzzles/day/');
   await expect(status(page)).toContainText(TASK);
   await page.clock.setSystemTime(at('2026-12-30', '08:00'));
-  await comeBack();
+  await comeBack(page);
   await expect(page.getByTestId('theme')).toContainText('30 December');
   await expect(status(page)).toContainText(TASK);
+});
+
+test('after a look at the calendar the page still opens the new puzzle on another day', async ({
+  page,
+  isMobile,
+}) => {
+  await begin(page, '2027-01-06');
+  await withDays(page, { '2027-01-05': 'c' });
+  await open(page);
+  await page.getByTestId('theme').click();
+  await expect(page).toHaveURL(/\/puzzles\/day\/#days$/);
+  await link(page, 'Back to the puzzle').click();
+  await expect(page).toHaveURL(/\/puzzles\/day\/$/);
+  await expect(status(page)).toContainText(TASK);
+  await page.clock.setSystemTime(at('2027-01-08'));
+  await comeBack(page);
+  await expect(page.getByTestId('theme')).toContainText('8 January');
+
+  // The same for a link with the date of today, when that day is over.
+  await open(page, '?date=2027-01-08');
+  await page.clock.setSystemTime(at('2027-01-11'));
+  await comeBack(page);
+  await expect(page.getByTestId('theme')).toContainText('11 January');
+  await expect(page).toHaveURL(/\/puzzles\/day\/$/);
+  await expect(status(page)).toContainText(TASK);
+
+  // One that was begun waits for a day and no longer; a day that was asked for stays.
+  await button(page, 'Hint').click();
+  await page.clock.setSystemTime(at('2027-01-13'));
+  await comeBack(page);
+  await expect(page.getByTestId('theme')).toContainText('13 January');
+  await open(page, '?date=2027-01-02');
+  await page.clock.setSystemTime(at('2027-01-14'));
+  await comeBack(page);
+  await expect(page.getByTestId('theme')).toContainText('2 January');
+  await solve(page, isMobile);
+  expect(await keptDays(page)).toEqual({ '2027-01-05': 'c', '2027-01-02': 'l' });
+});
+
+test("on to today's puzzle: Tai comes into view with it, and the keys go on", async ({
+  page,
+  isMobile,
+}) => {
+  await page.setViewportSize(isMobile ? { width: 390, height: 664 } : { width: 1280, height: 800 });
+  await begin(page, '2027-01-05');
+  await withDays(page, { '2027-01-02': 'l' });
+  await page.goto('./en/puzzles/day/?date=2027-01-02');
+  await expect(status(page)).toContainText('Solved!');
+  const onward = link(page, "Today's puzzle");
+  if (isMobile) {
+    await page.evaluate(() => window.scrollTo({ top: 300, behavior: 'instant' }));
+    const box = (await onward.boundingBox())!;
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+  } else {
+    await onward.focus();
+    await page.keyboard.press('Enter');
+  }
+  await expect(page.getByTestId('theme')).toContainText('5 January');
+  await expect(status(page)).toContainText(TASK);
+  await expect(status(page)).toBeInViewport({ ratio: 1 });
+  if (!isMobile) {
+    expect(await page.evaluate(() => document.activeElement === document.body)).toBe(false);
+  }
+});
+
+test('the first puzzle of all from a link of the day before: the one of today is the beginning', async ({
+  page,
+  isMobile,
+}) => {
+  await begin(page, '2027-01-06');
+  await open(page, '?date=2027-01-05');
+  await solve(page, isMobile);
+  await expect(status(page)).toContainText('There is a new puzzle today, and your trail begins');
+  await expect(link(page, "Today's puzzle")).toBeVisible();
+});
+
+test('the ordinary puzzle that was begun is still there after a look at the one of the day', async ({
+  page,
+}) => {
+  await begin(page, '2026-12-28');
+  await page.goto('./en/puzzles/');
+  await button(page, 'Hint').click();
+  await expect(status(page)).toContainText('Hint:');
+  await open(page);
+  await switchLanguage(page, 'Русский');
+  // The clock of the test hides that the page is loaded again; a change of the language is seen.
+  await expect(status(page)).toContainText('Сможете поставить мат');
+  const kept = await page.evaluate(
+    () => JSON.parse(sessionStorage.getItem('cl.puzzle.v1')!) as { hinted: boolean; row: string[] },
+  );
+  expect(kept.hinted).toBe(true);
 });
 
 test('an earlier day, a date that is none, and the calendar with Back', async ({
@@ -271,7 +379,7 @@ test('an earlier day, a date that is none, and the calendar with Back', async ({
   await solve(page, isMobile);
   await expect(status(page)).toContainText(/The print for 2.January is in your calendar/);
   expect(await keptDays(page)).toEqual({ '2027-01-04': 'c', '2027-01-02': 'l' });
-  await expect(page.getByTestId('day-end')).toContainText('1 day on the trail');
+  await expect(trail(page)).toContainText('1 day');
   await expect(link(page, "Today's puzzle")).toBeVisible();
   await page.goBack();
   await expect(calendar.locator('[data-solved="l"]')).toHaveCount(1);
@@ -302,6 +410,16 @@ test('a file that does not load: the famous position, and another try', async ({
   await expect(status(page)).toContainText('The puzzle did not load');
   await button(page, 'Retry').click();
   await expect(status(page)).toContainText(TASK);
+
+  // On the home page it is asked for again when the visitor comes back to the tab.
+  await withDays(page, { '2026-12-27': 'c' });
+  await page.route('**/data/day/0.json', (route) => route.abort(), { times: 1 });
+  await page.goto('./en/');
+  await expect(board).not.toHaveAttribute('data-today');
+  await expect(page.locator('[data-hello]')).toContainText('Tai, a young horse');
+  await comeBack(page);
+  await expect(board).toHaveAttribute('data-today', 'there');
+  await expect(page.locator('[data-hello]')).not.toContainText('Tai, a young horse');
 });
 
 test('where nothing can be saved it works, and the calendar says so', async ({
@@ -371,6 +489,31 @@ test('with the keyboard alone', async ({ page, isMobile }) => {
   await link(page, 'Calendar').focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+  // At the first and the last month the arrow that was pressed can do no more: the other one has the
+  // focus.
+  await page.clock.setSystemTime(at('2027-01-05'));
+  await page.goto('./en/');
+  await page.goto('./en/puzzles/day/#days');
+  await button(page, 'Earlier month').focus();
+  await page.keyboard.press('Enter');
+  await expect(button(page, 'Later month')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(button(page, 'Earlier month')).toBeFocused();
+});
+
+test("a day ahead, in a friend's link from further east, has its print", async ({
+  page,
+  isMobile,
+}) => {
+  await begin(page, '2027-01-05', '16:00');
+  await withDays(page, { '2027-01-04': 'c' });
+  await open(page, '?date=2027-01-06');
+  await solve(page, isMobile);
+  await expect(status(page)).toContainText('2 days on the trail');
+  await expect(status(page)).not.toContainText('day off');
+  await expect(page.getByTestId('day-end').locator('li svg')).toHaveCount(2);
+  await link(page, 'Calendar').click();
+  await expect(page.getByTestId('month').locator('[data-solved="c"]')).toHaveCount(2);
 });
 
 test('the puzzle the site ships for a day is the one on both pages', async ({ page, baseURL }) => {
@@ -396,6 +539,8 @@ test('a link to it has its own title and picture in a messenger', async ({ page,
     expect(await content('og:title')).toContain(getDict(lang).day.metaTitle);
     const image = (await content('og:image'))!;
     expect(image).toMatch(new RegExp(`/og-day-${lang}\\.png$`));
+    // Whoever hears the picture hears the words that stand on it.
+    expect(await content('og:image:alt')).toContain(getDict(lang).day.card);
     const file = await (await request.get(new URL(image).pathname)).body();
     expect([file.readUInt32BE(16), file.readUInt32BE(20)]).toEqual([1200, 630]);
   }
