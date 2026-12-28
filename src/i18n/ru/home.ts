@@ -10,7 +10,6 @@ export const home: typeof en = {
   start: 'Начать с\u00A0первого урока',
   goOn: 'Продолжить обучение',
   solve: 'Решать задачи',
-  allLessons: 'Все уроки',
   promise: { free: 'Бесплатно для всех', ads: 'Без рекламы', account: 'Без регистрации' },
   hero: {
     board: 'Шахматная позиция.',

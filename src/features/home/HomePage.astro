@@ -1,10 +1,11 @@
 ---
-// The home page: the slogan, what the site is and a real position in the first screen, then what a
+// The home page: the slogan, what the site is and the puzzle of the day in the first screen, then what a
 // learner can go on with, the four sections and the promise. All of it is plain HTML but
 // for "Pick up where you left off", which reads what is saved in the browser.
 import { Check, ChevronRight } from 'lucide-react';
 import { BOARD_THEMES, pieceImage, squareTexture, type PieceCode } from '@/board';
 import type { Section } from '@/components/nav';
+import { Print } from '@/features/puzzles/day/Print';
 import { getDict } from '@/i18n';
 import type { Lang } from '@/i18n/config';
 import { localePath } from '@/lib/paths';
@@ -21,7 +22,7 @@ interface Props {
 }
 
 const { lang, lessons } = Astro.props;
-const { brand, common, games, home: t, openingTrainer, skip } = getDict(lang);
+const { brand, common, day, games, home: t, openingTrainer, skip } = getDict(lang);
 const slogan = sloganOf(brand);
 
 const [firstLesson] = lessons;
@@ -89,8 +90,13 @@ const promises = [t.free.pay, t.free.ads, t.free.account];
             {skip.canPlay}
           </LinkButton>
         )}
-        <LinkButton href={localePath(lang, 'learn')} size="lg">
-          {t.allLessons}
+        <LinkButton href={localePath(lang, 'puzzles/day')} size="lg" className="daily">
+          {day.title}
+          <!-- Today's is solved (today.ts): on the corner, where it takes no width. -->
+          <span class="daily-done">
+            <Print how="c" />
+            <span class="visually-hidden">({day.isDone})</span>
+          </span>
         </LinkButton>
       </div>
       <!-- What the page showed last time (see continue.ts), before anything is painted: the
@@ -287,6 +293,29 @@ const promises = [t.free.pay, t.free.ads, t.free.account];
   /* Asked is who still has the rules ahead or is in them. */
   :global(html[data-past-rules]) .buttons > :global([data-skip-rules]) {
     display: none;
+  }
+
+  .buttons > :global(.daily) {
+    position: relative;
+  }
+
+  .daily-done {
+    position: absolute;
+    top: -9px;
+    right: -7px;
+    display: none;
+    padding: 2px;
+    border-radius: 50%;
+    background: var(--bg);
+  }
+
+  .daily-done :global(svg) {
+    width: 20px;
+    height: 20px;
+  }
+
+  :global(html[data-day-solved]) .daily-done {
+    display: block;
   }
 
   .promise {
