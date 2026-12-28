@@ -1233,17 +1233,78 @@ describe('Board: a piece carried with the keyboard', () => {
     expect(heard).not.toHaveBeenCalled();
   });
 
-  test('the keys that put it down and put it back are left to the library', () => {
+  test('the keys that put it down and put it back are for the library, and not for the page', () => {
     renderBoard();
     const heard = vi.fn();
     document.addEventListener('keydown', heard);
 
     pickUp('e2');
     heard.mockClear();
-    for (const key of [' ', 'Enter', 'Escape', 'Tab']) expect(press(key, 'e2')).toBe(true);
+    // False: the page does not scroll with Space.
+    for (const key of [' ', 'Enter', 'Escape', 'Tab']) expect(press(key, 'e2')).toBe(false);
 
     document.removeEventListener('keydown', heard);
     expect(heard).toHaveBeenCalledTimes(4);
+  });
+
+  // The library listens for the keys only a moment after the piece is up. On a page that is busy
+  // (the pieces of the last move still slide) that moment can be long, and whoever is quick has
+  // put the piece down before.
+  describe('put down before the library listens', () => {
+    const givenUp = vi.fn(() => options.onPieceDragCancel!());
+    beforeEach(() => {
+      vi.useFakeTimers();
+      givenUp.mockClear();
+      window.addEventListener('visibilitychange', givenUp);
+    });
+    afterEach(() => window.removeEventListener('visibilitychange', givenUp));
+
+    test.each([' ', 'Enter', 'Tab'])('the move is played all the same (%j)', (key) => {
+      const onMove = vi.fn();
+      renderBoard({ onMove });
+      pickUp('e2');
+      press('ArrowUp', 'e2');
+      press('ArrowUp', 'e2');
+
+      press(key, 'e2');
+      // What is pressed after that carries it no further.
+      press('ArrowLeft', 'e2');
+      act(() => void vi.runAllTimers());
+
+      expect(onMove).toHaveBeenCalledTimes(1);
+      expect(onMove).toHaveBeenCalledWith({ from: 'e2', to: 'e4' });
+      expect(carriedOver()).toBeNull();
+      expect(givenUp).toHaveBeenCalledTimes(1);
+    });
+
+    test('with Escape it is back on its square', () => {
+      const onMove = vi.fn();
+      renderBoard({ onMove });
+      pickUp('e2');
+      press('ArrowUp', 'e2');
+
+      press('Escape', 'e2');
+      act(() => void vi.runAllTimers());
+
+      expect(onMove).not.toHaveBeenCalled();
+      expect(carriedOver()).toBeNull();
+      expect(said()).toBe('Put back on e2.');
+      expect(givenUp).toHaveBeenCalledTimes(1);
+    });
+
+    test('nothing is done twice where the library has heard the key', () => {
+      const onMove = vi.fn();
+      renderBoard({ onMove });
+
+      carry('e2', 'e4');
+      // The next carry has begun before the board looks after the last one.
+      pickUp('g1');
+      act(() => void vi.runAllTimers());
+
+      expect(onMove).toHaveBeenCalledTimes(1);
+      expect(givenUp).not.toHaveBeenCalled();
+      expect(carriedOver()).toBe('g1');
+    });
   });
 
   test('put down where it cannot go, it is back on its square and stays in hand', () => {
