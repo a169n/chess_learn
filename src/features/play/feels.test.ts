@@ -1,5 +1,6 @@
-import { expect, test } from 'vitest';
-import { feltAtResult } from './feels';
+import { describe, expect, test } from 'vitest';
+import type { Danger } from '@/review/dangers';
+import { feltAsking, feltAtResult } from './feels';
 
 type Reason = 'checkmate' | 'stalemate' | 'resignation';
 const felt = (reason: Reason, winner: 'white' | null, more = 0) => [
@@ -26,4 +27,23 @@ test('Tai only smiles at a win', () => {
   ]) {
     expect(smiles).not.toContain(mood);
   }
+});
+
+describe('at the question "Are you sure?"', () => {
+  const danger = { kind: 'piece', moves: ['d6e5'] } as Danger;
+  const move = { from: 'f3', to: 'd4' };
+  const looksAt = (isWhy: boolean) =>
+    feltAsking({ danger, isWhy }, move, 0)
+      .glances(700)
+      .map(({ at }) => (typeof at === 'string' ? at : at.square));
+
+  test('the eyes give nothing away before the reason is asked for', () => {
+    expect(looksAt(false)).toEqual(['f3', 'd4', 'words']);
+    expect(looksAt(true)).toEqual(['d6', 'e5', 'words']);
+  });
+
+  test('two questions in a row leave two different faces', () => {
+    const face = (count: number) => feltAsking({ danger, isWhy: false }, move, count).mood;
+    expect(face(0)).not.toBe(face(1));
+  });
 });

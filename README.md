@@ -16,6 +16,7 @@ round glasses, gives the puzzles and learns along with you. The site has nothing
 - **Puzzles:** by theme and level, as many as you like, with ranks named after the ages of a horse.
 - **Your own mistakes:** the errors of your games come back as puzzles until you have learnt from them.
 - **Play:** games against the computer at eight levels.
+- **Are you sure?** If you like, Tai asks that after a gross mistake in a game and offers the move back.
 - **Review:** the engine goes through a game move by move, and the site explains the mistakes in
   plain words.
 - **Analysis:** a board with the engine for any position.

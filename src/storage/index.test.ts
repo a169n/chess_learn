@@ -84,6 +84,7 @@ test('settings work from memory', () => {
     hideBetter: false,
     analysisLines: 1,
     rulesSkipped: false,
+    asksSure: false,
   });
   expect(seen).toEqual(['russian']);
 });

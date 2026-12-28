@@ -152,6 +152,16 @@ function SettingsScreen() {
           </div>
         </Card>
 
+        <Card title={words.play.title}>
+          <Hinted hint={t.sure.settingNote}>
+            <Toggle
+              label={t.sure.setting}
+              checked={settings.asksSure}
+              onChange={(asksSure) => update({ asksSure })}
+            />
+          </Hinted>
+        </Card>
+
         <Card title={words.engine.title}>
           <div className={styles.rows}>
             <Hinted hint={words.engine.depthHint}>

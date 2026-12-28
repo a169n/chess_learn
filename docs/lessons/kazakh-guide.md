@@ -530,6 +530,7 @@ Best someone who also plays or teaches chess. In order of weight:
 14. **The slogans** of section 9, above all the three that are our own, and our judgement of «… түсінікті».
 15. **The model sentences** of section 7 as a whole: they were written and corrected with care, but not yet read by a native speaker.
 16. **диагональға, диагональдар**, with hard endings as in school geometry: some spelling rules ask for soft ones after -ль.
+17. **What Tai asks during a game** (`src/i18n/kk/sure.ts` and `sureSpeech.ts`): is «Анық па?» said beside «Сенімдісіз бе?» for "Really?", and is «Өрескел қатеде Тай жүрісті қайтаруды ұсынады» good Kazakh? Are «Қос соққы: қара ат мен пілдің бірінен айырыласыз», «Қорғаныс құтқармайды: сарбаз аттан арзан» and «Құны тең болса ғана алыңыз» said like that?
 
 ## 11. Sources
 

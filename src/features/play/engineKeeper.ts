@@ -19,6 +19,11 @@ export class EngineKeeper {
     this.ask((engine) => engine.newGame()).catch(() => undefined);
   }
 
+  /** Settles when the engine has started. Rejects when it cannot be started. */
+  ready(): Promise<void> {
+    return this.ask(() => Promise.resolve());
+  }
+
   /**
    * Does something with the engine. When the engine stops working in the middle, the same
    * is tried once more with a new one. Rejects when the engine cannot be started, when it

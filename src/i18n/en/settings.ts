@@ -63,6 +63,9 @@ export const settings = {
     autoQueen: 'Always promote to a queen',
     autoQueenHint: 'Off: the board asks which piece you want. Lessons and puzzles always ask.',
   },
+  play: {
+    title: 'Playing the computer',
+  },
   engine: {
     title: 'Review and analysis',
     depth: 'Review depth',

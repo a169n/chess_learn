@@ -38,6 +38,7 @@
    stay side by side, so that nothing under it moves when the text changes or a button
    comes: the next tap must not hit what has moved under the finger. */
 .status {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -58,6 +59,43 @@
 
 .status > button {
   flex: none;
+}
+
+/* "Are you sure?": the three answers have the box to themselves, which keeps its size. */
+.asking {
+  gap: 6px;
+  padding: var(--space-2);
+}
+
+.asking > button {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: var(--control-sm);
+  padding-inline: 6px;
+  white-space: nowrap;
+}
+
+.asking > button:last-child {
+  flex-grow: 0;
+  padding-inline: var(--space-3);
+}
+
+/* What Tai says stands over the row above that box (SpeakingTai.tsx): the bar of a player on a
+   phone, the heading on a computer. The row keeps its place, and a screen reader still finds it. */
+.above {
+  position: relative;
+}
+
+/* The heading has two lines from the start for whoever may be asked, so that nothing moves then. */
+@media (min-width: 900px), (min-width: 560px) and (max-height: 480px) {
+  .panel[data-asks-sure] > .title {
+    align-content: center;
+    min-height: calc(2 * 1.375rem * 1.3);
+  }
+
+  .panel.spokenOver > .title {
+    opacity: 0;
+  }
 }
 
 /* At least three lines of moves high, and as much more as there is room. */
@@ -136,6 +174,14 @@
     margin-top: calc(-1 * var(--space-2));
   }
 
+  .below.spokenOver > * {
+    opacity: 0;
+  }
+
+  .asking > button {
+    min-height: 44px;
+  }
+
   .status {
     order: -3;
   }
@@ -180,6 +226,23 @@
     padding-block: 3px;
   }
 
+  .panel[data-asks-sure] > .title {
+    min-height: 0;
+  }
+
+  .asking {
+    padding-inline: 5px;
+  }
+
+  .asking > button {
+    min-height: 44px;
+    font-size: 0.875rem;
+  }
+
+  .above.spokenOver > :first-child {
+    opacity: 0;
+  }
+
   .panel > .moves {
     min-height: calc(44px + 2 * var(--space-1));
   }
@@ -212,6 +275,15 @@
   }
 }
 
+/* A small phone: three answers in 288px. */
+@media (max-width: 389px) {
+  .asking > button,
+  .asking > button:last-child {
+    padding-inline: 6px;
+    font-size: 0.875rem;
+  }
+}
+
 /* A small one: four buttons in 300px. */
 @media (min-width: 560px) and (max-width: 779px) and (max-height: 480px) {
   .buttons,
@@ -223,5 +295,6 @@
   .after > * {
     padding-inline: 1px;
     font-size: var(--fs-xs);
+    letter-spacing: -0.03em;
   }
 }

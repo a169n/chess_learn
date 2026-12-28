@@ -63,7 +63,7 @@ for (const [width, height] of PHONES) {
       await expectSideBySide(page);
       // All there is to choose, and not only what the first look finds.
       const choices = page.getByTestId('board-side').locator('label');
-      await expect(choices).toHaveCount(8 + 3 + 1);
+      await expect(choices).toHaveCount(8 + 3 + 2);
       await expectInReach(page.getByRole('button', { name: 'Начать' }), ...(await choices.all()));
       await page.locator('input[name="color"][value="white"]').check({ force: true });
       await page.getByRole('button', { name: 'Начать' }).click();
