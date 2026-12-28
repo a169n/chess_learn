@@ -26,7 +26,7 @@ Always: the move costs 200 centipawns or more, the learner was not lost before i
 - One look in the browser, from an empty memory: 15 ms in the middle, 58 ms at nine in ten, 90 ms at most of 60. Estimated for a phone five times slower: 75, 290 and 400 ms. The computer takes 500 ms over a move anyway, and at levels 1–5 its own search is short: there **no reply should come later**; at 6 only on a slow phone, at 7 and 8 by that one look. To be measured in the finished screen.
 - The question comes when the piece has landed (250 ms). **600 ms after the move the time is up:** no question, the computer replies. The same when the engine fails. A learner who moves before the first look is ready waits inside that time, not longer.
 - Two short looks a move (2.03 as measured) and nothing in between: nothing to stop when the page is hidden, little for the battery.
-- While Tai asks, the computer is not asked, a stalemate is not yet an outcome and is not saved. A page reloaded at that moment judges the last move again.
+- While Tai asks, the computer is not asked, a stalemate is not yet an outcome and is not saved. A page reloaded while a move is judged judges it again; an open question is kept with the game and is there at once (as built).
 
 ## 3. What one sees
 
@@ -53,9 +53,9 @@ Tried on the live page with the longest texts in Russian and Kazakh. Tai is 56 p
 
 ## 4. After taking back
 
-The status says «Ваш ход»; Tai stays with one line on what to look for («Ищите ход, после которого всё под защитой.») until the next move or a hint. A move that loses under 60 centipawns gets a nod and «Так надёжнее.»; Tai goes with the computer's reply. A second bad move: the question comes with its “why” and the arrow at once, for the first did not help. A third is played without a word.
+The status says «Ваш ход»; Tai stays with one line on what to look for («Ищите ход, после которого всё под защитой.») until the next move or a hint. A move that loses under 60 centipawns gets a nod and «Так надёжнее.»; Tai goes 1.8 s later (as built: the reply comes after half a second, too soon to read). A second bad move: the question comes with its “why” and the arrow at once, for the first did not help. A third is played without a word.
 
-**It counts as help.** The game in progress and `meta.sure` of the saved one keep `[{ ply, uci, kind, back }]`. The result: «Вопросов «Точно?»: 3, ходов взято назад: 2.» «Без подсказок.» stands only where Tai asked nothing; with the switch on it goes on: «Вопросов «Точно?» не было.» The PGN has the moves that stood and, where there was help, the tag `[Assistance "hints 1, questions 3, taken back 2"]`. The summary of the review has one line with the same numbers: the moves taken back are not in it. (They are the learner's mistakes too: the puzzles from mistakes can read them later.)
+**It counts as help.** The game in progress and `meta.sure` of the saved one keep `[{ ply, uci, kind, back }]`. The result: «Вопросов «Точно?»: 3, ходов взято назад: 2.» «Без подсказок.» stands only where Tai asked nothing; with the switch on it goes on: «Вопросов «Точно?» не было.» The PGN has the moves that stood and, where Tai has asked, the tag `[Assistance "hints 1, questions 3, taken back 2"]`. The summary of the review has one line with the same numbers: the moves taken back are not in it. (They are the learner's mistakes too: the puzzles from mistakes can read them later.)
 
 ## 5. The switch
 
@@ -67,7 +67,7 @@ The status says «Ваш ход»; Tai stays with one line on what to look for (
 | kk | «Сенімдісіз бе?» сұрағы | Өрескел қатеден кейін Тай сенімді екеніңізді сұрап, жүрісті қайтаруды ұсынады. Бұл да көмек, сондықтан басында өшірулі тұр. |
 | en | “Are you sure?” | After a gross mistake Tai asks, and offers the move back. That is help, so it is off at first. |
 
-- **Start screen:** under the evaluation bar. Sideways one over the other, 36 px each, beside a taller Start; the note on the levels hides below 390 px of height (in Kazakh it was 9 px too much). **Settings:** a card «Игра с компьютером».
+- **Start screen:** under the evaluation bar, with a shorter line under it («После грубой ошибки Тай предложит вернуть ход.»); on a phone Start stays at the foot of the window. Sideways one over the other, 36 px each, beside a taller Start; the note on the levels hides below 400 px of height (in Kazakh it was 9 px too much). **Settings:** a card «Игра с компьютером».
 - **From the question:** while it is open the place of Hint, which cannot be used then, is «Не спрашивать»; a short message says where to switch it on again.
 - **A game in progress** follows at once. Off: the question goes and the computer replies. On: from the learner's next move. With the switch off Tai is not there during a game, as before.
 
