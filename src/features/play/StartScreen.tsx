@@ -165,7 +165,8 @@ export function StartScreen({ choices, onChange, onStart, focus, from }: StartSc
             ))}
           </div>
           <p className={styles.note}>
-            {t.play.setup.newcomer} {t.play.setup.ratingNote}
+            {t.play.setup.newcomer}{' '}
+            <span className={styles.ratingNote}>{t.play.setup.ratingNote}</span>
           </p>
         </fieldset>
 
@@ -203,14 +204,6 @@ export function StartScreen({ choices, onChange, onStart, focus, from }: StartSc
         </fieldset>
 
         <div className={styles.switches}>
-          <div>
-            <Toggle
-              checked={choices.evalBar}
-              onChange={(evalBar) => onChange({ ...choices, evalBar })}
-              label={t.play.setup.evalBar}
-            />
-            <p className={styles.note}>{t.play.setup.evalBarNote}</p>
-          </div>
           {/* The same switch as on the settings page. */}
           <div>
             <Toggle
@@ -220,6 +213,14 @@ export function StartScreen({ choices, onChange, onStart, focus, from }: StartSc
             />
             <p className={styles.note}>{t.sure.startNote}</p>
           </div>
+          <div>
+            <Toggle
+              checked={choices.evalBar}
+              onChange={(evalBar) => onChange({ ...choices, evalBar })}
+              label={t.play.setup.evalBar}
+            />
+            <p className={styles.note}>{t.play.setup.evalBarNote}</p>
+          </div>
         </div>
       </div>
 
@@ -228,6 +229,9 @@ export function StartScreen({ choices, onChange, onStart, focus, from }: StartSc
           {t.play.setup.start}
         </Button>
       </div>
+      {/* On a phone held sideways the notes under the switches have no room, and this one alone has a
+          line at the end: the name of the switch does not explain itself. */}
+      <p className={styles.lowNote}>{t.sure.startNote}</p>
     </form>
   );
 
