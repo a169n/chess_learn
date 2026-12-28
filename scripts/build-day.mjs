@@ -14,7 +14,8 @@
 // What makes a puzzle of the day, and why, is in
 // docs/superpowers/specs/2026-12-28-puzzle-of-the-day-design.md. In short: liked and often
 // played, two or three moves, an idea in it, never just something that hangs; easy on Monday and
-// harder every day; seven different kinds of ideas a week. None of them is in the files of
+// harder every day; seven different kinds of ideas a week, and the same course of moves (`ideaOf`) at
+// most once in three weeks, for a daily visitor soon knows it before looking. None of them is in the files of
 // scripts/build-puzzles.mjs at the time of building.
 //
 // What is written: <n>.json, four weeks each, from 0; an array of days, each
@@ -54,6 +55,10 @@ const MIN_RATING = RATINGS[0][0];
 const MAX_RATING = RATINGS[6][1] - 1;
 
 export const MATES_A_WEEK = 3;
+/** The rest is from the middlegame, where there is more to look at. */
+export const ENDGAMES_A_WEEK = 4;
+/** From one puzzle to the next one with the same course of moves (`ideaOf`) there are three weeks. */
+export const DAYS_BETWEEN = 21;
 
 const NAMED_MATES = [
   'smotheredMate',
@@ -98,6 +103,12 @@ const FAMILIES = [
   'quiet',
 ];
 
+/**
+ * The engine went through every move of the list (depth 15, two lines). These lead to an even game only,
+ * or have a second move that is as good.
+ */
+const LEFT_OUT = ['Cne2C', 'jtIcS', 'hGKzl'];
+
 const VALUES = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 
 /** @param {string} uci */
@@ -114,6 +125,28 @@ function balance(chess) {
     if (piece) sum += (piece.color === 'w' ? 1 : -1) * VALUES[piece.type];
   }
   return sum;
+}
+
+/**
+ * The course of the moves, as somebody remembers it who has solved many: whether a piece is given on the
+ * way, and with a check, by taking something or by a calm move, and what comes of it: "a piece given with
+ * check, then the queen". Lichess may file one picture under deflection, pin and skewer; here it is one.
+ *
+ * @param {import('chess.js').Move[]} played Every move, the opponent's first one included.
+ */
+export function ideaOf(played) {
+  const kindOf = ({ captured, san }) => (captured ? 'take' : san.includes('+') ? 'check' : 'calm');
+  const own = played.filter((_, i) => i % 2 === 1);
+  const given = own.filter((move, i) => played[i * 2 + 2]?.to === move.to).at(-1);
+  const last = own.at(-1);
+  const taken = own.flatMap(({ captured }) => captured ?? []);
+  taken.sort((a, b) => VALUES[b] - VALUES[a]);
+  const end = last.san.includes('#')
+    ? `mate ${last.piece}`
+    : last.promotion
+      ? 'promotion'
+      : (taken[0] ?? 'nothing');
+  return { idea: `${given ? `gives ${kindOf(given)}` : kindOf(own[0])} > ${end}`, end };
 }
 
 /**
@@ -163,6 +196,7 @@ export function lookAt({ fen, moves }) {
     movers: new Set(own.map(({ piece }) => piece)).size,
     lastPiece: played.at(-1).piece,
     san: played.map(({ san }) => san),
+    ...ideaOf(played),
     /** Two puzzles with the same answer are the same puzzle to whoever solves them. */
     answer: own.map(({ san }) => san.replace(/[+#]/g, '')).join(),
   };
@@ -258,6 +292,7 @@ function beautyOf(seen, themes, popularity, plays) {
  * @property {string} id @property {string} fen @property {string} moves @property {number} rating
  * @property {string[]} themes @property {string[]} families @property {number} beauty
  * @property {boolean} isMate @property {boolean} promotes @property {string} answer
+ * @property {string} idea @property {string} end @property {boolean} isEndgame
  */
 
 /**
@@ -277,13 +312,13 @@ export async function readCandidates(chunks, except = new Set()) {
       names = fields;
       continue;
     }
-    const row = Object.fromEntries(names.map((name, i) => [name, fields[i]]));
-    const [rating, popularity, plays] = [row.Rating, row.Popularity, row.NbPlays].map(Number);
+    const of = Object.fromEntries(names.map((name, i) => [name, fields[i]]));
+    const [rating, popularity, plays] = [of.Rating, of.Popularity, of.NbPlays].map(Number);
     if (popularity < MIN_POPULARITY || plays < MIN_PLAYS) continue;
-    if (Number(row.RatingDeviation) > MAX_DEVIATION) continue;
-    if (rating < MIN_RATING || rating > MAX_RATING || except.has(row.PuzzleId)) continue;
-    const { PuzzleId: id, FEN: fen, Moves: moves } = row;
-    const themes = row.Themes.split(' ');
+    if (Number(of.RatingDeviation) > MAX_DEVIATION) continue;
+    if (rating < MIN_RATING || rating > MAX_RATING || except.has(of.PuzzleId)) continue;
+    const { PuzzleId: id, FEN: fen, Moves: moves } = of;
+    const themes = of.Themes.split(' ');
     if (themes.includes('hangingPiece') || themes.includes('equality')) continue;
     const length = moves.split(' ').length / 2;
     if (length < 2 || length > 3) continue;
@@ -292,18 +327,13 @@ export async function readCandidates(chunks, except = new Set()) {
     const families = familiesOf(seen, themes);
     if (families.length === 0) continue;
     const beauty = beautyOf(seen, themes, popularity, plays);
-    const { isMate, promotions, answer } = seen;
+    const { isMate, promotions, answer, idea, end } = seen;
     const promotes = promotions !== '';
-    found.push({ id, fen, moves, rating, themes, families, beauty, isMate, promotes, answer });
+    const isEndgame = themes.includes('endgame');
+    const row = { id, fen, moves, rating, themes, families, beauty };
+    found.push({ ...row, isMate, promotes, answer, idea, end, isEndgame });
   }
   return found;
-}
-
-/** A number that only depends on the text (FNV-1a): for an order that is mixed and never changes. */
-function hashOf(text) {
-  let hash = 2166136261;
-  for (const letter of text) hash = Math.imul(hash ^ letter.charCodeAt(0), 16777619);
-  return hash >>> 0;
 }
 
 /**
@@ -311,10 +341,10 @@ function hashOf(text) {
  *
  * @param {Candidate[]} candidates
  * @param {number} count How many weeks.
- * @param {Iterable<string>} [answers] Those that are in the list already.
+ * @param {Pick<Candidate, 'answer' | 'idea' | 'end'>[]} [before] The days that are in the list already.
  * @returns {Candidate[][]}
  */
-export function planWeeks(candidates, count, answers = []) {
+export function planWeeks(candidates, count, before = []) {
   /** @type {Map<string, Candidate[]>} The most beautiful first. */
   const pools = new Map(FAMILIES.map((family) => [family, []]));
   for (const candidate of candidates) {
@@ -324,45 +354,64 @@ export function planWeeks(candidates, count, answers = []) {
     pool.sort((a, b) => b.beauty - a.beauty || (a.id < b.id ? -1 : 1));
   }
   const used = new Set();
-  const answered = new Set(answers);
+  const answered = new Set(before.map(({ answer }) => answer));
   const times = new Map(FAMILIES.map((family) => [family, 0]));
+  const days = [...before];
 
+  // The best ones are taken first, so the first year is the best: it is the one that is played. As long as
+  // the later ones are not out they can be made again from a newer table.
   const weeks = [];
   for (let week = 0; week < count; week++) {
-    /** @type {Map<string, Candidate>} */
-    const days = new Map();
-    for (const [from, to] of RATINGS) {
-      const before = [...days.values()];
-      const isFullOfMates = before.filter(({ isMate }) => isMate).length >= MATES_A_WEEK;
-      const hasPromotion = before.some(({ promotes }) => promotes);
-      let best = null;
-      for (const family of FAMILIES) {
-        if (days.has(family) || (isFullOfMates && MATES.includes(family))) continue;
-        const candidate = pools
-          .get(family)
-          .find(
-            ({ id, rating, promotes, answer }) =>
-              rating >= from &&
-              rating < to &&
-              !(hasPromotion && promotes) &&
-              !used.has(id) &&
-              !answered.has(answer),
-          );
-        if (!candidate) continue;
-        // A kind that has been there often gives way to one that has not.
-        const worth = candidate.beauty - (times.get(family) / count) * 9;
-        if (!best || worth > best.worth) best = { candidate, family, worth };
-      }
+    /** @type {(Candidate & { family: string })[]} */
+    const others = [];
+    for (const [weekday, [from, to]] of RATINGS.entries()) {
+      const isFullOfMates = others.filter(({ isMate }) => isMate).length >= MATES_A_WEEK;
+      const isFullOfEndgames =
+        others.filter(({ isEndgame }) => isEndgame).length >= ENDGAMES_A_WEEK;
+      const hasPromotion = others.some(({ promotes }) => promotes);
+      const known = new Set(days.slice(1 - DAYS_BETWEEN).map(({ idea }) => idea));
+      const lastEnd = days.at(-1)?.end;
+      // Tai calls Sunday's the hardest one of the week: so it is.
+      const above = weekday === 6 ? Math.max(...others.map(({ rating }) => rating)) + 1 : from;
+      /** The best of these kinds that fits. */
+      const bestOf = (families) => {
+        let best = null;
+        for (const family of families) {
+          if (isFullOfMates && MATES.includes(family)) continue;
+          const candidate = pools
+            .get(family)
+            .find(
+              ({ id, rating, promotes, answer, idea, end, isEndgame }) =>
+                rating >= Math.max(from, above) &&
+                rating < to &&
+                !(hasPromotion && promotes) &&
+                !(isFullOfEndgames && isEndgame) &&
+                !known.has(idea) &&
+                end !== lastEnd &&
+                !used.has(id) &&
+                !answered.has(answer),
+            );
+          if (!candidate) continue;
+          // A kind that has been there often gives way to one that has not.
+          const worth = candidate.beauty - (times.get(family) / count) * 9;
+          if (!best || worth > best.worth) best = { candidate, family, worth };
+        }
+        return best;
+      };
+      // Where the kinds that are left have nothing new, one comes a second time: better than a course of
+      // moves that is known.
+      const kinds = new Set(others.map(({ family }) => family));
+      const best = bestOf(FAMILIES.filter((family) => !kinds.has(family))) ?? bestOf(FAMILIES);
       if (!best) throw new Error(`Week ${week + 1}: nothing is left between ${from} and ${to}.`);
       used.add(best.candidate.id);
       answered.add(best.candidate.answer);
       times.set(best.family, times.get(best.family) + 1);
-      days.set(best.family, best.candidate);
+      others.push({ ...best.candidate, family: best.family });
+      days.push(best.candidate);
     }
-    weeks.push([...days.values()]);
+    weeks.push(days.slice(-7));
   }
-  // The best ones were taken first: mixed, no year is better than another.
-  return weeks.sort(([a], [b]) => hashOf(a.id) - hashOf(b.id));
+  return /** @type {Candidate[][]} */ (weeks);
 }
 
 /** A day as a file holds it. */
@@ -411,12 +460,13 @@ async function main() {
   }
 
   const except = readOrdinaryIds();
+  for (const id of LEFT_OUT) except.add(id);
   for (const [id] of before) except.add(id);
   const table = values.file ? readZstd(values.file) : downloadZstd(SOURCE);
   const candidates = await readCandidates(table, except);
   console.log(`${candidates.length} puzzles are good enough for a day`);
-  const answers = before.map(([, fen, moves]) => lookAt({ fen, moves }).answer);
-  const added = planWeeks(candidates, missing, answers).flat().map(toRow);
+  const seen = before.map(([, fen, moves]) => lookAt({ fen, moves }));
+  const added = planWeeks(candidates, missing, seen).flat().map(toRow);
   for (const row of added) checkPuzzle(row);
 
   const days = [...before, ...added];

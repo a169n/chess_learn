@@ -7,6 +7,8 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import {
+  DAYS_BETWEEN,
+  ENDGAMES_A_WEEK,
   MATES_A_WEEK,
   RATINGS,
   WEEKS_A_FILE,
@@ -26,7 +28,7 @@ const seen = days.map(([, fen, moves]) => lookAt({ fen, moves }));
 
 /** Files that are out, and what is in them, one after the other. Later files get a line of their own. */
 const PUBLISHED: [from: number, to: number, sha256: string][] = [
-  [0, 38, '1873dd01773403db300d6fb66f29cd74f8a8f16810fb37fee2af688fefd99e4a'],
+  [0, 38, '3b2410b5b30d885913c075291e1ca820dab9c066093ab0f4eef86d594220589f'],
 ];
 
 describe('public/data/day', () => {
@@ -71,6 +73,26 @@ describe('public/data/day', () => {
       const week = seen.slice(i, i + 7);
       expect(week.filter(({ isMate }) => isMate).length).toBeLessThanOrEqual(MATES_A_WEEK);
       expect(week.filter(({ promotions }) => promotions !== '').length).toBeLessThanOrEqual(1);
+      const isEndgame = (row: DayRow) => row[4].split(' ').includes('endgame');
+      expect(days.slice(i, i + 7).filter(isEndgame).length).toBeLessThanOrEqual(ENDGAMES_A_WEEK);
+    }
+  });
+
+  test('the same course of moves does not come back within three weeks', () => {
+    const last = new Map<string, number>();
+    seen.forEach(({ idea, end }, i) => {
+      expect(i - (last.get(idea) ?? -99), `${days[i][0]}: ${idea}`).toBeGreaterThanOrEqual(
+        DAYS_BETWEEN,
+      );
+      last.set(idea, i);
+      expect(seen[i - 1]?.end, days[i][0]).not.toBe(end);
+    });
+  });
+
+  test("Sunday's is the hardest of its week: Tai says so", () => {
+    for (let i = 0; i < days.length; i += 7) {
+      const ratings = days.slice(i, i + 7).map((row) => row[3]);
+      expect(Math.max(...ratings.slice(0, 6))).toBeLessThan(ratings[6]);
     }
   });
 

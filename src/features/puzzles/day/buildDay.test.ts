@@ -3,6 +3,7 @@
 // written for the site is checked in dayFiles.test.ts.
 import { describe, expect, test } from 'vitest';
 import {
+  DAYS_BETWEEN,
   RATINGS,
   familiesOf,
   isFair,
@@ -39,6 +40,15 @@ test('what is seen by playing a puzzle through', () => {
   expect(seen).toMatchObject({ length: 2, isMate: false, ahead: -4, given: 5, won: 4 });
   expect(seen.answer).toBe('Re1,Qxc4');
   expect(isFair(seen)).toBe(true);
+});
+
+test('the course of the moves: what is given, how, and what comes of it', () => {
+  const ideaIn = (fen: string, moves: string) => lookAt({ fen, moves }).idea;
+  expect(lookAt(GIVEN)).toMatchObject({ idea: 'gives check > q', end: 'q' });
+  // A king that steps aside at the end changes nothing: the queen was taken before.
+  expect(ideaIn(GIVEN.fen, `${GIVEN.moves} e1e8 g8f7`)).toBe('gives check > q');
+  // Mate at once, and nothing is given.
+  expect(ideaIn('1r5k/6pp/8/8/8/8/6PP/4R1K1 b - - 0 1', 'b8b7 e1e8')).toBe('calm > mate r');
 });
 
 test('what only takes what hangs, takes back or is won already is no puzzle of a day', () => {
@@ -82,17 +92,21 @@ describe('the weeks', () => {
   const FAMILIES = ['line', 'discovered', 'pattern', 'gift', 'invest', 'pawn', 'fork', 'net'];
   /** More than enough of every kind for every day. */
   const candidates = FAMILIES.flatMap((family, f) =>
-    RATINGS.flatMap(([from], d) =>
+    RATINGS.flatMap(([from, to], d) =>
       Array.from({ length: 6 }, (_, i) => ({
         id: `${family}-${d}-${i}`,
         ...GIVEN,
-        rating: from,
+        // Sunday's is to be the hardest of its week.
+        rating: d === 6 ? to - 1 : from,
         themes: [],
         families: [family],
         beauty: ((f * 31 + d * 7 + i * 13) % 17) / 4,
         isMate: family === 'pattern' || family === 'gift',
         promotes: family === 'pawn',
         answer: `${family}-${d}-${i}`,
+        idea: `${family}-${d}-${i}`,
+        end: `${family}`,
+        isEndgame: i % 2 === 0,
       })),
     ),
   );
@@ -116,11 +130,25 @@ describe('the weeks', () => {
     expect(ids([...candidates].reverse())).toEqual(ids(candidates));
   });
 
+  test('do not have the same course of moves twice in three weeks, nor the same prize two days in a row', () => {
+    // Eight puzzles of each kind and day have one of thirty courses between them.
+    const few = candidates.map((each, i) => ({ ...each, idea: `idea ${i % 30}` }));
+    const days = planWeeks(few, 4).flat();
+    days.forEach(({ idea, end }, i) => {
+      const before = days.slice(Math.max(0, i - DAYS_BETWEEN + 1), i);
+      expect(before.map((each) => each.idea)).not.toContain(idea);
+      expect(days[i - 1]?.end).not.toBe(end);
+    });
+    // The days that are there already count, too.
+    const [first] = planWeeks(few, 1).flat();
+    const known = [{ answer: '', idea: first.idea, end: '' }];
+    expect(planWeeks(few, 1, known).flat()[0].idea).not.toBe(first.idea);
+  });
+
   test('leave out an answer that is in the list already', () => {
     const [[first]] = planWeeks(candidates, 4);
-    const ids = planWeeks(candidates, 4, [first.answer]).flatMap((week) =>
-      week.map(({ id }) => id),
-    );
+    const before = [{ answer: first.answer, idea: '', end: '' }];
+    const ids = planWeeks(candidates, 4, before).flatMap((week) => week.map(({ id }) => id));
     expect(ids).not.toContain(first.id);
   });
 });
