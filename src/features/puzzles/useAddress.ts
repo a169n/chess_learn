@@ -35,5 +35,15 @@ export function follow(event: MouseEvent<HTMLAnchorElement>): void {
   event.preventDefault();
   if (event.currentTarget.href === window.location.href) return;
   window.history.pushState(null, '', event.currentTarget.href);
+  tell();
+}
+
+function tell(): void {
   for (const listener of [...listeners]) listener();
+}
+
+/** The same view under another address: "Back" does not stop at the old one. */
+export function replaceAddress(url: string): void {
+  window.history.replaceState(null, '', url);
+  tell();
 }

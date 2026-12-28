@@ -6,6 +6,7 @@
 // A line that was played from memory comes back: after some days when it went without a mistake,
 // each time later than before, and tomorrow when it did not.
 import { useSyncExternalStore } from 'react';
+import { isCount, isTimeOfSaving } from './checks';
 
 export interface OpeningProgress {
   /** 'italian-game/main': the opening and the line. */
@@ -31,7 +32,7 @@ const DAYS = [1, 3, 7, 16, 35, 90];
 export const lineKey = (opening: string, line: string): string => `${opening}/${line}`;
 
 /** The first moment of the day that is `days` after that of `time`, by the learner's clock. */
-function dayAfter(time: number, days: number): number {
+export function dayAfter(time: number, days: number): number {
   const day = new Date(time);
   return new Date(day.getFullYear(), day.getMonth(), day.getDate() + days).getTime();
 }
@@ -84,14 +85,6 @@ export function daysUntil(dueAt: number, now: number): number {
 
 type Rows = Readonly<Record<string, OpeningProgress>>;
 
-const isCount = (value: unknown): value is number =>
-  Number.isSafeInteger(value) && Number(value) >= 0;
-
-/** The last millisecond a date can hold. */
-const LATEST = 8.64e15;
-const isTime = (value: unknown): value is number =>
-  typeof value === 'number' && value >= 0 && value <= LATEST;
-
 /** A row built again from the fields it has to have; null when one of them cannot be. */
 export function openingRowFrom(value: unknown): OpeningProgress | null {
   if (typeof value !== 'object' || value === null) return null;
@@ -99,7 +92,7 @@ export function openingRowFrom(value: unknown): OpeningProgress | null {
   if (typeof id !== 'string' || !/^[a-z0-9-]+\/[a-z0-9-]+$/.test(id)) return null;
   if (typeof seen !== 'boolean' || !isCount(clean) || !isCount(tries) || !isCount(slips))
     return null;
-  if (!(dueAt === null || isTime(dueAt)) || !isTime(updatedAt)) return null;
+  if (!(dueAt === null || isTimeOfSaving(dueAt)) || !isTimeOfSaving(updatedAt)) return null;
   return { id, seen, clean, tries, slips, dueAt, updatedAt };
 }
 

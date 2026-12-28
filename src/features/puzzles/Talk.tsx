@@ -6,6 +6,7 @@ import { useI18n } from '@/i18n/react';
 import { cx } from '@/lib/cx';
 import { rankImage } from '@/lib/ranks';
 import { Tai, type TaiProps } from '@/ui';
+import { MoveWords } from '../review/MoveWords';
 import { signed } from './figures';
 import { type StatusText, moodOf } from './statusText';
 import styles from './Talk.module.css';
@@ -64,7 +65,7 @@ export function Talk({ said, change, headingRef, tai }: TalkProps) {
         )}
         {said.text && (
           <p className={styles.text} data-words="text">
-            {said.text}
+            <MoveWords text={said.text} onLight />
           </p>
         )}
       </div>

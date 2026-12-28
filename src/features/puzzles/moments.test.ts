@@ -19,9 +19,13 @@ const retry: SolverEvent = { type: 'retry' };
 const hint: SolverEvent = { type: 'hint' };
 const solution: SolverEvent = { type: 'solution' };
 
+/** One from the learner's own games: there a move can be good and not the best. */
+const OWN = { ...PUZZLE, own: { right: [], near: ['e2e7'], rest: [] } } as unknown as Puzzle;
+
 /** What the last of these events is. */
-function moment(...events: SolverEvent[]) {
-  const before = events.slice(0, -1).reduce(solve, startPuzzle(PUZZLE));
+const moment = (...events: SolverEvent[]) => momentIn(PUZZLE, ...events);
+function momentIn(puzzle: Puzzle, ...events: SolverEvent[]) {
+  const before = events.slice(0, -1).reduce(solve, startPuzzle(puzzle));
   const after = solve(before, events.at(-1)!);
   return { moment: momentOf(before, after), after };
 }
@@ -47,6 +51,14 @@ describe('momentOf', () => {
     ['page', [step, solution, step]],
   ] as const)('a move: %s', (how, events) => {
     expect(moment(...events).moment).toMatchObject({ kind: 'move', how });
+  });
+
+  test('a move that is good and not the best is news, that it goes back is none', () => {
+    const { moment: near, after } = momentIn(OWN, step, wrong);
+    expect(near).toMatchObject({ kind: 'move', how: 'near' });
+    expect(feelingAt(near, after)).toBe('respect');
+    expect(glancesFor(near, after).map(({ at }) => at)).toEqual([{ square: 'e7' }, 'words']);
+    expect(momentIn(OWN, step, wrong, step).moment).toBeNull();
   });
 
   test('a hint, once', () => {

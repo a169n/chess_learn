@@ -1,11 +1,14 @@
-// The learner's rank and the list of themes: every theme with its name and what it is about, and all of them mixed.
+// The learner's rank and the list of themes: the learner's own mistakes first, then all themes mixed,
+// and every theme with its name and what it is about.
 // Each is a link to its own address, so it can be opened in a new tab or kept as a bookmark.
 import { ArrowLeft, Check } from 'lucide-react';
 import { PUZZLE_THEMES } from '@/chess';
 import { useI18n } from '@/i18n/react';
 import { cx } from '@/lib/cx';
+import type { Progress } from '@/mistakes/progress';
 import { LinkButton } from '@/ui';
-import { puzzlesUrl } from './address';
+import { collectUrl, puzzlesUrl } from './address';
+import { isUnfinished, searchText } from './mistakes/words';
 import type { PuzzleSource } from './puzzleData';
 import { RankCard } from './RankCard';
 import styles from './ThemePicker.module.css';
@@ -13,19 +16,30 @@ import { follow } from './useAddress';
 
 export interface ThemePickerProps {
   source: PuzzleSource;
+  /** The game whose mistakes are on the board, when it is one game alone. */
+  game?: string | null;
+  /** How many of the learner's own mistakes there are to solve today. */
+  mistakes: number;
+  /** How far the search for them is; null as long as there are none: then their card leads to it. */
+  search: Progress | null;
   /** How many puzzles the learner has solved; null until that has been read. */
   solved: number | null;
 }
 
-export function ThemePicker({ source, solved }: ThemePickerProps) {
+export function ThemePicker({ source, game = null, solved, mistakes, search }: ThemePickerProps) {
   const { lang, t } = useI18n();
   const words = t.puzzles;
 
   const card = (key: PuzzleSource) => {
-    const { name, text } = key === 'mixed' ? words.all : words.themes[key];
+    const isOwn = key === 'mistakes';
+    const { name, text } = isOwn
+      ? { name: t.mistakes.name, text: t.mistakes.card }
+      : key === 'mixed'
+        ? words.all
+        : words.themes[key];
     const isCurrent = key === source;
     return (
-      <li key={key} className={cx(key === 'mixed' && styles.all)}>
+      <li key={key} className={cx((key === 'mixed' || isOwn) && styles.all, isOwn && styles.own)}>
         <a
           className={cx(styles.card, isCurrent && styles.current)}
           href={puzzlesUrl(lang, key)}
@@ -35,10 +49,22 @@ export function ThemePicker({ source, solved }: ThemePickerProps) {
         >
           <span className={styles.name}>
             {name}
+            {isOwn && mistakes > 0 && (
+              <span className={styles.count} data-testid="waiting">
+                {t.mistakes.waiting(mistakes)}
+              </span>
+            )}
             {isCurrent && <Check className={styles.check} aria-hidden="true" />}
           </span>
           <span className={styles.text}>{text}</span>
         </a>
+        {isOwn && search && (
+          <a className={styles.search} href={collectUrl(lang)} onClick={follow}>
+            {isUnfinished(search)
+              ? searchText(search, t.mistakes.collect)
+              : t.mistakes.actions.collect}
+          </a>
+        )}
       </li>
     );
   };
@@ -52,13 +78,17 @@ export function ThemePicker({ source, solved }: ThemePickerProps) {
           </h1>
           <p className={styles.lead}>{words.picker.lead}</p>
         </div>
-        <LinkButton icon={<ArrowLeft />} href={puzzlesUrl(lang, source)} onClick={follow}>
+        <LinkButton
+          icon={<ArrowLeft />}
+          href={puzzlesUrl(lang, source, false, game)}
+          onClick={follow}
+        >
           {words.picker.back}
         </LinkButton>
       </header>
       <RankCard solved={solved} />
       <ul className={styles.grid} data-testid="themes">
-        {(['mixed', ...PUZZLE_THEMES] as const).map(card)}
+        {(['mistakes', 'mixed', ...PUZZLE_THEMES] as const).map(card)}
       </ul>
     </div>
   );

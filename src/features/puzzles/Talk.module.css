@@ -80,6 +80,8 @@
   justify-content: center;
   width: 22px;
   height: 22px;
+  /* No higher than the sign of a side: a text of three lines has its room beside either. */
+  margin-block: -1px;
   border-radius: 50%;
   background: #6b665e;
   color: #fff;

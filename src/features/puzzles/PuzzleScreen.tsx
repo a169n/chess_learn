@@ -12,16 +12,25 @@ import {
   type SquareTone,
   useSideBySide,
 } from '@/board';
-import type { Square } from '@/chess';
+import { type Square, formatSan } from '@/chess';
 import { useI18n } from '@/i18n/react';
 import { levelOf } from '@/lib/level';
+import { localePath } from '@/lib/paths';
 import { rankAtLevel, rankImage, rankOf } from '@/lib/ranks';
-import { overtake, type TaiCues } from '@/ui';
+import type { Pool } from '@/mistakes/look';
+import type { Today } from '@/mistakes/plan';
+import type { Progress } from '@/mistakes/progress';
+import { useMistakes, useSettings } from '@/storage';
+import { LinkButton, overtake, type TaiCues } from '@/ui';
 import { AboutPuzzle } from './AboutPuzzle';
-import { puzzlesUrl } from './address';
+import { collectUrl, puzzlesUrl } from './address';
 import { Bar } from './Bar';
 import { AFTER_RANK, WHEN } from './figures';
 import { LevelBadge } from './LevelBadge';
+import { AboutMistake } from './mistakes/AboutMistake';
+import own from './mistakes/Mistakes.module.css';
+import { useReply } from './mistakes/useReply';
+import { isUnfinished, mistakeText, restOf, searchText } from './mistakes/words';
 import type { PuzzleSource } from './puzzleData';
 import styles from './PuzzleScreen.module.css';
 import { Results } from './Results';
@@ -29,6 +38,7 @@ import {
   type SolverEvent,
   type SolverState,
   isOver,
+  isPastEnd,
   lastMoveOf,
   learnerColor,
   stepDelay,
@@ -42,6 +52,7 @@ import { follow } from './useAddress';
 import { useLookBack } from './useLookBack';
 import { useMoments } from './useMoments';
 import { useMoveFocus } from './useMoveFocus';
+import { usePieceFocus } from './mistakes/usePieceFocus';
 
 /** What the board shows until the first puzzle is there. */
 const NO_PIECES = '8/8/8/8/8/8/8/8';
@@ -51,6 +62,11 @@ export interface PuzzleScreenProps {
   trainer: Trainer;
   source: PuzzleSource;
   watch: Stopwatch;
+  /** For the learner's own mistakes: the engine, the day, and how far the search for more is. */
+  pool: Pool;
+  today: Today;
+  now: number;
+  search: Progress;
 }
 
 /** The colours on the board: the hint, and whether the learner's move was right. */
@@ -59,7 +75,8 @@ function tonesOf(solver: SolverState): Partial<Record<Square, SquareTone>> {
   const tones: Partial<Record<Square, SquareTone>> = {};
   const last = lastMoveOf(solver);
   if (last && phase === 'wrong') tones[last.to] = 'wrong';
-  if (last && (phase === 'replying' || phase === 'solved')) tones[last.to] = 'correct';
+  const isAnswer = phase === 'replying' || (phase === 'solved' && !isPastEnd(solver));
+  if (last && isAnswer) tones[last.to] = 'correct';
   if (hintSquare) tones[hintSquare] = 'hint';
   return tones;
 }
@@ -69,14 +86,21 @@ function playsItself(solver: SolverState): boolean {
   const { phase, puzzle } = solver;
   const last = lastMoveOf(solver);
   if (!last) return false;
-  if (phase === 'showing' || phase === 'shown') return true;
+  if (phase === 'showing' || phase === 'shown' || isPastEnd(solver)) return true;
   return phase === 'solving' && last.color !== learnerColor(puzzle);
 }
 
 /** How long a wrong move stands, at the least: the second tap of two in a row is not an answer. */
 const WRONG_STANDS_MS = 500;
 
-export function PuzzleScreen({ state, trainer, source, watch }: PuzzleScreenProps) {
+/** Which puzzle of the day it is: the one on the board counts from its beginning. */
+function placeIn({ done, total }: Today, { status, solver }: TrainerState): number | null {
+  if (status === 'empty' || !solver?.puzzle.own || total === 0) return null;
+  return Math.min(total, solver.result ? Math.max(1, done) : done + 1);
+}
+
+export function PuzzleScreen(props: PuzzleScreenProps) {
+  const { state, trainer, source, watch, pool, today, now, search } = props;
   const { lang, t } = useI18n();
   const words = t.puzzles;
   const isWide = useSideBySide();
@@ -84,11 +108,16 @@ export function PuzzleScreen({ state, trainer, source, watch }: PuzzleScreenProp
   const phase = solver?.phase;
   const puzzle = solver?.puzzle;
 
+  const look = useLookBack(solver);
+  const { shown, isBack } = look;
+
+  // Once a puzzle is solved the learner may look back: what goes on behind it waits for them.
+  const isHeld = phase === 'solved' && isBack;
   useEffect(() => {
-    if (status !== 'ready' || !solver || !waitsForStep(solver)) return;
+    if (status !== 'ready' || !solver || !waitsForStep(solver) || isHeld) return;
     const timer = window.setTimeout(() => trainer.dispatch({ type: 'step' }), stepDelay(solver));
     return () => window.clearTimeout(timer);
-  }, [status, solver, trainer]);
+  }, [status, solver, trainer, isHeld]);
 
   // A button that was pressed may be gone the next moment, and the focus with it. It then
   // goes to the button that leads on or, where there is none, to what Tai says.
@@ -136,8 +165,6 @@ export function PuzzleScreen({ state, trainer, source, watch }: PuzzleScreenProp
     if (event.type === 'retry') begins.current = true;
     return trainer.dispatch(event);
   }
-  const look = useLookBack(solver);
-  const { shown, isBack } = look;
 
   // In the lessons a wrong move goes back by itself. Here it stands for as long as the learner
   // looks at it, and a touch on the board takes it back: that touch then picks a piece up, as
@@ -147,7 +174,10 @@ export function PuzzleScreen({ state, trainer, source, watch }: PuzzleScreenProp
     if (phase === 'wrong') wrongSince.current = performance.now();
   }, [phase]);
   function takeBack(event: PointerEvent): void {
-    if (phase !== 'wrong' || isBack || event.button !== 0) return;
+    if (isBack || event.button !== 0) return;
+    // A good move goes back by itself, and at once when the learner goes on.
+    if (phase === 'near') flushSync(() => act({ type: 'step' }));
+    if (phase !== 'wrong') return;
     if (performance.now() - wrongSince.current < WRONG_STANDS_MS) return;
     flushSync(() => act({ type: 'retry' }));
   }
@@ -172,13 +202,33 @@ export function PuzzleScreen({ state, trainer, source, watch }: PuzzleScreenProp
     if (comes) new Image().src = rankImage(comes);
   }, [comes]);
 
-  const text = statusText(state, t, isBack && shown ? shown.fen : null);
+  const reply = useReply(solver, pool);
+  const { rows } = useMistakes();
+  const [{ notation }] = useSettings();
+  const say = (san: string) => formatSan(san, notation);
+  const text =
+    mistakeText(state, { t, rows, now, say, reply, isBack }) ??
+    statusText(state, t, isBack && shown ? shown.fen : null);
+  const arrows = useMemo(
+    () =>
+      reply && !isBack
+        ? [{ from: reply.move.from, to: reply.move.to, tone: 'threat' as const }]
+        : [],
+    [reply, isBack],
+  );
   // What happens on the board is answered there and by Tai's eyes.
   const board = useRef<HTMLDivElement>(null);
+  usePieceFocus(solver, board, moveFocus);
   const tai = useRef<TaiCues>(null);
   const watchHand = useMoments({ solver, words: `${text.title} ${text.text}`, board, tai });
 
-  const theme = source === 'mixed' ? words.all.name : words.themes[source].name;
+  const isOwn = source === 'mistakes';
+  const theme = isOwn
+    ? t.mistakes.name
+    : source === 'mixed'
+      ? words.all.name
+      : words.themes[source].name;
+  const place = isOwn ? placeIn(today, state) : null;
   const top = (
     <div className={styles.top} ref={start}>
       <header className={styles.header}>
@@ -195,13 +245,21 @@ export function PuzzleScreen({ state, trainer, source, watch }: PuzzleScreenProp
         </h1>
         <a
           className={styles.theme}
-          href={puzzlesUrl(lang, source, true)}
+          href={puzzlesUrl(lang, source, true, state.game)}
           onClick={follow}
           title={theme}
           data-testid="theme"
         >
           <span className="visually-hidden">{words.theme}: </span>
           <span className={styles.themeName}>{theme}</span>
+          {place !== null && (
+            <span className={styles.place} data-testid="place">
+              <span aria-hidden="true">
+                {place}/{today.total}
+              </span>
+              <span className="visually-hidden">{t.mistakes.place(place, today.total)}</span>
+            </span>
+          )}
           <ChevronRight aria-hidden="true" />
         </a>
       </header>
@@ -209,7 +267,20 @@ export function PuzzleScreen({ state, trainer, source, watch }: PuzzleScreenProp
     </div>
   );
   const bar = (
-    <Bar state={state} look={look} act={act} next={next} lead={lead} moveFocus={moveFocus} />
+    <Bar
+      state={state}
+      now={now}
+      look={look}
+      act={act}
+      next={next}
+      more={() => {
+        hasActed.current = true;
+        begins.current = true;
+        trainer.more();
+      }}
+      lead={lead}
+      moveFocus={moveFocus}
+    />
   );
 
   return (
@@ -234,6 +305,7 @@ export function PuzzleScreen({ state, trainer, source, watch }: PuzzleScreenProp
               movable={canMove ? color : 'none'}
               onMove={(move) => act({ type: 'move', move })}
               lastMove={shown?.lastMove}
+              arrows={arrows}
               squareTones={tones}
               promotion="ask"
             />
@@ -243,12 +315,39 @@ export function PuzzleScreen({ state, trainer, source, watch }: PuzzleScreenProp
           <div className={styles.panel}>
             {isWide && top}
             <Results profile={profile} watch={watch} solver={solver} />
-            {hasEnded && (
+            {hasEnded && solver.puzzle.own && (
+              <AboutMistake
+                key={solver.puzzle.id}
+                puzzle={solver.puzzle}
+                onRetry={() => act({ type: 'retry' })}
+              />
+            )}
+            {hasEnded && !solver.puzzle.own && (
               <AboutPuzzle
                 puzzle={solver.puzzle}
                 source={source}
                 onRetry={() => act({ type: 'retry' })}
               />
+            )}
+            {isOwn && status === 'empty' && (
+              <div className={own.links} data-testid="rest">
+                {today.waiting > 0 && (
+                  <LinkButton href={collectUrl(lang)} onClick={follow}>
+                    {t.mistakes.actions.collect}
+                  </LinkButton>
+                )}
+                {restOf(state, rows, now) === 'learnt' && (
+                  <LinkButton href={localePath(lang, 'play')}>{t.mistakes.actions.play}</LinkButton>
+                )}
+                <LinkButton href={puzzlesUrl(lang, 'mixed')} onClick={follow}>
+                  {t.mistakes.actions.usual}
+                </LinkButton>
+              </div>
+            )}
+            {isOwn && isUnfinished(search) && (
+              <a className={own.line} href={collectUrl(lang)} onClick={follow}>
+                {searchText(search, t.mistakes.collect)}
+              </a>
             )}
             {isWide && bar}
           </div>

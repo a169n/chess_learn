@@ -28,7 +28,9 @@ import {
 } from '@/games';
 import { useI18n } from '@/i18n/react';
 import { localePath } from '@/lib/paths';
-import { db, learnerOf, useSettings } from '@/storage';
+import { waitingByGame } from '@/mistakes/plan';
+import { useNow } from '@/lib/useNow';
+import { db, learnerOf, useMistakes, useSettings } from '@/storage';
 import type { Settings, StoredGame } from '@/storage';
 import { Button, Card, LinkButton, Select, Spinner, Tabs, Tai } from '@/ui';
 import type { Notice } from './ReviewPage';
@@ -140,6 +142,7 @@ function MyGamesTab({
   const { lang, t } = useI18n();
   const words = t.review.mine;
   const [games, setGames] = useState<StoredGame[] | null>(null);
+  const waiting = waitingByGame(useMistakes().rows, useNow());
   // Read each time the tab comes into view: a review that was just made has added a game.
   useEffect(() => {
     if (!shown) return;
@@ -181,7 +184,8 @@ function MyGamesTab({
           words.added(momentText(new Date(game.createdAt), lang)),
           t.review.game.moves(moveCountOf(game.pgn)),
         ];
-    return [...known, words.source[game.source]];
+    const mistakes = waiting.get(game.id);
+    return [...known, words.source[game.source], mistakes ? t.mistakes.waiting(mistakes) : null];
   }
 
   return (

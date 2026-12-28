@@ -2,7 +2,7 @@
 // Tai looks meanwhile. Two states of the solver in, one word out: nothing here moves anything.
 import type { MoveResult, Square } from '@/chess';
 import { along, type Feeling, type Glance } from '@/ui';
-import { type SolverState, movePlayed } from './solver';
+import { type SolverState, isPastEnd, movePlayed } from './solver';
 
 export type Moment =
   /** Another puzzle stands on the board, before the opponent's first move. */
@@ -12,9 +12,10 @@ export type Moment =
       move: MoveResult;
       /**
        * `page`: a move that played itself. `right`: the puzzle goes on. `solved`: it does not, and
-       * counts. `late`: solved in the end, after a mistake or in another try.
+       * counts. `late`: solved in the end, after a mistake or in another try. `near`: good, but
+       * there is a better one, and the move goes back.
        */
-      how: 'page' | 'right' | 'solved' | 'late' | 'wrong';
+      how: 'page' | 'right' | 'solved' | 'late' | 'near' | 'wrong';
     }
   | { kind: 'hint'; square: Square };
 
@@ -29,12 +30,16 @@ export function momentOf(before: SolverState | null, after: SolverState | null):
   return null;
 }
 
-function howOf({ phase, isPractice, result }: SolverState) {
+function howOf(state: SolverState) {
+  const { phase, isPractice, result } = state;
+  if (isPastEnd(state)) return 'page';
   switch (phase) {
     case 'replying':
       return 'right';
     case 'wrong':
       return 'wrong';
+    case 'near':
+      return 'near';
     case 'solved':
       return isPractice || !result?.solved ? 'late' : 'solved';
     default:
@@ -65,6 +70,8 @@ export function feelingAt(
       return (['wince', 'not-quite', 'regret'] as const)[(wrongs - 1) % 3];
     case 'late':
       return 'nod';
+    case 'near':
+      return 'respect';
     case 'solved':
       if (solver && solver.solution.length / 2 >= LONG) return 'pride';
       // Many short ones in a row are not all felt the same: at some Tai whistles.
@@ -82,7 +89,8 @@ export function glancesFor(moment: Moment | null, solver: SolverState | null): G
   const board = (after: number): Glance[] => (isAsked ? [{ at: 'board', after }] : []);
   if (moment?.kind === 'move') {
     const { move, how } = moment;
-    if (how === 'wrong') return [{ at: { square: move.to }, after: 0 }, words(420)];
+    if (how === 'wrong' || how === 'near')
+      return [{ at: { square: move.to }, after: 0 }, words(420)];
     if (how !== 'page') return [words(0)];
     return [...along(move, 0), words(800), ...board(2000)];
   }

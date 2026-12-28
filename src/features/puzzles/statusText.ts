@@ -1,4 +1,5 @@
 // What Tai says at each moment: a sign, a heading and a sentence; and the face that goes with it.
+// At a mistake of the learner's own ./mistakes/words.ts is asked first.
 import { type Color, turnOf } from '@/chess';
 import type { Dict } from '@/i18n';
 import { type Rank, rankAtLevel } from '@/lib/ranks';
@@ -67,6 +68,7 @@ export function statusText(
   switch (solver.phase) {
     case 'intro':
       return { ...toMove, text: t.watch };
+    case 'near': // Only a mistake of the learner's own has it: see ./mistakes/words.ts.
     case 'solving':
       if (earlier) return { ...toMove, text: t.lookingBack };
       if (solver.hintSquare) return { ...toMove, text: t.hint(solver.hintSquare) };

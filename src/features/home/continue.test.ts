@@ -69,11 +69,18 @@ describe('what the learner can go on with', () => {
     expect(continueFrom(LESSONS, { ...nothing, profile: solved }).puzzles).toEqual({
       rating: 816,
       rank: 'qulyn',
+      mistakes: 0,
     });
     const failed = profile({ rating: 784, failed: 1 });
     expect(continueFrom(LESSONS, { ...nothing, profile: failed }).puzzles?.rating).toBe(784);
     const many = profile({ rating: 900, solved: 60 });
     expect(continueFrom(LESSONS, { ...nothing, profile: many }).puzzles?.rank).toBe('qunan');
+  });
+
+  test('the learner’s own mistakes, also before any other puzzle was tried', () => {
+    const items = continueFrom(LESSONS, { ...nothing, mistakes: 4 });
+    expect(items.puzzles?.mistakes).toBe(4);
+    expect(countOf(items)).toBe(1);
   });
 
   test('the newest game: the list comes newest first', () => {

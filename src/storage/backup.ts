@@ -1,6 +1,6 @@
 // A backup is everything the site has saved in this browser, as one object that can be
-// written to a file as JSON: the settings, lesson progress, puzzle results, games, the openings and
-// the last analysis.
+// written to a file as JSON: the settings, lesson progress, puzzle results, games, the openings,
+// the learner's own mistakes and the last analysis.
 // Cached reviews are left out, because they can be worked out again.
 import {
   readSavedData,
@@ -10,7 +10,15 @@ import {
   type PuzzleProfile,
   type StoredGame,
 } from './db';
+import { isCount, isDate, isObject, isTimeOfSaving } from './checks';
 import { analysisFrom, replaceAnalysis, savedAnalysis, type SavedAnalysis } from './lastAnalysis';
+import {
+  mistakeBook,
+  mistakesFrom,
+  replaceMistakes,
+  toStoredMistakes,
+  type StoredMistakes,
+} from './mistakes';
 import { openingRowFrom, openingRows, replaceOpeningRows, type OpeningProgress } from './openings';
 import {
   getSettings,
@@ -33,12 +41,15 @@ export interface Backup {
   analysis?: SavedAnalysis;
   /** The lines of openings that were learnt. Not there when there are none, or in an older file. */
   openings?: OpeningProgress[];
+  /** The learner's own mistakes as puzzles. Not there when there are none, or in an older file. */
+  mistakes?: StoredMistakes;
 }
 
 export async function exportBackup(): Promise<Backup> {
   const saved = await readSavedData();
   const analysis = savedAnalysis('browser');
   const openings = Object.values(openingRows());
+  const mistakes = mistakeBook();
   return {
     app: 'chess-learn',
     version: 1,
@@ -47,6 +58,9 @@ export async function exportBackup(): Promise<Backup> {
     ...saved,
     ...(analysis && { analysis }),
     ...(openings.length > 0 && { openings }),
+    ...(mistakes.rows.length + mistakes.looked.length > 0 && {
+      mistakes: toStoredMistakes(mistakes),
+    }),
   };
 }
 
@@ -64,6 +78,7 @@ export async function importBackup(
   updateSettings(backup.settings);
   replaceAnalysis(backup.analysis ?? null);
   replaceOpeningRows(backup.openings ?? []);
+  replaceMistakes(mistakesFrom(backup.mistakes));
   return { ok: true };
 }
 
@@ -73,10 +88,6 @@ export async function importBackup(
 // else gets saved, or null when the value does not have the right shape or holds a number
 // that cannot be what it stands for: half a step, a time that no date can hold.
 
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 function isString(value: unknown): value is string {
   return typeof value === 'string';
 }
@@ -85,27 +96,9 @@ function isNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
 }
 
-/** How many of something, or a place in a list: a whole number from zero up. */
-function isCount(value: unknown): value is number {
-  return isNumber(value) && Number.isSafeInteger(value) && value >= 0;
-}
-
 /** A puzzle rating. It need not be whole, and it is never below zero. */
 function isRating(value: unknown): value is number {
   return isNumber(value) && value >= 0;
-}
-
-/** The last millisecond a date can hold, counted from 1970. The first is as far before 1970. */
-const LATEST_DATE = 8.64e15;
-
-/** A time in milliseconds since 1970 that a date can hold: beyond that, no page could show it. */
-function isDate(value: unknown): value is number {
-  return isNumber(value) && Math.abs(value) <= LATEST_DATE;
-}
-
-/** The time at which this site saved something, as `Date.now()` gave it: never before 1970. */
-function isTimeOfSaving(value: unknown): value is number {
-  return isDate(value) && value >= 0;
 }
 
 function isBoolean(value: unknown): value is boolean {
@@ -209,6 +202,8 @@ function backupFrom(data: unknown): Backup | null {
   if (analysis === null) return null;
   const openings = data.openings === undefined ? [] : listFrom(data.openings, openingRowFrom);
   if (!openings) return null;
+  const mistakes = data.mistakes === undefined ? undefined : mistakesFrom(data.mistakes, true);
+  if (mistakes === null) return null;
   return {
     app: 'chess-learn',
     version: 1,
@@ -222,5 +217,6 @@ function backupFrom(data: unknown): Backup | null {
     games,
     ...(analysis && { analysis }),
     ...(openings.length > 0 && { openings }),
+    ...(mistakes && { mistakes: toStoredMistakes(mistakes) }),
   };
 }

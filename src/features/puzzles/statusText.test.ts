@@ -19,6 +19,9 @@ const PUZZLE: Puzzle = {
   themes: [],
 };
 const NOTHING: TrainerState = {
+  game: null,
+  limit: 10,
+  noted: null,
   status: 'loading',
   source: 'mixed',
   solver: null,

@@ -1,0 +1,35 @@
+/* The height of the button is kept while the puzzles are worked out: nothing under it moves. */
+.own {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: var(--space-2);
+  min-height: var(--control-md);
+}
+
+.own p {
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+}
+
+.own:focus {
+  outline: none;
+}
+
+.sides,
+.found {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.found:empty {
+  display: none;
+}
+
+@media (pointer: coarse), (max-width: 899px) {
+  .own {
+    min-height: 44px;
+  }
+}

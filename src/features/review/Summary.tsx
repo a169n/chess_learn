@@ -1,7 +1,7 @@
 // The result of the review: the accuracy of both players, how many moves of each kind they made,
 // the game in a few sentences with what to do next, and when it was played. The learner also
 // says here which side is theirs.
-import { LabelBadge } from '@/board';
+import { LabelBadge, useSideBySide } from '@/board';
 import { LABELS, START_FEN } from '@/chess';
 import { openingOfGame } from '@/content/openings/catalogue';
 import type { Color, Label } from '@/chess';
@@ -16,6 +16,7 @@ import { sumUp } from '@/review';
 import type { GameReview } from '@/review';
 import { learnerOf, useSettings } from '@/storage';
 import { Button } from '@/ui';
+import { OwnMistakes } from './OwnMistakes';
 import { MoveWords } from './MoveWords';
 import { dayOf, tagsOf } from '@/games';
 import type { ReviewSide } from './side';
@@ -35,9 +36,14 @@ export interface SummaryProps {
   /** The learner's side, where it is known. */
   learner: Color | null;
   onSide: (side: ReviewSide) => void;
+  /** The learner says which side was theirs. */
+  onWhose: (side: Color) => void;
+  /** The puzzles from the learner's mistakes could not be worked out. */
+  hasNoMistakes: boolean;
 }
 
-export function Summary({ game, review, side, learner, onSide }: SummaryProps) {
+export function Summary(props: SummaryProps) {
+  const { game, review, side, learner, onSide, onWhose, hasNoMistakes } = props;
   const { lang, t } = useI18n();
   const words = t.review.report;
   const names = usePlayers(game.stored);
@@ -70,6 +76,18 @@ export function Summary({ game, review, side, learner, onSide }: SummaryProps) {
   const [{ notation }] = useSettings();
   const { sentences, next } = sumUp(review, side, lang, notation, { learner });
   const lesson = LESSON_ORDER.find(({ id }) => id === next?.lesson);
+
+  // On a phone what comes after the figures is two screens further down: there it goes before them.
+  // Beside the board the figures are short of room themselves, and the errors have to be in view.
+  const isWide = useSideBySide();
+  const ownMistakes = (
+    <OwnMistakes
+      game={game.stored.id}
+      learner={learnerOf(game.stored)}
+      hasFailed={hasNoMistakes}
+      onSide={onWhose}
+    />
+  );
 
   const player = (color: Color) => (
     <div className={styles.player}>
@@ -124,6 +142,8 @@ export function Summary({ game, review, side, learner, onSide }: SummaryProps) {
         </span>
       </div>
 
+      {!isWide && ownMistakes}
+
       <table className={styles.counts}>
         <caption className="visually-hidden">{words.counts}</caption>
         <thead>
@@ -175,6 +195,8 @@ export function Summary({ game, review, side, learner, onSide }: SummaryProps) {
           )}
         </div>
       )}
+
+      {isWide && ownMistakes}
 
       <details className={styles.brilliant}>
         <summary>

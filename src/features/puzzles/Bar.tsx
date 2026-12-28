@@ -6,15 +6,19 @@ import {
   Eye,
   LayoutGrid,
   Lightbulb,
+  Plus,
   RotateCcw,
+  Search,
   SkipForward,
 } from 'lucide-react';
 import { type ButtonHTMLAttributes, type ReactNode, type Ref, useEffect, useRef } from 'react';
 import { useI18n } from '@/i18n/react';
 import { cx } from '@/lib/cx';
 import { Button, LinkButton, useMoves } from '@/ui';
-import { puzzlesUrl } from './address';
+import { useMistakes } from '@/storage';
+import { collectUrl, puzzlesUrl } from './address';
 import styles from './Bar.module.css';
+import { restOf } from './mistakes/words';
 import { type SolverEvent, isOver } from './solver';
 import type { TrainerState } from './trainer';
 import { follow } from './useAddress';
@@ -35,19 +39,24 @@ function showsFor({ status, solver }: TrainerState): Shows {
 
 export interface BarProps {
   state: TrainerState;
+  now: number;
   look: LookBack;
   act: (event: SolverEvent) => void;
   next: () => void;
+  /** Ten more of the learner's own mistakes. */
+  more: () => void;
   /** The button that leads on, which takes the focus when the one that was pressed is gone. */
   lead: Ref<HTMLElement>;
   /** Gives an element the focus: see useMoveFocus.ts. */
   moveFocus: (element: HTMLElement | null) => void;
 }
 
-export function Bar({ state, look, act, next, lead, moveFocus }: BarProps) {
+export function Bar({ state, now, look, act, next, more, lead, moveFocus }: BarProps) {
   const { lang, t } = useI18n();
   const words = t.puzzles.actions;
   const { status, solver, source } = state;
+  const { rows } = useMistakes();
+  const rest = source === 'mistakes' && status === 'empty' ? restOf(state, rows, now) : null;
   const shows = showsFor(state);
 
   const { isSettling, press } = useSettle(shows);
@@ -108,21 +117,40 @@ export function Bar({ state, look, act, next, lead, moveFocus }: BarProps) {
         {t.common.actions.retry}
       </Button>
     );
+  } else if (rest === 'day') {
+    first = (
+      <Button
+        key="more"
+        className={styles.large}
+        variant="primary"
+        icon={<Plus />}
+        onClick={() => press(more)}
+        ref={leadButton}
+      >
+        {t.mistakes.actions.more}
+      </Button>
+    );
   } else if (shows === 'themes') {
+    const [icon, href, name] =
+      rest === null
+        ? [<LayoutGrid key="icon" />, puzzlesUrl(lang, source, true), words.themes]
+        : rest === 'game'
+          ? [<SkipForward key="icon" />, puzzlesUrl(lang, 'mistakes'), t.mistakes.actions.all]
+          : [<Search key="icon" />, collectUrl(lang), t.mistakes.actions.collect];
     first = (
       <LinkButton
         key="themes"
         className={styles.large}
         variant="primary"
-        icon={<LayoutGrid />}
-        href={puzzlesUrl(lang, source, true)}
+        icon={icon}
+        href={href}
         onClick={(event) => {
           if (isSettling()) event.preventDefault();
           else follow(event);
         }}
         ref={lead as Ref<HTMLAnchorElement>}
       >
-        {words.themes}
+        {name}
       </LinkButton>
     );
   } else if (shows === 'next') {

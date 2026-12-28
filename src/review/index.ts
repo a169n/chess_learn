@@ -52,3 +52,6 @@ export { tryMove } from './tryAgain';
 export type { TryResult } from './tryAgain';
 export { isError, isHighlight, keyMoments, nextKeyMoment } from './keyMoments';
 export { loadEvals, reviewKey, saveEvals } from './cache';
+// For the puzzles from the learner's own mistakes (src/mistakes).
+export { asIfToMove, piecesOf, threatTo } from './board';
+export { givenUp, playLine } from './lines';

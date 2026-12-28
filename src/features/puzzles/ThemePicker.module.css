@@ -74,11 +74,37 @@
   color: var(--accent-hover);
 }
 
+/* How many of the learner's mistakes wait: beside their name. */
+.count {
+  flex: 1;
+  color: var(--accent-hover);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
 .text {
   color: var(--text-dim);
   font-size: var(--fs-sm);
   line-height: 1.45;
   text-wrap: pretty;
+}
+
+/* Under the card of the learner's mistakes: to look for more of them. */
+.own {
+  display: grid;
+  justify-items: start;
+}
+
+.own > .card {
+  width: 100%;
+}
+
+.search {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-inline: var(--space-4);
+  font-size: var(--fs-sm);
 }
 
 /* The theme the puzzles have now. */

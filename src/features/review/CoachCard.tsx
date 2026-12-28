@@ -3,7 +3,8 @@
 //
 // The two buttons of an error keep their places while they change their meaning (the first
 // shows something, the second begins or ends a try), and "Next key moment" is always the
-// last: whoever presses it several times in a row finds it where it was. What stands above
+// last: whoever presses it several times in a row finds it where it was. After the last key moment
+// the learner's own mistakes as puzzles take its place, where there are any. What stands above
 // or below the card stays in place too: the card keeps room for the two buttons and for the
 // longest explanations also where it needs neither.
 import { ArrowRight, Lightbulb } from 'lucide-react';
@@ -25,6 +26,7 @@ import { useSettings } from '@/storage';
 import { Button, Spinner } from '@/ui';
 import styles from './CoachCard.module.css';
 import { MoveWords } from './MoveWords';
+import { SolveMistakes } from './OwnMistakes';
 import { hasAnswer } from './view';
 import type { Mode } from './view';
 
@@ -53,6 +55,8 @@ export interface CoachCardProps {
   /** Where "Next key moment" leads: on, or round to the first one. null: nowhere else. */
   next: 'on' | 'round' | null;
   onNext: () => void;
+  /** The learner's mistakes in this game that can be solved as puzzles today. */
+  own: { count: number; href: string };
   onShowLine: () => void;
   /** Goes to a place in the line that is shown. */
   onLineAt: (at: number) => void;
@@ -159,6 +163,9 @@ export function CoachCard(props: CoachCardProps) {
   const tip = mode.kind === 'line' ? null : (told?.tip ?? null);
   const lesson = LESSON_ORDER.find(({ id }) => id === tip?.lesson);
   const waiting = mode.kind === 'try' && !(mode.phase === 'judged' && mode.result.accepted);
+  const variant = waiting ? 'secondary' : 'primary';
+  const hasMoments = moments.errors + moments.strong + moments.superb > 0;
+  const leadsToOwn = next !== 'on' && props.own.count > 0;
 
   return (
     <section
@@ -182,10 +189,10 @@ export function CoachCard(props: CoachCardProps) {
           ))}
         </div>
       )}
-      {moments.errors + moments.strong + moments.superb > 0 && (
+      {hasMoments && !leadsToOwn && (
         <Button
           fullWidth
-          variant={waiting ? 'secondary' : 'primary'}
+          variant={variant}
           icon={<ArrowRight />}
           disabled={next === null}
           onClick={props.onNext}
@@ -193,6 +200,7 @@ export function CoachCard(props: CoachCardProps) {
           {next === 'round' ? words.firstAgain : words.next}
         </Button>
       )}
+      {hasMoments && leadsToOwn && <SolveMistakes {...props.own} variant={variant} />}
       {props.hasTips && (
         <div className={styles.tip} aria-live="polite" aria-atomic="true" data-testid="coach-tip">
           {tip && (

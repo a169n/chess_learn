@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { answerSearches, stubEngineWorker, type EngineWorkerStub } from '@/engine/testing';
 import type { Lang } from '@/i18n/config';
 import { handedGame } from '@/lib/handOver';
-import { DEFAULT_SETTINGS, db, updateSettings } from '@/storage';
+import { DEFAULT_SETTINGS, db, mistakeBook, updateSettings } from '@/storage';
 import { ReviewPage } from './ReviewPage';
 
 // Black's second move gives the queen away; White takes it.
@@ -119,6 +119,97 @@ describe('what was pasted', () => {
       new File([PGN], 'game.pgn'),
     );
     await screen.findByTestId('coach');
+  });
+});
+
+describe('the learner’s own mistakes', () => {
+  const own = () => screen.getByTestId('own-mistakes');
+
+  test('become puzzles once it is known whose they are, and each game once', async () => {
+    const { unmount } = await review();
+    expect(own()).toHaveTextContent('Which side was yours?');
+    expect(mistakeBook().rows).toEqual([]);
+    await press('I had Black');
+    // White takes the queen: that is what was overlooked.
+    const link = await screen.findByRole('link', { name: 'Solve your mistakes: 1' });
+    const [row] = mistakeBook().rows;
+    expect(row).toMatchObject({ ask: 'punish', moves: ['d8g5', 'f3g5'], right: ['f3g5'] });
+    expect(link).toHaveAttribute(
+      'href',
+      `/en/puzzles/?theme=mistakes&game=${encodeURIComponent(row.games[0][0])}`,
+    );
+
+    unmount(); // The page is loaded anew: nothing is looked for again.
+    const started = stub.engines.length;
+    open();
+    await screen.findByRole('link', { name: 'Solve your mistakes: 1' });
+    expect(stub.engines).toHaveLength(started);
+    // In the list of games it is said, too.
+    await press('Another game');
+    await userEvent.click(screen.getByRole('tab', { name: 'My games' }));
+    expect(await screen.findByText(/1 mistake waits/)).toBeVisible();
+  });
+
+  test('who looks at the errors of the other side is not taken for its player', async () => {
+    await review();
+    await press('Black');
+    // The question is still open, and nothing was looked for.
+    expect(own()).toHaveTextContent('Which side was yours?');
+    expect(mistakeBook().looked).toEqual([]);
+    await press('I had Black');
+    await screen.findByRole('link', { name: 'Solve your mistakes: 1' });
+    await press('White');
+    expect(own()).toHaveTextContent('Solve your mistakes: 1');
+    expect(mistakeBook()).toMatchObject({
+      rows: [{ ask: 'punish' }],
+      looked: [expect.stringMatching(/^b /)],
+    });
+    await waitFor(async () =>
+      expect((await db.games.list())[0].meta).toMatchObject({ learner: 'black', reviewSide: 'w' }),
+    );
+  });
+
+  test('the wrong answer can be taken back, and the keyboard stays at the place', async () => {
+    await review();
+    // The report begins at its heading; only then the learner goes on from there.
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus());
+    screen.getByRole('button', { name: 'I had White' }).focus();
+    await userEvent.keyboard('{Enter}');
+    expect(own()).toHaveFocus();
+    await waitFor(() => expect(own()).toHaveTextContent('No mistake of this game'));
+    await press('No, I had Black');
+    await screen.findByRole('link', { name: 'Solve your mistakes: 1' });
+    expect(own()).toHaveFocus();
+  });
+
+  test('are offered after the last key moment, but not to a press that was meant for the next', async () => {
+    await review();
+    await press('I had Black');
+    await screen.findByRole('link', { name: 'Solve your mistakes: 1' });
+    const card = within(screen.getByTestId('coach'));
+    expect(card.queryByRole('link', { name: /Solve/ })).toBeNull();
+    await press('Next key moment');
+    const link = card.getByRole('link', { name: 'Solve your mistakes: 1' });
+    expect(card.queryByRole('button', { name: /key moment/ })).toBeNull();
+    expect(link).toHaveFocus();
+    const clock = vi.spyOn(performance, 'now');
+    const since = performance.now();
+    clock.mockReturnValue(since + 100);
+    expect(fireEvent.click(link)).toBe(false);
+    clock.mockReturnValue(since + 1000);
+    // It would be followed now: that is not for a test.
+    link.addEventListener('click', (event) => {
+      expect(event.defaultPrevented).toBe(false);
+    });
+    link.removeAttribute('href');
+    expect(fireEvent.click(link)).toBe(true);
+    clock.mockRestore();
+  });
+
+  test('the side that made none gets no puzzle, and that is said', async () => {
+    await review();
+    await press('I had White');
+    await waitFor(() => expect(own()).toHaveTextContent('No mistake of this game'));
   });
 });
 

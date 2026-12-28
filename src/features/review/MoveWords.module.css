@@ -11,3 +11,8 @@
   margin: -0.25em 0.02em -0.25em -0.08em;
   vertical-align: -0.03em;
 }
+
+/* The figurines are drawn light, for the dark ground of the site. */
+.dark {
+  filter: brightness(0.2);
+}

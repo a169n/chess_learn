@@ -33,7 +33,7 @@ function answer(board: HTMLElement, moment: Moment): Stop[] {
       if (how === 'page') return tips;
       const flashes = flash(board, by.square, by.piece);
       if (how === 'wrong') return [flashes, shakeHead(board, by.square, by.piece)];
-      if (how === 'right') return [flashes];
+      if (how === 'right' || how === 'near') return [flashes];
       return [flashes, ...tips, shine(board, { ...by, isWon: how === 'solved' })];
     }
   }
