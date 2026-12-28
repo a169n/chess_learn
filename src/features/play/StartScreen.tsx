@@ -218,14 +218,16 @@ export function StartScreen({ choices, onChange, onStart, focus, from }: StartSc
               onChange={(asks) => updateSettings({ asksSure: asks })}
               label={t.sure.setting}
             />
-            <p className={styles.note}>{t.sure.settingNote}</p>
+            <p className={styles.note}>{t.sure.startNote}</p>
           </div>
         </div>
       </div>
 
-      <Button type="submit" variant="primary" size="lg" fullWidth className={styles.start}>
-        {t.play.setup.start}
-      </Button>
+      <div className={styles.foot}>
+        <Button type="submit" variant="primary" size="lg" fullWidth className={styles.start}>
+          {t.play.setup.start}
+        </Button>
+      </div>
     </form>
   );
 

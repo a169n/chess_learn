@@ -85,6 +85,8 @@ export const sure = {
   escape: 'The Escape key takes the move back.',
   isOff: '“Are you sure?” is off. You can switch it on in the settings.',
   setting: '“Are you sure?”',
+  /** On the start screen, in one line where there is room. */
+  startNote: 'After a gross mistake Tai offers the move back.',
   settingNote:
     'After a gross mistake Tai asks, and offers the move back. That is help, so it is off at first.',
   /** At the end of the game. */

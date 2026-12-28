@@ -17,6 +17,7 @@ import type { GameReview } from '@/review';
 import { learnerOf, useSettings } from '@/storage';
 import { Button } from '@/ui';
 import { MoveWords } from './MoveWords';
+import { AskedLine } from './AskedLine';
 import { dayOf, tagsOf } from '@/games';
 import type { ReviewSide } from './side';
 import type { OpenGame } from './ReviewPage';
@@ -186,6 +187,7 @@ export function Summary({ game, review, side, learner, onSide }: SummaryProps) {
         <p>{words.brilliant.answer}</p>
       </details>
 
+      <AskedLine game={game.stored} className={styles.opening} />
       {opening && (
         <p className={styles.opening}>
           <span className={styles.caption}>{words.opening}:</span> {openingName(opening.name, lang)}{' '}
