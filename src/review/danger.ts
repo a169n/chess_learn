@@ -78,7 +78,8 @@ const canTakeOn = (fen: string, square: Square) =>
   [...legalDests(fen).values()].some((squares) => squares.includes(square));
 
 function lossOf(move: MoveResult, take: MoveResult): Loss {
-  if (take.to === move.to && move.captured) return 'little';
+  // (What a pawn has just become was not given for what it took.)
+  if (take.to === move.to && move.captured && !move.promotion) return 'little';
   if (!canTakeOn(take.fen, take.to)) return 'free';
   const isCheaper = take.piece !== 'k' && PIECE_VALUE[take.piece] < PIECE_VALUE[take.captured!];
   return isCheaper ? 'cheaper' : 'outnumbered';

@@ -331,6 +331,17 @@ describe('meanwhile', () => {
     expect(kept().asked).toMatchObject([{ back: false }]);
   });
 
+  test('the switch was turned off elsewhere before the page is opened again', async () => {
+    const view = open();
+    await blunder();
+    view.unmount();
+    updateSettings({ asksSure: false });
+    render(<PlayPage lang="en" />);
+    expect(words()).toBeNull();
+    await waitFor(() => expect(isComputersTurn()).toBe(false));
+    expect(kept().asked).toMatchObject([{ back: false }]);
+  });
+
   test('the switch is turned on while the computer thinks: from the next move', async () => {
     updateSettings({ asksSure: false });
     replies = false;
