@@ -8,13 +8,13 @@ Only about what the computer can do with its next move and the learner can see:
 
 | Danger | Rule | From level |
 | --- | --- | --- |
-| a piece or the exchange is lost | the engine's line loses material (`hangs-piece`, `loses-material`, `loses-next`, `loses-later`) **and** a piece can be taken at once with a gain of 2 or more by counting on its square (`threatTo`). Where that is not the engine's own reply, one more look says whether taking wins as well | 1 |
+| a piece or the exchange is lost | the engine's line loses material (`hangs-piece`, `loses-material`, `loses-next`, `loses-later`) **and** a piece can be taken at once with a gain of 2 or more by counting on its square (`threatTo`). Where that is not the engine's own reply, one more look says whether taking wins as well. As built: where the line shows no loss, that look decides alone | 1 |
 | mate | in 1; in 2 from level 3; in 3 from level 6 | 1 |
 | a pawn queens | with the reply, or `lets-through` and with the one after it | 1 |
 | stalemate | the learner is three pawns ahead or more; by the rules, no engine | 1 |
 | fork | `loses-next` with `isFork` | 3 |
 
-Always: the move costs 200 centipawns or more, the learner was not lost before it and is not winning anyway after it (900 at levels 1–2, 700 at 3–5, 500 at 6–8). Not asked: a pawn, a missed chance (the move does no harm, and the question would give the chance away; the review shows it), whatever needs a longer line. The opening needs no rule of its own: in 24 openings and gambits (288 moves) Tai asked at five moves, all bad ones (the Halloween and the Jerome gambit, the losing moves of Légal's, the scholar's and the fool's mate).
+Always: the move costs 200 centipawns or more, the learner was not lost before it (1200 at levels 1–5, 500 at 6–8; as built, for beginners play on and win such games) and is not winning anyway after it (900 at levels 1–2, 700 at 3–5, 500 at 6–8). Not asked: a pawn, a missed chance (the move does no harm, and the question would give the chance away; the review shows it), whatever needs a longer line. The opening needs no rule of its own: in 24 openings and gambits (288 moves) Tai asked at five moves, all bad ones (the Halloween and the Jerome gambit, the losing moves of Légal's, the scholar's and the fool's mate).
 
 **How often.** Five questions a game at most; after the fifth Tai says that it was the last, so that silence is not taken for “all is well”. Two at most in one position. After “Keep it” two moves of peace, unless something dearer is at stake. Never again: the same move in the same position, or a danger (kind, piece, square, attacker) that was left once.
 
@@ -47,15 +47,15 @@ Tried on the live page with the longest texts in Russian and Kazakh. Tai is 56 p
 
 - **First the question:** the kind of danger, not the piece or the square. An orange frame marks the learner's own move, so that the eye finds it. Tai doubts (`doubt`, with `doubtful` and `puzzled` in turn, `worried` at a mate), looks at the move, then at the words. No sound, no dialog.
 - **«Почему?»** draws the red arrow (two at a fork) and says what happens: «Слон возьмёт коня, а взять в ответ нечем.» Pressed again, it goes.
-- **The pieces move at once:** back, elsewhere, or another piece. `dests` are those of the position before, with the moved piece at its new square and its old square added (after a promotion only back). Tried with a finger, a mouse and the keyboard: `Board` needs no change.
+- **The pieces move at once:** back, elsewhere, or another piece. `dests` are those of the position before, with the moved piece at its new square and its old square added (after a promotion only back), and without its new square for all others. Tried with a finger, a mouse and the keyboard: `Board` needs no change.
 - The computer waits without limit; “Keep it” sends it on. Looking back through the game leaves the question open, Resign and New game end it.
 - Said in the `role="status"` line, with “Esc takes the move back” (not while a dialog is open or a piece is carried). The focus stays where it was.
 
 ## 4. After taking back
 
-The status says «Ваш ход»; Tai stays with one line on what to look for («Ищите ход, после которого всё под защитой.») until the next move or a hint. A move that loses under 60 centipawns gets a nod and «Так надёжнее.»; Tai goes 1.8 s later (as built: the reply comes after half a second, too soon to read). A second bad move: the question comes with its “why” and the arrow at once, for the first did not help. A third is played without a word.
+The status says «Ваш ход»; Tai stays with one line on what to look for («Ищите ход, после которого всё под защитой.») until the next move or a hint. A move that loses under 60 centipawns gets a nod and «Так надёжнее.», if nothing of the learner's is lost after it; Tai goes 1.8 s later (as built: the reply comes after half a second, too soon to read). A second bad move: the question comes with its “why” and the arrow at once, for the first did not help. A third is played without a word.
 
-**It counts as help.** The game in progress and `meta.sure` of the saved one keep `[{ ply, uci, kind, back }]`. The result: «Вопросов «Точно?»: 3, ходов взято назад: 2.» «Без подсказок.» stands only where Tai asked nothing; with the switch on it goes on: «Вопросов «Точно?» не было.» The PGN has the moves that stood and, where Tai has asked, the tag `[Assistance "hints 1, questions 3, taken back 2"]`. The summary of the review has one line with the same numbers: the moves taken back are not in it. (They are the learner's mistakes too: the puzzles from mistakes can read them later.)
+**It counts as help.** The game in progress and `meta.sure` of the saved one keep `[{ ply, uci, kind, back }]`. The result: «Вопрос «Точно?» прозвучал 3 раза, 2 хода вы вернули.» «Без подсказок.» stands only where Tai asked nothing; with the switch on it goes on: «Вопросов «Точно?» не было.» The PGN has the moves that stood and, where Tai has asked, the tag `[Assistance "hints 1, questions 3, taken back 2"]`. The summary of the review has one line with the same numbers: the moves taken back are not in it. (They are the learner's mistakes too: the puzzles from mistakes can read them later.)
 
 ## 5. The switch
 
@@ -67,7 +67,7 @@ The status says «Ваш ход»; Tai stays with one line on what to look for (
 | kk | «Сенімдісіз бе?» сұрағы | Өрескел қатеден кейін Тай сенімді екеніңізді сұрап, жүрісті қайтаруды ұсынады. Бұл да көмек, сондықтан басында өшірулі тұр. |
 | en | “Are you sure?” | After a gross mistake Tai asks, and offers the move back. That is help, so it is off at first. |
 
-- **Start screen:** under the evaluation bar, with a shorter line under it («После грубой ошибки Тай предложит вернуть ход.»); on a phone Start stays at the foot of the window. Sideways one over the other, 36 px each, beside a taller Start; the note on the levels hides below 400 px of height (in Kazakh it was 9 px too much). **Settings:** a card «Игра с компьютером».
+- **Start screen:** over the evaluation bar, so that a phone shows it without scrolling, with a shorter line under it («После грубой ошибки Тай предложит вернуть ход.»); on a phone Start stays at the foot of the window. Sideways one over the other, 36 px each, beside a taller Start; the note on the levels hides below 400 px of height (in Kazakh it was 9 px too much); the line under this switch stands at the end of the panel from 370 px on. **Settings:** a card «Игра с компьютером».
 - **From the question:** while it is open the place of Hint, which cannot be used then, is «Не спрашивать»; a short message says where to switch it on again.
 - **A game in progress** follows at once. Off: the question goes and the computer replies. On: from the learner's next move. With the switch off Tai is not there during a game, as before.
 
