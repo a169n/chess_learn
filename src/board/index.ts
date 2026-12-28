@@ -27,7 +27,15 @@ export type { MoveListProps } from './MoveList';
 export { MoveText } from './MoveText';
 export type { MoveTextProps } from './MoveText';
 
-export { PIECE_CODES, PieceIcon, boardPieces, figurineSet, loadPieces, pieceImage } from './pieces';
+export {
+  PIECE_CODES,
+  PieceIcon,
+  boardPieces,
+  figurineSet,
+  holdPieces,
+  loadPieces,
+  pieceImage,
+} from './pieces';
 export type { PieceCode, PieceIconProps, PieceSet } from './pieces';
 
 export { PlayerBar } from './PlayerBar';

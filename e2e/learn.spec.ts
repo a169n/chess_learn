@@ -486,6 +486,25 @@ for (const path of [
   });
 }
 
+test('a piece whose picture hangs is drawn all the same, and the picture is asked for again', async ({
+  page,
+}) => {
+  // The first request is never answered and never refused: the browser says nothing about it.
+  const asked: string[] = [];
+  await page.route('**/pieces/carved/wR.webp*', async (route) => {
+    asked.push(new URL(route.request().url()).search);
+    if (asked.length > 1) await route.continue();
+  });
+  await page.goto(ROOK);
+  const rook = page.locator('[data-square] [data-piece="wR"]').first();
+
+  await expect(rook.locator('svg')).toBeVisible();
+
+  await expect(rook.locator('img')).toBeVisible({ timeout: 20_000 });
+  await expect(rook.locator('svg')).toHaveCount(0);
+  expect(asked.slice(0, 2)).toEqual(['', '?1']);
+});
+
 test('a step and a lesson can be skipped, and nothing moves', async ({ page }) => {
   await openPage(page, ROOK);
   const skipStep = page.getByRole('button', { name: 'Skip step' });

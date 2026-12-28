@@ -4,7 +4,7 @@
 // Kaneo pieces with a softer outline and a king of our own. "Kaneo" is that set as its author
 // drew it, in public/pieces/kaneo/ (both credited in THIRD_PARTY_NOTICES.md). "Classic" is the
 // set react-chessboard draws by itself.
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { defaultPieces, type PieceRenderObject } from 'react-chessboard';
 import type { Square } from '@/chess';
 import { cx } from '@/lib/cx';
@@ -49,18 +49,36 @@ export function figurineSet(set: PieceSet): DrawnSet {
   return set === 'carved' ? 'figurines' : set;
 }
 
+/** The pictures that were loaded ahead. A browser may forget one that nothing on the page holds. */
+const held = new Map<string, HTMLImageElement>();
+
+function hold(url: string): void {
+  if (held.has(url)) return;
+  const image = new Image();
+  held.set(url, image);
+  // One that did not come is asked for again the next time.
+  image.onerror = () => held.delete(url);
+  image.src = url;
+}
+
+/**
+ * Loads the twelve pictures of a set and keeps them: the next position of a board that has been
+ * open for a while must not wait for the connection.
+ */
+export function holdPieces(set: PieceSet): void {
+  if (set === 'classic') return;
+  for (const piece of PIECE_CODES) hold(pieceImage(piece, set));
+}
+
 /**
  * Loads all the pictures of a set, with those for its lines of moves. A screen that will show a
  * board later calls it as soon as it opens: the connection may be gone by then.
  */
 export function loadPieces(set: PieceSet): void {
-  if (set === 'classic') return;
-  for (const piece of PIECE_CODES) new Image().src = pieceImage(piece, set);
+  holdPieces(set);
   const small = figurineSet(set);
   if (small === set || small === 'classic') return;
-  for (const piece of ['wK', 'wQ', 'wR', 'wB', 'wN'] as const) {
-    new Image().src = pieceImage(piece, small);
-  }
+  for (const piece of ['wK', 'wQ', 'wR', 'wB', 'wN'] as const) hold(pieceImage(piece, small));
 }
 
 export interface PieceIconProps {
@@ -78,37 +96,93 @@ export interface PieceIconProps {
  * (`<PieceIcon piece="wN" set={settings.pieceSet} className={styles.figurine} />`).
  */
 export function PieceIcon({ piece, set, label, className }: PieceIconProps) {
-  const hidden = label ? undefined : true;
-  // A picture that cannot be loaded is drawn by the set that needs none, until the
-  // connection is back.
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    if (!failed) return;
-    const tryAgain = () => setFailed(false);
-    window.addEventListener('online', tryAgain);
-    return () => window.removeEventListener('online', tryAgain);
-  }, [failed]);
+  const shown = { piece, label, className };
+  if (set === 'classic') return <Drawing {...shown} />;
+  const url = pieceImage(piece, set);
+  return <Picture key={url} url={url} {...shown} />;
+}
 
-  if (set === 'classic' || failed) {
+type ShownProps = Pick<PieceIconProps, 'piece' | 'label' | 'className'>;
+
+/** The piece as the set draws it that needs no picture. */
+function Drawing({ piece, label, className, children }: ShownProps & { children?: ReactNode }) {
+  return (
+    <span
+      className={cx(styles.piece, className)}
+      role={label ? 'img' : undefined}
+      aria-label={label}
+      aria-hidden={label ? undefined : true}
+    >
+      {defaultPieces[piece]()}
+      {children}
+    </span>
+  );
+}
+
+/** How long a square may stand empty until its piece is drawn without the picture, in ms. */
+const PATIENCE_MS = 400;
+/** When a picture that did not come is asked for again, in ms; each time it takes twice as long. */
+const AGAIN_MS = 4000;
+const MOST_TRIES = 4;
+
+/**
+ * A piece as its picture. A square without its piece is a wrong position, so the drawing stands in
+ * for a picture that cannot be loaded and for one that takes long: a request can hang for minutes,
+ * and the browser says nothing about it. Meanwhile the picture is asked for again.
+ */
+function Picture({ url, piece, label, className }: ShownProps & { url: string }) {
+  const [{ stands, tries, asks }, setState] = useState({ stands: false, tries: 0, asks: true });
+  const image = useRef<HTMLImageElement>(null);
+  // Another address each time: with the same one the browser waits for the request that hangs.
+  const address = tries === 0 ? url : `${url}?${tries}`;
+
+  useEffect(() => {
+    if (stands || image.current?.complete) return;
+    const timer = window.setTimeout(() => {
+      if (!image.current?.complete) setState((state) => ({ ...state, stands: true }));
+    }, PATIENCE_MS);
+    return () => window.clearTimeout(timer);
+  }, [stands]);
+
+  useEffect(() => {
+    if (!stands) return;
+    const askAgain = () =>
+      setState((state) => ({ stands: true, tries: state.tries + 1, asks: true }));
+    const timer =
+      tries < MOST_TRIES ? window.setTimeout(askAgain, AGAIN_MS * 2 ** tries) : undefined;
+    window.addEventListener('online', askAgain);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('online', askAgain);
+    };
+  }, [stands, tries]);
+
+  const fails = () => setState((state) => ({ ...state, stands: true, asks: false }));
+  if (stands) {
     return (
-      <span
-        className={cx(styles.piece, className)}
-        role={label ? 'img' : undefined}
-        aria-label={label}
-        aria-hidden={hidden}
-      >
-        {defaultPieces[piece]()}
-      </span>
+      <Drawing piece={piece} label={label} className={className}>
+        {asks && (
+          <img
+            key={address}
+            src={address}
+            alt=""
+            hidden
+            onLoad={() => setState((state) => ({ ...state, stands: false }))}
+            onError={fails}
+          />
+        )}
+      </Drawing>
     );
   }
   return (
     <img
+      ref={image}
       className={cx(styles.piece, className)}
-      src={pieceImage(piece, set)}
+      src={address}
       alt={label ?? ''}
-      aria-hidden={hidden}
+      aria-hidden={label ? undefined : true}
       draggable={false}
-      onError={() => setFailed(true)}
+      onError={fails}
     />
   );
 }

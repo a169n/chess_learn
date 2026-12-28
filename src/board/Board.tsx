@@ -54,7 +54,7 @@ import { ANIMATION_MS, useSettings } from '@/storage';
 import styles from './Board.module.css';
 import { EndMark } from './EndMark';
 import { LabelBadge } from './LabelBadge';
-import { boardPieces, PieceIcon, type PieceCode } from './pieces';
+import { boardPieces, holdPieces, PieceIcon, type PieceCode } from './pieces';
 import { PromotionPicker, type PromotionPiece } from './PromotionPicker';
 import { playSound } from './sounds';
 import {
@@ -593,6 +593,9 @@ export function Board({
     return () => window.clearTimeout(timer);
   }, [standing, duration]);
   const position = again?.of === standing ? again.pieces : standing;
+
+  // The pictures of all the pieces are here before a move or the next position needs them.
+  useEffect(() => holdPieces(settings.pieceSet), [settings.pieceSet]);
 
   const pieceSet = useMemo(
     () =>

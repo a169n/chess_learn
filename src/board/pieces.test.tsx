@@ -1,6 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, test } from 'vitest';
-import { boardPieces, figurineSet, PIECE_CODES, PieceIcon, pieceImage } from './pieces';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { boardPieces, figurineSet, holdPieces, PIECE_CODES, PieceIcon, pieceImage } from './pieces';
 
 test('in a line of text plain drawings of the same shapes stand for the carved pieces', () => {
   expect(figurineSet('carved')).toBe('figurines');
@@ -66,14 +66,114 @@ describe('PieceIcon', () => {
   });
 });
 
-describe('a picture that does not load', () => {
-  test('is drawn by the classic set until the connection is back', () => {
-    render(<PieceIcon piece="wN" set="standard" label="White knight" />);
-    const drawn = () => screen.getByRole('img', { name: 'White knight' });
+// A square whose piece cannot be seen is a wrong position: "Your king is in check", and nothing
+// gives check. So a piece is there from the first moment on, whatever becomes of its picture.
+describe('a picture that does not come', () => {
+  const drawn = () => screen.getByRole('img', { name: 'White rook' });
+  const isDrawing = () => drawn().querySelector('svg') !== null;
+  /** What the page asks for behind the drawing. */
+  const asked = () => drawn().querySelector('img');
+  const wait = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
+  let isComplete = false;
+  beforeEach(() => {
+    vi.useFakeTimers();
+    isComplete = false;
+    vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockImplementation(() => isComplete);
+    render(<PieceIcon piece="wR" set="carved" label="White rook" />);
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  test('is waited for a moment, and nothing flickers where it comes in time', () => {
+    wait(300);
+    expect(isDrawing()).toBe(false);
+
+    isComplete = true;
+    fireEvent.load(drawn());
+    wait(60_000);
+
+    expect(drawn()).toHaveAttribute('src', '/pieces/carved/wR.webp');
+  });
+
+  test('is drawn while its request hangs, and shown when it comes after all', () => {
+    wait(500);
+    expect(isDrawing()).toBe(true);
+    expect(asked()).toHaveAttribute('src', '/pieces/carved/wR.webp');
+    expect(asked()).not.toBeVisible();
+
+    fireEvent.load(asked()!);
+
+    expect(isDrawing()).toBe(false);
+    expect(drawn()).toHaveAttribute('src', '/pieces/carved/wR.webp');
+  });
+
+  test('is asked for once more: a request that hangs can hang for minutes', () => {
+    wait(500);
+    wait(4000);
+    // Another address, or the browser would wait for the first request again.
+    expect(asked()).toHaveAttribute('src', '/pieces/carved/wR.webp?1');
+
+    fireEvent.load(asked()!);
+
+    expect(isDrawing()).toBe(false);
+    expect(drawn()).toHaveAttribute('src', '/pieces/carved/wR.webp?1');
+  });
+
+  test('is asked for a few times and not for ever', () => {
+    wait(500);
+    const seen = new Set<string>();
+    for (let second = 0; second < 600; second++) {
+      wait(1000);
+      const src = asked()?.getAttribute('src');
+      if (src) seen.add(src);
+    }
+
+    expect(seen.size).toBe(5);
+    expect(isDrawing()).toBe(true);
+  });
+
+  test('one that failed is drawn at once and asked for again after a while', () => {
     fireEvent.error(drawn());
-    expect(drawn().querySelector('svg')).not.toBeNull();
+    expect(isDrawing()).toBe(true);
+    expect(asked()).toBeNull();
+
+    wait(4000);
+    expect(asked()).toHaveAttribute('src', '/pieces/carved/wR.webp?1');
+    fireEvent.load(asked()!);
+
+    expect(isDrawing()).toBe(false);
+  });
+
+  test('and at once when the connection is back', () => {
+    fireEvent.error(drawn());
+
     fireEvent.online(window);
-    expect(drawn()).toHaveAttribute('src', '/pieces/standard/wN.svg');
+
+    expect(asked()).toHaveAttribute('src', '/pieces/carved/wR.webp?1');
+  });
+});
+
+describe('the pictures of a board', () => {
+  test('are asked for all together, once, and kept', () => {
+    const made: string[] = [];
+    vi.stubGlobal(
+      'Image',
+      class {
+        onerror: (() => void) | null = null;
+        set src(url: string) {
+          made.push(url);
+          // One that did not come is asked for again the next time.
+          if (url.endsWith('bN.svg')) this.onerror?.();
+        }
+      },
+    );
+
+    holdPieces('kaneo');
+    holdPieces('kaneo');
+    holdPieces('classic');
+    vi.unstubAllGlobals();
+
+    const all = PIECE_CODES.map((piece) => pieceImage(piece, 'kaneo'));
+    expect(made).toEqual([...all, pieceImage('bN', 'kaneo')]);
   });
 });
 
