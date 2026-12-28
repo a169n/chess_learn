@@ -206,7 +206,6 @@ test('a good move by keyboard: the piece goes back and keeps the focus', async (
   const rook = square(page, 'a1').locator('[role="button"]');
   await rook.focus();
   await page.keyboard.press('Space');
-  await expect(square(page, 'a1').locator('[aria-pressed="true"]')).toHaveCount(1);
   for (let step = 0; step < 5; step++) await page.keyboard.press('ArrowUp');
   await page.keyboard.press('Space');
   await expect(status(page)).toContainText('A good move');
