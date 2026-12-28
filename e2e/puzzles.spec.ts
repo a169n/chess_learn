@@ -308,7 +308,7 @@ test('the list of themes opens a theme, and "Back" goes back', async ({ page }) 
   await page.getByTestId('theme').click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Choose a theme');
   await expect(page).toHaveURL(/\/en\/puzzles\/#themes$/);
-  await expect(page.getByTestId('themes').getByRole('link')).toHaveCount(34);
+  await expect(page.getByTestId('themes').getByRole('link')).toHaveCount(35);
 
   await page.getByRole('link', { name: /^Fork/ }).click();
   await expect(page).toHaveURL(/\/en\/puzzles\/\?theme=fork$/);
