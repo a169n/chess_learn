@@ -1,13 +1,17 @@
-// The learner's rank and the list of themes: the learner's own mistakes first, then all themes mixed,
+// The learner's rank and the list of themes: the puzzle of the day first, which has a page of its own,
+// then the learner's own mistakes, all themes mixed,
 // and every theme with its name and what it is about.
 // Each is a link to its own address, so it can be opened in a new tab or kept as a bookmark.
 import { ArrowLeft, Check } from 'lucide-react';
 import { PUZZLE_THEMES } from '@/chess';
 import { useI18n } from '@/i18n/react';
 import { cx } from '@/lib/cx';
+import { dateOf, dayOf } from '@/lib/days';
+import { useNow } from '@/lib/useNow';
 import type { Progress } from '@/mistakes/progress';
+import { useDays } from '@/storage';
 import { LinkButton } from '@/ui';
-import { collectUrl, puzzlesUrl } from './address';
+import { collectUrl, dayUrl, puzzlesUrl } from './address';
 import { isUnfinished, searchText } from './mistakes/words';
 import type { PuzzleSource } from './puzzleData';
 import { RankCard } from './RankCard';
@@ -29,8 +33,9 @@ export interface ThemePickerProps {
 export function ThemePicker({ source, game = null, solved, mistakes, search }: ThemePickerProps) {
   const { lang, t } = useI18n();
   const words = t.puzzles;
+  const isDaySolved = dateOf(dayOf(useNow())) in useDays();
 
-  const card = (key: PuzzleSource) => {
+  const card = (key: Exclude<PuzzleSource, 'day'>) => {
     const isOwn = key === 'mistakes';
     const { name, text } = isOwn
       ? { name: t.mistakes.name, text: t.mistakes.card }
@@ -88,6 +93,15 @@ export function ThemePicker({ source, game = null, solved, mistakes, search }: T
       </header>
       <RankCard solved={solved} />
       <ul className={styles.grid} data-testid="themes">
+        <li className={styles.all}>
+          <a className={styles.card} href={dayUrl(lang)}>
+            <span className={styles.name}>
+              {t.day.title}
+              <span className={styles.count}>{isDaySolved ? t.day.isDone : t.day.isNew}</span>
+            </span>
+            <span className={styles.text}>{t.day.card}</span>
+          </a>
+        </li>
         {(['mistakes', 'mixed', ...PUZZLE_THEMES] as const).map(card)}
       </ul>
     </div>

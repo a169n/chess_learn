@@ -2,6 +2,7 @@
 //
 //   public/og-<language>.png   what messengers and social networks show with a link to the site:
 //                              the name, the slogan and Tai behind a chessboard
+//   public/og-day-<language>.png   the same for the puzzle of the day, one for all days
 //   public/og.png              a copy of the English one, at the address of the first months
 //   public/favicon.ico         the icon of a browser tab at 16, 32 and 48 px, from favicon.svg
 //   public/apple-touch-icon.png, public/icons/   the icon on the screen of a phone
@@ -17,9 +18,13 @@ import { fileURLToPath } from 'node:url';
 import { brand as en } from '../src/i18n/en/brand.ts';
 import { brand as kk } from '../src/i18n/kk/brand.ts';
 import { brand as ru } from '../src/i18n/ru/brand.ts';
+import { day as dayEn } from '../src/i18n/en/day.ts';
+import { day as dayKk } from '../src/i18n/kk/day.ts';
+import { day as dayRu } from '../src/i18n/ru/day.ts';
 import { sloganOf } from '../src/lib/slogan.ts';
 
 const WORDS = { en, ru, kk };
+const DAY_WORDS = { en: dayEn, ru: dayRu, kk: dayKk };
 const WIDTH = 1200;
 const HEIGHT = 630;
 /** The size of a square of the board, in pixels, before it is tilted. */
@@ -77,22 +82,41 @@ body > * { position: absolute; }
 .plane i { position: absolute; width: ${SQUARE}px; height: ${SQUARE}px; background-size: ${4 * SQUARE}px ${8 * SQUARE}px; }
 .light { background-image: url(${woodOf('light')}); }
 .dark { background-image: url(${woodOf('dark')}); }
-.pawn { left: 534px; top: 437px; width: 132px; }`;
+.pawn { left: 534px; top: 437px; width: 132px; }
+.day .line { font-size: 84px; line-height: 1.1; letter-spacing: -0.03em; }
+.day .free { max-width: 560px; font-size: 34px; line-height: 1.35; white-space: normal; text-wrap: balance; }
+.ask { left: 610px; top: 238px; width: 124px; height: 124px; border-radius: 50%; background: #fff; }
+.ask::after { content: ''; position: absolute; right: -17px; bottom: 44px; width: 34px; height: 30px; background: #fff;
+  clip-path: polygon(0 0, 100% 62%, 0 100%); }
+.ask b { position: absolute; inset: 0; color: #4f7a26; font-size: 100px; font-weight: 800; line-height: 124px; text-align: center; }`;
 
 const drawing = (path, name) => read(path).replace('<svg ', `<svg class="${name}" `);
 
-function sharingPicture(lang) {
-  const { before, accent, after, isSentence } = sloganOf(WORDS[lang]);
+function picture(lang, className, words, extra = '') {
   return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><style>${STYLE}</style></head><body>
 ${drawing(`src/brand/long-${lang === 'en' ? 'en' : 'kk-ru'}.svg`, 'name')}
-<div class="words">
-  <p class="line">${before}<b class="${isSentence ? 'sentence' : ''}">${accent}</b>${after}</p>
-  <p class="free">${WORDS[lang].share.free}</p>
-</div>
-${drawing('src/brand/bust.svg', 'tai')}
+<div class="words ${className}">${words}</div>
+${drawing('src/brand/bust.svg', 'tai')}${extra}
 <div class="board"><div class="plane">${board}</div></div>
 <img class="pawn" src="${dataUrl('public/pieces/carved/wP.webp', 'image/webp')}" alt="">
 </body></html>`;
+}
+
+function sharingPicture(lang) {
+  const { before, accent, after, isSentence } = sloganOf(WORDS[lang]);
+  return picture(
+    lang,
+    '',
+    `<p class="line">${before}<b class="${isSentence ? 'sentence' : ''}">${accent}</b>${after}</p>
+  <p class="free">${WORDS[lang].share.free}</p>`,
+  );
+}
+
+/** The puzzle itself cannot be on it: a messenger reads a page that is the same every day. */
+function dayPicture(lang) {
+  const { title, card } = DAY_WORDS[lang];
+  const words = `<p class="line"><b>${title}</b></p><p class="free">${card}</p>`;
+  return picture(lang, 'day', words, '<div class="ask"><b>?</b></div>');
 }
 
 // ---------- The icons ----------
@@ -136,6 +160,7 @@ try {
     const bytes = await draw(sharingPicture(lang), WIDTH, HEIGHT);
     save(`public/og-${lang}.png`, bytes);
     if (lang === 'en') save('public/og.png', bytes);
+    save(`public/og-day-${lang}.png`, await draw(dayPicture(lang), WIDTH, HEIGHT));
   }
 
   const tab = dataUrl('public/favicon.svg', 'image/svg+xml');

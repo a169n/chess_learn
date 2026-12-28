@@ -60,3 +60,21 @@ export function recordResult(
     change: rating - Math.round(profile.rating),
   };
 }
+
+/**
+ * The same after the puzzle of the day. It was not chosen for the strength of the learner, and it is a
+ * gift: it moves no rating, ends no row and is never one of those that were not solved. At the first
+ * try it is one more solved puzzle, for the level and the rank.
+ */
+export function recordDay(
+  profile: PuzzleProfile,
+  puzzle: { id: string },
+  { solved }: PuzzleResult,
+  at: number,
+): RecordedResult {
+  return {
+    profile: { ...profile, solved: profile.solved + (solved ? 1 : 0) },
+    attempt: { puzzleId: puzzle.id, solved, ratingAfter: profile.rating, at },
+    change: 0,
+  };
+}

@@ -1,0 +1,23 @@
+.print {
+  display: block;
+  width: 24px;
+  height: 24px;
+  stroke: var(--coat);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+.whole {
+  fill: var(--coat);
+}
+
+.outline {
+  fill: none;
+}
+
+/* Smaller, and as quiet as it is: it belongs to the calendar and not to the trail. */
+.late {
+  fill: var(--text-faint);
+  stroke: var(--text-faint);
+  transform: scale(0.72);
+}

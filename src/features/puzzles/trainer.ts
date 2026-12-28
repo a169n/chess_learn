@@ -8,18 +8,21 @@
 //     trainer.next();                          // after the end, and after a failure
 //
 // The source 'mistakes' is the learner's own games (./mistakes/source.ts). It picks and records by
-// itself: the rating and the row of solved puzzles stay as they are.
+// itself: the rating and the row of solved puzzles stay as they are. The source 'day' is the puzzle
+// of one day (./day), whose date comes with it: it has one puzzle and no other after it.
 //
 // A screen reads it with `useSyncExternalStore(trainer.subscribe, trainer.getState)` and sends
 // `step` when `waitsForStep` says so. A new object comes with every change and only then.
 import type { MoveResult } from '@/chess';
+import { dayFrom, dayOf } from '@/lib/days';
 import { hasReturned } from '@/lib/returning';
 import { A_DAY } from '@/mistakes/plan';
-import { type Mistake, type PuzzleProfile, db, isWaiting } from '@/storage';
+import { type Mistake, type PuzzleProfile, dayBook, db, isWaiting, noteDay } from '@/storage';
+import { loadDay, startDay } from './day/dayData';
 import { limitForMore, mistakeRow, nextMistake, noteResult } from './mistakes/source';
 import { nextPuzzle } from './picker';
 import { type FileSource, type Puzzle, type PuzzleSource, loadPuzzleIndex } from './puzzleData';
-import { type PuzzleResult, recordResult } from './rating';
+import { type PuzzleResult, recordDay, recordResult } from './rating';
 import { forgetPuzzle, keepPuzzle, keptPuzzle } from './session';
 import {
   type SolverEvent,
@@ -43,6 +46,12 @@ export interface TrainerState {
   /** Of the learner's mistakes: those of one game alone, and how many the day has. */
   readonly game: string | null;
   readonly limit: number;
+  /**
+   * Of the puzzle of the day: its date, and whether it was opened before that day was over. Then it
+   * counts for its day, also when midnight has passed since.
+   */
+  readonly date: string | null;
+  readonly isOnTime: boolean;
   /** The puzzle on the board. */
   readonly solver: SolverState | null;
   /** The learner's figures; null until they have been read. */
@@ -61,7 +70,7 @@ export interface Trainer {
   /** Calls `listener` after every change. Returns the way to stop. */
   subscribe(listener: () => void): () => void;
   /** Puts a puzzle of this source on the board. Does nothing when the source is open. */
-  open(source: PuzzleSource, game?: string | null): void;
+  open(source: PuzzleSource, game?: string | null, date?: string | null): void;
   /** Whether the event meant something: a move the trainer refuses goes back. */
   dispatch(event: SolverEvent): boolean;
   /** Another puzzle of the same source. Does nothing before the puzzle has ended. */
@@ -80,6 +89,8 @@ export interface TrainerOptions {
     used: ReadonlySet<string>;
   }) => Promise<Puzzle | null>;
   /** For tests. */
+  pickDay?: (date: string) => Promise<Puzzle>;
+  /** For tests. */
   now?: () => number;
   /** For tests. */
   hasReturned?: () => boolean;
@@ -93,6 +104,7 @@ function areSame(one: PuzzleProfile | null, other: PuzzleProfile): boolean {
 export function createTrainer({
   onMove,
   pick = async (from) => nextPuzzle({ index: await loadPuzzleIndex(), ...from }),
+  pickDay = loadDay,
   now = Date.now,
   hasReturned: isBack = hasReturned,
 }: TrainerOptions = {}): Trainer {
@@ -101,6 +113,8 @@ export function createTrainer({
     source: 'mixed',
     game: null,
     limit: A_DAY,
+    date: null,
+    isOnTime: false,
     solver: null,
     profile: null,
     change: null,
@@ -119,23 +133,27 @@ export function createTrainer({
   }
 
   function keep(): void {
-    const { source, game, solver, change } = state;
+    const { source, game, date, isOnTime, solver, change } = state;
     if (!solver) return;
     const { puzzle, hinted, result, isPractice, phase } = solver;
     const end = phase === 'solved' || phase === 'shown' ? phase : null;
-    keepPuzzle({ source, ...(game && { game }), puzzle, hinted, result, end, isPractice, change });
+    const which = { ...(game && { game }), ...(date && { date, isOnTime }) };
+    keepPuzzle({ source, ...which, puzzle, hinted, result, end, isPractice, change });
   }
 
   function fromBefore(source: PuzzleSource, used: ReadonlySet<string>) {
     const kept = keptPuzzle();
     if (kept?.source !== source || (kept.game ?? null) !== state.game) return null;
+    // The puzzle of a day that is solved, here or in another tab, stands at its end (`startDay`).
+    if (source === 'day' && (kept.date !== state.date || dayBook()[kept.date!])) return null;
     // Another tab may have asked it since, or put it away. And one that had its result, on the day
     // before say, may be due again: then it is asked as any other, and that try counts.
     const row = source === 'mistakes' ? mistakeRow(kept.puzzle.id) : null;
     if (row && isWaiting(row, now()) === (kept.result !== null)) return null;
     if (kept.end ? !isBack() : !kept.result && used.has(kept.puzzle.id)) return null;
     try {
-      return { solver: resumePuzzle(kept.puzzle, kept), change: kept.change };
+      const { change, isOnTime = false } = kept;
+      return { solver: resumePuzzle(kept.puzzle, kept), change, isOnTime };
     } catch {
       return null;
     }
@@ -143,7 +161,7 @@ export function createTrainer({
 
   async function pickPuzzle(): Promise<void> {
     const mine = (picks += 1);
-    const { source, game, limit, solver: last } = state;
+    const { source, game, date, limit, solver: last } = state;
     set({ status: 'loading' });
     try {
       await saving;
@@ -164,6 +182,15 @@ export function createTrainer({
         });
         if (solver) keep();
         else forgetPuzzle();
+        return;
+      }
+      if (source === 'day') {
+        const puzzle = await pickDay(date!);
+        if (mine !== picks) return;
+        const isOnTime = dayFrom(date)! >= dayOf(now());
+        const solver = startDay(puzzle, dayBook()[date!], used.has(puzzle.id));
+        set({ status: 'ready', solver, isOnTime, change: null, noted: null });
+        keep();
         return;
       }
       if (last) used.add(last.puzzle.id);
@@ -193,7 +220,11 @@ export function createTrainer({
     }
   }
 
-  async function record(puzzle: Puzzle, result: PuzzleResult): Promise<void> {
+  async function record(
+    puzzle: Puzzle,
+    result: PuzzleResult,
+    reckon: typeof recordResult,
+  ): Promise<void> {
     // Read again: another tab may have changed the figures, or have had this very puzzle.
     const [saved, earlier] = await Promise.all([
       db.puzzles.profile(),
@@ -203,7 +234,7 @@ export function createTrainer({
       show(puzzle, saved, null);
       return;
     }
-    const { profile, attempt, change } = recordResult(saved, puzzle, result, now());
+    const { profile, attempt, change } = reckon(saved, puzzle, result, now());
     show(puzzle, profile, change);
     await Promise.all([db.puzzles.saveProfile(profile), db.puzzles.putAttempt(attempt)]);
   }
@@ -224,10 +255,11 @@ export function createTrainer({
         listeners.delete(listener);
       };
     },
-    open(source, game = null) {
-      if (isOpen && source === state.source && game === state.game) return;
+    open(source, game = null, date = null) {
+      const isSame = source === state.source && game === state.game && date === state.date;
+      if (isOpen && isSame) return;
       isOpen = true;
-      set({ source, game, solver: null, change: null, noted: null });
+      set({ source, game, date, solver: null, change: null, noted: null });
       void pickPuzzle();
     },
     dispatch(event) {
@@ -257,11 +289,16 @@ export function createTrainer({
       }
       // What the result brings comes with it, so that the first thing Tai says about it is the
       // right one: a new level is not known only after a look into the storage.
-      const brings = result && profile && recordResult(profile, after.puzzle, result, now());
+      const reckon = state.source === 'day' ? recordDay : recordResult;
+      const brings = result && profile && reckon(profile, after.puzzle, result, now());
+      if (state.source === 'day' && after.phase === 'solved') {
+        const isClean = result?.solved && !result.hinted;
+        noteDay(state.date!, !state.isOnTime ? 'l' : isClean ? 'c' : 's');
+      }
       set({ solver: after, ...(brings && { profile: brings.profile, change: brings.change }) });
       keep();
       if (move) onMove?.(move);
-      if (result) saving = saving.then(() => record(after.puzzle, result));
+      if (result) saving = saving.then(() => record(after.puzzle, result, reckon));
       return true;
     },
     next() {

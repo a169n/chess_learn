@@ -1,7 +1,8 @@
 // The address of the page as React state. `follow` is the click handler of a link from one
 // view of the page to another: the address changes, and the page is not loaded again. The
 // link stays a link, so it can be opened in a new tab. A link to the address that is open does
-// nothing: another entry in the history would make "Back" do nothing as well.
+// nothing: another entry in the history would make "Back" do nothing as well. One that leads to
+// another page (from the puzzle of the day to the others) is left to the browser.
 import { type MouseEvent, useMemo, useSyncExternalStore } from 'react';
 import { type PuzzlesAddress, readAddress } from './address';
 
@@ -21,17 +22,23 @@ function subscribe(listener: () => void): () => void {
 
 const current = () => window.location.search + window.location.hash;
 
-export function useAddress(): PuzzlesAddress {
+/** What stands behind the path. The same object as long as it is the same text. */
+export function useQuery(): { search: string; hash: string } {
   const address = useSyncExternalStore(subscribe, current);
-  // The address is made anew only when its text changes. `current` is what the text holds.
   return useMemo(() => {
     const [search, hash = ''] = address.split('#');
-    return readAddress({ search, hash: hash && `#${hash}` });
+    return { search, hash: hash && `#${hash}` };
   }, [address]);
+}
+
+export function useAddress(): PuzzlesAddress {
+  const query = useQuery();
+  return useMemo(() => readAddress(query), [query]);
 }
 
 export function follow(event: MouseEvent<HTMLAnchorElement>): void {
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  if (event.currentTarget.pathname !== window.location.pathname) return;
   event.preventDefault();
   if (event.currentTarget.href === window.location.href) return;
   window.history.pushState(null, '', event.currentTarget.href);

@@ -20,6 +20,8 @@ const PUZZLE: Puzzle = {
 };
 const NOTHING: TrainerState = {
   game: null,
+  date: null,
+  isOnTime: false,
   limit: 10,
   noted: null,
   status: 'loading',

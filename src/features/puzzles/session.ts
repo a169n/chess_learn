@@ -16,6 +16,9 @@ export interface Kept {
   source: PuzzleSource;
   /** The mistakes of one game alone: its id. */
   game?: string;
+  /** Of the puzzle of the day: its date, and whether it was opened before that day was over. */
+  date?: string;
+  isOnTime?: boolean;
   puzzle: Puzzle;
   /** A hint was asked for. */
   hinted: boolean;
@@ -64,6 +67,10 @@ export function keptPuzzle(): Kept | null {
     const { source, row, hinted, end, isPractice, change } = kept;
     const result = readResult(kept.result);
     const game = typeof kept.game === 'string' && { game: kept.game };
+    const day = typeof kept.date === 'string' && {
+      date: kept.date,
+      isOnTime: kept.isOnTime === true,
+    };
     if (!isPuzzleSource(source)) return null;
     const puzzle =
       source === 'mistakes' ? mistakeWithId(String(row)) : isPuzzleRow(row) ? toPuzzle(row) : null;
@@ -71,7 +78,7 @@ export function keptPuzzle(): Kept | null {
     if (end !== null && end !== 'solved' && end !== 'shown') return null;
     if (typeof isPractice !== 'boolean') return null;
     if (change !== null && typeof change !== 'number') return null;
-    return { source, ...game, puzzle, hinted, result, end, isPractice, change };
+    return { source, ...game, ...day, puzzle, hinted, result, end, isPractice, change };
   } catch {
     // There is no storage, nothing in it, or something that is not JSON.
     return null;

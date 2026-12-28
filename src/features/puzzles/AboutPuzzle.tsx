@@ -1,6 +1,7 @@
 // What there is to do and to know once a puzzle has ended: try it again, analyse it, its
 // themes, its rating and where it is from. Before the end this would give the solution away.
 import { ExternalLink, Microscope, RotateCcw } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { useI18n } from '@/i18n/react';
 import { localePath } from '@/lib/paths';
 import { Button, LinkButton } from '@/ui';
@@ -14,15 +15,18 @@ export interface AboutPuzzleProps {
   puzzle: Puzzle;
   source: PuzzleSource;
   onRetry: () => void;
+  /** What stands at the head of it: of the puzzle of the day the days and a way to share it. */
+  children?: ReactNode;
 }
 
-export function AboutPuzzle({ puzzle, source, onRetry }: AboutPuzzleProps) {
+export function AboutPuzzle({ puzzle, source, onRetry, children }: AboutPuzzleProps) {
   const { lang, t } = useI18n();
   const words = t.puzzles;
   const position = new URLSearchParams({ fen: fenToSolve(puzzle) });
   if (learnerColor(puzzle) === 'b') position.set('side', 'black');
   return (
     <section className={styles.about} aria-label={words.about.name} data-testid="about">
+      {children}
       <div className={styles.buttons}>
         <Button icon={<RotateCcw />} onClick={onRetry}>
           {words.actions.again}

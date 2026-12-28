@@ -1,0 +1,187 @@
+.page {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 560px;
+  margin-inline: auto;
+  padding: var(--space-4);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.title {
+  font-size: 1.5rem;
+}
+
+.title:focus {
+  outline: none;
+}
+
+.lead {
+  color: var(--text-dim);
+}
+
+.lead > strong {
+  color: var(--coat);
+}
+
+/* What was found on the trail, in the order in which it comes. */
+.things {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-1);
+  padding: 0;
+  list-style: none;
+}
+
+.things > li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  font-size: var(--fs-sm);
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.things img {
+  margin-bottom: var(--space-1);
+}
+
+.things small {
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+}
+
+/* Still ahead: there to be seen, and quiet. */
+.things > :not([data-found]) {
+  color: var(--text-dim);
+}
+
+.things > :not([data-found]) img {
+  filter: grayscale(1);
+  opacity: 0.4;
+}
+
+.month {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.head > h2 {
+  font-size: var(--fs-lg);
+}
+
+.head > h2::first-letter {
+  text-transform: uppercase;
+}
+
+.weekdays,
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.weekdays {
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+  text-align: center;
+}
+
+.days {
+  /* Six weeks have their place always: the arrows stay where they are. */
+  grid-template-rows: repeat(6, 44px);
+  padding: 0;
+  list-style: none;
+}
+
+.days > li > * {
+  position: relative;
+  display: grid;
+  height: 100%;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.days a {
+  color: var(--text);
+  text-decoration: none;
+}
+
+/* Not yet, or before the first puzzle of all. */
+.days span {
+  color: var(--text-faint);
+}
+
+.days a > svg {
+  margin-top: -12px;
+}
+
+.days a > small {
+  position: absolute;
+  bottom: 1px;
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
+  line-height: 1.2;
+}
+
+.days a[aria-current] {
+  box-shadow: inset 0 0 0 2px var(--accent);
+  font-weight: 700;
+}
+
+@media (hover: hover) {
+  .days a:hover {
+    background: var(--surface-2);
+  }
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  padding: 0;
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+  list-style: none;
+}
+
+.legend > li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.legend svg {
+  width: 18px;
+  height: 18px;
+}
+
+.notes {
+  display: grid;
+  gap: var(--space-2);
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+  text-wrap: pretty;
+}
+
+.warning {
+  color: var(--warn);
+}

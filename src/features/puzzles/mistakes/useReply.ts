@@ -47,11 +47,12 @@ async function replyTo(
   return replyOf(found.lines[0]?.pv ?? []);
 }
 
-export function useReply(solver: SolverState | null, pool: Pool): Reply | null {
+/** `pool`: null where there are no mistakes of the learner's own, which alone are answered. */
+export function useReply(solver: SolverState | null, pool: Pool | null): Reply | null {
   const [found, setFound] = useState<{ to: SolverState; reply: Reply } | null>(null);
   const asks = solver?.phase === 'wrong' && solver.puzzle.own ? solver : null;
   useEffect(() => {
-    if (!asks) return;
+    if (!asks || !pool) return;
     const stopper = new AbortController();
     const { signal } = stopper;
     const first = new Promise((resolve) => setTimeout(resolve, FIRST_MS));

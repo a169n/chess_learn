@@ -45,13 +45,19 @@ export interface BarProps {
   next: () => void;
   /** Ten more of the learner's own mistakes. */
   more: () => void;
+  /**
+   * At the end of a puzzle that has no next one of its kind, that of the day: where the way goes on,
+   * or `retry` when it is to be played first.
+   */
+  onward?: { href: string; name: string } | 'retry' | null;
   /** The button that leads on, which takes the focus when the one that was pressed is gone. */
   lead: Ref<HTMLElement>;
   /** Gives an element the focus: see useMoveFocus.ts. */
   moveFocus: (element: HTMLElement | null) => void;
 }
 
-export function Bar({ state, now, look, act, next, more, lead, moveFocus }: BarProps) {
+export function Bar(props: BarProps) {
+  const { state, now, look, act, next, more, onward, lead, moveFocus } = props;
   const { lang, t } = useI18n();
   const words = t.puzzles.actions;
   const { status, solver, source } = state;
@@ -151,6 +157,36 @@ export function Bar({ state, now, look, act, next, more, lead, moveFocus }: BarP
         ref={lead as Ref<HTMLAnchorElement>}
       >
         {name}
+      </LinkButton>
+    );
+  } else if (shows === 'next' && onward === 'retry') {
+    first = (
+      <Button
+        key="play"
+        className={styles.large}
+        variant="primary"
+        icon={<RotateCcw />}
+        onClick={retry}
+        ref={leadButton}
+      >
+        {words.again}
+      </Button>
+    );
+  } else if (shows === 'next' && onward && onward !== 'retry') {
+    first = (
+      <LinkButton
+        key="onward"
+        className={styles.large}
+        variant="primary"
+        icon={<SkipForward />}
+        href={onward.href}
+        onClick={(event) => {
+          if (isSettling()) event.preventDefault();
+          else follow(event);
+        }}
+        ref={lead as Ref<HTMLAnchorElement>}
+      >
+        {onward.name}
       </LinkButton>
     );
   } else if (shows === 'next') {

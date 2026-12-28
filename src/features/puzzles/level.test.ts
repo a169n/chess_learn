@@ -17,6 +17,8 @@ describe('levelReached', () => {
   const state = (events: SolverEvent[], solved: number, change: number | null): TrainerState => ({
     status: 'ready',
     game: null,
+    date: null,
+    isOnTime: false,
     limit: 10,
     noted: null,
     source: 'mixed',
