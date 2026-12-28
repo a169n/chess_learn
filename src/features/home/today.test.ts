@@ -92,8 +92,10 @@ test("today's puzzle is on the board, seen from the side of the learner", async 
 
 test('without the file the famous position stays', async () => {
   rows = null;
+  localStorage.setItem('cl.days.v1', '{"2026-12-28":"c"}');
   showToday(OPTIONS, trailOf);
   await settle();
+  expect(hello()).toBe('Hello!');
   expect(figure()).not.toHaveAttribute('data-today');
   expect(pieces()).toHaveLength(3);
 });

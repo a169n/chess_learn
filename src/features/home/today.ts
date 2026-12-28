@@ -173,6 +173,7 @@ export function showToday(options: TodayOptions, trailOf: typeof TrailOf): void 
         : words.waits[day % words.waits.length];
   }
 
+  const greeting = hello?.textContent ?? '';
   let shown: number | null = null;
   function update(): void {
     const day = today();
@@ -197,8 +198,13 @@ export function showToday(options: TodayOptions, trailOf: typeof TrailOf): void 
         figure.dataset.today = 'there';
       })
       .catch(() => {
-        if (isFirst) delete figure.dataset.today;
-        else shown = null; // Yesterday's is left as it is, and asked for again the next time.
+        if (isFirst) {
+          delete figure.dataset.today;
+          // Over the famous position Tai does not speak of a new one.
+          if (hello && !document.documentElement.hasAttribute('data-day-solved')) {
+            hello.textContent = greeting;
+          }
+        } else shown = null; // Yesterday's is left as it is, and asked for again the next time.
       });
   }
   update();
