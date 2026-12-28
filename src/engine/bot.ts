@@ -194,3 +194,17 @@ export async function evaluate(engine: Engine, fen: string, signal?: AbortSignal
   const { lines } = await engine.analyse(fen, { depth: HINT_DEPTH, signal });
   return lines[0]?.score ?? null;
 }
+
+/** The longest a look at a position may take, in milliseconds: a slow phone stops sooner. */
+const LOOK_MS = 400;
+
+/**
+ * What the engine sees in a position at a glance, at full strength: its line and its score, from
+ * White's side. For what has to be known while a game waits.
+ */
+export async function lookAt(engine: Engine, fen: string, signal?: AbortSignal) {
+  setStrength(engine);
+  const limits = { depth: HINT_DEPTH, movetime: LOOK_MS };
+  const { lines, depth } = await engine.analyse(fen, { ...limits, signal });
+  return { fen, depth, lines: lines.map(({ score, pv }) => ({ score, pv })) };
+}
