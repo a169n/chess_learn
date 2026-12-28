@@ -201,6 +201,7 @@ describe('exportBackup', () => {
       puzzleProfile: PROFILE,
       puzzleAttempts: ATTEMPTS,
       games: [OLDER_GAME, NEWER_GAME],
+      days: {},
     });
   });
 
@@ -218,6 +219,7 @@ describe('exportBackup', () => {
       puzzleProfile: DEFAULT_PROFILE,
       puzzleAttempts: [],
       games: [],
+      days: {},
     });
     expect(backup.exportedAt).toBeGreaterThanOrEqual(before);
     expect(backup.exportedAt).toBeLessThanOrEqual(Date.now());

@@ -15,6 +15,7 @@ test('these tests run without a browser', () => {
 test('the module offers what the other parts of the site use', () => {
   expect(Object.keys(storage).sort()).toEqual([
     'ANIMATION_MS',
+    'DAYS_KEY',
     'DEFAULT_PUZZLE_PROFILE',
     'DEFAULT_SETTINGS',
     'LOOK',
