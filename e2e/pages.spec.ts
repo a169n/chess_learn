@@ -22,6 +22,9 @@ async function databaseReady(page: Page) {
     .toBeGreaterThan(0);
 }
 
+/** The famous position stands on the home page where today's puzzle does not load. */
+const withoutDay = (page: Page) => page.route('**/data/day/**', (route) => route.abort());
+
 /** Opens the home page and saves a lesson, a puzzle rating and a game, as the sections do. */
 async function saveWork(page: Page) {
   await page.goto('./en/');
@@ -98,6 +101,7 @@ test.describe('home page', () => {
   });
 
   test('plays the answer to its position on the board', async ({ page }) => {
+    await withoutDay(page);
     await page.goto('./en/');
     const board = page.getByRole('img', { name: /White to move and mate in two/ });
     await board.scrollIntoViewIfNeeded();
@@ -114,6 +118,7 @@ test.describe('home page', () => {
   });
 
   test('the answer moves nothing but the pieces', async ({ page }) => {
+    await withoutDay(page);
     await page.goto('./en/');
     await page.evaluate(() => document.fonts.ready);
     const places = () =>

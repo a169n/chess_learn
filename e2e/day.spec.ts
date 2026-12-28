@@ -67,6 +67,25 @@ async function solve(page: Page, isMobile: boolean): Promise<void> {
   await move(page, 'e1', 'e8');
 }
 
+/** How many solved puzzles are saved. A page that is left at once after the last move may be too quick. */
+const savedSolved = (page: Page) =>
+  page.evaluate(async () => {
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('chess-learn');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error!);
+    });
+    const profile = await new Promise<{ solved: number } | undefined>((resolve) => {
+      const request = database
+        .transaction('puzzleProfile')
+        .objectStore('puzzleProfile')
+        .get('profile');
+      request.onsuccess = () => resolve(request.result as { solved: number } | undefined);
+    });
+    database.close();
+    return profile?.solved ?? 0;
+  });
+
 const fitsTheWindow = (page: Page) =>
   page.evaluate(() => {
     const root = document.documentElement;
@@ -173,11 +192,12 @@ test('ten days: what is found, a day of rest, a trail that ends and a new one', 
     ['2027-01-08', 'Back on the trail! Your longest one, 8 days, stays yours.'],
     ['2027-01-09', '2 days on the trail'],
   ];
-  for (const [date, text] of said) {
+  for (const [i, [date, text]] of said.entries()) {
     await page.clock.setSystemTime(at(date));
     await open(page);
     await solve(page, isMobile);
     await expect(status(page)).toContainText(text);
+    await expect.poll(() => savedSolved(page)).toBe(i + 1);
   }
   await page.getByTestId('theme').click();
   const calendar = page.getByTestId('calendar');
