@@ -259,6 +259,14 @@ In both cases one of the players has to claim the draw.`,
 
 Екі жағдайда да тең ойынды ойыншылардың бірі талап етуі керек.`,
       },
+      // The queen checks on e8 and h5, the king steps from g8 to h7 and back.
+      board: {
+        fen: '6k1/pp4p1/8/7Q/8/7P/rq3PPK/8',
+        arrows: [
+          ['h5', 'e8'],
+          ['g8', 'h7'],
+        ],
+      },
     },
     {
       type: 'line',
@@ -287,10 +295,12 @@ In both cases one of the players has to claim the draw.`,
     {
       type: 'choice',
       title: { en: 'Draw or not?', ru: 'Ничья или нет?', kk: 'Тең ойын ба, жоқ па?' },
+      // The first of the four games: a draw, so the board does not give the answer away.
+      board: { fen: '8/8/3k4/8/3NK3/8/8/8' },
       prompt: {
-        en: 'Three of these games are draws. Which one has a winner?',
-        ru: 'Три из этих партий закончились вничью. А в какой есть победитель?',
-        kk: 'Мына партиялардың үшеуі тең аяқталды. Ал қайсысында жеңімпаз бар?',
+        en: 'Three of these games are draws. Which one has a winner? The board shows the first of them.',
+        ru: 'Три из этих партий закончились вничью. А в какой есть победитель? На доске — первая из них.',
+        kk: 'Мына партиялардың үшеуі тең аяқталды. Ал қайсысында жеңімпаз бар? Тақтада солардың біріншісі тұр.',
       },
       options: [
         {

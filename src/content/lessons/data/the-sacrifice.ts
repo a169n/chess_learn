@@ -97,6 +97,14 @@ If a single reply spoils everything, the sacrifice does not work: keep your piec
 
 Бір ғана жауап бәрін бұзса, тасты құрбан етпеңіз: ол өзіңізде қалсын.`,
       },
+      // The queen would mate on h7 but for one reply: the knight takes her.
+      board: {
+        fen: 'r4rk1/ppq2ppp/2p2n2/8/7Q/3B4/PPP2PPP/4R1K1',
+        arrows: [
+          ['h4', 'h7'],
+          ['f6', 'h7'],
+        ],
+      },
     },
     {
       type: 'choice',

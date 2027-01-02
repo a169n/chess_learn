@@ -112,6 +112,14 @@ The pieces that are still on the board do not matter. If you still have your que
 
 Тақтада қандай тастар қалғаны маңызды емес. Уәзіріңіз әлі тұрса, сарбаз екінші уәзірге айнала алады. Үшіншісі де болуы мүмкін: соңғы көлденең жолға жеткен әр сарбаз уәзірге айнала алады.`,
       },
+      // A queen on the board, and pawns for the second and the third.
+      board: {
+        fen: '8/1P4P1/8/8/4Q3/8/8/8',
+        arrows: [
+          ['b7', 'b8'],
+          ['g7', 'g8'],
+        ],
+      },
     },
     {
       type: 'choice',

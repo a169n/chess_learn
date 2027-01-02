@@ -123,6 +123,14 @@ It takes a few seconds and saves many pieces.`,
 
 Бұған бірнеше секунд қана кетеді, ал талай тасыңыз аман қалады.`,
       },
+      // One arrow for each question: the white knight and the black one both hang.
+      board: {
+        fen: '6k1/pb3ppp/8/n7/4N3/8/PP1B1PPP/6K1',
+        arrows: [
+          ['b7', 'e4'],
+          ['d2', 'a5'],
+        ],
+      },
     },
     {
       type: 'select',

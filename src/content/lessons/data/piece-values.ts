@@ -73,6 +73,7 @@ The king, at the end of the row, has no price: if it is checkmated, the game is 
     },
     {
       type: 'choice',
+      board: { fen: '8/8/8/8/1R3BN1/8/8/8' },
       prompt: {
         en: 'Which is worth more: a rook, or a bishop and a knight together?',
         ru: 'Что ценнее: ладья или слон вместе с конём?',

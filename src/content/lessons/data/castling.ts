@@ -177,6 +177,8 @@ No piece stands between the king and that rook, neither yours nor your opponent'
 
 Патша мен сол тураның арасында ешқандай тас тұрмауы керек: өзіңіздікі де, қарсыластікі де.`,
       },
+      // Nothing stands in the way on one side, a knight does on the other.
+      board: { fen: '8/8/8/8/8/8/PPP2PPP/RN2K2R', arrows: [['e1', 'g1']] },
     },
     {
       type: 'choice',
