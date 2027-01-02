@@ -40,6 +40,10 @@ export default defineConfig({
     command: `npm run build && npm run preview -- --port ${port} --ignore-lock`,
     env: {
       BASE_PATH,
+      // With accounts, so that the header is tested with its link to them. No test asks a real
+      // server: e2e/account.spec.ts answers for this one.
+      PUBLIC_SUPABASE_URL: 'https://accounts.test',
+      PUBLIC_SUPABASE_KEY: 'sb_publishable_test',
       // Astro starts `astro preview` as a detached background process when it detects an
       // AI coding agent. Playwright must own the process to wait for it and to stop it.
       ASTRO_PREVIEW_BACKGROUND: '0',

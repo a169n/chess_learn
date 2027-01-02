@@ -58,12 +58,13 @@ export async function hasSavedWork(): Promise<boolean> {
   return lessons.length + puzzleAttempts.length + games.length > 0;
 }
 
-/** The language is chosen by the links and the header, and is no part of what is saved. */
-const KEPT = 'cl.lang';
+/** The language is chosen by the links and the header, and is no part of what is saved. Nor is the
+    account (src/features/account/auth.ts): one signs out of it on its own page. */
+const KEPT = ['cl.lang', 'cl.account'];
 
 function removeOurKeys(storage: Storage): void {
   const ours = Array.from({ length: storage.length }, (_, index) => storage.key(index)).filter(
-    (key) => key?.startsWith('cl.') && key !== KEPT,
+    (key) => key?.startsWith('cl.') && !KEPT.includes(key),
   );
   for (const key of ours) storage.removeItem(key!);
 }

@@ -16,6 +16,7 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 /** Packages whose code is in the scripts of the site, with everything they depend on. */
 export const SHIPPED_WITH_DEPENDENCIES = [
+  '@supabase/auth-js',
   'chess.js',
   'idb',
   'lucide-react',

@@ -6,7 +6,7 @@
 
 **Chess from the first step. Grow with Tai.**
 
-A free website for learning chess, in Kazakh, Russian and English. No payment, no ads, no accounts.
+A free website for learning chess, in Kazakh, Russian and English. No payment, no ads, no account needed.
 
 _Tai_ (тай) is a Kazakh word: a horse that is past one year and not yet two. The Tai of this site wears
 round glasses, gives the puzzles and learns along with you. The site has nothing to do with Thai chess.
@@ -24,7 +24,8 @@ round glasses, gives the puzzles and learns along with you. The site has nothing
 - **Analysis:** a board with the engine for any position.
 
 The site is a set of static files. The chess engine runs in the visitor's browser, and progress is
-saved there too. There is no server, no database and nothing to pay for hosting.
+saved there too. There is no server of its own, no database and nothing to pay for hosting. Accounts can be
+switched on; they are optional for the visitor and [kept by Supabase](#accounts).
 
 The site is at <https://a169n.github.io/chess_learn/>.
 
@@ -85,6 +86,26 @@ The owner of the repository switches it on once:
 2. Choose the source of the pages: Settings, Pages, Build and deployment, Source: **GitHub Actions**.
 3. Start the workflow by hand, or push to `main`.
 
+## Accounts
+
+Sign-up, sign-in and sign-out with an email address and a password. They are off until the build is
+given the address and the public key of a [Supabase](https://supabase.com/) project; then the header
+gets a link to the account page. An account does not hold the progress yet: that stays in the browser.
+
+1. Make a project at Supabase. Its address and its publishable key are in the settings of the project,
+   under API Keys. Never use a secret key: the build refuses it.
+2. In Authentication, URL Configuration, set the Site URL to the address of the site and add
+   `https://a169n.github.io/chess_learn/*/account/` to the redirect URLs
+   (and `http://localhost:4321/*/account/` for your own computer).
+3. Decide about letters. New projects ask for the address to be confirmed by a letter, and the mail
+   service that comes with Supabase only writes to members of your organization. Either connect an SMTP
+   service of your own, or switch off "Confirm email" for the email provider.
+4. On your computer, copy `.env.example` to `.env` and fill it in. For GitHub Pages, add the variables
+   `PUBLIC_SUPABASE_URL` and `PUBLIC_SUPABASE_KEY` (Settings, Secrets and variables, Actions,
+   Variables) and start the Deploy workflow.
+
+Supabase pauses a free project that is hardly used for a week.
+
 ## Refresh the data
 
 The results of these scripts are committed, so an ordinary build needs none of them.
@@ -121,7 +142,8 @@ The site is built on work that other people share freely:
   [Geologica](https://github.com/googlefonts/geologica), SIL Open Font License 1.1
 - [Astro](https://astro.build/), [React](https://react.dev/),
   [react-chessboard](https://github.com/Clariity/react-chessboard),
-  [chess.js](https://github.com/jhlywa/chess.js), [idb](https://github.com/jakearchibald/idb) and
+  [chess.js](https://github.com/jhlywa/chess.js), [idb](https://github.com/jakearchibald/idb),
+  [auth-js](https://github.com/supabase/supabase-js/tree/master/packages/core/auth-js) and
   [Lucide](https://lucide.dev/)
 
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) has the details, and

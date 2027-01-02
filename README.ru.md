@@ -7,7 +7,7 @@
 **Шахматы с нуля. Растём вместе**
 
 Бесплатный сайт для обучения шахматам на казахском, русском и английском языках. Без оплаты, без
-рекламы и без регистрации.
+рекламы, регистрация не обязательна.
 
 _Тай_ — казахское слово: так называют лошадь старше года, которой ещё нет двух лет. Тай на этом сайте
 носит круглые очки, даёт задачи и учится вместе с вами. К тайским шахматам сайт отношения не имеет.
@@ -85,6 +85,26 @@ npm run preview
 2. Выберите источник страниц: Settings, Pages, Build and deployment, Source: **GitHub Actions**.
 3. Запустите публикацию вручную или отправьте изменения в `main`.
 
+## Аккаунты
+
+Регистрация, вход и выход по почте и паролю. Они выключены, пока сборка не получит адрес и публичный
+ключ проекта [Supabase](https://supabase.com/); тогда в шапке появляется ссылка на страницу аккаунта.
+Успехи в аккаунте пока не хранятся: они остаются в браузере.
+
+1. Создайте проект в Supabase. Его адрес и ключ (publishable key) есть в настройках проекта, раздел
+   API Keys. Секретный ключ не подходит: сборка его не примет.
+2. В разделе Authentication, URL Configuration укажите в Site URL адрес сайта и добавьте в Redirect
+   URLs `https://a169n.github.io/chess_learn/*/account/`
+   (а для своего компьютера `http://localhost:4321/*/account/`).
+3. Решите, как быть с письмами. Новый проект просит подтвердить адрес письмом, а встроенная почта
+   Supabase пишет только участникам вашей организации. Подключите свой SMTP или выключите
+   «Confirm email» у входа по почте.
+4. На своём компьютере скопируйте `.env.example` в `.env` и заполните. Для GitHub Pages добавьте
+   переменные `PUBLIC_SUPABASE_URL` и `PUBLIC_SUPABASE_KEY` (Settings, Secrets and variables, Actions,
+   Variables) и запустите Deploy.
+
+Бесплатный проект, которым почти не пользуются неделю, Supabase ставит на паузу.
+
 ## Обновление данных
 
 Результаты этих скриптов уже лежат в репозитории, и для обычной сборки они не нужны.
@@ -123,7 +143,8 @@ npm run preview
   [Geologica](https://github.com/googlefonts/geologica), SIL Open Font License 1.1
 - [Astro](https://astro.build/), [React](https://react.dev/),
   [react-chessboard](https://github.com/Clariity/react-chessboard),
-  [chess.js](https://github.com/jhlywa/chess.js), [idb](https://github.com/jakearchibald/idb) и
+  [chess.js](https://github.com/jhlywa/chess.js), [idb](https://github.com/jakearchibald/idb),
+  [auth-js](https://github.com/supabase/supabase-js/tree/master/packages/core/auth-js) и
   [Lucide](https://lucide.dev/)
 
 Подробности — в [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), лицензии библиотек — в

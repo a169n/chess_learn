@@ -336,7 +336,7 @@ test.describe('header and footer', () => {
       'href',
       'https://github.com/a169n/chess_learn',
     );
-    await expect(footer).toContainText('Free for everyone. No ads, no accounts.');
+    await expect(footer).toContainText('Free for everyone. No ads, no account needed.');
   });
 
   test('the Russian footer is in Russian', async ({ page }) => {

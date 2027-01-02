@@ -165,6 +165,8 @@ pre {
 :where(
   input:not([type]),
   input[type='text'],
+  input[type='email'],
+  input[type='password'],
   input[type='search'],
   input[type='url'],
   input[type='number'],
@@ -189,6 +191,8 @@ textarea {
   :where(
     input:not([type]),
     input[type='text'],
+    input[type='email'],
+    input[type='password'],
     input[type='search'],
     input[type='url'],
     input[type='number'],
