@@ -11,6 +11,7 @@
 // take care of it there yourself.
 import type { en } from '../en';
 import { about } from './about';
+import { account } from './account';
 import { analysis } from './analysis';
 import { board } from './board';
 import { brand } from './brand';
@@ -40,6 +41,7 @@ export const ru: typeof en = {
   puzzles,
   learn,
   about,
+  account,
   games,
   skip,
   sure,

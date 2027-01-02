@@ -6,6 +6,7 @@ import { ExternalLink } from 'lucide-react';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { getDict, langStaticPaths } from '@/i18n';
 import type { Lang } from '@/i18n/config';
+import { ACCOUNTS } from '@/lib/accounts';
 import { localePath, withBase } from '@/lib/paths';
 import { rankImage, RANKS, rankStart } from '@/lib/ranks';
 import { SITE } from '@/site.config';
@@ -29,7 +30,7 @@ interface TextLink {
 }
 
 const PRIVACY: { text: string; link?: TextLink }[] = [
-  { text: privacy.points.nobody },
+  { text: ACCOUNTS ? privacy.points.withAccounts : privacy.points.nobody },
   { text: privacy.points.browser },
   { text: privacy.points.engine },
   {

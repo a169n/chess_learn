@@ -34,7 +34,7 @@ export const common = {
     skipToContent: 'Skip to content',
   },
   footer: {
-    promise: 'Free for everyone. No ads, no accounts.',
+    promise: 'Free for everyone. No ads, no account needed.',
     sourceCode: 'Source code',
   },
   chooseLanguage: 'Choose a language',

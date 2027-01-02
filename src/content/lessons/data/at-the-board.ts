@@ -10,8 +10,8 @@ import type { Lesson } from '../schema';
 // and 9.3, and not after touching a piece 9.4. Shaking hands is a custom and no law.
 //
 // By 6.9 a player whose time is up loses, but the game is drawn if the opponent "cannot
-// checkmate the player's king by any possible series of legal moves". The two boards here
-// are clear by that rule, and also on the sites that count only the pieces that are left:
+// checkmate the player's king by any possible series of legal moves". The boards of steps 5
+// and 6 are clear by that rule, and also on the sites that count only the pieces that are left:
 // a lone king, and a king with a pawn that is free to run.
 //
 // A lesson of Level 0: moves are described in words.
@@ -43,6 +43,15 @@ In a game online, only the finished move counts.`,
 Кезегіңіз келіп, жүрмек болып өз тасыңызды ұстасаңыз, сол таспен жүруіңіз керек. Алмақ болып қарсыластың тасын ұстасаңыз, соны алуыңыз керек. Ондай жүріс ережеге сай келмесе ғана басқа жүріс жасай аласыз. Ал тасты жаңа шаршыға қойып, қолыңыздан жіберсеңіз, жүріс жасалды.
 
 Интернеттегі партияда тек аяқталған жүріс есептеледі.`,
+      },
+      // The knight that was touched has two squares.
+      board: {
+        fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR',
+        arrows: [
+          ['g1', 'f3'],
+          ['g1', 'h3'],
+        ],
+        squares: ['g1'],
       },
     },
     {
@@ -96,6 +105,8 @@ In a game online, only the finished move counts.`,
     {
       type: 'choice',
       title: { en: 'A piece stands crooked', ru: 'Фигура стоит криво', kk: 'Тас қисық тұр' },
+      // The bishop of the prompt is the marked one.
+      board: { fen: 'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R', squares: ['c4'] },
       prompt: {
         en: 'Your bishop stands half on the next square, and you want to put it straight. What do you do?',
         ru: 'Ваш слон съехал на край поля, и вы хотите его поправить. Как это сделать?',
@@ -145,6 +156,8 @@ There is no clock on this site: think as long as you like.`,
 
 Бұл сайтта сағат жоқ: қалағаныңызша ойланыңыз.`,
       },
+      // The extra queen of the text. Black has pawns, so White does lose on time here.
+      board: { fen: '6k1/5ppp/8/8/3Q4/8/5PPP/6K1' },
     },
     {
       type: 'choice',
@@ -230,6 +243,8 @@ You can also offer a draw: make your move, say "I offer a draw", and only then s
 
 Тең ойын ұсынуға да болады: жүріс жасаңыз, «тең ойын ұсынамын» деңіз, содан кейін ғана қарсыластың сағатын қосыңыз. Қайта-қайта сұрай бермеңіз. Қарсылас келісуі, бас тартуы немесе жай ғана жүріс жасауы мүмкін. Жүріс жасаса, бұл да бас тартқаны.`,
       },
+      // A level rook ending: a game in which a draw is offered.
+      board: { fen: '8/5pk1/6p1/1r5p/7P/6P1/R4PK1/8' },
     },
     {
       type: 'move',
@@ -272,6 +287,8 @@ You can also offer a draw: make your move, say "I offer a draw", and only then s
     {
       type: 'choice',
       title: { en: 'Claiming a draw', ru: 'Потребовать ничью', kk: 'Тең ойынды талап ету' },
+      // White is a rook down and has a perpetual check: Qd8+ Kh7, Qh4+ Kg8.
+      board: { fen: '6k1/5pp1/p7/5P2/7Q/6PK/1q5P/2r5' },
       prompt: {
         en: 'You are playing at a tournament. The same position has come up for the third time, and it is your turn. You want a draw. What do you do?',
         ru: 'Вы играете на турнире. Одна и та же позиция возникла в третий раз, и сейчас ваш ход. Вас устраивает ничья. Что делать?',

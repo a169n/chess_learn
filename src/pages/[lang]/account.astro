@@ -1,0 +1,36 @@
+---
+// Sign-up and sign-in. Only in a build that has accounts: without them there is no such page.
+import { AccountPage } from '@/features/account/AccountPage';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { getDict, langStaticPaths } from '@/i18n';
+import type { Lang } from '@/i18n/config';
+import { ACCOUNTS } from '@/lib/accounts';
+
+export const getStaticPaths = () => (ACCOUNTS ? langStaticPaths() : []);
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = getDict(lang).account;
+---
+
+<BaseLayout lang={lang} title={t.title} description={t.description} path="account" needsScripts>
+  <div class="container">
+    <h1>{t.title}</h1>
+    <p class="lead">{t.lead}</p>
+    {ACCOUNTS && <AccountPage lang={lang} config={ACCOUNTS} client:only="react" />}
+  </div>
+</BaseLayout>
+
+<style>
+  .container {
+    max-width: 520px;
+  }
+
+  .lead {
+    margin: var(--space-2) 0 var(--space-5);
+    color: var(--text-dim);
+  }
+</style>

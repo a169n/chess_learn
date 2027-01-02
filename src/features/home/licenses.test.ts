@@ -21,6 +21,7 @@ describe('the packages whose code reaches the browser', () => {
       packages: {
         'node_modules/astro': { version: '7.0.0', license: 'MIT', dependencies: { zod: '1' } },
         'node_modules/@astrojs/react-renderer': { version: '1.0.0', license: 'MIT' },
+        'node_modules/@supabase/auth-js': { version: '2.0.0', license: 'MIT' },
         'node_modules/chess.js': { version: '1.4.0', license: 'BSD-2-Clause' },
         'node_modules/idb': { version: '8.0.4', license: 'ISC' },
         'node_modules/lucide-react': { version: '1.0.0', license: 'ISC' },
@@ -46,6 +47,7 @@ describe('the packages whose code reaches the browser', () => {
     };
     expect(shippedPackages(lock).map(headingOf)).toEqual([
       '@astrojs/react-renderer 1.0.0 (MIT)',
+      '@supabase/auth-js 2.0.0 (MIT)',
       'astro 7.0.0 (MIT)',
       'chess.js 1.4.0 (BSD-2-Clause)',
       'drag 2.0.0 (MIT)',

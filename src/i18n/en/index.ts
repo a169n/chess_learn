@@ -9,6 +9,7 @@
 // A dictionary file that needs `plural` imports it from '../plural', never from '../index'
 // (which imports the dictionaries, so that would be a cycle).
 import { about } from './about';
+import { account } from './account';
 import { analysis } from './analysis';
 import { board } from './board';
 import { brand } from './brand';
@@ -38,6 +39,7 @@ export const en = {
   puzzles,
   learn,
   about,
+  account,
   games,
   skip,
   sure,

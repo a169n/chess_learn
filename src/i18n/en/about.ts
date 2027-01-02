@@ -4,7 +4,7 @@ import { SITE } from '@/site.config';
     Tai is in ./brand.ts. */
 export const about = {
   title: 'About the site',
-  description: `Who Tai is and what the Kazakh word for a young horse means, what ${SITE.names.en.full} promises, what it knows about you (nothing), and whose work it is built on.`,
+  description: `Who Tai is and what the Kazakh word for a young horse means, what ${SITE.names.en.full} promises, what it knows about you, and whose work it is built on.`,
   lead: `${SITE.names.en.full} is for anyone who wants to learn chess, in Kazakh, Russian or English, on a computer or on a phone.`,
   promise: {
     title: 'The promise',
@@ -15,6 +15,8 @@ export const about = {
     points: {
       nobody:
         'The site has no accounts, sets no cookies and keeps no statistics about its visitors.',
+      withAccounts:
+        'You need no account. If you make one, your email address and a scrambled form of your password are kept by the service Supabase, and your browser keeps you signed in. The site sets no cookies and keeps no statistics about its visitors.',
       browser:
         'Your settings, progress and games are saved in your own browser and are not sent anywhere.',
       engine: 'The chess engine runs on your own device, so your games are reviewed there too.',
@@ -54,7 +56,7 @@ export const about = {
     },
     libraries: {
       title: 'Libraries',
-      text: 'React, react-chessboard, chess.js, idb, Lucide, Astro and the smaller packages they bring with them.',
+      text: 'React, react-chessboard, chess.js, idb, Lucide, auth-js, Astro and the smaller packages they bring with them.',
       link: 'All libraries with their licences',
     },
   },

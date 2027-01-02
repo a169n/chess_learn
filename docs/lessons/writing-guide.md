@@ -9,6 +9,7 @@ Level 0: someone who has never played chess. Level 1: someone who knows how the 
 ## Shape of a lesson
 
 - 6 to 10 steps. Open with one `explain` step (two at most). After that never put two `explain` steps in a row. At least two thirds of the steps make the learner do something, and the last step is an exercise.
+- Every step has a board, also one about the rules of a game or the clock: without one the learner looks at an empty, dimmed board. Show the piece or the situation the text speaks of.
 - One idea per step. A step that needs two ideas is two steps.
 - Go from easy to hard. The last step is the hardest exercise of the lesson and uses what the lesson taught, without help in the prompt.
 - Use only ideas the course has already taught (see the order below). A lesson may lean on earlier lessons freely.
@@ -16,12 +17,12 @@ Level 0: someone who has never played chess. Level 1: someone who knows how the 
 
 ## Step types and when to use them
 
-- `explain`: text, with a board when a picture helps. Use arrows and highlighted squares rather than long sentences about where things are.
+- `explain`: text, with a board that shows what it is about. Use arrows and highlighted squares rather than long sentences about where things are.
 - `collect`: the learner moves one piece to collect stars. For learning how a piece moves, and for short routes (two to four moves). The board may be a drill without kings. Only that one piece moves, the way its kind moves: it may capture enemy pieces, and there is no check, no castling and no promotion. One to eight stars, each on an empty square; the step ends with the last star. Set `maxMoves` to the smallest possible number of moves, or one more in the first lessons. A pawn must not be able to reach its last rank before it has every star. Because a drill has no check, a king in a `collect` step may step onto an attacked square: keep enemy pieces that attack its way off a king's drill, and teach where the king may not go with `select` and `move` steps.
 - `select`: the learner marks squares: "every square the knight can jump to", "the piece that is not defended". The answer has one to eight squares.
 - `move`: find one move. The position is a legal chess position with both kings, given as a full FEN with all six fields, and the learner plays the side to move.
 - `line`: several moves in a row with the opponent's replies played for the learner. The replies must be forced or clearly the most natural ones. A line has three moves or more, and an odd number of them: the learner makes the first and the last. It takes exactly one move at each of the learner's turns (a line has no `anyMate`), so each of those moves must be the only good one. Where several moves are equally good, as they often are in a won endgame, use a `move` step that accepts all of them, or a shorter line that is forced.
-- `choice`: a question with two to four answers, with or without a board. The right answer is not always the first one.
+- `choice`: a question with two to four answers, with a board that goes with it and does not give the answer away. The right answer is not always the first one.
 
 ## Exercises must be sound
 

@@ -77,7 +77,7 @@ ships the third-party works listed here, each under its own licence.
 ## Libraries
 
 - **What:** the libraries whose code is part of the scripts of the site: React, react-chessboard and
-  what it is built on, chess.js, idb, Lucide, Astro and others, under the MIT, BSD, ISC and 0BSD
+  what it is built on, chess.js, idb, Lucide, auth-js, Astro and others, under the MIT, BSD, ISC and 0BSD
   licences.
 - **Files:** [`public/licenses.txt`](public/licenses.txt) names each with its version and gives its
   licence in full. The site serves it as `licenses.txt`; `scripts/build-licenses.mjs` writes it.

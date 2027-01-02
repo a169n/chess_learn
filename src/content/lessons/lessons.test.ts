@@ -256,6 +256,13 @@ describe('the lessons that are written', () => {
     },
   );
 
+  test('every step has a board: the page of one without it shows an empty one', () => {
+    const without = LESSONS.flatMap(({ id, steps }) =>
+      steps.flatMap((step, index) => (step.board ? [] : `${id}: step ${index + 1}`)),
+    );
+    expect(without).toEqual([]);
+  });
+
   test('the index has what needs every lesson, and nothing a script for the browser takes', async () => {
     // Whatever imports the index loads every lesson with it, and a bundler cannot leave
     // them out again: a lesson player that took `parseText` or even one type from it

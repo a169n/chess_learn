@@ -5,7 +5,7 @@ export const home = {
   /** The page title shown in the browser tab and in search results. */
   metaTitle: `${SITE.names.en.full}: free chess lessons, puzzles and game review`,
   description:
-    'Learn chess for free with Tai, a young horse in round glasses: lessons, puzzles, games against the computer, game review and an analysis board with a built-in engine. No ads, no accounts.',
+    'Learn chess for free with Tai, a young horse in round glasses: lessons, puzzles, games against the computer, game review and an analysis board with a built-in engine. No ads, no account needed.',
   /** Under the slogan (brand.line): what the site is. */
   title: 'Learn chess for free',
   lead: 'Short lessons on a real board, puzzles, games against the computer, and a review that shows your mistakes, the better moves and, nearly always, why.',
@@ -59,7 +59,7 @@ export const home = {
     },
     ads: {
       title: 'No ads, no tracking',
-      text: 'The site shows no advertising and collects nothing about its visitors.',
+      text: 'The site shows no advertising and does not track its visitors.',
     },
     account: {
       title: 'No account',

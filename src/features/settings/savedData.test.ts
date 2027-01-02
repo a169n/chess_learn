@@ -77,7 +77,7 @@ describe('whether there is anything to lose', () => {
   });
 });
 
-test('a reset removes everything the site has saved, but not the language', async () => {
+test('a reset removes everything the site has saved, but not the language or the account', async () => {
   updateSettings({ boardTheme: 'blue' });
   await db.lessons.put({
     lessonId: 'the-rook',
@@ -92,6 +92,7 @@ test('a reset removes everything the site has saved, but not the language', asyn
   saveAnalysis(ANALYSIS, 'tab');
   noteDay('2026-12-28', 'c');
   localStorage.setItem('cl.lang', 'ru');
+  localStorage.setItem('cl.account', '{}');
   localStorage.setItem('another-site', 'kept');
   sessionStorage.setItem('cl.analysis.handed', '1. e4');
 
@@ -105,6 +106,7 @@ test('a reset removes everything the site has saved, but not the language', asyn
   expect(savedAnalysis('tab')).toBeNull();
   expect(localStorage.getItem('cl.home.v1')).toBeNull();
   expect(localStorage.getItem('cl.lang')).toBe('ru');
+  expect(localStorage.getItem('cl.account')).toBe('{}');
   expect(localStorage.getItem('another-site')).toBe('kept');
   expect(sessionStorage.getItem('cl.analysis.handed')).toBeNull();
 });

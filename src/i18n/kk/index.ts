@@ -12,6 +12,7 @@
 // belongs before a long dash.
 import type { en } from '../en';
 import { about } from './about';
+import { account } from './account';
 import { analysis } from './analysis';
 import { board } from './board';
 import { brand } from './brand';
@@ -41,6 +42,7 @@ export const kk: typeof en = {
   puzzles,
   learn,
   about,
+  account,
   games,
   skip,
   sure,
